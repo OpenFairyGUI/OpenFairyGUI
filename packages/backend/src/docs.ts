@@ -61,6 +61,14 @@ export function getInstalledContractSnapshot(): ContractSnapshot {
 	return structuredClone(CONTRACT_SNAPSHOT);
 }
 
+/** Lightweight copy of generated native-byte paths for a single Backend/MCP tool method. */
+export function getInstalledContractToolBytePaths(method: string): string[][] {
+	if (!Object.hasOwn(CONTRACT_SNAPSHOT.tools, method)) {
+		throw new RangeError(`Unknown backend contract tool method: ${method}`);
+	}
+	return CONTRACT_SNAPSHOT.tools[method].bytePaths.map((parts) => [...parts]);
+}
+
 export function getInstalledDocumentationVersion() {
 	return { ...INSTALLED_DOCS.version, ...CONTRACT_SNAPSHOT.versions, contractDigest: CONTRACT_SNAPSHOT.digest };
 }
@@ -190,17 +198,31 @@ export function readInstalledDocumentation(id: string) {
 	return renderInstalledDocumentationEntry(entry, getInstalledDocumentationVersion());
 }
 
+let cachedSearchCorpus: Array<{ id: string; searchable: string }> | undefined;
+
+function getSearchCorpus(): readonly { id: string; searchable: string }[] {
+	if (cachedSearchCorpus) return cachedSearchCorpus;
+	const index = getInstalledDocumentationIndex();
+	const version = getInstalledDocumentationVersion();
+	cachedSearchCorpus = index.documents.map((entry) => ({
+		id: entry.id,
+		searchable:
+			`${entry.id}\n${entry.title}\n${renderInstalledDocumentationEntry(entry, version).text}`.toLowerCase(),
+	}));
+	return cachedSearchCorpus;
+}
+
 export function findInstalledDocumentation(query: string) {
 	const term = query.trim().toLowerCase();
 	if (!term) throw new RangeError('Documentation search must not be empty');
 	const index = getInstalledDocumentationIndex();
-	const version = getInstalledDocumentationVersion();
+	const matchingIds = new Set(
+		getSearchCorpus()
+			.filter((entry) => entry.searchable.includes(term))
+			.map((entry) => entry.id),
+	);
 	return {
 		...index,
-		documents: index.documents.filter((entry) =>
-			`${entry.id}\n${entry.title}\n${renderInstalledDocumentationEntry(entry, version).text}`
-				.toLowerCase()
-				.includes(term),
-		),
+		documents: index.documents.filter((entry) => matchingIds.has(entry.id)),
 	};
 }

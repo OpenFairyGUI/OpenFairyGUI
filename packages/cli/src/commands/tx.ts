@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { UamTransactionOperation } from '@openfairygui/core';
 import { createNodeBackendRuntime, disposeBackendRuntime } from '@openfairygui/backend/node';
-import { decodeContractBytes, getInstalledContractSnapshot } from '@openfairygui/backend/docs';
+import { decodeContractBytes, getInstalledContractToolBytePaths } from '@openfairygui/backend/docs';
 import { resolveFairyPath } from '../utils/project-input.js';
 import { printJson } from '../utils/json-output.js';
 import type { TransactionReport } from '../contracts.js';
@@ -76,7 +76,7 @@ export function registerTransactionCommands(program: Command): void {
 						try {
 							const decoded = decodeContractBytes(
 								{ operations },
-								getInstalledContractSnapshot().tools.applyTransaction.bytePaths,
+								getInstalledContractToolBytePaths('applyTransaction'),
 							);
 							const input = {
 								sessionId,

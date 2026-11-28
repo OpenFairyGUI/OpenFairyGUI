@@ -244,24 +244,32 @@ function validateOperationPayloads(
 	}
 }
 
-export function validateTransactionSupport(
+function runTransactionSupportChecks(
 	project: UamProject,
-	operations?: UamTransactionOperation[],
-): UamTransactionSupportIssue[] {
+	operations: UamTransactionOperation[] | undefined,
+	baselineNormalized: boolean,
+): { issues: UamTransactionSupportIssue[]; projected?: UamProject } {
 	const issues: UamTransactionSupportIssue[] = [];
 	if (operations === undefined) {
 		validateBaselineSupport(project, issues);
-		return issues;
+		return { issues };
 	}
-	if (!validateOperationShapes(operations, issues)) return issues;
+	if (!validateOperationShapes(operations, issues)) return { issues };
 	const lifecycleOnly = validateLifecycleBatchCompatibility(operations, issues);
 	validateOperationPayloads(project, operations, issues);
 	if (lifecycleOnly && requiresSequentialDisplayProjection(operations)) {
 		validateLifecycleOperationPayloads(project, operations, issues);
 	}
-	validateProjectedGroupState(project, operations, issues);
-	validateProjectedState(project, operations, issues);
-	return issues;
+	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
+	const projected = validateProjectedState(project, operations, issues, { baselineNormalized });
+	return { issues, projected };
+}
+
+export function validateTransactionSupport(
+	project: UamProject,
+	operations?: UamTransactionOperation[],
+): UamTransactionSupportIssue[] {
+	return runTransactionSupportChecks(project, operations, false).issues;
 }
 
 function transactionUnsupportedError(issues: UamTransactionSupportIssue[]): UamTransactionError {
@@ -285,4 +293,13 @@ export function assertTransactionOperationShapes(operations: unknown): asserts o
 export function assertTransactionSupported(project: UamProject, operations?: UamTransactionOperation[]): void {
 	const issues = validateTransactionSupport(project, operations);
 	if (issues.length > 0) throw transactionUnsupportedError(issues);
+}
+
+export function assertNormalizedTransactionSupportedAndProject(
+	baseline: UamProject,
+	operations: UamTransactionOperation[],
+): UamProject | undefined {
+	const { issues, projected } = runTransactionSupportChecks(baseline, operations, true);
+	if (issues.length > 0) throw transactionUnsupportedError(issues);
+	return projected;
 }

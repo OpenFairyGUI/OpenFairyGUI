@@ -4,6 +4,11 @@ import path from 'node:path';
 import test from 'ava';
 import { Document, liftDocumentToUamProject } from '@openfairygui/core';
 import { createNodeBackendFileSystem, createNodeBackendRuntime, disposeBackendRuntime } from '../src/node.js';
+import {
+	findInstalledDocumentation,
+	getInstalledContractSnapshot,
+	getInstalledContractToolBytePaths,
+} from '../src/docs.js';
 import { assertProjectPathContained, normalizeComparablePath } from '../src/path-policy.js';
 import type { BackendFileSystem } from '../src/index.js';
 import { createTempBackendProject } from './helpers.js';
@@ -200,4 +205,26 @@ test('disposeBackendRuntime closes active file sessions and releases locks', asy
 	} finally {
 		await disposeBackendRuntime(runtimeB);
 	}
+});
+
+test('getInstalledContractToolBytePaths and cached findInstalledDocumentation return isolated copies', (t) => {
+	const bytePaths = getInstalledContractToolBytePaths('applyTransaction');
+	t.deepEqual(bytePaths, getInstalledContractSnapshot().tools.applyTransaction.bytePaths);
+	bytePaths.push(['mutated']);
+	t.deepEqual(
+		getInstalledContractToolBytePaths('applyTransaction'),
+		getInstalledContractSnapshot().tools.applyTransaction.bytePaths,
+	);
+	t.throws(() => getInstalledContractToolBytePaths('__proto__'), { instanceOf: RangeError });
+	t.throws(() => getInstalledContractToolBytePaths('unknownMethod'), { instanceOf: RangeError });
+
+	const first = findInstalledDocumentation('stale_write');
+	t.true(first.documents.length > 0);
+	const expectedIds = first.documents.map((doc) => doc.id);
+	first.documents.length = 0;
+	const second = findInstalledDocumentation('stale_write');
+	t.deepEqual(
+		second.documents.map((doc) => doc.id),
+		expectedIds,
+	);
 });

@@ -2,7 +2,7 @@ import { applyDisplayNodePropsUpdate } from './property-updates.js';
 import type { UamAssetResource, UamComponentResource, UamPackage, UamProject } from './model.js';
 import { normalizeResourceFolderPath, resourceFolderName, resourceFolderParentPath } from '../utils/resource-folder.js';
 import { deriveMovieClipModelFromJta } from '../utils/jta-parser.js';
-import { normalizeUamProject } from './normalize.js';
+import { normalizeUamProject, normalizeUamProjectInternal } from './normalize.js';
 import { UamTransactionError, type UamTransactionOperation } from './transaction-contracts.js';
 import {
 	asTransactionError,
@@ -426,8 +426,12 @@ function applyUamNativeOperation(project: UamProject, operation: UamTransactionO
 	}
 }
 
-export function applyUamNativeOperations(project: UamProject, operations: UamTransactionOperation[]): UamProject {
-	const result = normalizeUamProject(project);
+export function applyUamNativeOperations(
+	project: UamProject,
+	operations: UamTransactionOperation[],
+	options?: { cloneBytes?: boolean },
+): UamProject {
+	const result = normalizeUamProjectInternal(project, { cloneBytes: options?.cloneBytes ?? true });
 	for (const [opIndex, operation] of operations.entries()) {
 		try {
 			applyUamNativeOperation(result, operation);
@@ -444,5 +448,5 @@ export function applyUamNativeOperations(project: UamProject, operations: UamTra
 			});
 		}
 	}
-	return normalizeUamProject(result);
+	return normalizeUamProjectInternal(result, { cloneBytes: false });
 }

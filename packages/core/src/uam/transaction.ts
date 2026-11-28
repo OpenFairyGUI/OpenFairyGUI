@@ -1,10 +1,13 @@
 import { clearBrowserRasterValidation, prepareBrowserRasterValidation } from '../utils/image-info.js';
 import { liftDocumentToUamProject, materializeUamProject } from './bridge.js';
 import type { UamProject } from './model.js';
-import { normalizeUamProject } from './normalize.js';
+import { normalizeUamProject, normalizeUamProjectInternal } from './normalize.js';
 import { UamTransactionError, type UamTransactionOperation } from './transaction-contracts.js';
 import { applyDocumentOperation } from './transaction-document-apply.js';
-import { assertTransactionOperationShapes, assertTransactionSupported } from './transaction-preflight.js';
+import {
+	assertNormalizedTransactionSupportedAndProject,
+	assertTransactionOperationShapes,
+} from './transaction-preflight.js';
 import { asTransactionError, findProjectedResource, selectorDetails } from './transaction-shared.js';
 import { applyUamNativeOperations, canApplyOperationsInUam } from './transaction-uam-apply.js';
 import { validateUamProject } from './validate.js';
@@ -60,9 +63,9 @@ function applyNormalizedUamTransaction(baseline: UamProject, operations: UamTran
 }
 
 function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransactionOperation[]): UamProject {
-	assertTransactionSupported(baseline, operations);
+	const projected = assertNormalizedTransactionSupportedAndProject(baseline, operations);
 	if (canApplyOperationsInUam(operations)) {
-		return applyUamNativeOperations(baseline, operations);
+		return projected ?? applyUamNativeOperations(baseline, operations, { cloneBytes: false });
 	}
 
 	const baselineIssues = validateUamProject(baseline);
@@ -94,7 +97,7 @@ function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransac
 		}
 	}
 
-	const result = normalizeUamProject(liftDocumentToUamProject(workingDocument));
+	const result = normalizeUamProjectInternal(liftDocumentToUamProject(workingDocument), { cloneBytes: false });
 	const resultIssues = validateUamProject(result);
 	if (resultIssues.length > 0) {
 		throw new UamTransactionError(

@@ -14,10 +14,7 @@ import { registerTransactionCommands } from './commands/tx.js';
 
 const PACKAGE_VERSION = readPackageVersion();
 
-export function createProgram(argv: readonly string[] = process.argv): Command {
-	const program = new Command('ofgui');
-	configureJson(program, argv);
-
+function configureProgram(program: Command): void {
 	program.description('FairyGUI Headless Authoring CLI').version(PACKAGE_VERSION).showHelpAfterError();
 
 	registerInspectCommand(program);
@@ -40,7 +37,12 @@ export function createProgram(argv: readonly string[] = process.argv): Command {
 			'Publish settings are read from the project; --project-type applies target-specific output rules.',
 		].join('\n'),
 	);
+}
 
+export function createProgram(argv: readonly string[] = process.argv): Command {
+	const program = new Command('ofgui');
+	configureJson(program, argv);
+	configureProgram(program);
 	return program;
 }
 
@@ -48,28 +50,7 @@ export function createProgram(argv: readonly string[] = process.argv): Command {
 export async function runCli(argv: readonly string[] = process.argv): Promise<void> {
 	const program = new Command('ofgui');
 	const restoreStdout = configureJson(program, argv);
-	program.description('FairyGUI Headless Authoring CLI').version(PACKAGE_VERSION).showHelpAfterError();
-
-	registerInspectCommand(program);
-	registerPublishCommand(program);
-	registerRestoreCommand(program);
-	registerValidateCommand(program);
-	registerBackendCapabilitiesCommand(program);
-	registerDocsCommand(program);
-	registerDoctorCommand(program);
-	registerTransactionCommands(program);
-
-	program.addHelpText(
-		'after',
-		[
-			'',
-			'Alias:',
-			'  openfairygui',
-			'',
-			'Input can be a .fairy file or a project root directory (auto-discovers .fairy file).',
-			'Publish settings are read from the project; --project-type applies target-specific output rules.',
-		].join('\n'),
-	);
+	configureProgram(program);
 	try {
 		await program.parseAsync([...argv]);
 	} catch (err) {

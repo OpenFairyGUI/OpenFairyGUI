@@ -6,7 +6,7 @@ import {
 	resourceFolderName,
 	resourceFolderParentPath,
 } from '../../utils/resource-folder.js';
-import { normalizeUamProject } from '../normalize.js';
+import { normalizeUamProjectInternal } from '../normalize.js';
 import { validateUamProject } from '../validate.js';
 import type { UamTransactionOperation, UamTransactionSupportIssue } from '../transaction-contracts.js';
 import {
@@ -54,7 +54,7 @@ function validateSnapshotModel(project: UamProject): {
 	project: UamProject;
 	issues: ReturnType<typeof validateUamProject>;
 } {
-	const normalized = normalizeUamProject(project);
+	const normalized = normalizeUamProjectInternal(project, { cloneBytes: false });
 	return { project: normalized, issues: validateUamProject(normalized) };
 }
 
@@ -400,7 +400,7 @@ export function validateLifecycleOperationPayloads(
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
 ): void {
-	const projected = normalizeUamProject(project);
+	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
 	const referenceChecks: UamLifecycleReferenceCheck[] = [];
 	const initialIssueCount = issues.length;
 	for (const [operationIndex, operation] of operations.entries()) {

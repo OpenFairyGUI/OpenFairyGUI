@@ -128,7 +128,7 @@ jobs:
           dist_tag=latest
           if [[ "$version" == *-* ]]; then dist_tag=next; fi
           for pkg in core functions backend cli mcp; do
-            if npm view "@openfairygui/$pkg@$version" version --registry=https://registry.npmjs.org >/dev/null 2>&1; then
+            if npm view "@openfairygui/$pkg@$version" version --registry=https://registry.npmjs.org --prefer-online >/dev/null 2>&1; then
               echo "Already published: @openfairygui/$pkg@$version"
             else
               npm publish --ignore-scripts --provenance --access public --tag "$dist_tag" ".release/openfairygui-$pkg-$version.tgz"
@@ -138,7 +138,7 @@ jobs:
             for pkg in core functions backend cli mcp; do
               dist_tags_json=""
               for attempt in $(seq 1 6); do
-                if dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org 2>/dev/null)" && [[ -n "$dist_tags_json" ]]; then
+                if dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org --prefer-online 2>/dev/null)" && [[ -n "$dist_tags_json" ]]; then
                   break
                 fi
                 echo "Waiting for npm dist-tags view for @openfairygui/$pkg (attempt $attempt/6)"
@@ -161,8 +161,8 @@ jobs:
           if [[ "$version" == *-* ]]; then dist_tag=next; fi
           for pkg in core functions backend cli mcp; do
             verified=false
-            for attempt in $(seq 1 12); do
-              dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org)"
+            for attempt in $(seq 1 36); do
+              dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org --prefer-online)"
               if node -e '
                 const [raw, tag, ver] = process.argv.slice(1);
                 const tags = JSON.parse(raw);
@@ -174,7 +174,7 @@ jobs:
                   break
                 fi
               fi
-              echo "Waiting for npm dist-tags propagation for @openfairygui/$pkg (attempt $attempt/12): $dist_tags_json"
+              echo "Waiting for npm dist-tags propagation for @openfairygui/$pkg (attempt $attempt/36): $dist_tags_json"
               sleep 10
             done
             if [[ "$verified" != "true" ]]; then
