@@ -115,7 +115,7 @@ test('MCP server validates tool inputs once and encodes readResourceBytes withou
 	t.teardown(() => fixture.cleanup());
 
 	const png = Buffer.from(
-		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO7+X2kAAAAASUVORK5CYII=',
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
 		'base64',
 	);
 	const doc = await new NodeIO().readProject(path.join(fixture.rootDir, 'Demo.fairy'));
@@ -171,6 +171,34 @@ test('MCP server validates tool inputs once and encodes readResourceBytes withou
 		const encoded = (readBytes.structuredContent as { backendResult: { data: { sourceBytes: string } } })
 			.backendResult.data.sourceBytes;
 		t.is(encoded, png.toString('base64'));
+
+		const searched = await client.callTool({
+			name: 'openfairygui_backend_search_display_nodes',
+			arguments: { sessionId, filter: { nameContains: 'nonexistent' } },
+		});
+		t.false(searched.isError);
+		t.is(
+			(searched.structuredContent as { backendResult: { data: { totalMatched: number } } }).backendResult.data
+				.totalMatched,
+			0,
+		);
+
+		const batched = await client.callTool({
+			name: 'openfairygui_backend_query_entities',
+			arguments: {
+				sessionId,
+				targets: [
+					{ kind: 'project' },
+					{ kind: 'component', selector: { packageId: 'pkgdemo1', componentResourceId: 'cmpdemo1' } },
+				],
+			},
+		});
+		t.false(batched.isError);
+		t.is(
+			(batched.structuredContent as { backendResult: { data: { results: unknown[] } } }).backendResult.data
+				.results.length,
+			2,
+		);
 	} finally {
 		await client.close();
 		await server.close();

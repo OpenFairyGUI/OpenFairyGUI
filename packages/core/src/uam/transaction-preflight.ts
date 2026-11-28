@@ -5,6 +5,7 @@ import {
 	type UamTransactionOperation,
 	type UamTransactionSupportIssue,
 } from './transaction-contracts.js';
+import { findComponentSpec } from './transaction-shared.js';
 import {
 	pushSupportIssue,
 	validateDisplayNodePayload,
@@ -215,6 +216,36 @@ function validateOperationPayloads(
 					issues,
 					operation.kind,
 				);
+				break;
+			case 'moveDisplayNode':
+				if (usesSequentialDisplayProjection) break;
+				validateTouchedDisplayNodeKind(
+					project,
+					operation.selector,
+					`${operationPath}.selector.displayNodeId`,
+					issues,
+					operation.kind,
+				);
+				if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0) {
+					pushSupportIssue(
+						issues,
+						'invalid_attach_index',
+						`${operationPath}.toIndex`,
+						'moveDisplayNode.toIndex must be a non-negative integer.',
+						{ operationKind: operation.kind },
+					);
+				} else {
+					const component = findComponentSpec(project, operation.selector);
+					if (component && operation.toIndex >= component.component.displayList.length) {
+						pushSupportIssue(
+							issues,
+							'invalid_attach_index',
+							`${operationPath}.toIndex`,
+							`moveDisplayNode.toIndex must be between 0 and ${Math.max(0, component.component.displayList.length - 1)}.`,
+							{ operationKind: operation.kind },
+						);
+					}
+				}
 				break;
 			case 'addController':
 			case 'updateController':

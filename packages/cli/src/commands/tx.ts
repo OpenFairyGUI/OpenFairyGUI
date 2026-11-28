@@ -10,6 +10,31 @@ import type { TransactionReport } from '../contracts.js';
 
 const MAX_OPS_FILE_BYTES = 8 * 1024 * 1024;
 
+async function readOpsPayload(opsSource: string): Promise<string> {
+	if (opsSource === '-') {
+		const chunks: Buffer[] = [];
+		let totalBytes = 0;
+		for await (const chunk of process.stdin) {
+			const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : Buffer.from(chunk);
+			totalBytes += buf.byteLength;
+			if (totalBytes > MAX_OPS_FILE_BYTES) {
+				throw new InvalidArgumentError('Operation payload from stdin exceeds 8 MiB.');
+			}
+			chunks.push(buf);
+		}
+		return Buffer.concat(chunks).toString('utf8');
+	}
+	const opsStat = await stat(opsSource);
+	if (opsStat.size > MAX_OPS_FILE_BYTES) {
+		throw new InvalidArgumentError('Operation file exceeds 8 MiB.');
+	}
+	const file = await readFile(opsSource);
+	if (file.byteLength > MAX_OPS_FILE_BYTES) {
+		throw new InvalidArgumentError('Operation file exceeds 8 MiB.');
+	}
+	return file.toString('utf8');
+}
+
 export function registerTransactionCommands(program: Command): void {
 	const tx = program
 		.command('tx')
@@ -22,28 +47,26 @@ export function registerTransactionCommands(program: Command): void {
 					: 'Preflight, apply, validate and save operations in one locked session',
 			)
 			.argument('<project>', 'Project directory or .fairy file')
-			.requiredOption('--ops <file>', 'JSON array of formal UAM operations')
-			.requiredOption('--expected-revision <revision>', 'Revision in this fresh session (0)', (value: string) => {
-				if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
-					throw new InvalidArgumentError('Expected a nonnegative safe integer.');
-				return Number(value);
-			})
+			.requiredOption('--ops <file>', 'JSON array of formal UAM operations (or "-" for stdin)')
+			.option(
+				'--expected-revision <revision>',
+				'Revision in this fresh session (default: 0)',
+				(value: string) => {
+					if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))
+						throw new InvalidArgumentError('Expected a nonnegative safe integer.');
+					return Number(value);
+				},
+				0,
+			)
 			.option('--json', 'Print one machine-readable envelope')
 			.action(async (project: string, options: { ops: string; expectedRevision: number; json?: boolean }) => {
-				const opsStat = await stat(options.ops);
-				if (opsStat.size > MAX_OPS_FILE_BYTES) {
-					throw new InvalidArgumentError('Operation file exceeds 8 MiB.');
-				}
-				const file = await readFile(options.ops);
-				if (file.byteLength > MAX_OPS_FILE_BYTES) {
-					throw new InvalidArgumentError('Operation file exceeds 8 MiB.');
-				}
+				const rawText = await readOpsPayload(options.ops);
 				let operations: unknown;
 				try {
-					operations = JSON.parse(file.toString('utf8'));
+					operations = JSON.parse(rawText);
 				} catch (error) {
 					throw new InvalidArgumentError(
-						`--ops file is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
+						`--ops payload is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
 					);
 				}
 				if (!Array.isArray(operations) || operations.length === 0 || operations.length > 1000)

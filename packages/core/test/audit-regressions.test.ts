@@ -255,3 +255,74 @@ test('normalizeUamProjectInternal preserves non-shared bytes when cloneBytes=fal
 	originalBytes[0] = 0x00;
 	t.is(nextAsset.sourceBytes![0], 0x89);
 });
+
+test('setDisplayNodeProps supports name/relations and moveDisplayNode reorders z-order with validation', (t) => {
+	const doc = new Document();
+	const pkg = doc.createPackage('Main').setId('pkg001');
+	const comp = doc.createComponent('Panel').setId('cmp001').setPath('/').setSize(200, 100);
+	const first = doc.createGTextField('first').setId('n1').setText('A');
+	const second = doc.createGTextField('second').setId('n2').setText('B');
+	const third = doc.createGTextField('third').setId('n3').setText('C');
+	comp.addChild(first).addChild(second).addChild(third);
+	pkg.addResource(comp);
+
+	const project = liftDocumentToUamProject(doc);
+	const updated = applyUamTransaction(project, [
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+			props: {
+				name: 'renamedSecond',
+				relations: [{ targetNodeId: 'n1', type: RelationType.Right_Right, usePercent: false }],
+			},
+		},
+		{
+			kind: 'moveDisplayNode',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n3' },
+			toIndex: 0,
+		},
+	]);
+	const outComp = updated.packages[0]!.resources[0]!;
+	t.is(outComp.kind, 'component');
+	if (outComp.kind !== 'component') return;
+	t.deepEqual(
+		outComp.component.displayList.map((n) => [n.id, n.name]),
+		[
+			['n3', 'third'],
+			['n1', 'first'],
+			['n2', 'renamedSecond'],
+		],
+	);
+	t.deepEqual(outComp.component.displayList[2]!.relations, [
+		{ targetNodeId: 'n1', type: RelationType.Right_Right, usePercent: false },
+	]);
+
+	// Invalid relation type & out-of-bounds toIndex must be rejected cleanly.
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+				props: { relations: [{ targetNodeId: 'n1', type: 99, usePercent: false }] },
+			},
+		]),
+	);
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'moveDisplayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n3' },
+				toIndex: 5,
+			},
+		]),
+	);
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+				props: { relations: [{ targetNodeId: 'missing_node', type: RelationType.Size, usePercent: false }] },
+			},
+		]),
+	);
+});

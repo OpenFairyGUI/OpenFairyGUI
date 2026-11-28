@@ -159,6 +159,7 @@ const VALID_OPERATIONS = {
 	},
 	attachDisplayNode: { kind: 'attachDisplayNode', selector: component, atIndex: 0, node: textNode },
 	detachDisplayNode: { kind: 'detachDisplayNode', selector: { ...component, displayNodeId: 'n1' } },
+	moveDisplayNode: { kind: 'moveDisplayNode', selector: { ...component, displayNodeId: 'n1' }, toIndex: 0 },
 	addController: {
 		kind: 'addController',
 		selector: { ...component, controllerName: 'c2' },

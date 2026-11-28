@@ -186,6 +186,7 @@ const OPERATION_FIELDS: OperationFields = {
 	setDisplayNodeProps: { selector: displayNodeSelector, props: displayNodeProps },
 	attachDisplayNode: { selector: componentSelector, atIndex: count, node: displayNode },
 	detachDisplayNode: { selector: displayNodeSelector },
+	moveDisplayNode: { selector: displayNodeSelector, toIndex: count },
 	addController: { selector: controllerSelector, controller },
 	updateController: { selector: controllerSelector, controller },
 	removeController: { selector: controllerSelector },

@@ -84,11 +84,27 @@ export const OPENFAIRYGUI_BACKEND_TOOL_METADATA = [
 		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 	},
 	{
+		name: 'openfairygui_backend_query_entities',
+		backendMethod: 'queryEntities',
+		title: 'Batch Query Entity Properties',
+		description:
+			'Read up to 50 revision-bound entity snapshots in one call using formal entity targets (project, package, resource, component, displayNode, controller, transition). Per-target not_found/ambiguous errors are returned inline without discarding valid results. No source bytes; explicit response byte budget.',
+		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+	},
+	{
 		name: 'openfairygui_backend_query_display_nodes',
 		backendMethod: 'queryDisplayNodes',
 		title: 'Query Display Nodes in Component',
 		description:
 			'Filter display nodes within one component by modeled properties (kind, name, nameContains, text, textContains, title, titleContains, group, resourceId, url, visible, locked, touchable, hasGears, hasRelations) with an explicit limit (default 50, max 200) and response byte budget. Returns matching displayNode IDs, displayList indices, and key summary properties at the current revision; mutations still require exact displayNodeId selectors.',
+		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+	},
+	{
+		name: 'openfairygui_backend_search_display_nodes',
+		backendMethod: 'searchDisplayNodes',
+		title: 'Search Display Nodes Across Components',
+		description:
+			'Search display nodes across all components in the project (or within an optional packageId) using the same modeled DisplayNodeFilter fields as queryDisplayNodes, with an explicit limit (default 50, max 200) and response byte budget. Returns packageId, componentResourceId, componentName, displayNodeId, displayList index, and summary properties at the current revision.',
 		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 	},
 	{

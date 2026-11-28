@@ -20,6 +20,7 @@ import type {
 	UamPackageSettings,
 	UamPlainTextProperties,
 	UamProject,
+	UamRelation,
 	UamTextProperties,
 	UamTreeProperties,
 	UamValidationIssue,
@@ -69,6 +70,7 @@ export interface UamGearSelector extends UamDisplayNodeSelector {
 }
 
 export interface UamDisplayNodePropsUpdate {
+	name?: string;
 	position?: UamDisplayNode['position'];
 	size?: UamDisplayNode['size'];
 	locked?: boolean;
@@ -90,6 +92,7 @@ export interface UamDisplayNodePropsUpdate {
 	filterData?: string;
 	customData?: string;
 	group?: string;
+	relations?: UamRelation[];
 	text?: string;
 	font?: string;
 	fontSize?: number;
@@ -293,6 +296,12 @@ export interface DetachDisplayNodeOperation extends UamTransactionOperationBase 
 	selector: UamDisplayNodeSelector;
 }
 
+export interface MoveDisplayNodeOperation extends UamTransactionOperationBase {
+	kind: 'moveDisplayNode';
+	selector: UamDisplayNodeSelector;
+	toIndex: number;
+}
+
 export interface AddControllerOperation extends UamTransactionOperationBase {
 	kind: 'addController';
 	selector: UamControllerSelector;
@@ -391,6 +400,7 @@ export type UamTransactionOperation =
 	| SetDisplayNodePropsOperation
 	| AttachDisplayNodeOperation
 	| DetachDisplayNodeOperation
+	| MoveDisplayNodeOperation
 	| AddControllerOperation
 	| UpdateControllerOperation
 	| RemoveControllerOperation

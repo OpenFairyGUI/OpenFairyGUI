@@ -131,10 +131,13 @@ CLI 提供独立的只读检查与 JSON 报告：
 ./node_modules/.bin/ofgui validate ./MyProject --json
 ```
 
-需要发布已保存工程时，显式指定输出目录：
+需要发布已保存工程、清理未使用资源、重命名资源或单独生成绑定代码时，可使用对应子命令（全部支持 `--json`）：
 
 ```bash
 ./node_modules/.bin/ofgui publish ./MyProject --output ./release --json
+./node_modules/.bin/ofgui prune ./MyProject --dry-run --json
+./node_modules/.bin/ofgui rename ./MyProject --package Main --resource bg --to heroBg --dry-run --json
+./node_modules/.bin/ofgui codegen ./MyProject --output ./generated --json
 ```
 
 发布及可信本地产物的受限恢复由 CLI / Node 工作流执行；MCP 提供会话编辑能力。发布前检查实际验证报告，输出目录、插件和恢复边界见[发布与恢复示例](./examples.md)。
@@ -163,7 +166,7 @@ console.log(report.projectType, report.totals.packages);
 `Document` 是可变低层 API；公共编辑入口使用 UAM transaction。诊断处理见[诊断与恢复](./diagnostics.md)，架构与协议入口见[文档总览](../README.md)。
 
 <!-- product-facts:start -->
-Package: `0.8.1` · Backend contract: `3.0.0` · Capability schema: `16`
+Package: `0.8.1` · Backend contract: `3.0.0` · Capability schema: `17`
 
-Operations: 41 · Backend methods: 18 · CLI commands: 16 · Diagnostic codes: 104
+Operations: 42 · Backend methods: 20 · CLI commands: 19 · Diagnostic codes: 104
 <!-- product-facts:end -->

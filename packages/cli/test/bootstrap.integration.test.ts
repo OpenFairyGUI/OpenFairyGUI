@@ -72,6 +72,9 @@ test('CLI bootstrap prints help with registered commands', async (t) => {
 	t.true(output.includes('inspect'));
 	t.true(output.includes('publish'));
 	t.true(output.includes('restore'));
+	t.true(output.includes('prune'));
+	t.true(output.includes('rename'));
+	t.true(output.includes('codegen'));
 	t.true(output.includes('backend-capabilities'));
 });
 

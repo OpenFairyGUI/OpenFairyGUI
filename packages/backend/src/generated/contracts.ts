@@ -4,7 +4,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
 		"BACKEND_CONTRACT_VERSION": "3.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 16
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 17
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -93,6 +93,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"detachDisplayNode": {
 			"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54"
+		},
+		"moveDisplayNode": {
+			"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f"
 		},
 		"addController": {
 			"$ref": "#/$defs/AddControllerOperation_f94f4ef38d"
@@ -520,6 +523,55 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"bytePaths": [],
 			"outputBytePaths": []
 		},
+		"queryEntities": {
+			"name": "openfairygui_backend_query_entities",
+			"backendMethod": "queryEntities",
+			"title": "Batch Query Entity Properties",
+			"description": "Read up to 50 revision-bound entity snapshots in one call using formal entity targets (project, package, resource, component, displayNode, controller, transition). Per-target not_found/ambiguous errors are returned inline without discarding valid results. No source bytes; explicit response byte budget.",
+			"annotations": {
+				"readOnlyHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"input": {
+				"type": "object",
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"targets": {
+						"$ref": "#/$defs/Array_ff2c30af2d"
+					}
+				},
+				"required": [
+					"sessionId",
+					"targets"
+				],
+				"additionalProperties": false
+			},
+			"output": {
+				"type": "object",
+				"properties": {
+					"backendResult": {
+						"anyOf": [
+							{
+								"$ref": "#/$defs/BackendResult_70172d441b_wire"
+							},
+							{
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+							}
+						]
+					}
+				},
+				"required": [
+					"backendResult"
+				],
+				"additionalProperties": false
+			},
+			"bytePaths": [],
+			"outputBytePaths": []
+		},
 		"queryDisplayNodes": {
 			"name": "openfairygui_backend_query_display_nodes",
 			"backendMethod": "queryDisplayNodes",
@@ -660,6 +712,143 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"anyOf": [
 							{
 								"$ref": "#/$defs/BackendResult_b18bc44e67_wire"
+							},
+							{
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+							}
+						]
+					}
+				},
+				"required": [
+					"backendResult"
+				],
+				"additionalProperties": false
+			},
+			"bytePaths": [],
+			"outputBytePaths": []
+		},
+		"searchDisplayNodes": {
+			"name": "openfairygui_backend_search_display_nodes",
+			"backendMethod": "searchDisplayNodes",
+			"title": "Search Display Nodes Across Components",
+			"description": "Search display nodes across all components in the project (or within an optional packageId) using the same modeled DisplayNodeFilter fields as queryDisplayNodes, with an explicit limit (default 50, max 200) and response byte budget. Returns packageId, componentResourceId, componentName, displayNodeId, displayList index, and summary properties at the current revision.",
+			"annotations": {
+				"readOnlyHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"input": {
+				"type": "object",
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"packageId": {
+						"type": "string"
+					},
+					"filter": {
+						"type": "object",
+						"properties": {
+							"kind": {
+								"enum": [
+									"button",
+									"label",
+									"image",
+									"text",
+									"group",
+									"list",
+									"movieClip",
+									"component",
+									"richText",
+									"textInput",
+									"tree",
+									"graph",
+									"loader",
+									"loader3D",
+									"comboBox",
+									"progressBar",
+									"slider",
+									"scrollBar"
+								]
+							},
+							"name": {
+								"type": "string",
+								"maxLength": 1024
+							},
+							"nameContains": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 1024
+							},
+							"text": {
+								"type": "string",
+								"maxLength": 1024
+							},
+							"textContains": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 1024
+							},
+							"title": {
+								"type": "string",
+								"maxLength": 1024
+							},
+							"titleContains": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 1024
+							},
+							"group": {
+								"type": "string",
+								"maxLength": 1024
+							},
+							"resourceId": {
+								"type": "string",
+								"minLength": 1,
+								"maxLength": 256
+							},
+							"url": {
+								"type": "string",
+								"maxLength": 1024
+							},
+							"visible": {
+								"$ref": "#/$defs/Shape_6b49a92435"
+							},
+							"locked": {
+								"$ref": "#/$defs/Shape_6b49a92435"
+							},
+							"touchable": {
+								"$ref": "#/$defs/Shape_6b49a92435"
+							},
+							"hasGears": {
+								"$ref": "#/$defs/Shape_6b49a92435"
+							},
+							"hasRelations": {
+								"$ref": "#/$defs/Shape_6b49a92435"
+							}
+						},
+						"required": [],
+						"additionalProperties": false
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 200
+					}
+				},
+				"required": [
+					"sessionId"
+				],
+				"additionalProperties": false
+			},
+			"output": {
+				"type": "object",
+				"properties": {
+					"backendResult": {
+						"anyOf": [
+							{
+								"$ref": "#/$defs/BackendResult_597821ff8b_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
@@ -1330,6 +1519,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"restore": {
 			"$ref": "#/$defs/CliEnvelope_a2522f4864"
 		},
+		"prune": {
+			"$ref": "#/$defs/CliEnvelope_69c87a0684"
+		},
+		"rename": {
+			"$ref": "#/$defs/CliEnvelope_b4fa1147d9"
+		},
 		"tx": {
 			"$ref": "#/$defs/CliEnvelope_f01ada3ccf"
 		},
@@ -1347,6 +1542,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"inspect": {
 			"$ref": "#/$defs/CliEnvelope_54f391b1e9"
+		},
+		"codegen": {
+			"$ref": "#/$defs/CliEnvelope_55e2263f6b"
 		},
 		"doctor": {
 			"$ref": "#/$defs/CliEnvelope_5faeabe7ff"
@@ -8933,6 +9131,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"UamDisplayNodePropsUpdate_9c6d6e989b": {
 			"type": "object",
 			"properties": {
+				"name": {
+					"type": "string"
+				},
 				"position": {
 					"$ref": "#/$defs/UamPoint_600bb96bb9"
 				},
@@ -9009,6 +9210,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"group": {
 					"type": "string"
+				},
+				"relations": {
+					"$ref": "#/$defs/Array_9d4803aa29"
 				},
 				"text": {
 					"type": "string"
@@ -10049,6 +10253,56 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"MoveDisplayNodeOperation_ae595c4c6f": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "moveDisplayNode"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"toIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toIndex"
+			],
+			"additionalProperties": false
+		},
 		"AddControllerOperation_f94f4ef38d": {
 			"type": "object",
 			"properties": {
@@ -10892,7 +11146,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 16
+					"const": 17
 				}
 			},
 			"required": [
@@ -11504,6 +11758,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"Array_ff2c30af2d": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d"
+			}
+		},
 		"DisplayNodeFilter_15d978b0af": {
 			"type": "object",
 			"properties": {
@@ -11671,6 +11931,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54"
 				},
 				{
+					"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f"
+				},
+				{
 					"$ref": "#/$defs/AddControllerOperation_f94f4ef38d"
 				},
 				{
@@ -11763,7 +12026,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 16
+					"const": 17
 				}
 			},
 			"required": [
@@ -12033,7 +12296,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 16
+					"const": 17
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -12048,10 +12311,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "@openfairygui/backend"
 				},
 				"methods": {
-					"$ref": "#/$defs/Shape_5f0e8ee676_wire"
+					"$ref": "#/$defs/Shape_3ad233d228_wire"
 				},
 				"read": {
-					"$ref": "#/$defs/__type_de50af0353_wire"
+					"$ref": "#/$defs/__type_2f1fea189b_wire"
 				},
 				"authoring": {
 					"$ref": "#/$defs/__type_cea960ae37_wire"
@@ -12085,7 +12348,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_5f0e8ee676_wire": {
+		"Shape_3ad233d228_wire": {
 			"type": "array",
 			"prefixItems": [
 				{
@@ -12114,7 +12377,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"type": "string",
+					"const": "queryEntities"
+				},
+				{
+					"type": "string",
 					"const": "queryDisplayNodes"
+				},
+				{
+					"type": "string",
+					"const": "searchDisplayNodes"
 				},
 				{
 					"type": "string",
@@ -12161,11 +12432,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "refreshCache"
 				}
 			],
-			"minItems": 18,
-			"maxItems": 18,
+			"minItems": 20,
+			"maxItems": 20,
 			"items": false
 		},
-		"__type_de50af0353_wire": {
+		"__type_2f1fea189b_wire": {
 			"type": "object",
 			"properties": {
 				"capabilitySnapshot": {
@@ -12183,8 +12454,14 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"entityQuery": {
 					"$ref": "#/$defs/__type_14ef9c17ee_wire"
 				},
+				"batchEntityQuery": {
+					"$ref": "#/$defs/__type_d73065cb2d_wire"
+				},
 				"displayNodeQuery": {
 					"$ref": "#/$defs/__type_181f67f6a1_wire"
+				},
+				"displayNodeSearch": {
+					"$ref": "#/$defs/__type_c82b7019a2_wire"
 				},
 				"sessionState": {
 					"$ref": "#/$defs/__type_21fe9bfc0c_wire"
@@ -12202,7 +12479,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"sessionSnapshot",
 				"projectOutline",
 				"entityQuery",
+				"batchEntityQuery",
 				"displayNodeQuery",
+				"displayNodeSearch",
 				"sessionState",
 				"resourceBytes",
 				"projectValidation"
@@ -12266,6 +12545,60 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			},
 			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes"
+			],
+			"additionalProperties": false
+		},
+		"__type_d73065cb2d_wire": {
+			"type": "object",
+			"properties": {
+				"kinds": {
+					"$ref": "#/$defs/ReadonlyArray_d9807c9d64_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "properties"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_ff8877b8c5_wire"
+				}
+			},
+			"required": [
+				"kinds",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_ff8877b8c5_wire": {
+			"type": "object",
+			"properties": {
+				"maxTargets": {
+					"type": "number",
+					"const": 50
+				},
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				}
+			},
+			"required": [
+				"maxTargets",
 				"maxBytes",
 				"maxDepth",
 				"maxNodes"
@@ -12355,6 +12688,37 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"maxNodes",
 				"defaultLimit",
 				"maxLimit"
+			],
+			"additionalProperties": false
+		},
+		"__type_c82b7019a2_wire": {
+			"type": "object",
+			"properties": {
+				"scope": {
+					"type": "string",
+					"const": "project"
+				},
+				"filterFields": {
+					"$ref": "#/$defs/ReadonlyArray_65b443321f_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "summary"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_7de0a6f325_wire"
+				}
+			},
+			"required": [
+				"scope",
+				"filterFields",
+				"projection",
+				"sourceBytes",
+				"limits"
 			],
 			"additionalProperties": false
 		},
@@ -20565,6 +20929,135 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"BackendResult_70172d441b_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendSuccess_b4deaf9fd1_wire"
+				}
+			]
+		},
+		"BackendSuccess_b4deaf9fd1_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendBatchEntitySnapshot_9312e8d874_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendBatchEntitySnapshot_9312e8d874_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"results": {
+					"$ref": "#/$defs/Array_077435fbcd_wire"
+				}
+			},
+			"required": [
+				"sessionId",
+				"revision",
+				"results"
+			],
+			"additionalProperties": false
+		},
+		"Array_077435fbcd_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendBatchEntityEntry_3edad411d7_wire"
+			}
+		},
+		"BackendBatchEntityEntry_3edad411d7_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_1dced02621_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_cc04927959_wire"
+				}
+			]
+		},
+		"__type_1dced02621_wire": {
+			"type": "object",
+			"properties": {
+				"target": {
+					"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
+				},
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"entity": {
+					"$ref": "#/$defs/Shape_4bca68b07d_wire"
+				}
+			},
+			"required": [
+				"target",
+				"ok",
+				"entity"
+			],
+			"additionalProperties": false
+		},
+		"__type_cc04927959_wire": {
+			"type": "object",
+			"properties": {
+				"target": {
+					"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
+				},
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/__type_517b235d55_wire"
+				}
+			},
+			"required": [
+				"target",
+				"ok",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"__type_517b235d55_wire": {
+			"type": "object",
+			"properties": {
+				"reason": {
+					"enum": [
+						"invalid_query",
+						"not_found",
+						"ambiguous"
+					]
+				},
+				"message": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"reason",
+				"message"
+			],
+			"additionalProperties": false
+		},
 		"BackendResult_b18bc44e67_wire": {
 			"anyOf": [
 				{
@@ -20764,6 +21257,172 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			},
 			"required": [
 				"resourceId"
+			],
+			"additionalProperties": false
+		},
+		"BackendResult_597821ff8b_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendSuccess_628c3163ab_wire"
+				}
+			]
+		},
+		"BackendSuccess_628c3163ab_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendDisplayNodeSearchResult_74668cef4c_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendDisplayNodeSearchResult_74668cef4c_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"totalMatched": {
+					"type": "number"
+				},
+				"truncated": {
+					"type": "boolean"
+				},
+				"nodes": {
+					"$ref": "#/$defs/Array_5e7fb6363e_wire"
+				}
+			},
+			"required": [
+				"sessionId",
+				"revision",
+				"totalMatched",
+				"truncated",
+				"nodes"
+			],
+			"additionalProperties": false
+		},
+		"Array_5e7fb6363e_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendCrossComponentDisplayNodeCandidate_b51f75c6da_wire"
+			}
+		},
+		"BackendCrossComponentDisplayNodeCandidate_b51f75c6da_wire": {
+			"type": "object",
+			"properties": {
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				},
+				"componentName": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"button",
+						"label",
+						"image",
+						"text",
+						"group",
+						"list",
+						"movieClip",
+						"component",
+						"richText",
+						"textInput",
+						"tree",
+						"graph",
+						"loader",
+						"loader3D",
+						"comboBox",
+						"progressBar",
+						"slider",
+						"scrollBar"
+					]
+				},
+				"index": {
+					"type": "number"
+				},
+				"position": {
+					"$ref": "#/$defs/__type_4b84b3d539_wire"
+				},
+				"size": {
+					"$ref": "#/$defs/__type_38742680c1_wire"
+				},
+				"visible": {
+					"type": "boolean"
+				},
+				"locked": {
+					"type": "boolean"
+				},
+				"touchable": {
+					"type": "boolean"
+				},
+				"group": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"title": {
+					"type": "string"
+				},
+				"resource": {
+					"$ref": "#/$defs/__type_6d828cf2a1_wire"
+				},
+				"url": {
+					"type": "string"
+				},
+				"gearCount": {
+					"type": "number"
+				},
+				"relationCount": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"packageId",
+				"componentResourceId",
+				"componentName",
+				"id",
+				"name",
+				"kind",
+				"index",
+				"position",
+				"size",
+				"visible",
+				"locked",
+				"touchable",
+				"gearCount",
+				"relationCount"
 			],
 			"additionalProperties": false
 		},
@@ -21790,6 +22449,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -21835,6 +22495,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -22066,6 +22727,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -22277,6 +22939,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -30030,6 +30693,234 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"CliEnvelope_69c87a0684": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_bf89755855"
+				},
+				{
+					"$ref": "#/$defs/__type_0db0e5c957"
+				}
+			]
+		},
+		"__type_bf89755855": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "prune"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/PruneReport_b6aa269c2a"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"PruneReport_b6aa269c2a": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"dryRun": {
+					"type": "boolean"
+				},
+				"removedCount": {
+					"type": "number"
+				},
+				"removed": {
+					"$ref": "#/$defs/Array_336772d610"
+				}
+			},
+			"required": [
+				"projectPath",
+				"dryRun",
+				"removedCount",
+				"removed"
+			],
+			"additionalProperties": false
+		},
+		"Array_336772d610": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_0bd51fbb8b"
+			}
+		},
+		"__type_0bd51fbb8b": {
+			"type": "object",
+			"properties": {
+				"packageId": {
+					"type": "string"
+				},
+				"packageName": {
+					"type": "string"
+				},
+				"resourceId": {
+					"type": "string"
+				},
+				"resourceName": {
+					"type": "string"
+				},
+				"propertyType": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"packageId",
+				"packageName",
+				"resourceId",
+				"resourceName",
+				"propertyType"
+			],
+			"additionalProperties": false
+		},
+		"__type_0db0e5c957": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "prune"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4"
+				},
+				"result": {
+					"$ref": "#/$defs/PruneReport_b6aa269c2a"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"CliEnvelope_b4fa1147d9": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_a43292b757"
+				},
+				{
+					"$ref": "#/$defs/__type_28bc496672"
+				}
+			]
+		},
+		"__type_a43292b757": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "rename"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/RenameReport_2d3338d464"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"RenameReport_2d3338d464": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"dryRun": {
+					"type": "boolean"
+				},
+				"packageName": {
+					"type": "string"
+				},
+				"resourceId": {
+					"type": "string"
+				},
+				"oldName": {
+					"type": "string"
+				},
+				"newName": {
+					"type": "string"
+				},
+				"updateReferences": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"projectPath",
+				"dryRun",
+				"packageName",
+				"resourceId",
+				"oldName",
+				"newName",
+				"updateReferences"
+			],
+			"additionalProperties": false
+		},
+		"__type_28bc496672": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "rename"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4"
+				},
+				"result": {
+					"$ref": "#/$defs/RenameReport_2d3338d464"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
 		"CliEnvelope_f01ada3ccf": {
 			"anyOf": [
 				{
@@ -30326,7 +31217,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 16
+					"const": 17
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -30341,10 +31232,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "@openfairygui/backend"
 				},
 				"methods": {
-					"$ref": "#/$defs/Shape_5f0e8ee676"
+					"$ref": "#/$defs/Shape_3ad233d228"
 				},
 				"read": {
-					"$ref": "#/$defs/__type_de50af0353"
+					"$ref": "#/$defs/__type_2f1fea189b"
 				},
 				"authoring": {
 					"$ref": "#/$defs/__type_cea960ae37"
@@ -30378,7 +31269,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_5f0e8ee676": {
+		"Shape_3ad233d228": {
 			"type": "array",
 			"prefixItems": [
 				{
@@ -30407,7 +31298,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"type": "string",
+					"const": "queryEntities"
+				},
+				{
+					"type": "string",
 					"const": "queryDisplayNodes"
+				},
+				{
+					"type": "string",
+					"const": "searchDisplayNodes"
 				},
 				{
 					"type": "string",
@@ -30454,11 +31353,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "refreshCache"
 				}
 			],
-			"minItems": 18,
-			"maxItems": 18,
+			"minItems": 20,
+			"maxItems": 20,
 			"items": false
 		},
-		"__type_de50af0353": {
+		"__type_2f1fea189b": {
 			"type": "object",
 			"properties": {
 				"capabilitySnapshot": {
@@ -30476,8 +31375,14 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"entityQuery": {
 					"$ref": "#/$defs/__type_14ef9c17ee"
 				},
+				"batchEntityQuery": {
+					"$ref": "#/$defs/__type_d73065cb2d"
+				},
 				"displayNodeQuery": {
 					"$ref": "#/$defs/__type_181f67f6a1"
+				},
+				"displayNodeSearch": {
+					"$ref": "#/$defs/__type_c82b7019a2"
 				},
 				"sessionState": {
 					"$ref": "#/$defs/__type_21fe9bfc0c"
@@ -30495,7 +31400,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"sessionSnapshot",
 				"projectOutline",
 				"entityQuery",
+				"batchEntityQuery",
 				"displayNodeQuery",
+				"displayNodeSearch",
 				"sessionState",
 				"resourceBytes",
 				"projectValidation"
@@ -30559,6 +31466,60 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			},
 			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes"
+			],
+			"additionalProperties": false
+		},
+		"__type_d73065cb2d": {
+			"type": "object",
+			"properties": {
+				"kinds": {
+					"$ref": "#/$defs/ReadonlyArray_d9807c9d64"
+				},
+				"projection": {
+					"type": "string",
+					"const": "properties"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_ff8877b8c5"
+				}
+			},
+			"required": [
+				"kinds",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_ff8877b8c5": {
+			"type": "object",
+			"properties": {
+				"maxTargets": {
+					"type": "number",
+					"const": 50
+				},
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				}
+			},
+			"required": [
+				"maxTargets",
 				"maxBytes",
 				"maxDepth",
 				"maxNodes"
@@ -30648,6 +31609,37 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"maxNodes",
 				"defaultLimit",
 				"maxLimit"
+			],
+			"additionalProperties": false
+		},
+		"__type_c82b7019a2": {
+			"type": "object",
+			"properties": {
+				"scope": {
+					"type": "string",
+					"const": "project"
+				},
+				"filterFields": {
+					"$ref": "#/$defs/ReadonlyArray_65b443321f"
+				},
+				"projection": {
+					"type": "string",
+					"const": "summary"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_7de0a6f325"
+				}
+			},
+			"required": [
+				"scope",
+				"filterFields",
+				"projection",
+				"sourceBytes",
+				"limits"
 			],
 			"additionalProperties": false
 		},
@@ -31802,6 +32794,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -31847,6 +32840,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -32078,6 +33072,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -32289,6 +33284,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
+						"moveDisplayNode",
 						"addController",
 						"updateController",
 						"removeController",
@@ -33489,6 +34485,97 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"result": {
 					"$ref": "#/$defs/InspectReport_55a7994c5a"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"CliEnvelope_55e2263f6b": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_47651e2b32"
+				},
+				{
+					"$ref": "#/$defs/__type_ba7bd6e59d"
+				}
+			]
+		},
+		"__type_47651e2b32": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"CodegenReport_e2fbbdcf26": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_5444db1618"
+				},
+				"files": {
+					"$ref": "#/$defs/Array_c7cb5c5238"
+				},
+				"deletedFiles": {
+					"$ref": "#/$defs/Array_5444db1618"
+				}
+			},
+			"required": [
+				"projectPath",
+				"packages",
+				"files",
+				"deletedFiles"
+			],
+			"additionalProperties": false
+		},
+		"__type_ba7bd6e59d": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4"
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26"
 				}
 			},
 			"required": [
@@ -35357,5 +36444,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "efcb035e34f4fabf1b61902321a232bd0644b74b6f6d02d4f378e006b872e0cb"
+	"digest": "b6dab052b4ab707208253e6b7262fad7e8196c2249d9662807d80faef639cc93"
 };

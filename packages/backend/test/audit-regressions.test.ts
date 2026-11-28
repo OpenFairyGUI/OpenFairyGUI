@@ -228,3 +228,75 @@ test('getInstalledContractToolBytePaths and cached findInstalledDocumentation re
 		expectedIds,
 	);
 });
+
+test('searchDisplayNodes searches across packages/components and queryEntities batches entity snapshots', async (t) => {
+	const doc = new Document();
+	const pkgA = doc.createPackage('PkgA').setId('pkgA');
+	const compA = doc.createComponent('ViewA').setId('cmpA').setPath('/').setSize(200, 100);
+	compA.addChild(doc.createGTextField('heroTitle').setId('n1').setText('Welcome Hero'));
+	pkgA.addResource(compA);
+
+	const pkgB = doc.createPackage('PkgB').setId('pkgB');
+	const compB = doc.createComponent('ViewB').setId('cmpB').setPath('/').setSize(200, 100);
+	compB.addChild(doc.createGTextField('subTitle').setId('n2').setText('Hero Sub'));
+	pkgB.addResource(compB);
+
+	const runtime = createNodeBackendRuntime();
+	try {
+		const opened = runtime.openProjectSession({ project: liftDocumentToUamProject(doc) });
+		t.true(opened.ok);
+		if (!opened.ok) return;
+		const sessionId = opened.data.sessionId;
+
+		const allHits = runtime.searchDisplayNodes({ sessionId, filter: { textContains: 'Hero' } });
+		t.true(allHits.ok);
+		if (allHits.ok) {
+			t.is(allHits.data.totalMatched, 2);
+			t.deepEqual(
+				allHits.data.nodes.map((n) => [n.packageId, n.componentResourceId, n.componentName, n.id]),
+				[
+					['pkgA', 'cmpA', 'ViewA', 'n1'],
+					['pkgB', 'cmpB', 'ViewB', 'n2'],
+				],
+			);
+		}
+
+		const scoped = runtime.searchDisplayNodes({
+			sessionId,
+			packageId: 'pkgB',
+			filter: { textContains: 'Hero' },
+		});
+		t.true(scoped.ok);
+		if (scoped.ok) {
+			t.is(scoped.data.totalMatched, 1);
+			t.is(scoped.data.nodes[0]?.id, 'n2');
+		}
+
+		const batch = runtime.queryEntities({
+			sessionId,
+			targets: [
+				{
+					kind: 'displayNode',
+					selector: { packageId: 'pkgA', componentResourceId: 'cmpA', displayNodeId: 'n1' },
+				},
+				{
+					kind: 'displayNode',
+					selector: { packageId: 'pkgB', componentResourceId: 'cmpB', displayNodeId: 'missing' },
+				},
+				{ kind: 'component', selector: { packageId: 'pkgB', componentResourceId: 'cmpB' } },
+			],
+		});
+		t.true(batch.ok);
+		if (batch.ok) {
+			t.is(batch.data.results.length, 3);
+			t.true(batch.data.results[0]?.ok);
+			t.false(batch.data.results[1]?.ok);
+			if (!batch.data.results[1]?.ok) {
+				t.is(batch.data.results[1]?.error.reason, 'not_found');
+			}
+			t.true(batch.data.results[2]?.ok);
+		}
+	} finally {
+		await disposeBackendRuntime(runtime);
+	}
+});

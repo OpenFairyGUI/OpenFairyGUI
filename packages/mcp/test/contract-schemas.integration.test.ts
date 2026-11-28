@@ -23,7 +23,7 @@ import { createMcpFixtureProject, createTempMcpProject } from './helpers.js';
 
 test('operation discovery returns precise, isolated schemas including nested properties and byte arrays', (t) => {
 	const catalog = getOpenFairyGuiOperationCatalog();
-	t.is(catalog.operations.length, 41);
+	t.is(catalog.operations.length, 42);
 	for (const { kind, schemaUri } of catalog.operations) {
 		t.is(schemaUri, `${OPENFAIRYGUI_OPERATION_CATALOG_URI}/${kind}`);
 		const schema = getOpenFairyGuiOperationSchema(kind);
@@ -79,7 +79,7 @@ test('wire schemas use uniform items for fixed numeric tuples without weakening 
 	await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
 	try {
 		const { tools } = await client.listTools();
-		t.is(tools.length, 19);
+		t.is(tools.length, 21);
 		t.deepEqual(
 			tools.map((tool) => tool.name),
 			[...OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.map((tool) => tool.name), 'openfairygui_docs_read'],

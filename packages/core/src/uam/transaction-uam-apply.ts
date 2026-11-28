@@ -385,6 +385,24 @@ export function applyUamDisplayListRewriteOperation(
 			found.component.component.displayList.splice(nodeIndex, 1);
 			return;
 		}
+		case 'moveDisplayNode': {
+			const found = findDisplayNodeSpecWithPath(project, operation.selector);
+			if (!found) {
+				throw new Error(
+					`Display node "${operation.selector.displayNodeId}" was not found in component "${operation.selector.componentResourceId}".`,
+				);
+			}
+			const list = found.component.component.displayList;
+			if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0 || operation.toIndex >= list.length) {
+				throw new Error(`moveDisplayNode.toIndex ${operation.toIndex} is out of bounds.`);
+			}
+			const fromIndex = list.indexOf(found.node);
+			if (fromIndex !== operation.toIndex) {
+				list.splice(fromIndex, 1);
+				list.splice(operation.toIndex, 0, found.node);
+			}
+			return;
+		}
 	}
 }
 
@@ -749,6 +767,7 @@ function applyUamNativeOperation(
 		}
 		case 'attachDisplayNode':
 		case 'detachDisplayNode':
+		case 'moveDisplayNode':
 			applyUamDisplayListRewriteOperation(project, operation, options);
 			return;
 		default:

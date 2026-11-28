@@ -141,7 +141,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `efcb035e34f4fabf1b61902321a232bd0644b74b6f6d02d4f378e006b872e0cb`
+SHA-256: `b6dab052b4ab707208253e6b7262fad7e8196c2249d9662807d80faef639cc93`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -174,6 +174,7 @@ SHA-256: `efcb035e34f4fabf1b61902321a232bd0644b74b6f6d02d4f378e006b872e0cb`
 | `setComponentProps` | `selector`, `props`, `opId?` |
 | `attachDisplayNode` | `selector`, `atIndex`, `node`, `opId?` |
 | `detachDisplayNode` | `selector`, `opId?` |
+| `moveDisplayNode` | `selector`, `toIndex`, `opId?` |
 | `addController` | `selector`, `controller`, `opId?` |
 | `updateController` | `selector`, `controller`, `opId?` |
 | `removeController` | `selector`, `opId?` |
@@ -195,7 +196,9 @@ SHA-256: `efcb035e34f4fabf1b61902321a232bd0644b74b6f6d02d4f378e006b872e0cb`
 | `getSession` | `openfairygui_backend_get_session` | `sessionId` | `true` |
 | `getProjectOutline` | `openfairygui_backend_get_project_outline` | `sessionId` | `true` |
 | `queryEntity` | `openfairygui_backend_query_entity` | `sessionId`, `target` | `true` |
+| `queryEntities` | `openfairygui_backend_query_entities` | `sessionId`, `targets` | `true` |
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
+| `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |
@@ -213,12 +216,15 @@ SHA-256: `efcb035e34f4fabf1b61902321a232bd0644b74b6f6d02d4f378e006b872e0cb`
 | `publish` | `cli/publish` |
 | `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
+| `prune` | `cli/prune` |
+| `rename` | `cli/rename` |
 | `tx` | `cli/tx` |
 | `tx preflight` | `cli/tx preflight` |
 | `tx apply` | `cli/tx apply` |
 | `ofgui` | `cli/ofgui` |
 | `docs` | `cli/docs` |
 | `inspect` | `cli/inspect` |
+| `codegen` | `cli/codegen` |
 | `doctor` | `cli/doctor` |
 | `backend-capabilities` | `cli/backend-capabilities` |
 | `docs ls` | `cli/docs ls` |

@@ -981,6 +981,36 @@ export function validateLifecycleOperationPayloads(
 					operation.kind,
 				);
 				break;
+			case 'moveDisplayNode': {
+				validateTouchedDisplayNodeKind(
+					projected,
+					operation.selector,
+					`${operationPath}.selector.displayNodeId`,
+					issues,
+					operation.kind,
+				);
+				if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0) {
+					pushSupportIssue(
+						issues,
+						'invalid_attach_index',
+						`${operationPath}.toIndex`,
+						'moveDisplayNode.toIndex must be a non-negative integer.',
+						{ operationKind: operation.kind },
+					);
+				} else {
+					const component = findComponentSpec(projected, operation.selector);
+					if (component && operation.toIndex >= component.component.displayList.length) {
+						pushSupportIssue(
+							issues,
+							'invalid_attach_index',
+							`${operationPath}.toIndex`,
+							`moveDisplayNode.toIndex must be between 0 and ${Math.max(0, component.component.displayList.length - 1)}.`,
+							{ operationKind: operation.kind },
+						);
+					}
+				}
+				break;
+			}
 			case 'setDisplayNodeProps':
 				validateTouchedDisplayNodeKind(
 					projected,
