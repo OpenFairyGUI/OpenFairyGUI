@@ -1,5 +1,5 @@
 export { Logger, Verbosity, type ILogger } from './logger.js';
-export { generateId, parseURL, buildURL } from './id-utils.js';
+export { generateId, parseURL, parseUiUrl, extractUiUrls, buildURL, type ParsedUiUrl } from './id-utils.js';
 export {
 	parseXML,
 	parseXYString,

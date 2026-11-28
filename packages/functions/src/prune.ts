@@ -1,5 +1,5 @@
-import { type Component, type Document, type Package, type Transform, parseURL } from '@openfairygui/core';
-import { collectPackageResourceReferences } from './publish/resource-references.js';
+import { extractUiUrls, type Document, type Package, type Transform } from '@openfairygui/core';
+import { collectPackageResourceReferences, resolveUiReference } from './publish/resource-references.js';
 import type { RootProjectSettings } from './shared-types.js';
 import { createTransform } from './utils.js';
 
@@ -36,36 +36,16 @@ function refKey(packageId: string, resourceId: string): string {
 	return `${packageId}:${resourceId}`;
 }
 
-function resolveUiRef(doc: Document, url: string | null | undefined): { packageId: string; resourceId: string } | null {
-	if (!url || !url.startsWith('ui://')) return null;
-	const parsed = parseURL(url);
-	if (parsed) return parsed;
-	const body = url.slice(5);
-	const slashIndex = body.indexOf('/');
-	if (slashIndex <= 0) return null;
-	const pkgToken = body.slice(0, slashIndex);
-	const resToken = body.slice(slashIndex + 1);
-	if (!resToken) return null;
-	const root = doc.getRoot();
-	const pkg =
-		root.getPackageById(pkgToken) ?? root.listPackages().find((candidate) => candidate.getName() === pkgToken);
-	if (!pkg) return null;
-	const res =
-		pkg.getResourceById(resToken) ?? pkg.listResources().find((candidate) => candidate.getName() === resToken);
-	if (!res) return null;
-	return { packageId: pkg.getId(), resourceId: res.getId() };
-}
-
 function addUiUrlToSet(doc: Document, target: Set<string>, value: unknown): void {
 	if (Array.isArray(value)) {
 		for (const item of value) addUiUrlToSet(doc, target, item);
 		return;
 	}
 	if (typeof value !== 'string' || !value.includes('ui://')) return;
-	const direct = resolveUiRef(doc, value);
+	const direct = resolveUiReference(value, doc);
 	if (direct) target.add(refKey(direct.packageId, direct.resourceId));
-	for (const match of value.matchAll(/ui:\/\/([^\s"'<>[\]]+)/giu)) {
-		const resolved = resolveUiRef(doc, `ui://${match[1] ?? ''}`);
+	for (const url of extractUiUrls(value)) {
+		const resolved = resolveUiReference(url, doc);
 		if (resolved) target.add(refKey(resolved.packageId, resolved.resourceId));
 	}
 }
@@ -82,106 +62,18 @@ function collectAllReferencedResources(doc: Document): Set<string> {
 		}
 	}
 
-	// 2. All component references across all packages (local, cross-package, named ui://, gears, transitions, etc.)
+	// 2. All component references across all packages (local, cross-package, named ui://, gears, transitions, design-time, etc.)
 	for (const pkg of root.listPackages()) {
-		const pkgId = pkg.getId();
-		const pkgRefs = collectPackageResourceReferences(pkg, doc, { exportedOnly: false, includeBranches: true });
-		for (const localId of pkgRefs.localResourceIds) {
-			referenced.add(refKey(pkgId, localId));
-		}
-		for (const comp of pkg.listComponents()) {
-			const designImage = (comp as Component & { getDesignImage?(): string }).getDesignImage?.();
-			addUiUrlToSet(doc, referenced, designImage);
-			const hitTest = (comp as Component & { getHitTest?(): string }).getHitTest?.();
-			if (hitTest) {
-				const hitId = hitTest.split(',')[0]?.trim();
-				if (hitId) referenced.add(refKey(pkgId, hitId));
-			}
-			for (const child of comp.listChildren()) {
-				const anyChild = child as unknown as {
-					getSrc?(): string;
-					getPackageId?(): string;
-					getUrl?(): string;
-					getDefaultItem?(): string;
-					getIcon?(): string;
-					getSelectedIcon?(): string;
-					getDropdown?(): string;
-					getSound?(): string;
-					getFont?(): string | string[];
-					getText?(): string;
-					getInstanceSound?(): string;
-					getInstanceIcon?(): string;
-					getInstanceSelectedIcon?(): string;
-					getVtScrollBarRes?(): string;
-					getHzScrollBarRes?(): string;
-					getHeaderRes?(): string;
-					getFooterRes?(): string;
-					getInstanceComboItems?(): Array<{ icon?: string | null }>;
-					getListItems?(): Array<{
-						icon?: string | null;
-						selectedIcon?: string | null;
-						url?: string | null;
-						propertyOverrides?: Array<{ value: string }>;
-					}>;
-					getPropertyOverrides?(): Array<{ value: string }>;
-					listGears?(): Array<{
-						getValues?(): string;
-						getPageValues?(): Record<string, string | null>;
-						getDefaultValue?(): string | null;
-					}>;
-				};
-				const src = anyChild.getSrc?.();
-				if (src) {
-					if (src.startsWith('ui://')) {
-						addUiUrlToSet(doc, referenced, src);
-					} else {
-						const targetPkgId = anyChild.getPackageId?.()?.trim() || pkgId;
-						referenced.add(refKey(targetPkgId, src));
-					}
-				}
-				for (const field of [
-					anyChild.getUrl?.(),
-					anyChild.getDefaultItem?.(),
-					anyChild.getIcon?.(),
-					anyChild.getSelectedIcon?.(),
-					anyChild.getDropdown?.(),
-					anyChild.getSound?.(),
-					anyChild.getFont?.(),
-					anyChild.getText?.(),
-					anyChild.getInstanceSound?.(),
-					anyChild.getInstanceIcon?.(),
-					anyChild.getInstanceSelectedIcon?.(),
-					anyChild.getVtScrollBarRes?.(),
-					anyChild.getHzScrollBarRes?.(),
-					anyChild.getHeaderRes?.(),
-					anyChild.getFooterRes?.(),
-				]) {
-					addUiUrlToSet(doc, referenced, field);
-				}
-				for (const item of anyChild.getInstanceComboItems?.() ?? []) {
-					addUiUrlToSet(doc, referenced, item.icon);
-				}
-				for (const item of anyChild.getListItems?.() ?? []) {
-					addUiUrlToSet(doc, referenced, item.icon);
-					addUiUrlToSet(doc, referenced, item.selectedIcon);
-					addUiUrlToSet(doc, referenced, item.url);
-					for (const override of item.propertyOverrides ?? []) addUiUrlToSet(doc, referenced, override.value);
-				}
-				for (const override of anyChild.getPropertyOverrides?.() ?? []) {
-					addUiUrlToSet(doc, referenced, override.value);
-				}
-				for (const gear of anyChild.listGears?.() ?? []) {
-					addUiUrlToSet(doc, referenced, gear.getValues?.());
-					addUiUrlToSet(doc, referenced, Object.values(gear.getPageValues?.() ?? {}));
-					addUiUrlToSet(doc, referenced, gear.getDefaultValue?.());
-				}
-			}
-			for (const transition of comp.listTransitions()) {
-				for (const item of transition.listItems()) {
-					addUiUrlToSet(doc, referenced, item.getStartValue());
-					addUiUrlToSet(doc, referenced, item.getEndValue());
-				}
-			}
+		const pkgRefs = collectPackageResourceReferences(pkg, doc, {
+			exportedOnly: false,
+			includeBranches: true,
+			includeClearedOnPublish: true,
+			includeExternalFonts: true,
+			includeDesignTime: true,
+			includeExcludedComponents: true,
+		});
+		for (const key of pkgRefs.resourceKeys) {
+			referenced.add(key);
 		}
 	}
 

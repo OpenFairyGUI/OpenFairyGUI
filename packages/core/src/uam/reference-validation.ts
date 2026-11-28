@@ -1,36 +1,7 @@
 import type { UamPackage, UamProject, UamValidationIssue } from './model.js';
+import { collectUiReferences, findUiResource } from './ui-references.js';
 
 type ResourceKind = UamPackage['resources'][number]['kind'];
-
-function findUiResource(project: UamProject, value: string) {
-	if (!value.startsWith('ui://')) return null;
-	const reference = value.slice(5);
-	const slashIndex = reference.indexOf('/');
-	if (slashIndex >= 0) {
-		const packageKey = reference.slice(0, slashIndex);
-		const resourceKey = reference.slice(slashIndex + 1);
-		const pkg = project.packages.find((candidate) => candidate.id === packageKey || candidate.name === packageKey);
-		return (
-			pkg?.resources.find(
-				(resource) =>
-					resource.id === resourceKey ||
-					resource.name === resourceKey ||
-					resource.name.replace(/\.[^.]+$/, '') === resourceKey,
-			) ?? null
-		);
-	}
-	const pkg = [...project.packages]
-		.sort((left, right) => right.id.length - left.id.length)
-		.find((candidate) => reference.startsWith(candidate.id));
-	return pkg?.resources.find((resource) => resource.id === reference.slice(pkg.id.length)) ?? null;
-}
-
-function collectUiReferences(value: unknown): string[] {
-	if (Array.isArray(value)) return value.flatMap(collectUiReferences);
-	if (typeof value === 'object' && value !== null) return Object.values(value).flatMap(collectUiReferences);
-	if (typeof value !== 'string') return [];
-	return [...value.matchAll(/ui:\/\/[^\s"'<>()[\]{}]+/g)].map((match) => match[0]);
-}
 
 export function validateUamReferences(project: UamProject): UamValidationIssue[] {
 	const issues: UamValidationIssue[] = [];
