@@ -3,8 +3,8 @@ import type { ContractSnapshot } from '../docs.js';
 export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
-		"BACKEND_CONTRACT_VERSION": "3.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 17
+		"BACKEND_CONTRACT_VERSION": "4.0.0",
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 18
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -1338,161 +1338,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"anyOf": [
 							{
 								"$ref": "#/$defs/BackendResult_01bd3005ba_wire"
-							},
-							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
-							}
-						]
-					}
-				},
-				"required": [
-					"backendResult"
-				],
-				"additionalProperties": false
-			},
-			"bytePaths": [],
-			"outputBytePaths": []
-		},
-		"getEvents": {
-			"name": "openfairygui_backend_get_events",
-			"backendMethod": "getEvents",
-			"title": "Get Runtime Events",
-			"description": "Poll backend runtime events for a session using the backend event cursor contract. Complete tool response is limited to 16 MiB.",
-			"maxResponseBytes": 16777216,
-			"annotations": {
-				"readOnlyHint": true,
-				"idempotentHint": true,
-				"openWorldHint": false
-			},
-			"input": {
-				"type": "object",
-				"properties": {
-					"sessionId": {
-						"type": "string",
-						"minLength": 1
-					},
-					"after": {
-						"type": "string"
-					},
-					"limit": {
-						"type": "integer",
-						"minimum": 0
-					}
-				},
-				"required": [
-					"sessionId"
-				],
-				"additionalProperties": false
-			},
-			"output": {
-				"type": "object",
-				"properties": {
-					"backendResult": {
-						"anyOf": [
-							{
-								"$ref": "#/$defs/BackendResult_b9c9b1027d_wire"
-							},
-							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
-							},
-							{
-								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb"
-							}
-						]
-					}
-				},
-				"required": [
-					"backendResult"
-				],
-				"additionalProperties": false
-			},
-			"bytePaths": [],
-			"outputBytePaths": []
-		},
-		"getCacheSnapshot": {
-			"name": "openfairygui_backend_get_cache_snapshot",
-			"backendMethod": "getCacheSnapshot",
-			"title": "Get Cache Snapshot",
-			"description": "Return the backend P2 derived read-only cache snapshot for a session.",
-			"annotations": {
-				"readOnlyHint": true,
-				"idempotentHint": true,
-				"openWorldHint": false
-			},
-			"input": {
-				"type": "object",
-				"properties": {
-					"sessionId": {
-						"type": "string",
-						"minLength": 1
-					}
-				},
-				"required": [
-					"sessionId"
-				],
-				"additionalProperties": false
-			},
-			"output": {
-				"type": "object",
-				"properties": {
-					"backendResult": {
-						"anyOf": [
-							{
-								"$ref": "#/$defs/BackendResult_9ce39ecd14_wire"
-							},
-							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
-							}
-						]
-					}
-				},
-				"required": [
-					"backendResult"
-				],
-				"additionalProperties": false
-			},
-			"bytePaths": [],
-			"outputBytePaths": []
-		},
-		"refreshCache": {
-			"name": "openfairygui_backend_refresh_cache",
-			"backendMethod": "refreshCache",
-			"title": "Refresh Cache",
-			"description": "Synchronously refresh the derived session cache and return its revision-bound snapshot.",
-			"annotations": {
-				"readOnlyHint": false,
-				"destructiveHint": false,
-				"idempotentHint": true,
-				"openWorldHint": false
-			},
-			"input": {
-				"type": "object",
-				"properties": {
-					"sessionId": {
-						"type": "string",
-						"minLength": 1
-					},
-					"reason": {
-						"enum": [
-							"manual",
-							"session_open",
-							"after_save"
-						],
-						"minLength": 1
-					}
-				},
-				"required": [
-					"sessionId"
-				],
-				"additionalProperties": false
-			},
-			"output": {
-				"type": "object",
-				"properties": {
-					"backendResult": {
-						"anyOf": [
-							{
-								"$ref": "#/$defs/BackendResult_9ce39ecd14_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
@@ -11142,11 +10987,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"contractVersion": {
 					"type": "string",
-					"const": "3.0.0"
+					"const": "4.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 17
+					"const": 18
 				}
 			},
 			"required": [
@@ -11293,7 +11138,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"uam_fidelity_unsupported",
 						"materialize_validation_failed",
 						"write_failed",
-						"event_cursor_invalid",
 						"capability_unavailable",
 						"project_root_not_allowed",
 						"project_open_failed"
@@ -12022,11 +11866,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"contractVersion": {
 					"type": "string",
-					"const": "3.0.0"
+					"const": "4.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 17
+					"const": 18
 				}
 			},
 			"required": [
@@ -12173,7 +12017,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"uam_fidelity_unsupported",
 						"materialize_validation_failed",
 						"write_failed",
-						"event_cursor_invalid",
 						"capability_unavailable",
 						"project_root_not_allowed",
 						"project_open_failed"
@@ -12292,11 +12135,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"contractVersion": {
 					"type": "string",
-					"const": "3.0.0"
+					"const": "4.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 17
+					"const": 18
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -12311,7 +12154,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "@openfairygui/backend"
 				},
 				"methods": {
-					"$ref": "#/$defs/Shape_3ad233d228_wire"
+					"$ref": "#/$defs/Shape_8db9662fd4_wire"
 				},
 				"read": {
 					"$ref": "#/$defs/__type_2f1fea189b_wire"
@@ -12329,7 +12172,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/__object_c0c6c6fd1f_wire"
 				},
 				"runtime": {
-					"$ref": "#/$defs/__type_7f19263365_wire"
+					"$ref": "#/$defs/__type_cffe80394e_wire"
 				}
 			},
 			"required": [
@@ -12348,7 +12191,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_3ad233d228_wire": {
+		"Shape_8db9662fd4_wire": {
 			"type": "array",
 			"prefixItems": [
 				{
@@ -12418,22 +12261,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				{
 					"type": "string",
 					"const": "closeSession"
-				},
-				{
-					"type": "string",
-					"const": "getEvents"
-				},
-				{
-					"type": "string",
-					"const": "getCacheSnapshot"
-				},
-				{
-					"type": "string",
-					"const": "refreshCache"
 				}
 			],
-			"minItems": 20,
-			"maxItems": 20,
+			"minItems": 17,
+			"maxItems": 17,
 			"items": false
 		},
 		"__type_2f1fea189b_wire": {
@@ -13219,7 +13050,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_7f19263365_wire": {
+		"__type_cffe80394e_wire": {
 			"type": "object",
 			"properties": {
 				"sessionRuntime": {
@@ -13249,12 +13080,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"pathPolicy": {
 					"$ref": "#/$defs/__type_392db18b21_wire"
-				},
-				"events": {
-					"$ref": "#/$defs/__type_95a4d6b6f7_wire"
-				},
-				"cache": {
-					"$ref": "#/$defs/__type_5cd47c93eb_wire"
 				}
 			},
 			"required": [
@@ -13265,9 +13090,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"coordinatedSave",
 				"atomicSave",
 				"staleRevisionProtection",
-				"pathPolicy",
-				"events",
-				"cache"
+				"pathPolicy"
 			],
 			"additionalProperties": false
 		},
@@ -13303,67 +13126,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"saveTarget",
 				"outputTargets",
 				"workspaceBoundary"
-			],
-			"additionalProperties": false
-		},
-		"__type_95a4d6b6f7_wire": {
-			"type": "object",
-			"properties": {
-				"polling": {
-					"type": "boolean",
-					"const": true
-				},
-				"subscriptions": {
-					"type": "boolean",
-					"const": false
-				},
-				"retentionLimit": {
-					"type": "number",
-					"const": 1000
-				},
-				"sequenceScope": {
-					"type": "string",
-					"const": "runtime"
-				}
-			},
-			"required": [
-				"polling",
-				"subscriptions",
-				"retentionLimit",
-				"sequenceScope"
-			],
-			"additionalProperties": false
-		},
-		"__type_5cd47c93eb_wire": {
-			"type": "object",
-			"properties": {
-				"derivedReadOnly": {
-					"type": "boolean",
-					"const": true
-				},
-				"keyedBy": {
-					"type": "string",
-					"const": "sessionId"
-				},
-				"refreshMode": {
-					"type": "string",
-					"const": "synchronous"
-				},
-				"sourceOfTruth": {
-					"type": "boolean",
-					"const": false
-				},
-				"refreshMethod": {
-					"type": "string",
-					"const": "refreshCache"
-				}
-			},
-			"required": [
-				"derivedReadOnly",
-				"keyedBy",
-				"refreshMode",
-				"sourceOfTruth",
-				"refreshMethod"
 			],
 			"additionalProperties": false
 		},
@@ -23631,285 +23393,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"BackendResult_b9c9b1027d_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSuccess_cb905c8825_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendFailure_00cfd06872_wire"
-				}
-			]
-		},
-		"BackendSuccess_cb905c8825_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/GetEventsSnapshot_86f608a02b_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"GetEventsSnapshot_86f608a02b_wire": {
-			"type": "object",
-			"properties": {
-				"events": {
-					"$ref": "#/$defs/Array_e56a1506b7_wire"
-				},
-				"oldestSequence": {
-					"type": "number"
-				},
-				"currentSequence": {
-					"type": "number"
-				},
-				"cursorExpired": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"events",
-				"oldestSequence",
-				"currentSequence",
-				"cursorExpired"
-			],
-			"additionalProperties": false
-		},
-		"Array_e56a1506b7_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendEvent_c28792ed1c_wire"
-			}
-		},
-		"BackendEvent_c28792ed1c_wire": {
-			"type": "object",
-			"properties": {
-				"sequence": {
-					"type": "number"
-				},
-				"kind": {
-					"enum": [
-						"session.opened",
-						"transaction.applied",
-						"transaction.rejected",
-						"save.started",
-						"save.completed",
-						"save.failed",
-						"session.closeRequested",
-						"session.closed",
-						"cache.invalidated",
-						"cache.updated"
-					]
-				},
-				"timestamp": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"cacheRevision": {
-					"type": "number"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604_wire"
-				},
-				"payload": {}
-			},
-			"required": [
-				"sequence",
-				"kind",
-				"timestamp",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"BackendFailure_00cfd06872_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_ad61761f3c_wire"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_ad61761f3c_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543_wire"
-				},
-				{
-					"$ref": "#/$defs/EventCursorInvalidError_a59b20e40d_wire"
-				}
-			]
-		},
-		"EventCursorInvalidError_a59b20e40d_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "event_cursor_invalid"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"after": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"after"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_9ce39ecd14_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendSuccess_31cc9fb020_wire"
-				}
-			]
-		},
-		"BackendSuccess_31cc9fb020_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendCacheSnapshot_e50c46374b_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendCacheSnapshot_e50c46374b_wire": {
-			"type": "object",
-			"properties": {
-				"cacheRevision": {
-					"type": "number"
-				},
-				"entries": {
-					"$ref": "#/$defs/Array_d53b7552d7_wire"
-				}
-			},
-			"required": [
-				"cacheRevision",
-				"entries"
-			],
-			"additionalProperties": false
-		},
-		"Array_d53b7552d7_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendCacheEntry_0eb97be767_wire"
-			}
-		},
-		"BackendCacheEntry_0eb97be767_wire": {
-			"type": "object",
-			"properties": {
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"dirty": {
-					"type": "boolean"
-				},
-				"valid": {
-					"type": "boolean"
-				},
-				"indexedAt": {
-					"type": "string"
-				},
-				"summary": {
-					"$ref": "#/$defs/__type_92b115253d_wire"
-				}
-			},
-			"required": [
-				"canonicalPathKey",
-				"revision",
-				"lastSavedRevision",
-				"dirty",
-				"valid",
-				"indexedAt",
-				"summary"
-			],
-			"additionalProperties": false
-		},
-		"__type_92b115253d_wire": {
-			"type": "object",
-			"properties": {
-				"resourceCount": {
-					"type": "number"
-				},
-				"packageCount": {
-					"type": "number"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604_wire"
-				}
-			},
-			"required": [
-				"resourceCount",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
 		"BackendSessionProjectModel_6724369185_read_wire": {
 			"type": "object",
 			"properties": {
@@ -31213,11 +30696,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"contractVersion": {
 					"type": "string",
-					"const": "3.0.0"
+					"const": "4.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 17
+					"const": 18
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -31232,7 +30715,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "@openfairygui/backend"
 				},
 				"methods": {
-					"$ref": "#/$defs/Shape_3ad233d228"
+					"$ref": "#/$defs/Shape_8db9662fd4"
 				},
 				"read": {
 					"$ref": "#/$defs/__type_2f1fea189b"
@@ -31250,7 +30733,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/__object_c0c6c6fd1f"
 				},
 				"runtime": {
-					"$ref": "#/$defs/__type_7f19263365"
+					"$ref": "#/$defs/__type_cffe80394e"
 				}
 			},
 			"required": [
@@ -31269,7 +30752,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_3ad233d228": {
+		"Shape_8db9662fd4": {
 			"type": "array",
 			"prefixItems": [
 				{
@@ -31339,22 +30822,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				{
 					"type": "string",
 					"const": "closeSession"
-				},
-				{
-					"type": "string",
-					"const": "getEvents"
-				},
-				{
-					"type": "string",
-					"const": "getCacheSnapshot"
-				},
-				{
-					"type": "string",
-					"const": "refreshCache"
 				}
 			],
-			"minItems": 20,
-			"maxItems": 20,
+			"minItems": 17,
+			"maxItems": 17,
 			"items": false
 		},
 		"__type_2f1fea189b": {
@@ -32140,7 +31611,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_7f19263365": {
+		"__type_cffe80394e": {
 			"type": "object",
 			"properties": {
 				"sessionRuntime": {
@@ -32170,12 +31641,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"pathPolicy": {
 					"$ref": "#/$defs/__type_392db18b21"
-				},
-				"events": {
-					"$ref": "#/$defs/__type_95a4d6b6f7"
-				},
-				"cache": {
-					"$ref": "#/$defs/__type_5cd47c93eb"
 				}
 			},
 			"required": [
@@ -32186,9 +31651,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"coordinatedSave",
 				"atomicSave",
 				"staleRevisionProtection",
-				"pathPolicy",
-				"events",
-				"cache"
+				"pathPolicy"
 			],
 			"additionalProperties": false
 		},
@@ -32224,67 +31687,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"saveTarget",
 				"outputTargets",
 				"workspaceBoundary"
-			],
-			"additionalProperties": false
-		},
-		"__type_95a4d6b6f7": {
-			"type": "object",
-			"properties": {
-				"polling": {
-					"type": "boolean",
-					"const": true
-				},
-				"subscriptions": {
-					"type": "boolean",
-					"const": false
-				},
-				"retentionLimit": {
-					"type": "number",
-					"const": 1000
-				},
-				"sequenceScope": {
-					"type": "string",
-					"const": "runtime"
-				}
-			},
-			"required": [
-				"polling",
-				"subscriptions",
-				"retentionLimit",
-				"sequenceScope"
-			],
-			"additionalProperties": false
-		},
-		"__type_5cd47c93eb": {
-			"type": "object",
-			"properties": {
-				"derivedReadOnly": {
-					"type": "boolean",
-					"const": true
-				},
-				"keyedBy": {
-					"type": "string",
-					"const": "sessionId"
-				},
-				"refreshMode": {
-					"type": "string",
-					"const": "synchronous"
-				},
-				"sourceOfTruth": {
-					"type": "boolean",
-					"const": false
-				},
-				"refreshMethod": {
-					"type": "string",
-					"const": "refreshCache"
-				}
-			},
-			"required": [
-				"derivedReadOnly",
-				"keyedBy",
-				"refreshMode",
-				"sourceOfTruth",
-				"refreshMethod"
 			],
 			"additionalProperties": false
 		},
@@ -35649,16 +35051,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		},
 		{
-			"code": "event_cursor_invalid",
-			"owners": [
-				"backend"
-			],
-			"remediation": {
-				"kind": "refresh-and-replan",
-				"message": "Read the error and getEvents cursor bounds. Request a fresh bounded event page without the invalid cursor and refresh the current outline before replanning; missing retained history is not evidence that nothing changed."
-			}
-		},
-		{
 			"code": "corrupt_source",
 			"owners": [
 				"core.validation"
@@ -36444,5 +35836,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "b6dab052b4ab707208253e6b7262fad7e8196c2249d9662807d80faef639cc93"
+	"digest": "dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3"
 };

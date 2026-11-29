@@ -490,19 +490,6 @@ export interface BackendCapabilities {
 			outputTargets: 'deferred';
 			workspaceBoundary: 'project-root-only';
 		};
-		events: {
-			polling: true;
-			subscriptions: false;
-			retentionLimit: 1000;
-			sequenceScope: 'runtime';
-		};
-		cache: {
-			derivedReadOnly: true;
-			keyedBy: 'sessionId';
-			refreshMode: 'synchronous';
-			sourceOfTruth: false;
-			refreshMethod: 'refreshCache';
-		};
 	};
 }
 
@@ -700,50 +687,6 @@ export interface MaterializeWriteFailedError {
 	recoveryPaths?: string[];
 }
 
-export type BackendEventKind =
-	| 'session.opened'
-	| 'transaction.applied'
-	| 'transaction.rejected'
-	| 'save.started'
-	| 'save.completed'
-	| 'save.failed'
-	| 'session.closeRequested'
-	| 'session.closed'
-	| 'cache.invalidated'
-	| 'cache.updated';
-
-export interface BackendEvent {
-	sequence: number;
-	kind: BackendEventKind;
-	timestamp: string;
-	sessionId?: string;
-	canonicalPathKey?: string;
-	revision?: number;
-	cacheRevision?: number;
-	diagnostics: BackendDiagnostic[];
-	payload?: unknown;
-}
-
-export interface GetEventsInput {
-	sessionId: string;
-	after?: string;
-	limit?: number;
-}
-
-export interface GetEventsSnapshot {
-	events: BackendEvent[];
-	oldestSequence: number;
-	currentSequence: number;
-	cursorExpired: boolean;
-}
-
-export interface EventCursorInvalidError {
-	code: 'event_cursor_invalid';
-	message: string;
-	sessionId: string;
-	after: string;
-}
-
 export interface BackendCapabilityUnavailableError {
 	code: 'capability_unavailable';
 	message: string;
@@ -751,35 +694,6 @@ export interface BackendCapabilityUnavailableError {
 	requiredAdapter?: 'BackendFileSystem';
 	requiredHost?: 'node';
 	bridgeBoundary?: 'external-bridge';
-}
-
-export interface BackendCacheSnapshot {
-	cacheRevision: number;
-	entries: BackendCacheEntry[];
-}
-
-export interface BackendCacheEntry {
-	canonicalPathKey: string;
-	sessionId?: string;
-	revision: number;
-	lastSavedRevision: number;
-	dirty: boolean;
-	valid: boolean;
-	indexedAt: string;
-	summary: {
-		resourceCount: number;
-		packageCount?: number;
-		diagnostics: BackendDiagnostic[];
-	};
-}
-
-export interface GetCacheSnapshotInput {
-	sessionId: string;
-}
-
-export interface RefreshCacheInput {
-	sessionId: string;
-	reason?: 'manual' | 'session_open' | 'after_save';
 }
 
 export type BackendError =
@@ -799,7 +713,6 @@ export type BackendError =
 	| MaterializeValidationFailedError
 	| MaterializeWriteFailedError
 	| PathPolicyViolationError
-	| EventCursorInvalidError
 	| BackendCapabilityUnavailableError
 	| ProjectRootNotAllowedError
 	| ProjectOpenFailedError

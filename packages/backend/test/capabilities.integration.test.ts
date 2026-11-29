@@ -18,8 +18,8 @@ test('getCapabilities reports derived ownership and runtime capabilities', (t) =
 	t.is(result.data.transactionKernelOwner, '@openfairygui/core');
 	t.is(result.data.appSeamOwner, '@openfairygui/functions');
 	t.is(result.data.runtimeOwner, '@openfairygui/backend');
-	t.is(result.data.contractVersion, '3.0.0');
-	t.is(result.data.capabilitySchemaVersion, 17);
+	t.is(result.data.contractVersion, '4.0.0');
+	t.is(result.data.capabilitySchemaVersion, 18);
 	t.is(result.data.manifest.diagnostics.recoveryGuides, 'all-formal-codes');
 	t.false(result.data.manifest.diagnostics.automaticRepair);
 	t.true(result.data.read.capabilitySnapshot);
@@ -58,9 +58,6 @@ test('getCapabilities reports derived ownership and runtime capabilities', (t) =
 	t.false(result.data.runtime.atomicSave);
 	t.is(result.data.runtime.pathPolicy.sessionIdentity, 'project-root');
 	t.is(result.data.runtime.pathPolicy.saveTarget, 'opened-project-only');
-	t.true(result.data.runtime.events.polling);
-	t.false(result.data.runtime.events.subscriptions);
-	t.true(result.data.runtime.cache.derivedReadOnly);
 });
 
 test('Node runtime advertises atomic project saves', (t) => {

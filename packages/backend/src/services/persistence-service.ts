@@ -18,9 +18,7 @@ import type {
 	SessionStaleWriteError,
 	UamFidelityUnsupportedError,
 } from '../runtime/contracts.js';
-import type { CacheService } from './cache-service.js';
 import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
-import type { EventService } from './event-service.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import { writeSessionProject } from './session-project-writer.js';
@@ -101,8 +99,6 @@ export class PersistenceService {
 		private readonly context: Pick<BackendContext, 'capabilities'> & {
 			sessions: Pick<BackendContext['sessions'], 'get' | 'reserve'>;
 		},
-		private readonly cacheService: CacheService,
-		private readonly eventService: EventService,
 		private readonly sessionOperations: SessionOperationQueue,
 	) {}
 
@@ -139,20 +135,6 @@ export class PersistenceService {
 	private finishSuccessfulSave(session: BackendSessionState): void {
 		session.lastSavedRevision = session.revision;
 		session.dirty = false;
-		const cacheEntry = this.cacheService.refreshSession(session);
-		this.eventService.emit({
-			kind: 'save.completed',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-		});
-		this.eventService.emit({
-			kind: 'cache.updated',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-			cacheRevision: cacheEntry.revision,
-		});
 	}
 
 	private async saveSessionExclusive(
@@ -264,12 +246,6 @@ export class PersistenceService {
 
 		const committedPaths: string[] = [];
 		const failedPaths: string[] = [];
-		this.eventService.emit({
-			kind: 'save.started',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-		});
 		try {
 			const warnings = await writeSessionProject({
 				fileSystem,
@@ -293,13 +269,6 @@ export class PersistenceService {
 				warnings,
 			});
 		} catch (error) {
-			this.cacheService.invalidateSession(session);
-			this.eventService.emit({
-				kind: 'save.failed',
-				sessionId: session.sessionId,
-				canonicalPathKey: session.canonicalPathKey,
-				revision: session.revision,
-			});
 			return failure(
 				'authoring',
 				startedAt,
@@ -500,12 +469,6 @@ export class PersistenceService {
 				revision: session.revision,
 			});
 		}
-		this.eventService.emit({
-			kind: 'save.started',
-			sessionId: session.sessionId,
-			canonicalPathKey: storageTarget?.canonicalPathKey ?? session.canonicalPathKey,
-			revision: session.revision,
-		});
 		try {
 			const isSessionStorageTarget = fileSystem === session.fileSystem && fairyPath === session.fairyPath;
 			const warnings = await writeSessionProject({
@@ -562,14 +525,6 @@ export class PersistenceService {
 					operationKind: 'materializeSession',
 				},
 			];
-			this.cacheService.invalidateSession(session);
-			this.eventService.emit({
-				kind: 'save.failed',
-				sessionId: session.sessionId,
-				canonicalPathKey: session.canonicalPathKey,
-				revision: session.revision,
-				diagnostics: diagnosticsFromError,
-			});
 			return failure(
 				'authoring',
 				startedAt,

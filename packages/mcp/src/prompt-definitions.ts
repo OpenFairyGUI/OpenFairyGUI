@@ -6,7 +6,6 @@ export const OPENFAIRYGUI_BACKEND_PROMPT_NAMES = [
 	'openfairygui_inspect_project_outline',
 	'openfairygui_plan_revision_checked_transaction',
 	'openfairygui_save_session',
-	'openfairygui_poll_runtime_state',
 ] as const;
 
 export type OpenFairyGuiBackendPromptName = (typeof OPENFAIRYGUI_BACKEND_PROMPT_NAMES)[number];
@@ -76,16 +75,6 @@ export const OPENFAIRYGUI_BACKEND_PROMPT_DEFINITIONS = [
 			'Use openfairygui_backend_save_session with sessionId and expectedRevision when available.',
 			'Backend path policy remains authoritative for targetPath; MCP does not canonicalize or authorize paths.',
 			'Handle stale revision and partial save failure envelopes from the backend without rewriting their error semantics.',
-		].join('\n'),
-	},
-	{
-		name: 'openfairygui_poll_runtime_state',
-		title: 'Poll OpenFairyGUI Runtime State',
-		description: 'Guide a client through event polling and synchronous cache snapshots.',
-		text: [
-			'Use openfairygui_backend_get_events for polling events with the backend cursor contract.',
-			'Use openfairygui_backend_get_cache_snapshot for derived read-only cache state; openfairygui_backend_refresh_cache returns the refreshed snapshot synchronously.',
-			'Subscriptions and cache-as-source-of-truth behavior are not supported by the backend.',
 		].join('\n'),
 	},
 ] as const satisfies readonly OpenFairyGuiBackendPromptDefinition[];

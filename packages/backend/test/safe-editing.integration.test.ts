@@ -364,26 +364,19 @@ function complexQueryProject() {
 
 function sessionState(runtime: BackendRuntime, sessionId: string) {
 	// Inspect authoritative state, not just the public outline, to catch hidden preview writes.
-	const { context, eventService } = runtime as unknown as {
+	const { context } = runtime as unknown as {
 		context: BackendContext;
-		eventService: { sequence: number };
 	};
 	const session = context.sessions.get(sessionId);
 	assert(session);
 	const snapshot = runtime.getSession({ sessionId });
 	assert(snapshot.ok);
-	const cache = runtime.getCacheSnapshot({ sessionId });
-	const events = runtime.getEvents({ sessionId });
-	assert(cache.ok && events.ok);
 	return structuredClone({
 		snapshot: snapshot.data,
 		project: session.project,
 		pendingFiles: session.pendingStaleSourceFiles,
 		pendingFolders: session.pendingStaleResourceFolders,
 		pendingBranches: session.pendingStaleBranchDirectories,
-		cache: cache.data,
-		events: events.data,
-		eventSequence: eventService.sequence,
 	});
 }
 
@@ -409,12 +402,7 @@ test('fixed entity projections are revision-bound, byte-free and detached withou
 	assert(opened.ok);
 	const sessionId = opened.data.sessionId;
 	const state = () =>
-		[
-			runtime.getSession({ sessionId }),
-			runtime.getProjectOutline({ sessionId }),
-			runtime.getCacheSnapshot({ sessionId }),
-			runtime.getEvents({ sessionId }),
-		].map((result) => {
+		[runtime.getSession({ sessionId }), runtime.getProjectOutline({ sessionId })].map((result) => {
 			assert(result.ok);
 			return result.data;
 		});

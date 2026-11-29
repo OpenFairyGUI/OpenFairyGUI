@@ -141,7 +141,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `b6dab052b4ab707208253e6b7262fad7e8196c2249d9662807d80faef639cc93`
+SHA-256: `dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -207,9 +207,6 @@ SHA-256: `b6dab052b4ab707208253e6b7262fad7e8196c2249d9662807d80faef639cc93`
 | `saveSession` | `openfairygui_backend_save_session` | `sessionId`, `expectedRevision?`, `targetPath?`, `force?`, `mode?` | `false` |
 | `materializeSession` | `openfairygui_backend_materialize_session` | `sessionId`, `expectedRevision?`, `mode?`, `reason?` | `false` |
 | `closeSession` | `openfairygui_backend_close_session` | `sessionId` | `false` |
-| `getEvents` | `openfairygui_backend_get_events` | `sessionId`, `after?`, `limit?` | `true` |
-| `getCacheSnapshot` | `openfairygui_backend_get_cache_snapshot` | `sessionId` | `true` |
-| `refreshCache` | `openfairygui_backend_refresh_cache` | `sessionId`, `reason?` | `false` |
 
 | CLI 命令 | 已安装输出 Schema |
 |---|---|

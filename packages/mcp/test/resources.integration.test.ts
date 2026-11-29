@@ -145,25 +145,6 @@ test('MCP P1 resources read unchanged backend envelopes as JSON content', async 
 			t.is((outline.data as { projectId: string }).projectId, 'mcp-p0');
 			t.false((outlineResource.contents[0] as { text?: string }).text?.includes('sourceBytes') ?? true);
 
-			const cache = parseJsonResource(
-				await client.readResource({
-					uri: `openfairygui://backend/cache/${sessionId}`,
-				}),
-			);
-			t.true(cache.ok);
-
-			const refreshed = await client.callTool({
-				name: 'openfairygui_backend_refresh_cache',
-				arguments: { sessionId, reason: 'manual' },
-			});
-			const refreshedEnvelope = (refreshed.structuredContent as { backendResult?: BackendEnvelope })
-				.backendResult;
-			t.true(refreshedEnvelope?.ok);
-			const refreshedCache = parseJsonResource(
-				await client.readResource({ uri: `openfairygui://backend/cache/${sessionId}` }),
-			);
-			t.deepEqual(refreshedCache.data, refreshedEnvelope?.data);
-
 			const missingSession = parseJsonResource(
 				await client.readResource({
 					uri: 'openfairygui://backend/session/missing-session',

@@ -79,7 +79,6 @@ export const OPENFAIRYGUI_BACKEND_RESOURCE_TEMPLATES = [
 	OPENFAIRYGUI_OPERATION_SCHEMA_TEMPLATE,
 	'openfairygui://backend/session/{sessionId}',
 	'openfairygui://backend/session/{sessionId}/outline',
-	'openfairygui://backend/cache/{sessionId}',
 ] as const;
 
 export function registerOpenFairyGuiBackendResources(server: McpServer, runtime: OpenFairyGuiBackendRuntime): void {
@@ -223,26 +222,6 @@ export function registerOpenFairyGuiBackendResources(server: McpServer, runtime:
 				jsonResource(
 					uri,
 					runtime.getProjectOutline({
-						sessionId: decodeTemplateVariable(variables.sessionId),
-					}),
-					true,
-				),
-			),
-	);
-
-	server.registerResource(
-		'openfairygui_backend_cache',
-		new ResourceTemplate('openfairygui://backend/cache/{sessionId}', { list: undefined }),
-		{
-			title: 'OpenFairyGUI Backend Cache Snapshot',
-			description: 'Read a derived backend cache envelope by backend-local session id.',
-			mimeType: JSON_MIME_TYPE,
-		},
-		(uri: URL, variables) =>
-			runResourceRead(() =>
-				jsonResource(
-					uri,
-					runtime.getCacheSnapshot({
 						sessionId: decodeTemplateVariable(variables.sessionId),
 					}),
 					true,

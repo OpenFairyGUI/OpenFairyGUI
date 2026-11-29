@@ -17,8 +17,8 @@ test('backend responses carry unified diagnostics metadata', async (t) => {
 		t.true(opened.meta.durationMs >= 0);
 		t.deepEqual(opened.meta.warnings, []);
 		t.deepEqual(opened.meta.diagnostics, []);
-		t.is(opened.meta.contractVersion, '3.0.0');
-		t.is(opened.meta.capabilitySchemaVersion, 17);
+		t.is(opened.meta.contractVersion, '4.0.0');
+		t.is(opened.meta.capabilitySchemaVersion, 18);
 
 		const stale = await runtime.applyTransaction({
 			sessionId: opened.data.sessionId,
@@ -99,12 +99,6 @@ test('transaction failures expose stable editor-targeted diagnostics', async (t)
 	t.is(rejected.meta.diagnostics[0]?.remediation?.kind, 'host-action');
 	t.is(rejected.meta.diagnostics[0]?.remediation?.read, undefined);
 	t.false(JSON.stringify(rejected.error).includes('remediation'));
-
-	const events = runtime.getEvents({ sessionId: opened.data.sessionId });
-	t.true(events.ok);
-	if (!events.ok) return;
-	const rejectedEvent = events.data.events.find((event) => event.kind === 'transaction.rejected');
-	t.deepEqual(rejectedEvent?.diagnostics, rejected.meta.diagnostics);
 });
 
 test('recovery keeps invalid selectors, source validation and unknown diagnostics distinct', async (t) => {
@@ -178,10 +172,10 @@ test('path denial recovery never grants wider access; catalog is detached and fa
 		await fixture.cleanup();
 	}
 	const catalog = getBackendDiagnosticCatalog();
-	t.is(new Set(catalog.map((guide) => guide.code)).size, 104);
+	t.is(new Set(catalog.map((guide) => guide.code)).size, 103);
 	for (const guide of catalog) t.deepEqual(getBackendDiagnosticGuide(guide.code), guide);
 	catalog.pop();
-	t.is(getBackendDiagnosticCatalog().length, 104);
+	t.is(getBackendDiagnosticCatalog().length, 103);
 	t.deepEqual(getBackendDiagnosticGuide('invalid_uam').owners, ['core.transaction', 'core.validation']);
 	t.is(
 		createMeta('read', Date.now(), {

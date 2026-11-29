@@ -5,37 +5,29 @@ import { createBackendRuntime, createTempBackendProject } from './helpers.js';
 interface MutableCapabilitiesProbe {
 	methods: string[];
 	runtime: {
-		events: {
-			polling: boolean;
-		};
-		cache: {
-			sourceOfTruth: boolean;
-		};
+		sessionRuntime: boolean;
+		advisoryLocking: boolean;
 	};
 }
 
-test('P2 capabilities and version fields expose events and synchronous cache refresh support', (t) => {
+test('capabilities and version fields drop retired events/cache services in contract 4.0.0', (t) => {
 	const runtime = createBackendRuntime();
 	const result = runtime.getCapabilities();
 	t.true(result.ok);
 	if (!result.ok) return;
 
-	t.is(BACKEND_CONTRACT_VERSION, '3.0.0');
-	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 17);
-	t.true(result.data.methods.includes('getEvents'));
-	t.true(result.data.methods.includes('getCacheSnapshot'));
-	t.true(result.data.methods.includes('refreshCache'));
-	for (const method of ['getJob', 'listJobs', 'cancelJob']) t.false(method in runtime);
+	t.is(BACKEND_CONTRACT_VERSION, '4.0.0');
+	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 18);
+	for (const method of ['getJob', 'listJobs', 'cancelJob', 'getEvents', 'getCacheSnapshot', 'refreshCache']) {
+		t.false(method in runtime);
+		t.false(result.data.methods.includes(method as never));
+	}
 	t.false('jobs' in result.data.runtime);
-	t.is(result.data.runtime.cache.refreshMode, 'synchronous');
-	t.is(result.data.runtime.cache.keyedBy, 'sessionId');
-	t.true(result.data.runtime.events.polling);
-	t.false(result.data.runtime.events.subscriptions);
-	t.true(result.data.runtime.cache.derivedReadOnly);
-	t.false(result.data.runtime.cache.sourceOfTruth);
+	t.false('events' in result.data.runtime);
+	t.false('cache' in result.data.runtime);
 });
 
-test('P2 capability snapshots are isolated from external mutation', (t) => {
+test('capability snapshots are isolated from external mutation', (t) => {
 	const runtime = createBackendRuntime();
 	const result = runtime.getCapabilities();
 	t.true(result.ok);
@@ -43,15 +35,13 @@ test('P2 capability snapshots are isolated from external mutation', (t) => {
 
 	const mutable = result.data as unknown as MutableCapabilitiesProbe;
 	mutable.methods.length = 0;
-	mutable.runtime.events.polling = false;
-	mutable.runtime.cache.sourceOfTruth = true;
+	mutable.runtime.advisoryLocking = false;
 
 	const again = runtime.getCapabilities();
 	t.true(again.ok);
 	if (!again.ok) return;
-	t.true(again.data.methods.includes('refreshCache'));
-	t.true(again.data.runtime.events.polling);
-	t.false(again.data.runtime.cache.sourceOfTruth);
+	t.true(again.data.methods.includes('saveSession'));
+	t.true(again.data.runtime.advisoryLocking);
 });
 
 test('session capability snapshots are isolated from external mutation', async (t) => {
@@ -64,15 +54,13 @@ test('session capability snapshots are isolated from external mutation', async (
 
 		const mutable = opened.data.capabilities as unknown as MutableCapabilitiesProbe;
 		mutable.methods.length = 0;
-		mutable.runtime.events.polling = false;
-		mutable.runtime.cache.sourceOfTruth = true;
+		mutable.runtime.advisoryLocking = false;
 
 		const session = runtime.getSession({ sessionId: opened.data.sessionId });
 		t.true(session.ok);
 		if (!session.ok) return;
-		t.true(session.data.capabilities.methods.includes('refreshCache'));
-		t.true(session.data.capabilities.runtime.events.polling);
-		t.false(session.data.capabilities.runtime.cache.sourceOfTruth);
+		t.true(session.data.capabilities.methods.includes('saveSession'));
+		t.true(session.data.capabilities.runtime.advisoryLocking);
 	} finally {
 		await fixture.cleanup();
 	}

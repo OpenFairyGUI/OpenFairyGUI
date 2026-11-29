@@ -16,9 +16,7 @@ import type {
 	SessionStaleWriteError,
 	TransactionPreviewError,
 } from '../runtime/contracts.js';
-import type { CacheService } from './cache-service.js';
 import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
-import type { EventService } from './event-service.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import { PreviewBudgetError, previewTransactionImpact } from './transaction-preview.js';
@@ -96,8 +94,6 @@ export class AuthoringService {
 		private readonly context: Pick<BackendContext, 'capabilities'> & {
 			sessions: Pick<BackendContext['sessions'], 'get'>;
 		},
-		private readonly cacheService: CacheService,
-		private readonly eventService: EventService,
 		private readonly sessionOperations: SessionOperationQueue,
 	) {}
 
@@ -196,12 +192,6 @@ export class AuthoringService {
 			return failure('authoring', startedAt, createSessionNotFoundError(input.sessionId));
 		}
 		if (input.expectedRevision !== session.revision) {
-			this.eventService.emit({
-				kind: 'transaction.rejected',
-				sessionId: session.sessionId,
-				canonicalPathKey: session.canonicalPathKey,
-				revision: session.revision,
-			});
 			return failure(
 				'authoring',
 				startedAt,
@@ -223,13 +213,6 @@ export class AuthoringService {
 		}
 		if (result.ok === false) {
 			const diagnostics = toBackendDiagnostics(result.error);
-			this.eventService.emit({
-				kind: 'transaction.rejected',
-				sessionId: session.sessionId,
-				canonicalPathKey: session.canonicalPathKey,
-				revision: session.revision,
-				diagnostics,
-			});
 			return failure(
 				'authoring',
 				startedAt,
@@ -247,20 +230,6 @@ export class AuthoringService {
 		session.project = result.project;
 		session.revision += 1;
 		session.dirty = true;
-		const cacheEntry = this.cacheService.invalidateSession(session);
-		this.eventService.emit({
-			kind: 'transaction.applied',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-		});
-		this.eventService.emit({
-			kind: 'cache.invalidated',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-			cacheRevision: cacheEntry.revision,
-		});
 
 		return success('authoring', startedAt, toSessionSnapshot(session, this.context.capabilities), {
 			sessionId: session.sessionId,

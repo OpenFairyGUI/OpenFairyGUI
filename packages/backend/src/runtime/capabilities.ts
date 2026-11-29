@@ -34,9 +34,6 @@ export const BACKEND_METHODS = [
 	'saveSession',
 	'materializeSession',
 	'closeSession',
-	'getEvents',
-	'getCacheSnapshot',
-	'refreshCache',
 ] as const satisfies readonly BackendMethodName[];
 
 const ARTIFACT_BRIDGE_CAPABILITY = {
@@ -163,19 +160,6 @@ export function createCapabilities(
 			atomicSave,
 			staleRevisionProtection: true,
 			pathPolicy: createRuntimePathPolicy(caseSensitivePaths),
-			events: {
-				polling: true,
-				subscriptions: false,
-				retentionLimit: 1000,
-				sequenceScope: 'runtime',
-			},
-			cache: {
-				derivedReadOnly: true,
-				keyedBy: 'sessionId',
-				refreshMode: 'synchronous',
-				sourceOfTruth: false,
-				refreshMethod: 'refreshCache',
-			},
 		},
 	};
 }

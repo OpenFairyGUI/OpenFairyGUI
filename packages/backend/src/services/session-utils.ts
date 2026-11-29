@@ -4,7 +4,7 @@ import type {
 	SessionNotFoundError,
 	SessionStaleWriteError,
 	UamFidelityReport,
-} from '../runtime.js';
+} from '../runtime/contracts.js';
 import { cloneReadData, type ReadonlyData, type BackendSessionState, type SessionReadView } from './context.js';
 
 export function toSessionSnapshot(

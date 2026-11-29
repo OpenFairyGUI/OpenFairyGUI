@@ -491,7 +491,6 @@ test('MCP queries, previews, applies and saves with generated schemas and revisi
 				},
 			],
 		};
-		const events = runtime.getEvents({ sessionId: opened.data.sessionId });
 		const binaryPreview = await client.callTool({
 			name: 'openfairygui_backend_preflight_transaction',
 			arguments: {
@@ -556,9 +555,6 @@ test('MCP queries, previews, applies and saves with generated schemas and revisi
 		);
 		t.deepEqual(preview.data.impact.files, [{ path: 'assets/Main/MainView.xml', kind: 'file', change: 'updated' }]);
 		t.is(preview.data.persistence.nextAction, 'saveSession');
-		const eventsAfter = runtime.getEvents({ sessionId: opened.data.sessionId });
-		assert(events.ok && eventsAfter.ok);
-		t.deepEqual(eventsAfter.data, events.data);
 		const unchanged = await client.callTool({
 			name: 'openfairygui_backend_query_entity',
 			arguments: { sessionId: opened.data.sessionId, target: snapshot.target },
