@@ -115,6 +115,8 @@ test('CLI supports prune, rename, codegen, and tx stdin with default expected-re
 	await t.throwsAsync(() => fs.access(path.join(root, 'assets', 'Main', 'unused.png')));
 
 	// 3. codegen generates TS files into configured relative codePath (without --output) and custom --output dir.
+	const canonicalRoot = await fs.realpath(root);
+	const expectedGeneratedDir = path.join(canonicalRoot, 'generated');
 	const codegenDefault = runCli(['codegen', root, '--json']);
 	t.is(codegenDefault.status, 0, codegenDefault.stderr);
 	const codegenDefaultBody = JSON.parse(codegenDefault.stdout) as {
@@ -125,7 +127,7 @@ test('CLI supports prune, rename, codegen, and tx stdin with default expected-re
 	t.true(codegenDefaultBody.result.files.length >= 2);
 	for (const file of codegenDefaultBody.result.files) {
 		t.true(
-			path.resolve(file.path).startsWith(path.resolve(root, 'generated') + path.sep),
+			path.resolve(file.path).startsWith(expectedGeneratedDir + path.sep),
 			`expected generated file under project root: ${file.path}`,
 		);
 	}
