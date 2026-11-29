@@ -8,130 +8,130 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	},
 	"operations": {
 		"updateProjectSettings": {
-			"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7"
+			"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7_wire"
 		},
 		"updatePackageSettings": {
-			"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261"
+			"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261_wire"
 		},
 		"renameResource": {
-			"$ref": "#/$defs/RenameResourceOperation_8722ed2754"
+			"$ref": "#/$defs/RenameResourceOperation_8722ed2754_wire"
 		},
 		"moveResource": {
-			"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb"
+			"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb_wire"
 		},
 		"setResourceFavorite": {
-			"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0"
+			"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0_wire"
 		},
 		"setResourceFolderFavorite": {
-			"$ref": "#/$defs/SetResourceFolderFavoriteOperation_a96bd311ad"
+			"$ref": "#/$defs/SetResourceFolderFavoriteOperation_a96bd311ad_wire"
 		},
 		"setResourceFolderAtlas": {
-			"$ref": "#/$defs/SetResourceFolderAtlasOperation_4ae2bdf8bf"
+			"$ref": "#/$defs/SetResourceFolderAtlasOperation_4ae2bdf8bf_wire"
 		},
 		"setResourceExported": {
-			"$ref": "#/$defs/SetResourceExportedOperation_efdc0f70a1"
+			"$ref": "#/$defs/SetResourceExportedOperation_efdc0f70a1_wire"
 		},
 		"addResourceFolder": {
-			"$ref": "#/$defs/AddResourceFolderOperation_2d968b43ad"
+			"$ref": "#/$defs/AddResourceFolderOperation_2d968b43ad_wire"
 		},
 		"renameResourceFolder": {
-			"$ref": "#/$defs/RenameResourceFolderOperation_fe0ee8a301"
+			"$ref": "#/$defs/RenameResourceFolderOperation_fe0ee8a301_wire"
 		},
 		"moveResourceFolder": {
-			"$ref": "#/$defs/MoveResourceFolderOperation_bcffdb46a1"
+			"$ref": "#/$defs/MoveResourceFolderOperation_bcffdb46a1_wire"
 		},
 		"removeResourceFolder": {
-			"$ref": "#/$defs/RemoveResourceFolderOperation_06202d2452"
+			"$ref": "#/$defs/RemoveResourceFolderOperation_06202d2452_wire"
 		},
 		"setImageResourceProps": {
-			"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb"
+			"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb_wire"
 		},
 		"addResource": {
-			"$ref": "#/$defs/AddResourceOperation_db35916153"
+			"$ref": "#/$defs/AddResourceOperation_db35916153_wire"
 		},
 		"addBranch": {
-			"$ref": "#/$defs/AddBranchOperation_03857f2f2d"
+			"$ref": "#/$defs/AddBranchOperation_03857f2f2d_wire"
 		},
 		"renameBranch": {
-			"$ref": "#/$defs/RenameBranchOperation_bffb3a6ffc"
+			"$ref": "#/$defs/RenameBranchOperation_bffb3a6ffc_wire"
 		},
 		"removeBranch": {
-			"$ref": "#/$defs/RemoveBranchOperation_4b9677c119"
+			"$ref": "#/$defs/RemoveBranchOperation_4b9677c119_wire"
 		},
 		"addPackage": {
-			"$ref": "#/$defs/AddPackageOperation_a74ba1a4d3"
+			"$ref": "#/$defs/AddPackageOperation_a74ba1a4d3_wire"
 		},
 		"renamePackage": {
-			"$ref": "#/$defs/RenamePackageOperation_9a40ac54ed"
+			"$ref": "#/$defs/RenamePackageOperation_9a40ac54ed_wire"
 		},
 		"removePackage": {
-			"$ref": "#/$defs/RemovePackageOperation_94706ec89a"
+			"$ref": "#/$defs/RemovePackageOperation_94706ec89a_wire"
 		},
 		"addComponent": {
-			"$ref": "#/$defs/AddComponentOperation_67181444e4"
+			"$ref": "#/$defs/AddComponentOperation_67181444e4_wire"
 		},
 		"removeComponent": {
-			"$ref": "#/$defs/RemoveComponentOperation_7e25413076"
+			"$ref": "#/$defs/RemoveComponentOperation_7e25413076_wire"
 		},
 		"moveComponent": {
-			"$ref": "#/$defs/MoveComponentOperation_49190295f2"
+			"$ref": "#/$defs/MoveComponentOperation_49190295f2_wire"
 		},
 		"replaceResourceBytes": {
-			"$ref": "#/$defs/ReplaceResourceBytesOperation_e823662a2c"
+			"$ref": "#/$defs/ReplaceResourceBytesOperation_e823662a2c_wire"
 		},
 		"removeResource": {
-			"$ref": "#/$defs/RemoveResourceOperation_568b2a65da"
+			"$ref": "#/$defs/RemoveResourceOperation_568b2a65da_wire"
 		},
 		"setDisplayNodeProps": {
-			"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545"
+			"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545_wire"
 		},
 		"setComponentProps": {
-			"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c"
+			"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c_wire"
 		},
 		"attachDisplayNode": {
-			"$ref": "#/$defs/AttachDisplayNodeOperation_20efb577eb"
+			"$ref": "#/$defs/AttachDisplayNodeOperation_20efb577eb_wire"
 		},
 		"detachDisplayNode": {
-			"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54"
+			"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54_wire"
 		},
 		"moveDisplayNode": {
-			"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f"
+			"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f_wire"
 		},
 		"addController": {
-			"$ref": "#/$defs/AddControllerOperation_f94f4ef38d"
+			"$ref": "#/$defs/AddControllerOperation_f94f4ef38d_wire"
 		},
 		"updateController": {
-			"$ref": "#/$defs/UpdateControllerOperation_ae3b74295e"
+			"$ref": "#/$defs/UpdateControllerOperation_ae3b74295e_wire"
 		},
 		"removeController": {
-			"$ref": "#/$defs/RemoveControllerOperation_1e7756c561"
+			"$ref": "#/$defs/RemoveControllerOperation_1e7756c561_wire"
 		},
 		"addTransition": {
-			"$ref": "#/$defs/AddTransitionOperation_85e0053d24"
+			"$ref": "#/$defs/AddTransitionOperation_85e0053d24_wire"
 		},
 		"updateTransition": {
-			"$ref": "#/$defs/UpdateTransitionOperation_d003e5ca09"
+			"$ref": "#/$defs/UpdateTransitionOperation_d003e5ca09_wire"
 		},
 		"removeTransition": {
-			"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94"
+			"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94_wire"
 		},
 		"addLookGear": {
-			"$ref": "#/$defs/AddLookGearOperation_4e93cae672"
+			"$ref": "#/$defs/AddLookGearOperation_4e93cae672_wire"
 		},
 		"updateLookGear": {
-			"$ref": "#/$defs/UpdateLookGearOperation_565172cebf"
+			"$ref": "#/$defs/UpdateLookGearOperation_565172cebf_wire"
 		},
 		"removeLookGear": {
-			"$ref": "#/$defs/RemoveLookGearOperation_24453a2ad5"
+			"$ref": "#/$defs/RemoveLookGearOperation_24453a2ad5_wire"
 		},
 		"addGear": {
-			"$ref": "#/$defs/AddGearOperation_5c927cfd7a"
+			"$ref": "#/$defs/AddGearOperation_5c927cfd7a_wire"
 		},
 		"updateGear": {
-			"$ref": "#/$defs/UpdateGearOperation_d4c520f1ef"
+			"$ref": "#/$defs/UpdateGearOperation_d4c520f1ef_wire"
 		},
 		"removeGear": {
-			"$ref": "#/$defs/RemoveGearOperation_ac1abf65ad"
+			"$ref": "#/$defs/RemoveGearOperation_ac1abf65ad_wire"
 		}
 	},
 	"tools": {
@@ -160,7 +160,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendSuccess_96cb6be703_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -206,7 +206,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_d7c94ff4ed_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -257,7 +257,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"maxItems": 256
 							},
 							"settings": {
-								"$ref": "#/$defs/ProjectSettings_eb04257954"
+								"$ref": "#/$defs/ProjectSettings_eb04257954_wire"
 							},
 							"packages": {
 								"type": "array",
@@ -275,13 +275,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 											"maxLength": 256
 										},
 										"compressPNG": {
-											"$ref": "#/$defs/Shape_e3070b8c30"
+											"$ref": "#/$defs/Shape_e3070b8c30_wire"
 										},
 										"jpegQuality": {
-											"$ref": "#/$defs/Shape_c0aa748fff"
+											"$ref": "#/$defs/Shape_c0aa748fff_wire"
 										},
 										"publish": {
-											"$ref": "#/$defs/Shape_ed4dd118ce"
+											"$ref": "#/$defs/Shape_ed4dd118ce_wire"
 										},
 										"branchNames": {
 											"type": "array",
@@ -294,14 +294,14 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 										"folders": {
 											"type": "array",
 											"items": {
-												"$ref": "#/$defs/UamResourceFolder_1fd3e19c3b"
+												"$ref": "#/$defs/UamResourceFolder_1fd3e19c3b_wire"
 											},
 											"maxItems": 10000
 										},
 										"resources": {
 											"type": "array",
 											"items": {
-												"$ref": "#/$defs/UamResource_529522ca3e"
+												"$ref": "#/$defs/UamResource_529522ca3e_wire"
 											},
 											"maxItems": 100000
 										}
@@ -358,7 +358,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_e68e171acc_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -412,7 +412,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_e149980912_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -458,10 +458,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_7af844ebf4_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							},
 							{
-								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb"
+								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb_wire"
 							}
 						]
 					}
@@ -492,7 +492,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"minLength": 1
 					},
 					"target": {
-						"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d"
+						"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
 					}
 				},
 				"required": [
@@ -510,7 +510,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_31436e4e14_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -541,7 +541,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"minLength": 1
 					},
 					"targets": {
-						"$ref": "#/$defs/Array_ff2c30af2d"
+						"$ref": "#/$defs/Array_ff2c30af2d_wire"
 					}
 				},
 				"required": [
@@ -559,7 +559,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_70172d441b_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -675,19 +675,19 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"maxLength": 1024
 							},
 							"visible": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"locked": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"touchable": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"hasGears": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"hasRelations": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							}
 						},
 						"required": [],
@@ -714,7 +714,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_b18bc44e67_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -813,19 +813,19 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"maxLength": 1024
 							},
 							"visible": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"locked": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"touchable": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"hasGears": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							},
 							"hasRelations": {
-								"$ref": "#/$defs/Shape_6b49a92435"
+								"$ref": "#/$defs/Shape_6b49a92435_wire"
 							}
 						},
 						"required": [],
@@ -851,7 +851,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_597821ff8b_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -901,10 +901,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_cb2883923d_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							},
 							{
-								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb"
+								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb_wire"
 							}
 						]
 					}
@@ -940,7 +940,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"minimum": 0
 					},
 					"selector": {
-						"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6"
+						"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
 					}
 				},
 				"required": [
@@ -959,10 +959,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_265e2fb654_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							},
 							{
-								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb"
+								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb_wire"
 							}
 						]
 					}
@@ -1014,10 +1014,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_532033df8b_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							},
 							{
-								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb"
+								"$ref": "#/$defs/McpResponseBudgetFailure_c087f9a0fb_wire"
 							}
 						]
 					}
@@ -1054,7 +1054,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"operations": {
 						"type": "array",
 						"items": {
-							"$ref": "#/$defs/UamTransactionOperation_e59799c94d"
+							"$ref": "#/$defs/UamTransactionOperation_e59799c94d_wire"
 						},
 						"minItems": 1,
 						"maxItems": 1000
@@ -1076,7 +1076,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_44c1d577cb_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -1134,7 +1134,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"operations": {
 						"type": "array",
 						"items": {
-							"$ref": "#/$defs/UamTransactionOperation_e59799c94d"
+							"$ref": "#/$defs/UamTransactionOperation_e59799c94d_wire"
 						},
 						"minItems": 1,
 						"maxItems": 1000
@@ -1156,7 +1156,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_13b88469d0_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -1216,7 +1216,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"minLength": 1
 					},
 					"force": {
-						"$ref": "#/$defs/Shape_6b49a92435"
+						"$ref": "#/$defs/Shape_6b49a92435_wire"
 					},
 					"mode": {
 						"type": "string",
@@ -1237,7 +1237,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_9adc02b4ed_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -1295,7 +1295,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_1b96e451f0_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -1340,7 +1340,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 								"$ref": "#/$defs/BackendResult_01bd3005ba_wire"
 							},
 							{
-								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a"
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
 							}
 						]
 					}
@@ -1356,65 +1356,65 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	},
 	"cli": {
 		"publish": {
-			"$ref": "#/$defs/CliEnvelope_605d1f5dcd"
+			"$ref": "#/$defs/CliEnvelope_605d1f5dcd_wire"
 		},
 		"validate": {
-			"$ref": "#/$defs/CliEnvelope_dde966be7c"
-		},
-		"restore": {
-			"$ref": "#/$defs/CliEnvelope_a2522f4864"
+			"$ref": "#/$defs/CliEnvelope_dde966be7c_wire"
 		},
 		"prune": {
-			"$ref": "#/$defs/CliEnvelope_69c87a0684"
+			"$ref": "#/$defs/CliEnvelope_69c87a0684_wire"
 		},
 		"rename": {
-			"$ref": "#/$defs/CliEnvelope_b4fa1147d9"
+			"$ref": "#/$defs/CliEnvelope_b4fa1147d9_wire"
+		},
+		"restore": {
+			"$ref": "#/$defs/CliEnvelope_a2522f4864_wire"
 		},
 		"tx": {
-			"$ref": "#/$defs/CliEnvelope_f01ada3ccf"
+			"$ref": "#/$defs/CliEnvelope_f01ada3ccf_wire"
 		},
 		"tx preflight": {
-			"$ref": "#/$defs/CliEnvelope_44af2419f6"
+			"$ref": "#/$defs/CliEnvelope_44af2419f6_wire"
 		},
 		"tx apply": {
-			"$ref": "#/$defs/CliEnvelope_6a1cbceb1b"
+			"$ref": "#/$defs/CliEnvelope_6a1cbceb1b_wire"
 		},
 		"ofgui": {
-			"$ref": "#/$defs/CliEnvelope_e114e8964e"
+			"$ref": "#/$defs/CliEnvelope_e114e8964e_wire"
 		},
 		"docs": {
-			"$ref": "#/$defs/CliEnvelope_9749346e3a"
+			"$ref": "#/$defs/CliEnvelope_9749346e3a_wire"
 		},
 		"inspect": {
-			"$ref": "#/$defs/CliEnvelope_54f391b1e9"
+			"$ref": "#/$defs/CliEnvelope_54f391b1e9_wire"
 		},
 		"codegen": {
-			"$ref": "#/$defs/CliEnvelope_55e2263f6b"
+			"$ref": "#/$defs/CliEnvelope_55e2263f6b_wire"
 		},
 		"doctor": {
-			"$ref": "#/$defs/CliEnvelope_5faeabe7ff"
+			"$ref": "#/$defs/CliEnvelope_5faeabe7ff_wire"
 		},
 		"backend-capabilities": {
-			"$ref": "#/$defs/CliEnvelope_708c085e05"
+			"$ref": "#/$defs/CliEnvelope_708c085e05_wire"
 		},
 		"docs ls": {
-			"$ref": "#/$defs/CliEnvelope_6fb21a60c4"
+			"$ref": "#/$defs/CliEnvelope_6fb21a60c4_wire"
 		},
 		"docs find": {
-			"$ref": "#/$defs/CliEnvelope_c1319166b8"
+			"$ref": "#/$defs/CliEnvelope_c1319166b8_wire"
 		},
 		"docs cat": {
-			"$ref": "#/$defs/CliEnvelope_82e85ce3fb"
+			"$ref": "#/$defs/CliEnvelope_82e85ce3fb_wire"
 		},
 		"docs diagnostic": {
-			"$ref": "#/$defs/CliEnvelope_bedeeb256a"
+			"$ref": "#/$defs/CliEnvelope_bedeeb256a_wire"
 		},
 		"docs schema": {
-			"$ref": "#/$defs/CliEnvelope_fbfa36bc2a"
+			"$ref": "#/$defs/CliEnvelope_fbfa36bc2a_wire"
 		}
 	},
 	"$defs": {
-		"UpdateProjectSettingsOperation_3ec628dee7": {
+		"UpdateProjectSettingsOperation_3ec628dee7_wire": {
 			"type": "object",
 			"properties": {
 				"kind": {
@@ -1422,12869 +1422,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "updateProjectSettings"
 				},
 				"settings": {
-					"$ref": "#/$defs/ProjectSettings_eb04257954"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"settings"
-			],
-			"additionalProperties": false
-		},
-		"ProjectSettings_eb04257954": {
-			"type": "object",
-			"properties": {
-				"publish": {
-					"$ref": "#/$defs/PublishSettings_07cce4fce4"
-				},
-				"common": {
-					"$ref": "#/$defs/CommonSettings_d2df7b88a0"
-				},
-				"adaptation": {
-					"$ref": "#/$defs/AdaptationSettings_bc44aaaacd"
-				},
-				"customProperties": {
-					"$ref": "#/$defs/CustomPropertiesSettings_998d45f13a"
-				},
-				"i18n": {
-					"$ref": "#/$defs/I18nSettings_ba25aa71d9"
-				}
-			},
-			"required": [],
-			"additionalProperties": {}
-		},
-		"PublishSettings_07cce4fce4": {
-			"type": "object",
-			"properties": {
-				"binaryFormat": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"compressDesc": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"jpegQuality": {
-					"type": "number"
-				},
-				"compressPNG": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"fileExtension": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"branchPath": {
-					"type": "string"
-				},
-				"includeHighResolution": {
-					"type": "number"
-				},
-				"branchProcessing": {
-					"type": "number"
-				},
-				"seperatedAtlasForBranch": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"packageCount": {
-					"type": "number"
-				},
-				"atlasSetting": {
-					"$ref": "#/$defs/__type_3e7e0f03d2"
-				},
-				"codeGeneration": {
-					"$ref": "#/$defs/__type_d4a3b6df84"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"Shape_6b49a92435": {
-			"anyOf": [
-				{
-					"type": "boolean",
-					"const": false
-				},
-				{
-					"type": "boolean",
-					"const": true
-				}
-			]
-		},
-		"__type_3e7e0f03d2": {
-			"type": "object",
-			"properties": {
-				"maxSize": {
-					"type": "number"
-				},
-				"paging": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"sizeOption": {
-					"type": "string"
-				},
-				"forceSquare": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"fast": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"allowRotation": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"padding": {
-					"type": "number"
-				},
-				"trimImage": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"extractAlpha": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"__type_d4a3b6df84": {
-			"type": "object",
-			"properties": {
-				"allowGenCode": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"classNamePrefix": {
-					"type": "string"
-				},
-				"codePath": {
-					"type": "string"
-				},
-				"codeType": {
-					"type": "string"
-				},
-				"getMemberByName": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"ignoreNoname": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"memberNamePrefix": {
-					"type": "string"
-				},
-				"packageName": {
-					"type": "string"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"CommonSettings_d2df7b88a0": {
-			"type": "object",
-			"properties": {
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"textColor": {
-					"type": "string"
-				},
-				"fontAdjustment": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"buttonClickSound": {
-					"type": "string"
-				},
-				"scrollBars": {
-					"$ref": "#/$defs/__type_27493ca38f"
-				},
-				"pivot": {
-					"type": "string"
-				},
-				"colorScheme": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"fontScheme": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"fontSizeScheme": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"tipsRes": {
-					"type": "string"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"__type_27493ca38f": {
-			"type": "object",
-			"properties": {
-				"defaultDisplay": {
-					"type": "string"
-				},
-				"horizontal": {
-					"type": "string"
-				},
-				"vertical": {
-					"type": "string"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"Array_5444db1618": {
-			"type": "array",
-			"items": {
-				"type": "string"
-			}
-		},
-		"AdaptationSettings_bc44aaaacd": {
-			"type": "object",
-			"properties": {
-				"designResolutionX": {
-					"type": "number"
-				},
-				"designResolutionY": {
-					"type": "number"
-				},
-				"scaleMode": {
-					"type": "string"
-				},
-				"screenMathMode": {
-					"type": "string"
-				},
-				"devices": {
-					"$ref": "#/$defs/Array_b0089278cf"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"Array_b0089278cf": {
-			"type": "array",
-			"items": {}
-		},
-		"CustomPropertiesSettings_998d45f13a": {
-			"type": "object",
-			"properties": {},
-			"required": [],
-			"additionalProperties": {
-				"$ref": "#/$defs/JsonValue_2e8ca24927"
-			}
-		},
-		"JsonValue_2e8ca24927": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "string"
-				},
-				{
-					"type": "number"
-				},
-				{
-					"type": "boolean",
-					"const": false
-				},
-				{
-					"type": "boolean",
-					"const": true
-				},
-				{
-					"$ref": "#/$defs/Array_0ed736b115"
-				},
-				{
-					"$ref": "#/$defs/__type_9a0811c5dd"
-				}
-			]
-		},
-		"Array_0ed736b115": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/JsonValue_2e8ca24927"
-			}
-		},
-		"__type_9a0811c5dd": {
-			"type": "object",
-			"properties": {},
-			"required": [],
-			"additionalProperties": {
-				"$ref": "#/$defs/JsonValue_2e8ca24927"
-			}
-		},
-		"I18nSettings_ba25aa71d9": {
-			"type": "object",
-			"properties": {
-				"langFiles": {
-					"$ref": "#/$defs/Array_2a467c4753"
-				}
-			},
-			"required": [
-				"langFiles"
-			],
-			"additionalProperties": false
-		},
-		"Array_2a467c4753": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_4d3a96bb12"
-			}
-		},
-		"__type_4d3a96bb12": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"name",
-				"path"
-			],
-			"additionalProperties": false
-		},
-		"UpdatePackageSettingsOperation_94b4fa2261": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "updatePackageSettings"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"settings": {
-					"$ref": "#/$defs/UamPackageSettings_b7506a6655"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"settings"
-			],
-			"additionalProperties": false
-		},
-		"UamPackageSelector_f13c11f4f2": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId"
-			],
-			"additionalProperties": false
-		},
-		"UamPackageSettings_b7506a6655": {
-			"type": "object",
-			"properties": {
-				"compressPNG": {
-					"$ref": "#/$defs/Shape_e3070b8c30"
-				},
-				"jpegQuality": {
-					"$ref": "#/$defs/Shape_c0aa748fff"
-				},
-				"publish": {
-					"$ref": "#/$defs/Shape_ed4dd118ce"
-				}
-			},
-			"required": [
-				"compressPNG",
-				"jpegQuality",
-				"publish"
-			],
-			"additionalProperties": false
-		},
-		"Shape_e3070b8c30": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "boolean",
-					"const": false
-				},
-				{
-					"type": "boolean",
-					"const": true
-				}
-			]
-		},
-		"Shape_c0aa748fff": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "number"
-				}
-			]
-		},
-		"Shape_ed4dd118ce": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamPackagePublish_852ce0ef37"
-				}
-			]
-		},
-		"UamPackagePublish_852ce0ef37": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"branchPath": {
-					"type": "string"
-				},
-				"packageCount": {
-					"type": "number"
-				},
-				"genCode": {
-					"type": "boolean"
-				},
-				"codePath": {
-					"type": "string"
-				},
-				"useGlobalAtlasSettings": {
-					"type": "boolean"
-				},
-				"maxAtlasSize": {
-					"type": "number"
-				},
-				"sizeOption": {
-					"enum": [
-						"pot",
-						"npot",
-						"mof"
-					]
-				},
-				"forceSquare": {
-					"type": "boolean"
-				},
-				"allowRotation": {
-					"type": "boolean"
-				},
-				"paging": {
-					"type": "boolean"
-				},
-				"extractAlpha": {
-					"type": "boolean"
-				},
-				"maxAtlasIndex": {
-					"type": "number"
-				},
-				"atlases": {
-					"$ref": "#/$defs/Array_efaaa7a0c6"
-				},
-				"excludedResourceIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"name",
-				"path",
-				"branchPath",
-				"packageCount",
-				"genCode",
-				"codePath",
-				"useGlobalAtlasSettings",
-				"maxAtlasSize",
-				"sizeOption",
-				"forceSquare",
-				"allowRotation",
-				"paging",
-				"extractAlpha",
-				"maxAtlasIndex",
-				"atlases",
-				"excludedResourceIds"
-			],
-			"additionalProperties": false
-		},
-		"Array_efaaa7a0c6": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamPackagePublishAtlas_058e9ab725"
-			}
-		},
-		"UamPackagePublishAtlas_058e9ab725": {
-			"type": "object",
-			"properties": {
-				"index": {
-					"type": "number"
-				},
-				"name": {
-					"type": "string"
-				},
-				"compression": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"index",
-				"name",
-				"compression"
-			],
-			"additionalProperties": false
-		},
-		"RenameResourceOperation_8722ed2754": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "renameResource"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"newName": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"newName"
-			],
-			"additionalProperties": false
-		},
-		"UamResourceSelector_0dbeb5faa6": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId",
-				"resourceId"
-			],
-			"additionalProperties": false
-		},
-		"MoveResourceOperation_34bbcd25cb": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "moveResource"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"toPath": {
-					"type": "string",
-					"maxLength": 4096
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"toPath"
-			],
-			"additionalProperties": false
-		},
-		"SetResourceFavoriteOperation_776adaabe0": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setResourceFavorite"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"favorite"
-			],
-			"additionalProperties": false
-		},
-		"SetResourceFolderFavoriteOperation_a96bd311ad": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setResourceFolderFavorite"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"maxLength": 256
-						},
-						"path": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 4096
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"path",
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"favorite"
-			],
-			"additionalProperties": false
-		},
-		"UamResourceFolderSelector_42771fb660": {
-			"type": "object",
-			"properties": {
-				"branch": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"path",
-				"packageId"
-			],
-			"additionalProperties": false
-		},
-		"SetResourceFolderAtlasOperation_4ae2bdf8bf": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setResourceFolderAtlas"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"maxLength": 256
-						},
-						"path": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 4096
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"path",
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"atlas": {
-					"type": "string",
-					"maxLength": 32
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"atlas"
-			],
-			"additionalProperties": false
-		},
-		"SetResourceExportedOperation_efdc0f70a1": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setResourceExported"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"exported"
-			],
-			"additionalProperties": false
-		},
-		"AddResourceFolderOperation_2d968b43ad": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addResourceFolder"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"path": {
-					"type": "string",
-					"maxLength": 4096
-				},
-				"branch": {
-					"type": "string",
-					"maxLength": 256
-				},
-				"favorite": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"atlas": {
-					"type": "string",
-					"maxLength": 32
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"path"
-			],
-			"additionalProperties": false
-		},
-		"RenameResourceFolderOperation_fe0ee8a301": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "renameResourceFolder"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"maxLength": 256
-						},
-						"path": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 4096
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"path",
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"newName": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"newName"
-			],
-			"additionalProperties": false
-		},
-		"MoveResourceFolderOperation_bcffdb46a1": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "moveResourceFolder"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"maxLength": 256
-						},
-						"path": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 4096
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"path",
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"toPath": {
-					"type": "string",
-					"maxLength": 4096
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"toPath"
-			],
-			"additionalProperties": false
-		},
-		"RemoveResourceFolderOperation_06202d2452": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeResourceFolder"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"maxLength": 256
-						},
-						"path": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 4096
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"path",
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"SetImageResourcePropsOperation_053b2685eb": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setImageResourceProps"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"props": {
-					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"props"
-			],
-			"additionalProperties": false
-		},
-		"UamImageResourceProperties_cfb7584659": {
-			"type": "object",
-			"properties": {
-				"textureSetMode": {
-					"type": "string"
-				},
-				"qualityOption": {
-					"type": "string"
-				},
-				"quality": {
-					"type": "number"
-				},
-				"smoothing": {
-					"type": "boolean"
-				},
-				"duplicatePadding": {
-					"type": "boolean"
-				},
-				"disableTrim": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scaleOption": {
-					"enum": [
-						0,
-						2,
-						1
-					]
-				},
-				"scale9Grid": {
-					"$ref": "#/$defs/Shape_901551dc98"
-				},
-				"tileGridIndice": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"textureSetMode",
-				"qualityOption",
-				"quality",
-				"smoothing",
-				"duplicatePadding",
-				"scaleOption",
-				"scale9Grid",
-				"tileGridIndice"
-			],
-			"additionalProperties": false
-		},
-		"Shape_901551dc98": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/Shape_208406a252"
-				}
-			]
-		},
-		"Shape_208406a252": {
-			"type": "array",
-			"minItems": 4,
-			"maxItems": 4,
-			"items": {
-				"type": "number"
-			}
-		},
-		"AddResourceOperation_db35916153": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addResource"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"resource": {
-					"$ref": "#/$defs/UamAssetResource_06ff3fe638"
-				},
-				"atIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"resource"
-			],
-			"additionalProperties": false
-		},
-		"UamAssetResource_06ff3fe638": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamImageResource_115acc8589"
-				},
-				{
-					"$ref": "#/$defs/UamMovieClipResource_afded4de92"
-				},
-				{
-					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8"
-				}
-			]
-		},
-		"UamImageResource_115acc8589": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "image"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"dimensions": {
-					"$ref": "#/$defs/Shape_348b454846"
-				},
-				"image": {
-					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"sourceBytes": {
-					"$ref": "#/$defs/Shape_2fab1e7cbb"
-				},
-				"sourcePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"image",
-				"id",
-				"name",
-				"path",
-				"exported",
-				"favorite",
-				"branch",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"Shape_348b454846": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamDimensions_78dd3aa7d8"
-				}
-			]
-		},
-		"UamDimensions_78dd3aa7d8": {
-			"type": "object",
-			"properties": {
-				"width": {
-					"type": "number"
-				},
-				"height": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"width",
-				"height"
-			],
-			"additionalProperties": false
-		},
-		"Shape_2fab1e7cbb": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/Uint8Array_edafc29bf9"
-				}
-			]
-		},
-		"Uint8Array_edafc29bf9": {
-			"type": "array",
-			"items": {
-				"type": "integer",
-				"minimum": 0,
-				"maximum": 255
-			},
-			"maxItems": 8388608,
-			"x-openfairygui-native": "Uint8Array"
-		},
-		"UamMovieClipResource_afded4de92": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "movieClip"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"dimensions": {
-					"$ref": "#/$defs/UamDimensions_78dd3aa7d8"
-				},
-				"movieClip": {
-					"$ref": "#/$defs/UamMovieClipResourceProperties_7891e3deb2"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"sourceBytes": {
-					"$ref": "#/$defs/Shape_2fab1e7cbb"
-				},
-				"sourcePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"dimensions",
-				"movieClip",
-				"id",
-				"name",
-				"path",
-				"exported",
-				"favorite",
-				"branch",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"UamMovieClipResourceProperties_7891e3deb2": {
-			"type": "object",
-			"properties": {
-				"textureSetMode": {
-					"type": "string"
-				},
-				"interval": {
-					"type": "number"
-				},
-				"repeatDelay": {
-					"type": "number"
-				},
-				"swing": {
-					"type": "boolean"
-				},
-				"smoothing": {
-					"type": "boolean"
-				},
-				"frames": {
-					"$ref": "#/$defs/Array_f511a7c33d"
-				}
-			},
-			"required": [
-				"interval",
-				"repeatDelay",
-				"swing",
-				"smoothing",
-				"frames"
-			],
-			"additionalProperties": false
-		},
-		"Array_f511a7c33d": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamMovieClipFrame_be4b7bc991"
-			}
-		},
-		"UamMovieClipFrame_be4b7bc991": {
-			"type": "object",
-			"properties": {
-				"rectX": {
-					"type": "number"
-				},
-				"rectY": {
-					"type": "number"
-				},
-				"rectWidth": {
-					"type": "number"
-				},
-				"rectHeight": {
-					"type": "number"
-				},
-				"addDelay": {
-					"type": "number"
-				},
-				"spriteId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"rectX",
-				"rectY",
-				"rectWidth",
-				"rectHeight",
-				"addDelay",
-				"spriteId"
-			],
-			"additionalProperties": false
-		},
-		"UamGenericAssetResource_985ccf24a8": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"enum": [
-						"font",
-						"sound",
-						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
-					]
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"file": {
-					"type": "string"
-				},
-				"dimensions": {
-					"$ref": "#/$defs/Shape_348b454846"
-				},
-				"metadata": {
-					"$ref": "#/$defs/Shape_c7da9a8476"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"sourceBytes": {
-					"$ref": "#/$defs/Shape_2fab1e7cbb"
-				},
-				"sourcePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"name",
-				"path",
-				"exported",
-				"favorite",
-				"branch",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"Shape_c7da9a8476": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/Record_00831351dc"
-				}
-			]
-		},
-		"Record_00831351dc": {
-			"type": "object",
-			"properties": {},
-			"required": [],
-			"additionalProperties": {}
-		},
-		"AddBranchOperation_03857f2f2d": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addBranch"
-				},
-				"branch": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"branch"
-			],
-			"additionalProperties": false
-		},
-		"RenameBranchOperation_bffb3a6ffc": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "renameBranch"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"branch"
-					],
-					"additionalProperties": false
-				},
-				"newName": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"newName"
-			],
-			"additionalProperties": false
-		},
-		"__type_35a605e4eb": {
-			"type": "object",
-			"properties": {
-				"branch": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"branch"
-			],
-			"additionalProperties": false
-		},
-		"RemoveBranchOperation_4b9677c119": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeBranch"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"branch": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"branch"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"AddPackageOperation_a74ba1a4d3": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addPackage"
-				},
-				"package": {
-					"$ref": "#/$defs/UamPackage_bc8c23dd4d"
-				},
-				"atIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"package",
-				"atIndex"
-			],
-			"additionalProperties": false
-		},
-		"UamPackage_bc8c23dd4d": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"compressPNG": {
-					"$ref": "#/$defs/Shape_e3070b8c30"
-				},
-				"jpegQuality": {
-					"$ref": "#/$defs/Shape_c0aa748fff"
-				},
-				"publish": {
-					"$ref": "#/$defs/Shape_ed4dd118ce"
-				},
-				"branchNames": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"folders": {
-					"$ref": "#/$defs/Array_b86c274617"
-				},
-				"resources": {
-					"$ref": "#/$defs/Array_0a949e1f15"
-				}
-			},
-			"required": [
-				"id",
-				"name",
-				"compressPNG",
-				"jpegQuality",
-				"publish",
-				"branchNames",
-				"folders",
-				"resources"
-			],
-			"additionalProperties": false
-		},
-		"Array_b86c274617": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamResourceFolder_1fd3e19c3b"
-			}
-		},
-		"UamResourceFolder_1fd3e19c3b": {
-			"type": "object",
-			"properties": {
-				"branch": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"atlas": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"branch",
-				"path",
-				"favorite",
-				"atlas"
-			],
-			"additionalProperties": false
-		},
-		"Array_0a949e1f15": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamResource_529522ca3e"
-			}
-		},
-		"UamResource_529522ca3e": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamImageResource_115acc8589"
-				},
-				{
-					"$ref": "#/$defs/UamMovieClipResource_afded4de92"
-				},
-				{
-					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8"
-				},
-				{
-					"$ref": "#/$defs/UamComponentResource_7a6f14a3c8"
-				}
-			]
-		},
-		"UamComponentResource_7a6f14a3c8": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"component": {
-					"$ref": "#/$defs/UamComponentModel_dbb5865ef3"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"name",
-				"path",
-				"exported",
-				"favorite",
-				"branch",
-				"branchItemIds",
-				"component"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentModel_dbb5865ef3": {
-			"type": "object",
-			"properties": {
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"properties": {
-					"$ref": "#/$defs/UamComponentProperties_d7c39dde47"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"displayList": {
-					"$ref": "#/$defs/Array_467ca5fd71"
-				},
-				"controllers": {
-					"$ref": "#/$defs/Array_33931a1f70"
-				},
-				"transitions": {
-					"$ref": "#/$defs/Array_40451c0a9c"
-				}
-			},
-			"required": [
-				"size",
-				"properties",
-				"customData",
-				"displayList",
-				"controllers",
-				"transitions"
-			],
-			"additionalProperties": false
-		},
-		"UamSize_fcba86f12a": {
-			"type": "object",
-			"properties": {
-				"width": {
-					"type": "number"
-				},
-				"height": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"width",
-				"height"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentProperties_d7c39dde47": {
-			"type": "object",
-			"properties": {
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"type": "boolean"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"hitTest": {
-					"type": "string"
-				},
-				"mask": {
-					"type": "string"
-				},
-				"reversedMask": {
-					"type": "boolean"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"bgColor": {
-					"type": "string"
-				},
-				"bgColorEnabled": {
-					"type": "boolean"
-				},
-				"designImageAlpha": {
-					"type": "number"
-				},
-				"designImageLayer": {
-					"type": "number"
-				},
-				"designImageOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"designImage": {
-					"type": "string"
-				},
-				"designImageForTest": {
-					"type": "boolean"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"showSound": {
-					"type": "string"
-				},
-				"hideSound": {
-					"type": "string"
-				},
-				"idNum": {
-					"type": "number"
-				},
-				"initName": {
-					"type": "string"
-				},
-				"remark": {
-					"type": "string"
-				},
-				"customExtensionId": {
-					"type": "string"
-				},
-				"extensionType": {
-					"type": "string"
-				},
-				"opaque": {
-					"type": "boolean"
-				},
-				"buttonMode": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"downEffect": {
-					"type": "number"
-				},
-				"downEffectValue": {
-					"type": "number"
-				},
-				"dropdown": {
-					"type": "string"
-				},
-				"promptText": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				},
-				"titleType": {
-					"type": "number"
-				},
-				"reverse": {
-					"type": "boolean"
-				},
-				"wholeNumbers": {
-					"type": "boolean"
-				},
-				"changeOnClick": {
-					"type": "boolean"
-				},
-				"fixedGripSize": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"customProperties": {
-					"$ref": "#/$defs/Array_e690da8127"
-				}
-			},
-			"required": [
-				"minSize",
-				"maxSize",
-				"pivot",
-				"pivotAsAnchor",
-				"overflow",
-				"margin",
-				"clipSoftness",
-				"hitTest",
-				"mask",
-				"reversedMask",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"bgColor",
-				"bgColorEnabled",
-				"designImageAlpha",
-				"designImageLayer",
-				"designImageOffset",
-				"designImage",
-				"designImageForTest",
-				"pageController",
-				"showSound",
-				"hideSound",
-				"idNum",
-				"initName",
-				"remark",
-				"customExtensionId",
-				"extensionType",
-				"opaque",
-				"buttonMode",
-				"sound",
-				"soundVolumeScale",
-				"downEffect",
-				"downEffectValue",
-				"dropdown",
-				"promptText",
-				"selectionController",
-				"titleType",
-				"reverse",
-				"wholeNumbers",
-				"changeOnClick",
-				"fixedGripSize",
-				"autoClearItems",
-				"customProperties"
-			],
-			"additionalProperties": false
-		},
-		"UamPoint_600bb96bb9": {
-			"type": "object",
-			"properties": {
-				"x": {
-					"type": "number"
-				},
-				"y": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"x",
-				"y"
-			],
-			"additionalProperties": false
-		},
-		"UamEdgeInsets_c3197c8668": {
-			"type": "object",
-			"properties": {
-				"top": {
-					"type": "number"
-				},
-				"bottom": {
-					"type": "number"
-				},
-				"left": {
-					"type": "number"
-				},
-				"right": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"top",
-				"bottom",
-				"left",
-				"right"
-			],
-			"additionalProperties": false
-		},
-		"Array_e690da8127": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamComponentCustomProperty_25bde4aacf"
-			}
-		},
-		"UamComponentCustomProperty_25bde4aacf": {
-			"type": "object",
-			"properties": {
-				"target": {
-					"type": "string"
-				},
-				"propertyId": {
-					"enum": [
-						0,
-						1
-					]
-				},
-				"label": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"target",
-				"propertyId",
-				"label"
-			],
-			"additionalProperties": false
-		},
-		"Array_9d4803aa29": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamRelation_05734287d5"
-			}
-		},
-		"UamRelation_05734287d5": {
-			"type": "object",
-			"properties": {
-				"targetNodeId": {
-					"type": "string"
-				},
-				"type": {
-					"type": "number"
-				},
-				"usePercent": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"targetNodeId",
-				"type",
-				"usePercent"
-			],
-			"additionalProperties": false
-		},
-		"Array_467ca5fd71": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamDisplayNode_0f29e80218"
-			}
-		},
-		"UamDisplayNode_0f29e80218": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamImageNode_6d7f87f630"
-				},
-				{
-					"$ref": "#/$defs/UamTextNode_85783c6389"
-				},
-				{
-					"$ref": "#/$defs/UamRichTextNode_f95a8b7bf3"
-				},
-				{
-					"$ref": "#/$defs/UamTextInputNode_883228a038"
-				},
-				{
-					"$ref": "#/$defs/UamComponentRefNode_fba1f50b74"
-				},
-				{
-					"$ref": "#/$defs/UamListNode_02caa92ee3"
-				},
-				{
-					"$ref": "#/$defs/UamTreeNode_766f6fba35"
-				},
-				{
-					"$ref": "#/$defs/UamGraphNode_4bd58a17d4"
-				},
-				{
-					"$ref": "#/$defs/UamGroupNode_7f8e4b5101"
-				},
-				{
-					"$ref": "#/$defs/UamLoaderNode_1f097f3724"
-				},
-				{
-					"$ref": "#/$defs/UamLoader3DNode_f53e4afa5e"
-				},
-				{
-					"$ref": "#/$defs/UamMovieClipNode_77dce6d447"
-				},
-				{
-					"$ref": "#/$defs/UamButtonNode_f2028f1d63"
-				},
-				{
-					"$ref": "#/$defs/UamLabelNode_745844563c"
-				},
-				{
-					"$ref": "#/$defs/UamComboBoxNode_fae3458a32"
-				},
-				{
-					"$ref": "#/$defs/UamProgressBarNode_54cbbca18d"
-				},
-				{
-					"$ref": "#/$defs/UamSliderNode_3dc285cb59"
-				},
-				{
-					"$ref": "#/$defs/UamScrollBarNode_6521c99a04"
-				}
-			]
-		},
-		"UamImageNode_6d7f87f630": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "image"
-				},
-				"resource": {
-					"$ref": "#/$defs/UamResourceRef_3486136f6c"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"color": {
-					"type": "string"
-				},
-				"flip": {
-					"type": "number"
-				},
-				"fillMethod": {
-					"type": "number"
-				},
-				"fillOrigin": {
-					"type": "number"
-				},
-				"fillClockwise": {
-					"type": "boolean"
-				},
-				"fillAmount": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"kind",
-				"resource",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"color",
-				"flip",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount"
-			],
-			"additionalProperties": false
-		},
-		"UamResourceRef_3486136f6c": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"resourceId"
-			],
-			"additionalProperties": false
-		},
-		"Array_aa00fd9a0a": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearBinding_02d8315877"
-			}
-		},
-		"UamGearBinding_02d8315877": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamDisplayGearBinding_639c9f984b"
-				},
-				{
-					"$ref": "#/$defs/UamDisplay2GearBinding_07dd5cb9d4"
-				},
-				{
-					"$ref": "#/$defs/UamLookGearBinding_4c8d5d296f"
-				},
-				{
-					"$ref": "#/$defs/UamXYGearBinding_68e0a5a986"
-				},
-				{
-					"$ref": "#/$defs/UamSizeGearBinding_f34aa6dd02"
-				},
-				{
-					"$ref": "#/$defs/UamColorGearBinding_d4f848dd3a"
-				},
-				{
-					"$ref": "#/$defs/UamAnimationGearBinding_f6f5f06994"
-				},
-				{
-					"$ref": "#/$defs/UamTextGearBinding_96d3f53293"
-				},
-				{
-					"$ref": "#/$defs/UamIconGearBinding_8b66ab7f2c"
-				},
-				{
-					"$ref": "#/$defs/UamFontSizeGearBinding_4491b976c1"
-				}
-			]
-		},
-		"UamDisplayGearBinding_639c9f984b": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "display"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"visibleOnPageIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"visibleOnPageIds"
-			],
-			"additionalProperties": false
-		},
-		"UamDisplay2GearBinding_07dd5cb9d4": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "display2"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"visibleOnPageIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"condition": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"visibleOnPageIds",
-				"condition"
-			],
-			"additionalProperties": false
-		},
-		"UamLookGearBinding_4c8d5d296f": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "look"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_f0a51bde56"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_46b9d1c0a2"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_f0a51bde56": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_5d308908f8"
-			}
-		},
-		"UamGearPageState_5d308908f8": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_46b9d1c0a2"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_46b9d1c0a2": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamLookGearValue_4691602999"
-				}
-			]
-		},
-		"UamLookGearValue_4691602999": {
-			"type": "object",
-			"properties": {
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"alpha",
-				"rotation",
-				"grayed",
-				"touchable"
-			],
-			"additionalProperties": false
-		},
-		"UamXYGearBinding_68e0a5a986": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "xy"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_f4ce911974"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_ddacff5c0d"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_f4ce911974": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_ec1cf9ab55"
-			}
-		},
-		"UamGearPageState_ec1cf9ab55": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_ddacff5c0d"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_ddacff5c0d": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamXYGearValue_22ca68eeec"
-				}
-			]
-		},
-		"UamXYGearValue_22ca68eeec": {
-			"type": "object",
-			"properties": {
-				"px": {
-					"type": "number"
-				},
-				"py": {
-					"type": "number"
-				},
-				"x": {
-					"type": "number"
-				},
-				"y": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"x",
-				"y"
-			],
-			"additionalProperties": false
-		},
-		"UamSizeGearBinding_f34aa6dd02": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "size"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_a6f523d7be"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_ba9a349e2f"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_a6f523d7be": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_036372b975"
-			}
-		},
-		"UamGearPageState_036372b975": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_ba9a349e2f"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_ba9a349e2f": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamSizeGearValue_ff75a42f3e"
-				}
-			]
-		},
-		"UamSizeGearValue_ff75a42f3e": {
-			"type": "object",
-			"properties": {
-				"scaleX": {
-					"type": "number"
-				},
-				"scaleY": {
-					"type": "number"
-				},
-				"width": {
-					"type": "number"
-				},
-				"height": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"scaleX",
-				"scaleY",
-				"width",
-				"height"
-			],
-			"additionalProperties": false
-		},
-		"UamColorGearBinding_d4f848dd3a": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "color"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_8a4bf84a05"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_2062560efc"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_8a4bf84a05": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_f965f29d9e"
-			}
-		},
-		"UamGearPageState_f965f29d9e": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_2062560efc"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_2062560efc": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamColorGearValue_6a39902a4e"
-				}
-			]
-		},
-		"UamColorGearValue_6a39902a4e": {
-			"type": "object",
-			"properties": {
-				"color": {
-					"type": "string"
-				},
-				"outlineColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				}
-			},
-			"required": [
-				"color",
-				"outlineColor"
-			],
-			"additionalProperties": false
-		},
-		"Shape_5eeb3f060e": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "string"
-				}
-			]
-		},
-		"UamAnimationGearBinding_f6f5f06994": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "animation"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_40093b7bc7"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_34b927db3a"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_40093b7bc7": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_40b7b56fcc"
-			}
-		},
-		"UamGearPageState_40b7b56fcc": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_34b927db3a"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_34b927db3a": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamAnimationGearValue_bc75e89741"
-				}
-			]
-		},
-		"UamAnimationGearValue_bc75e89741": {
-			"type": "object",
-			"properties": {
-				"frame": {
-					"type": "number"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"animationName": {
-					"type": "string"
-				},
-				"skinName": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"frame",
-				"playing",
-				"animationName",
-				"skinName"
-			],
-			"additionalProperties": false
-		},
-		"UamTextGearBinding_96d3f53293": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "text"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_e68d70de11"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_4391f013f2"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_e68d70de11": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_245215dbde"
-			}
-		},
-		"UamGearPageState_245215dbde": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_4391f013f2"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_4391f013f2": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamTextGearValue_9d786778d5"
-				}
-			]
-		},
-		"UamTextGearValue_9d786778d5": {
-			"type": "object",
-			"properties": {
-				"text": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"text"
-			],
-			"additionalProperties": false
-		},
-		"UamIconGearBinding_8b66ab7f2c": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "icon"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_0bd75ccf9b"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_6dc9e9b23e"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_0bd75ccf9b": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_30eefa6937"
-			}
-		},
-		"UamGearPageState_30eefa6937": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_6dc9e9b23e"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_6dc9e9b23e": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamIconGearValue_a708aa25aa"
-				}
-			]
-		},
-		"UamIconGearValue_a708aa25aa": {
-			"type": "object",
-			"properties": {
-				"icon": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"icon"
-			],
-			"additionalProperties": false
-		},
-		"UamFontSizeGearBinding_4491b976c1": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "fontSize"
-				},
-				"name": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"states": {
-					"$ref": "#/$defs/Array_645f922ea6"
-				},
-				"defaultValue": {
-					"$ref": "#/$defs/Shape_d727f9067a"
-				},
-				"condition": {
-					"type": "string"
-				},
-				"positionsInPercent": {
-					"type": "boolean"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"tweenDuration": {
-					"type": "number"
-				},
-				"tweenDelay": {
-					"type": "number"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"name",
-				"controllerName",
-				"states",
-				"defaultValue",
-				"condition",
-				"positionsInPercent",
-				"tween",
-				"tweenDuration",
-				"tweenDelay",
-				"easeType",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"Array_645f922ea6": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamGearPageState_d83347980b"
-			}
-		},
-		"UamGearPageState_d83347980b": {
-			"type": "object",
-			"properties": {
-				"pageId": {
-					"type": "string"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_d727f9067a"
-				}
-			},
-			"required": [
-				"pageId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"Shape_d727f9067a": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/UamFontSizeGearValue_89031fdbfc"
-				}
-			]
-		},
-		"UamFontSizeGearValue_89031fdbfc": {
-			"type": "object",
-			"properties": {
-				"fontSize": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"fontSize"
-			],
-			"additionalProperties": false
-		},
-		"UamTextNode_85783c6389": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "text"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"demoText": {
-					"type": "string"
-				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamRichTextNode_f95a8b7bf3": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "richText"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamTextInputNode_883228a038": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "textInput"
-				},
-				"promptText": {
-					"type": "string"
-				},
-				"maxLength": {
-					"type": "number"
-				},
-				"restrict": {
-					"type": "string"
-				},
-				"password": {
-					"type": "boolean"
-				},
-				"keyboardType": {
-					"type": "number"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"demoText": {
-					"type": "string"
-				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				}
-			},
-			"required": [
-				"kind",
-				"promptText",
-				"maxLength",
-				"restrict",
-				"password",
-				"keyboardType",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentRefNode_fba1f50b74": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
-				"resource": {
-					"$ref": "#/$defs/UamResourceRef_3486136f6c"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"instanceProperties": {
-					"$ref": "#/$defs/Shape_8a3021d271"
-				},
-				"propertyOverrides": {
-					"$ref": "#/$defs/Array_7c27bc0bce"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"resource",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"Shape_8a3021d271": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_006774ed57"
-				},
-				{
-					"$ref": "#/$defs/__type_3ec408e73a"
-				},
-				{
-					"$ref": "#/$defs/__type_aafd35036e"
-				},
-				{
-					"$ref": "#/$defs/__type_8584fb13b4"
-				},
-				{
-					"$ref": "#/$defs/__type_f9094ab4f6"
-				},
-				{
-					"$ref": "#/$defs/__type_18e05aa3c9"
-				}
-			]
-		},
-		"__type_006774ed57": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "Button"
-				},
-				"title": {
-					"type": "string"
-				},
-				"selectedTitle": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"selectedIcon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"titleFontSize": {
-					"type": "number"
-				},
-				"controller": {
-					"type": "string"
-				},
-				"page": {
-					"type": "string"
-				},
-				"checked": {
-					"type": "boolean"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"extensionType",
-				"title",
-				"selectedTitle",
-				"icon",
-				"selectedIcon",
-				"titleColor",
-				"titleFontSize",
-				"controller",
-				"page",
-				"checked",
-				"sound",
-				"soundVolumeScale"
-			],
-			"additionalProperties": false
-		},
-		"__type_3ec408e73a": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "Label"
-				},
-				"title": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"titleFontSize": {
-					"type": "number"
-				},
-				"inputSettings": {
-					"$ref": "#/$defs/Shape_3d6e91ae8c"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"extensionType",
-				"title",
-				"icon",
-				"titleColor",
-				"titleFontSize",
-				"inputSettings",
-				"sound",
-				"soundVolumeScale"
-			],
-			"additionalProperties": false
-		},
-		"Shape_3d6e91ae8c": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/LabelInputSettings_0c668731fc"
-				}
-			]
-		},
-		"LabelInputSettings_0c668731fc": {
-			"type": "object",
-			"properties": {
-				"promptText": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"restrict": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"maxLength": {
-					"type": "number"
-				},
-				"keyboardType": {
-					"type": "number"
-				},
-				"password": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"promptText",
-				"restrict",
-				"maxLength",
-				"keyboardType",
-				"password"
-			],
-			"additionalProperties": false
-		},
-		"__type_aafd35036e": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "ComboBox"
-				},
-				"title": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"popupDirection": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"visibleItemCount": {
-					"type": "number"
-				},
-				"selectionController": {
-					"type": "string"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"items": {
-					"$ref": "#/$defs/Array_869b7b43cc"
-				}
-			},
-			"required": [
-				"extensionType",
-				"title",
-				"icon",
-				"titleColor",
-				"popupDirection",
-				"sound",
-				"soundVolumeScale",
-				"visibleItemCount",
-				"selectionController",
-				"autoClearItems",
-				"items"
-			],
-			"additionalProperties": false
-		},
-		"Array_869b7b43cc": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamComponentInstanceComboItem_121d45b924"
-			}
-		},
-		"UamComponentInstanceComboItem_121d45b924": {
-			"type": "object",
-			"properties": {
-				"title": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"value": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"icon": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				}
-			},
-			"required": [
-				"title",
-				"value",
-				"icon"
-			],
-			"additionalProperties": false
-		},
-		"__type_8584fb13b4": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "ProgressBar"
-				},
-				"value": {
-					"type": "number"
-				},
-				"max": {
-					"type": "number"
-				},
-				"min": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"extensionType",
-				"value",
-				"max",
-				"min",
-				"sound",
-				"soundVolumeScale"
-			],
-			"additionalProperties": false
-		},
-		"__type_f9094ab4f6": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "Slider"
-				},
-				"value": {
-					"type": "number"
-				},
-				"max": {
-					"type": "number"
-				},
-				"min": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"extensionType",
-				"value",
-				"max",
-				"min"
-			],
-			"additionalProperties": false
-		},
-		"__type_18e05aa3c9": {
-			"type": "object",
-			"properties": {
-				"extensionType": {
-					"type": "string",
-					"const": "ScrollBar"
-				}
-			},
-			"required": [
-				"extensionType"
-			],
-			"additionalProperties": false
-		},
-		"Array_7c27bc0bce": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamComponentPropertyOverride_0ffab02aad"
-			}
-		},
-		"UamComponentPropertyOverride_0ffab02aad": {
-			"type": "object",
-			"properties": {
-				"target": {
-					"type": "string"
-				},
-				"propertyId": {
-					"type": "number"
-				},
-				"value": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"target",
-				"propertyId",
-				"value"
-			],
-			"additionalProperties": false
-		},
-		"UamListNode_02caa92ee3": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "list"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"layout": {
-					"type": "number"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"lineCount": {
-					"type": "number"
-				},
-				"columnCount": {
-					"type": "number"
-				},
-				"selectionMode": {
-					"type": "number"
-				},
-				"defaultItem": {
-					"type": "string"
-				},
-				"autoResizeItem": {
-					"type": "boolean"
-				},
-				"childrenRenderOrder": {
-					"type": "number"
-				},
-				"apexIndex": {
-					"type": "number"
-				},
-				"src": {
-					"type": "string"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"scrollItemToViewOnClick": {
-					"type": "boolean"
-				},
-				"foldInvisibleItems": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"listItems": {
-					"$ref": "#/$defs/Array_4178092e1f"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
-			"additionalProperties": false
-		},
-		"Array_4178092e1f": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamListItemData_8e91379cee"
-			}
-		},
-		"UamListItemData_8e91379cee": {
-			"type": "object",
-			"properties": {
-				"title": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"icon": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"url": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"name": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"selectedTitle": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"selectedIcon": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"level": {
-					"type": "number"
-				},
-				"isFolder": {
-					"$ref": "#/$defs/Shape_e3070b8c30"
-				},
-				"controllers": {
-					"$ref": "#/$defs/Shape_416ae97aa3"
-				},
-				"propertyOverrides": {
-					"$ref": "#/$defs/Array_7c27bc0bce"
-				}
-			},
-			"required": [
-				"title",
-				"icon",
-				"url",
-				"name",
-				"selectedTitle",
-				"selectedIcon",
-				"level",
-				"isFolder"
-			],
-			"additionalProperties": false
-		},
-		"Shape_416ae97aa3": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "string"
-				}
-			]
-		},
-		"UamTreeNode_766f6fba35": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "tree"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"treeView": {
-					"type": "boolean"
-				},
-				"indent": {
-					"type": "number"
-				},
-				"clickToExpand": {
-					"type": "number"
-				},
-				"layout": {
-					"type": "number"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"lineCount": {
-					"type": "number"
-				},
-				"columnCount": {
-					"type": "number"
-				},
-				"selectionMode": {
-					"type": "number"
-				},
-				"defaultItem": {
-					"type": "string"
-				},
-				"autoResizeItem": {
-					"type": "boolean"
-				},
-				"childrenRenderOrder": {
-					"type": "number"
-				},
-				"apexIndex": {
-					"type": "number"
-				},
-				"src": {
-					"type": "string"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"scrollItemToViewOnClick": {
-					"type": "boolean"
-				},
-				"foldInvisibleItems": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"listItems": {
-					"$ref": "#/$defs/Array_4178092e1f"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"treeView",
-				"indent",
-				"clickToExpand",
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
-			"additionalProperties": false
-		},
-		"UamGraphNode_4bd58a17d4": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "graph"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"type": "boolean"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"graphType": {
-					"type": "number"
-				},
-				"lineSize": {
-					"type": "number"
-				},
-				"lineColor": {
-					"type": "string"
-				},
-				"fillColor": {
-					"type": "string"
-				},
-				"cornerRadius": {
-					"$ref": "#/$defs/Shape_901551dc98"
-				},
-				"points": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc"
-				},
-				"sides": {
-					"type": "number"
-				},
-				"startAngle": {
-					"type": "number"
-				},
-				"distances": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc"
-				}
-			},
-			"required": [
-				"kind",
-				"pivot",
-				"pivotAsAnchor",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"graphType",
-				"lineSize",
-				"lineColor",
-				"fillColor",
-				"cornerRadius",
-				"points",
-				"sides",
-				"startAngle",
-				"distances"
-			],
-			"additionalProperties": false
-		},
-		"Shape_3bb3fc0cfc": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/Array_84dc8cbe6b"
-				}
-			]
-		},
-		"Array_84dc8cbe6b": {
-			"type": "array",
-			"items": {
-				"type": "number"
-			}
-		},
-		"UamGroupNode_7f8e4b5101": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "group"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"layout": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"advanced": {
-					"type": "boolean"
-				},
-				"excludeInvisibles": {
-					"type": "boolean"
-				},
-				"autoSizeDisabled": {
-					"type": "boolean"
-				},
-				"mainGridIndex": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"layout",
-				"lineGap",
-				"columnGap",
-				"advanced",
-				"excludeInvisibles",
-				"autoSizeDisabled",
-				"mainGridIndex"
-			],
-			"additionalProperties": false
-		},
-		"UamLoaderNode_1f097f3724": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "loader"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"url": {
-					"type": "string"
-				},
-				"fill": {
-					"type": "number"
-				},
-				"shrinkOnly": {
-					"type": "boolean"
-				},
-				"autoSize": {
-					"type": "boolean"
-				},
-				"useResize": {
-					"type": "boolean"
-				},
-				"showErrorSign": {
-					"type": "boolean"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"color": {
-					"type": "string"
-				},
-				"fillMethod": {
-					"type": "number"
-				},
-				"fillOrigin": {
-					"type": "number"
-				},
-				"fillClockwise": {
-					"type": "boolean"
-				},
-				"fillAmount": {
-					"type": "number"
-				},
-				"clearOnPublish": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"kind",
-				"pivot",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"useResize",
-				"showErrorSign",
-				"align",
-				"vAlign",
-				"frame",
-				"playing",
-				"color",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount",
-				"clearOnPublish"
-			],
-			"additionalProperties": false
-		},
-		"UamLoader3DNode_f53e4afa5e": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "loader3D"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"url": {
-					"type": "string"
-				},
-				"fill": {
-					"type": "number"
-				},
-				"shrinkOnly": {
-					"type": "boolean"
-				},
-				"autoSize": {
-					"type": "boolean"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"animationName": {
-					"type": "string"
-				},
-				"skinName": {
-					"type": "string"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"loop": {
-					"type": "boolean"
-				},
-				"color": {
-					"type": "string"
-				},
-				"clearOnPublish": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"kind",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"align",
-				"vAlign",
-				"animationName",
-				"skinName",
-				"playing",
-				"frame",
-				"loop",
-				"color",
-				"clearOnPublish"
-			],
-			"additionalProperties": false
-		},
-		"UamMovieClipNode_77dce6d447": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "movieClip"
-				},
-				"resource": {
-					"$ref": "#/$defs/UamResourceRef_3486136f6c"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"resource",
-				"fileName",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears",
-				"playing",
-				"frame",
-				"color"
-			],
-			"additionalProperties": false
-		},
-		"UamButtonNode_f2028f1d63": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "button"
-				},
-				"controller": {
-					"type": "string"
-				},
-				"page": {
-					"type": "string"
-				},
-				"checked": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"selectedTitle": {
-					"type": "string"
-				},
-				"selectedIcon": {
-					"type": "string"
-				},
-				"mode": {
-					"type": "number"
-				},
-				"downEffect": {
-					"type": "number"
-				},
-				"downEffectValue": {
-					"type": "number"
-				},
-				"title": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"titleFontSize": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"selectedTitle",
-				"selectedIcon",
-				"mode",
-				"downEffect",
-				"downEffectValue",
-				"title",
-				"icon",
-				"titleColor",
-				"titleFontSize",
-				"sound",
-				"soundVolumeScale",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"UamLabelNode_745844563c": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "label"
-				},
-				"inputSettings": {
-					"$ref": "#/$defs/Shape_a5f9eea0b6"
-				},
-				"title": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"titleFontSize": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"title",
-				"icon",
-				"titleColor",
-				"titleFontSize",
-				"sound",
-				"soundVolumeScale",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"Shape_a5f9eea0b6": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/LabelInputSettings_0c668731fc"
-				}
-			]
-		},
-		"UamComboBoxNode_fae3458a32": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "comboBox"
-				},
-				"items": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"icons": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"values": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"selectedIndex": {
-					"type": "number"
-				},
-				"visibleItemCount": {
-					"type": "number"
-				},
-				"popupDirection": {
-					"type": "number"
-				},
-				"selectionController": {
-					"type": "string"
-				},
-				"title": {
-					"type": "string"
-				},
-				"icon": {
-					"type": "string"
-				},
-				"titleColor": {
-					"type": "string"
-				},
-				"titleFontSize": {
-					"type": "number"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"items",
-				"icons",
-				"values",
-				"selectedIndex",
-				"visibleItemCount",
-				"popupDirection",
-				"title",
-				"icon",
-				"titleColor",
-				"titleFontSize",
-				"sound",
-				"soundVolumeScale",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"UamProgressBarNode_54cbbca18d": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "progressBar"
-				},
-				"titleType": {
-					"type": "number"
-				},
-				"min": {
-					"type": "number"
-				},
-				"max": {
-					"type": "number"
-				},
-				"value": {
-					"type": "number"
-				},
-				"reverse": {
-					"type": "boolean"
-				},
-				"sound": {
-					"type": "string"
-				},
-				"soundVolumeScale": {
-					"type": "number"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"titleType",
-				"min",
-				"max",
-				"value",
-				"reverse",
-				"sound",
-				"soundVolumeScale",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"UamSliderNode_3dc285cb59": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "slider"
-				},
-				"titleType": {
-					"type": "number"
-				},
-				"min": {
-					"type": "number"
-				},
-				"max": {
-					"type": "number"
-				},
-				"value": {
-					"type": "number"
-				},
-				"wholeNumbers": {
-					"type": "boolean"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"titleType",
-				"min",
-				"max",
-				"value",
-				"wholeNumbers",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"UamScrollBarNode_6521c99a04": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "scrollBar"
-				},
-				"fixedGripSize": {
-					"type": "boolean"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"src": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"type": "boolean"
-				},
-				"aspect": {
-					"type": "boolean"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"type": "boolean"
-				},
-				"touchable": {
-					"type": "boolean"
-				},
-				"grayed": {
-					"type": "boolean"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"gears": {
-					"$ref": "#/$defs/Array_aa00fd9a0a"
-				}
-			},
-			"required": [
-				"kind",
-				"fixedGripSize",
-				"src",
-				"packageId",
-				"group",
-				"id",
-				"name",
-				"position",
-				"size",
-				"locked",
-				"aspect",
-				"minSize",
-				"maxSize",
-				"scale",
-				"skew",
-				"visible",
-				"touchable",
-				"grayed",
-				"alpha",
-				"rotation",
-				"tooltips",
-				"blendMode",
-				"filter",
-				"filterData",
-				"customData",
-				"relations",
-				"gears"
-			],
-			"additionalProperties": false
-		},
-		"Array_33931a1f70": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamControllerModel_d2c7df213c"
-			}
-		},
-		"UamControllerModel_d2c7df213c": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"selectedIndex": {
-					"type": "number"
-				},
-				"autoRadioGroupDepth": {
-					"type": "boolean"
-				},
-				"alias": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"homePageType": {
-					"enum": [
-						"default",
-						"variable",
-						"specific",
-						"branch"
-					]
-				},
-				"homePage": {
-					"type": "string"
-				},
-				"pages": {
-					"$ref": "#/$defs/Array_3cddeaf305"
-				},
-				"actions": {
-					"$ref": "#/$defs/Array_9ca78e6812"
-				}
-			},
-			"required": [
-				"name",
-				"selectedIndex",
-				"autoRadioGroupDepth",
-				"alias",
-				"exported",
-				"homePageType",
-				"homePage",
-				"pages",
-				"actions"
-			],
-			"additionalProperties": false
-		},
-		"Array_3cddeaf305": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamControllerPage_f4ec4b78c2"
-			}
-		},
-		"UamControllerPage_f4ec4b78c2": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"remark": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"id",
-				"name",
-				"remark"
-			],
-			"additionalProperties": false
-		},
-		"Array_9ca78e6812": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamControllerAction_e2543de88e"
-			}
-		},
-		"UamControllerAction_e2543de88e": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"actionType": {
-					"type": "number"
-				},
-				"fromPageIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"toPageIds": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"transitionName": {
-					"type": "string"
-				},
-				"playTimes": {
-					"type": "number"
-				},
-				"delay": {
-					"type": "number"
-				},
-				"stopOnExit": {
-					"type": "boolean"
-				},
-				"targetNodeId": {
-					"type": "string"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"targetPage": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"name",
-				"actionType",
-				"fromPageIds",
-				"toPageIds",
-				"transitionName",
-				"playTimes",
-				"delay",
-				"stopOnExit",
-				"targetNodeId",
-				"controllerName",
-				"targetPage"
-			],
-			"additionalProperties": false
-		},
-		"Array_40451c0a9c": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamTransitionModel_467f6dc47d"
-			}
-		},
-		"UamTransitionModel_467f6dc47d": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"autoPlay": {
-					"type": "boolean"
-				},
-				"autoPlayTimes": {
-					"type": "number"
-				},
-				"autoPlayDelay": {
-					"type": "number"
-				},
-				"options": {
-					"type": "number"
-				},
-				"fps": {
-					"type": "number"
-				},
-				"items": {
-					"$ref": "#/$defs/Array_e00c02f0d2"
-				}
-			},
-			"required": [
-				"name",
-				"autoPlay",
-				"autoPlayTimes",
-				"autoPlayDelay",
-				"options",
-				"fps",
-				"items"
-			],
-			"additionalProperties": false
-		},
-		"Array_e00c02f0d2": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamTransitionItem_6740c9ff04"
-			}
-		},
-		"UamTransitionItem_6740c9ff04": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"time": {
-					"type": "number"
-				},
-				"actionType": {
-					"type": "number"
-				},
-				"targetNodeId": {
-					"type": "string"
-				},
-				"tween": {
-					"type": "boolean"
-				},
-				"duration": {
-					"type": "number"
-				},
-				"startValue": {
-					"$ref": "#/$defs/Array_b0089278cf"
-				},
-				"endValue": {
-					"$ref": "#/$defs/Array_b0089278cf"
-				},
-				"easeType": {
-					"type": "number"
-				},
-				"repeat": {
-					"type": "number"
-				},
-				"yoyo": {
-					"type": "boolean"
-				},
-				"label": {
-					"type": "string"
-				},
-				"endLabel": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"customEasePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"name",
-				"time",
-				"actionType",
-				"targetNodeId",
-				"tween",
-				"duration",
-				"startValue",
-				"endValue",
-				"easeType",
-				"repeat",
-				"yoyo",
-				"label",
-				"endLabel",
-				"path",
-				"customEasePath"
-			],
-			"additionalProperties": false
-		},
-		"RenamePackageOperation_9a40ac54ed": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "renamePackage"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"newName": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"newName"
-			],
-			"additionalProperties": false
-		},
-		"RemovePackageOperation_94706ec89a": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removePackage"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"AddComponentOperation_67181444e4": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addComponent"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				},
-				"component": {
-					"$ref": "#/$defs/UamComponentResource_7a6f14a3c8"
-				},
-				"atIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"component",
-				"atIndex"
-			],
-			"additionalProperties": false
-		},
-		"RemoveComponentOperation_7e25413076": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeComponent"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentSelector_0f08120f8d": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"MoveComponentOperation_49190295f2": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "moveComponent"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"toPackageId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				},
-				"toIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"toPackageId",
-				"toIndex"
-			],
-			"additionalProperties": false
-		},
-		"ReplaceResourceBytesOperation_e823662a2c": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "replaceResourceBytes"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"sourceBytes": {
-					"$ref": "#/$defs/Uint8Array_edafc29bf9"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"sourceBytes"
-			],
-			"additionalProperties": false
-		},
-		"RemoveResourceOperation_568b2a65da": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeResource"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"SetDisplayNodePropsOperation_9856715545": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setDisplayNodeProps"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"props": {
-					"$ref": "#/$defs/UamDisplayNodePropsUpdate_9c6d6e989b"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"props"
-			],
-			"additionalProperties": false
-		},
-		"UamDisplayNodeSelector_81010f3333": {
-			"type": "object",
-			"properties": {
-				"displayNodeId": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"displayNodeId",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"UamDisplayNodePropsUpdate_9c6d6e989b": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"position": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"locked": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"aspect": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"minSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"maxSize": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"pivot": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"pivotAsAnchor": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"scale": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"skew": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"visible": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"touchable": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"grayed": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"alpha": {
-					"type": "number"
-				},
-				"rotation": {
-					"type": "number"
-				},
-				"tooltips": {
-					"type": "string"
-				},
-				"blendMode": {
-					"enum": [
-						"add",
-						"none",
-						"normal",
-						"off",
-						"mask",
-						"multiply",
-						"screen",
-						"erase",
-						"below",
-						"one_oneminussrcalpha",
-						"custom1",
-						"custom2",
-						"custom3"
-					]
-				},
-				"filter": {
-					"type": "string"
-				},
-				"filterData": {
-					"type": "string"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29"
-				},
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"textProperties": {
-					"$ref": "#/$defs/Shape_5c221494f2"
-				},
-				"imageProperties": {
-					"$ref": "#/$defs/UamImageProperties_66bcc49f97"
-				},
-				"movieClipProperties": {
-					"$ref": "#/$defs/UamMovieClipProperties_253f34a65d"
-				},
-				"graphProperties": {
-					"$ref": "#/$defs/UamGraphProperties_0a044441cd"
-				},
-				"groupProperties": {
-					"$ref": "#/$defs/UamGroupProperties_1273674ebf"
-				},
-				"loaderProperties": {
-					"$ref": "#/$defs/UamLoaderProperties_f29e6e51c5"
-				},
-				"listProperties": {
-					"$ref": "#/$defs/Shape_f4494435d4"
-				},
-				"loader3DProperties": {
-					"$ref": "#/$defs/UamLoader3DProperties_69b589262a"
-				},
-				"componentInstanceProperties": {
-					"$ref": "#/$defs/Shape_b629728baf"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"Shape_5c221494f2": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamPlainTextProperties_9989a51ba0"
-				},
-				{
-					"$ref": "#/$defs/UamTextProperties_91f2ba990e"
-				}
-			]
-		},
-		"UamPlainTextProperties_9989a51ba0": {
-			"type": "object",
-			"properties": {
-				"demoText": {
-					"type": "string"
-				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				}
-			},
-			"required": [
-				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamTextProperties_91f2ba990e": {
-			"type": "object",
-			"properties": {
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				}
-			},
-			"required": [
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamImageProperties_66bcc49f97": {
-			"type": "object",
-			"properties": {
-				"color": {
-					"type": "string"
-				},
-				"flip": {
-					"type": "number"
-				},
-				"fillMethod": {
-					"type": "number"
-				},
-				"fillOrigin": {
-					"type": "number"
-				},
-				"fillClockwise": {
-					"type": "boolean"
-				},
-				"fillAmount": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"color",
-				"flip",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount"
-			],
-			"additionalProperties": false
-		},
-		"UamMovieClipProperties_253f34a65d": {
-			"type": "object",
-			"properties": {
-				"playing": {
-					"type": "boolean"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"playing",
-				"frame",
-				"color"
-			],
-			"additionalProperties": false
-		},
-		"UamGraphProperties_0a044441cd": {
-			"type": "object",
-			"properties": {
-				"graphType": {
-					"type": "number"
-				},
-				"lineSize": {
-					"type": "number"
-				},
-				"lineColor": {
-					"type": "string"
-				},
-				"fillColor": {
-					"type": "string"
-				},
-				"cornerRadius": {
-					"$ref": "#/$defs/Shape_901551dc98"
-				},
-				"points": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc"
-				},
-				"sides": {
-					"type": "number"
-				},
-				"startAngle": {
-					"type": "number"
-				},
-				"distances": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc"
-				}
-			},
-			"required": [
-				"graphType",
-				"lineSize",
-				"lineColor",
-				"fillColor",
-				"cornerRadius",
-				"points",
-				"sides",
-				"startAngle",
-				"distances"
-			],
-			"additionalProperties": false
-		},
-		"UamGroupProperties_1273674ebf": {
-			"type": "object",
-			"properties": {
-				"layout": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"advanced": {
-					"type": "boolean"
-				},
-				"excludeInvisibles": {
-					"type": "boolean"
-				},
-				"autoSizeDisabled": {
-					"type": "boolean"
-				},
-				"mainGridIndex": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"layout",
-				"lineGap",
-				"columnGap",
-				"advanced",
-				"excludeInvisibles",
-				"autoSizeDisabled",
-				"mainGridIndex"
-			],
-			"additionalProperties": false
-		},
-		"UamLoaderProperties_f29e6e51c5": {
-			"type": "object",
-			"properties": {
-				"url": {
-					"type": "string"
-				},
-				"fill": {
-					"type": "number"
-				},
-				"shrinkOnly": {
-					"type": "boolean"
-				},
-				"autoSize": {
-					"type": "boolean"
-				},
-				"useResize": {
-					"type": "boolean"
-				},
-				"showErrorSign": {
-					"type": "boolean"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"color": {
-					"type": "string"
-				},
-				"fillMethod": {
-					"type": "number"
-				},
-				"fillOrigin": {
-					"type": "number"
-				},
-				"fillClockwise": {
-					"type": "boolean"
-				},
-				"fillAmount": {
-					"type": "number"
-				},
-				"clearOnPublish": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"useResize",
-				"showErrorSign",
-				"align",
-				"vAlign",
-				"frame",
-				"playing",
-				"color",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount",
-				"clearOnPublish"
-			],
-			"additionalProperties": false
-		},
-		"Shape_f4494435d4": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamListProperties_a207b11856"
-				},
-				{
-					"$ref": "#/$defs/UamTreeProperties_b126d94b04"
-				}
-			]
-		},
-		"UamListProperties_a207b11856": {
-			"type": "object",
-			"properties": {
-				"layout": {
-					"type": "number"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"lineCount": {
-					"type": "number"
-				},
-				"columnCount": {
-					"type": "number"
-				},
-				"selectionMode": {
-					"type": "number"
-				},
-				"defaultItem": {
-					"type": "string"
-				},
-				"autoResizeItem": {
-					"type": "boolean"
-				},
-				"childrenRenderOrder": {
-					"type": "number"
-				},
-				"apexIndex": {
-					"type": "number"
-				},
-				"src": {
-					"type": "string"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"scrollItemToViewOnClick": {
-					"type": "boolean"
-				},
-				"foldInvisibleItems": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"listItems": {
-					"$ref": "#/$defs/Array_4178092e1f"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
-			"additionalProperties": false
-		},
-		"UamTreeProperties_b126d94b04": {
-			"type": "object",
-			"properties": {
-				"treeView": {
-					"type": "boolean"
-				},
-				"indent": {
-					"type": "number"
-				},
-				"clickToExpand": {
-					"type": "number"
-				},
-				"layout": {
-					"type": "number"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"lineCount": {
-					"type": "number"
-				},
-				"columnCount": {
-					"type": "number"
-				},
-				"selectionMode": {
-					"type": "number"
-				},
-				"defaultItem": {
-					"type": "string"
-				},
-				"autoResizeItem": {
-					"type": "boolean"
-				},
-				"childrenRenderOrder": {
-					"type": "number"
-				},
-				"apexIndex": {
-					"type": "number"
-				},
-				"src": {
-					"type": "string"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9"
-				},
-				"scrollItemToViewOnClick": {
-					"type": "boolean"
-				},
-				"foldInvisibleItems": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"listItems": {
-					"$ref": "#/$defs/Array_4178092e1f"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"treeView",
-				"indent",
-				"clickToExpand",
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
-			"additionalProperties": false
-		},
-		"UamLoader3DProperties_69b589262a": {
-			"type": "object",
-			"properties": {
-				"url": {
-					"type": "string"
-				},
-				"fill": {
-					"type": "number"
-				},
-				"shrinkOnly": {
-					"type": "boolean"
-				},
-				"autoSize": {
-					"type": "boolean"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"animationName": {
-					"type": "string"
-				},
-				"skinName": {
-					"type": "string"
-				},
-				"playing": {
-					"type": "boolean"
-				},
-				"frame": {
-					"type": "number"
-				},
-				"loop": {
-					"type": "boolean"
-				},
-				"color": {
-					"type": "string"
-				},
-				"clearOnPublish": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"align",
-				"vAlign",
-				"animationName",
-				"skinName",
-				"playing",
-				"frame",
-				"loop",
-				"color",
-				"clearOnPublish"
-			],
-			"additionalProperties": false
-		},
-		"Shape_b629728baf": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/__type_006774ed57"
-				},
-				{
-					"$ref": "#/$defs/__type_3ec408e73a"
-				},
-				{
-					"$ref": "#/$defs/__type_aafd35036e"
-				},
-				{
-					"$ref": "#/$defs/__type_8584fb13b4"
-				},
-				{
-					"$ref": "#/$defs/__type_f9094ab4f6"
-				},
-				{
-					"$ref": "#/$defs/__type_18e05aa3c9"
-				}
-			]
-		},
-		"SetComponentPropsOperation_6fee46b98c": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "setComponentProps"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"props": {
-					"$ref": "#/$defs/__type_23167e1ab8"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"props"
-			],
-			"additionalProperties": false
-		},
-		"__type_23167e1ab8": {
-			"type": "object",
-			"properties": {
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a"
-				},
-				"properties": {
-					"$ref": "#/$defs/UamComponentProperties_d7c39dde47"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"AttachDisplayNodeOperation_20efb577eb": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "attachDisplayNode"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"atIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"node": {
-					"$ref": "#/$defs/UamAttachableDisplayNode_ebdfaeed1f"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"atIndex",
-				"node"
-			],
-			"additionalProperties": false
-		},
-		"UamAttachableDisplayNode_ebdfaeed1f": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamImageNode_6d7f87f630"
-				},
-				{
-					"$ref": "#/$defs/UamTextNode_85783c6389"
-				},
-				{
-					"$ref": "#/$defs/UamRichTextNode_f95a8b7bf3"
-				},
-				{
-					"$ref": "#/$defs/UamTextInputNode_883228a038"
-				},
-				{
-					"$ref": "#/$defs/UamComponentRefNode_fba1f50b74"
-				},
-				{
-					"$ref": "#/$defs/UamListNode_02caa92ee3"
-				},
-				{
-					"$ref": "#/$defs/UamTreeNode_766f6fba35"
-				},
-				{
-					"$ref": "#/$defs/UamGraphNode_4bd58a17d4"
-				},
-				{
-					"$ref": "#/$defs/UamGroupNode_7f8e4b5101"
-				},
-				{
-					"$ref": "#/$defs/UamLoaderNode_1f097f3724"
-				},
-				{
-					"$ref": "#/$defs/UamLoader3DNode_f53e4afa5e"
-				},
-				{
-					"$ref": "#/$defs/UamMovieClipNode_77dce6d447"
-				},
-				{
-					"$ref": "#/$defs/UamButtonNode_f2028f1d63"
-				},
-				{
-					"$ref": "#/$defs/UamLabelNode_745844563c"
-				},
-				{
-					"$ref": "#/$defs/UamComboBoxNode_fae3458a32"
-				},
-				{
-					"$ref": "#/$defs/UamProgressBarNode_54cbbca18d"
-				},
-				{
-					"$ref": "#/$defs/UamSliderNode_3dc285cb59"
-				},
-				{
-					"$ref": "#/$defs/UamScrollBarNode_6521c99a04"
-				}
-			]
-		},
-		"DetachDisplayNodeOperation_6f5bf52b54": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "detachDisplayNode"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"MoveDisplayNodeOperation_ae595c4c6f": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "moveDisplayNode"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"toIndex": {
-					"type": "integer",
-					"minimum": 0
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"toIndex"
-			],
-			"additionalProperties": false
-		},
-		"AddControllerOperation_f94f4ef38d": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addController"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"controllerName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"controller": {
-					"$ref": "#/$defs/UamControllerModel_d2c7df213c"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"controller"
-			],
-			"additionalProperties": false
-		},
-		"UamControllerSelector_fc0dc75a61": {
-			"type": "object",
-			"properties": {
-				"controllerName": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"controllerName",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"UpdateControllerOperation_ae3b74295e": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "updateController"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"controllerName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"controller": {
-					"$ref": "#/$defs/UamControllerModel_d2c7df213c"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"controller"
-			],
-			"additionalProperties": false
-		},
-		"RemoveControllerOperation_1e7756c561": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeController"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"controllerName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"AddTransitionOperation_85e0053d24": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addTransition"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"transitionName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"transitionName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"transition": {
-					"$ref": "#/$defs/UamTransitionModel_467f6dc47d"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"transition"
-			],
-			"additionalProperties": false
-		},
-		"UamTransitionSelector_1cebd02032": {
-			"type": "object",
-			"properties": {
-				"transitionName": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"transitionName",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"UpdateTransitionOperation_d003e5ca09": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "updateTransition"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"transitionName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"transitionName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"transition": {
-					"$ref": "#/$defs/UamTransitionModel_467f6dc47d"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"transition"
-			],
-			"additionalProperties": false
-		},
-		"RemoveTransitionOperation_fa9d423c94": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeTransition"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"transitionName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"transitionName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"AddLookGearOperation_4e93cae672": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addLookGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"type": "string",
-							"const": "look",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"gear": {
-					"$ref": "#/$defs/UamLookGearBinding_4c8d5d296f"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"gear"
-			],
-			"additionalProperties": false
-		},
-		"UamLookGearSelector_fae24e1f4a": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "look"
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"displayNodeId": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"controllerName",
-				"displayNodeId",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"UpdateLookGearOperation_565172cebf": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "updateLookGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"type": "string",
-							"const": "look",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"gear": {
-					"$ref": "#/$defs/UamLookGearBinding_4c8d5d296f"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"gear"
-			],
-			"additionalProperties": false
-		},
-		"RemoveLookGearOperation_24453a2ad5": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeLookGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"type": "string",
-							"const": "look",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"AddGearOperation_5c927cfd7a": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "addGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"enum": [
-								"size",
-								"animation",
-								"color",
-								"display",
-								"fontSize",
-								"text",
-								"display2",
-								"look",
-								"xy",
-								"icon"
-							],
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"gear": {
-					"$ref": "#/$defs/UamGearBinding_02d8315877"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"gear"
-			],
-			"additionalProperties": false
-		},
-		"UamGearSelector_78a0f67663": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"enum": [
-						"size",
-						"animation",
-						"color",
-						"display",
-						"fontSize",
-						"text",
-						"display2",
-						"look",
-						"xy",
-						"icon"
-					]
-				},
-				"controllerName": {
-					"type": "string"
-				},
-				"displayNodeId": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"kind",
-				"controllerName",
-				"displayNodeId",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"UpdateGearOperation_d4c520f1ef": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "updateGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"enum": [
-								"size",
-								"animation",
-								"color",
-								"display",
-								"fontSize",
-								"text",
-								"display2",
-								"look",
-								"xy",
-								"icon"
-							],
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"gear": {
-					"$ref": "#/$defs/UamGearBinding_02d8315877"
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector",
-				"gear"
-			],
-			"additionalProperties": false
-		},
-		"RemoveGearOperation_ac1abf65ad": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "removeGear"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"kind": {
-							"enum": [
-								"size",
-								"animation",
-								"color",
-								"display",
-								"fontSize",
-								"text",
-								"display2",
-								"look",
-								"xy",
-								"icon"
-							],
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"kind",
-						"controllerName",
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				},
-				"opId": {
-					"type": "string",
-					"minLength": 1,
-					"maxLength": 256
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"McpUnhandledFailure_fcecd3763a": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/__type_b58d99ecb1"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"BackendResponseMeta_bbbdb18c02": {
-			"type": "object",
-			"properties": {
-				"requestId": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"durationMs": {
-					"type": "number"
-				},
-				"warnings": {
-					"$ref": "#/$defs/Array_048597e807"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604"
-				},
-				"stage": {
-					"enum": [
-						"runtime",
-						"read",
-						"authoring"
-					]
-				},
-				"contractVersion": {
-					"type": "string",
-					"const": "4.0.0"
-				},
-				"capabilitySchemaVersion": {
-					"type": "number",
-					"const": 18
-				}
-			},
-			"required": [
-				"requestId",
-				"durationMs",
-				"warnings",
-				"diagnostics",
-				"stage",
-				"contractVersion",
-				"capabilitySchemaVersion"
-			],
-			"additionalProperties": false
-		},
-		"Array_048597e807": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendMessage_85792285ec"
-			}
-		},
-		"BackendMessage_85792285ec": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string"
-				},
-				"message": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"Array_ac22034604": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendDiagnostic_39f0aedd66"
-			}
-		},
-		"BackendDiagnostic_39f0aedd66": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"invalid_project_xml",
-						"invalid_package_xml",
-						"invalid_branch_package_xml",
-						"invalid_component_xml",
-						"invalid_project_value",
-						"desktop_incompatible_geometry",
-						"invalid_settings_json",
-						"invalid_uam",
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"path_collision",
-						"unsafe_path",
-						"dangling_resource_reference",
-						"missing_source",
-						"unreadable_source",
-						"corrupt_source",
-						"unsupported_resource_kind",
-						"decode_capability_unavailable",
-						"unsupported_operation",
-						"invalid_operation_payload",
-						"invalid_project_settings",
-						"project_settings_unchanged",
-						"invalid_package_settings",
-						"package_settings_unchanged",
-						"unsupported_display_node_kind",
-						"unsupported_cross_package_image_ref",
-						"unsupported_gear_kind",
-						"duplicate_look_gear_controller",
-						"duplicate_transition_name",
-						"unsupported_resource_mutation",
-						"unsupported_display_node_mutation",
-						"unsupported_text_field_target",
-						"unsupported_display_node_field",
-						"invalid_display_node_payload",
-						"display_node_props_unchanged",
-						"invalid_resource_name",
-						"invalid_resource_path",
-						"invalid_resource_folder_selector",
-						"invalid_resource_folder_path",
-						"invalid_resource_folder_atlas",
-						"resource_folder_atlas_unchanged",
-						"resource_folder_conflict",
-						"resource_folder_not_empty",
-						"invalid_attach_index",
-						"invalid_controller_payload",
-						"invalid_transition_payload",
-						"invalid_look_gear_selector",
-						"invalid_look_gear_payload",
-						"duplicate_look_gear_state_page",
-						"duplicate_gear_controller",
-						"invalid_gear_selector",
-						"invalid_gear_payload",
-						"duplicate_gear_state_page",
-						"invalid_resource_payload",
-						"projection_failed",
-						"invalid_resource_bytes",
-						"invalid_movie_clip_jta",
-						"invalid_resource_selector",
-						"invalid_resource_index",
-						"invalid_resource_reference",
-						"invalid_display_node_selector",
-						"invalid_branch_name",
-						"invalid_branch_selector",
-						"duplicate_branch_name",
-						"branch_not_empty",
-						"branch_referenced",
-						"unavailable_resource_source_bytes",
-						"invalid_package_selector",
-						"invalid_package_payload",
-						"invalid_package_index",
-						"invalid_component_selector",
-						"invalid_component_reference",
-						"invalid_group_reference",
-						"invalid_component_payload",
-						"duplicate_component_id",
-						"invalid_component_index",
-						"invalid_component_move",
-						"package_referenced",
-						"component_referenced",
-						"component_has_package_dependencies",
-						"unsupported_operation_batch",
-						"transaction_unsupported",
-						"selector_ambiguity",
-						"execution_failure",
-						"path_policy_violation",
-						"session_not_found",
-						"session_close_failed",
-						"transaction_preview_failed",
-						"entity_query_failed",
-						"session_read_failed",
-						"stale_read",
-						"session_id_conflict",
-						"session_limit_exceeded",
-						"stale_write",
-						"lock_conflict",
-						"save_partial_failure",
-						"uam_fidelity_unsupported",
-						"materialize_validation_failed",
-						"write_failed",
-						"capability_unavailable",
-						"project_root_not_allowed",
-						"project_open_failed"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"severity": {
-					"enum": [
-						"error",
-						"info",
-						"warning"
-					]
-				},
-				"path": {
-					"type": "string"
-				},
-				"nodeKind": {
-					"type": "string"
-				},
-				"resourceKind": {
-					"type": "string"
-				},
-				"gearKind": {
-					"type": "string"
-				},
-				"field": {
-					"type": "string"
-				},
-				"operationKind": {
-					"type": "string"
-				},
-				"opIndex": {
-					"type": "number"
-				},
-				"opId": {
-					"type": "string"
-				},
-				"owner": {
-					"enum": [
-						"backend",
-						"core.transaction",
-						"core.validation"
-					]
-				},
-				"docsUri": {
-					"type": "string"
-				},
-				"remediation": {
-					"$ref": "#/$defs/BackendDiagnosticRemediation_e560eda704"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"severity"
-			],
-			"additionalProperties": false
-		},
-		"BackendDiagnosticRemediation_e560eda704": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"enum": [
-						"refresh-and-replan",
-						"revise-selector",
-						"revise-operation",
-						"host-action"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"read": {
-					"$ref": "#/$defs/__type_14c05f1448"
-				}
-			},
-			"required": [
-				"kind",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"__type_14c05f1448": {
-			"type": "object",
-			"properties": {
-				"method": {
-					"type": "string",
-					"const": "getProjectOutline"
-				},
-				"input": {
-					"$ref": "#/$defs/__type_fb9676efb1"
-				}
-			},
-			"required": [
-				"method",
-				"input"
-			],
-			"additionalProperties": false
-		},
-		"__type_fb9676efb1": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"sessionId"
-			],
-			"additionalProperties": false
-		},
-		"__type_b58d99ecb1": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "backend_unhandled_error"
-				},
-				"message": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"McpResponseBudgetFailure_c087f9a0fb": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/__type_8b1193f905"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"__type_8b1193f905": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "mcp_response_budget_exceeded"
-				},
-				"message": {
-					"type": "string"
-				},
-				"maxBytes": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"maxBytes"
-			],
-			"additionalProperties": false
-		},
-		"UamProject_85ce95a6cd": {
-			"type": "object",
-			"properties": {
-				"projectId": {
-					"type": "string"
-				},
-				"projectType": {
-					"type": "number"
-				},
-				"version": {
-					"type": "string"
-				},
-				"branches": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"settings": {
-					"$ref": "#/$defs/ProjectSettings_eb04257954"
-				},
-				"packages": {
-					"$ref": "#/$defs/Array_a58ddcdc1a"
-				}
-			},
-			"required": [
-				"projectId",
-				"projectType",
-				"version",
-				"branches",
-				"settings",
-				"packages"
-			],
-			"additionalProperties": false
-		},
-		"Array_a58ddcdc1a": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamPackage_bc8c23dd4d"
-			}
-		},
-		"BackendEntityTarget_b5c1eb0e3d": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_d93b879b98"
-				},
-				{
-					"$ref": "#/$defs/__type_879da0f1c5"
-				},
-				{
-					"$ref": "#/$defs/__type_d457e5aa01"
-				},
-				{
-					"$ref": "#/$defs/__type_1b4cb0c5b9"
-				},
-				{
-					"$ref": "#/$defs/__type_b1c1f2274b"
-				},
-				{
-					"$ref": "#/$defs/__type_5f36820e75"
-				},
-				{
-					"$ref": "#/$defs/__type_2e01571d4b"
-				}
-			]
-		},
-		"__type_d93b879b98": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "project"
-				}
-			},
-			"required": [
-				"kind"
-			],
-			"additionalProperties": false
-		},
-		"__type_879da0f1c5": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "package"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"__type_d457e5aa01": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "resource"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"resourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"resourceId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"__type_1b4cb0c5b9": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"__type_b1c1f2274b": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "displayNode"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"displayNodeId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"displayNodeId",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"__type_5f36820e75": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "controller"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"controllerName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"controllerName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"__type_2e01571d4b": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "transition"
-				},
-				"selector": {
-					"type": "object",
-					"properties": {
-						"transitionName": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"packageId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						},
-						"componentResourceId": {
-							"type": "string",
-							"minLength": 1,
-							"maxLength": 256
-						}
-					},
-					"required": [
-						"transitionName",
-						"packageId",
-						"componentResourceId"
-					],
-					"additionalProperties": false
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"Array_ff2c30af2d": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d"
-			}
-		},
-		"DisplayNodeFilter_15d978b0af": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"enum": [
-						"button",
-						"label",
-						"image",
-						"text",
-						"group",
-						"list",
-						"movieClip",
-						"component",
-						"richText",
-						"textInput",
-						"tree",
-						"graph",
-						"loader",
-						"loader3D",
-						"comboBox",
-						"progressBar",
-						"slider",
-						"scrollBar"
-					]
-				},
-				"name": {
-					"type": "string"
-				},
-				"nameContains": {
-					"type": "string"
-				},
-				"text": {
-					"type": "string"
-				},
-				"textContains": {
-					"type": "string"
-				},
-				"title": {
-					"type": "string"
-				},
-				"titleContains": {
-					"type": "string"
-				},
-				"group": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				},
-				"url": {
-					"type": "string"
-				},
-				"visible": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"locked": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"touchable": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"hasGears": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				},
-				"hasRelations": {
-					"$ref": "#/$defs/Shape_6b49a92435"
-				}
-			},
-			"required": [],
-			"additionalProperties": false
-		},
-		"Array_96c9f2280e": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamTransactionOperation_e59799c94d"
-			}
-		},
-		"UamTransactionOperation_e59799c94d": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7"
-				},
-				{
-					"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261"
-				},
-				{
-					"$ref": "#/$defs/RenameResourceOperation_8722ed2754"
-				},
-				{
-					"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb"
-				},
-				{
-					"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0"
-				},
-				{
-					"$ref": "#/$defs/SetResourceFolderFavoriteOperation_a96bd311ad"
-				},
-				{
-					"$ref": "#/$defs/SetResourceFolderAtlasOperation_4ae2bdf8bf"
-				},
-				{
-					"$ref": "#/$defs/SetResourceExportedOperation_efdc0f70a1"
-				},
-				{
-					"$ref": "#/$defs/AddResourceFolderOperation_2d968b43ad"
-				},
-				{
-					"$ref": "#/$defs/RenameResourceFolderOperation_fe0ee8a301"
-				},
-				{
-					"$ref": "#/$defs/MoveResourceFolderOperation_bcffdb46a1"
-				},
-				{
-					"$ref": "#/$defs/RemoveResourceFolderOperation_06202d2452"
-				},
-				{
-					"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb"
-				},
-				{
-					"$ref": "#/$defs/AddResourceOperation_db35916153"
-				},
-				{
-					"$ref": "#/$defs/AddBranchOperation_03857f2f2d"
-				},
-				{
-					"$ref": "#/$defs/RenameBranchOperation_bffb3a6ffc"
-				},
-				{
-					"$ref": "#/$defs/RemoveBranchOperation_4b9677c119"
-				},
-				{
-					"$ref": "#/$defs/AddPackageOperation_a74ba1a4d3"
-				},
-				{
-					"$ref": "#/$defs/RenamePackageOperation_9a40ac54ed"
-				},
-				{
-					"$ref": "#/$defs/RemovePackageOperation_94706ec89a"
-				},
-				{
-					"$ref": "#/$defs/AddComponentOperation_67181444e4"
-				},
-				{
-					"$ref": "#/$defs/RemoveComponentOperation_7e25413076"
-				},
-				{
-					"$ref": "#/$defs/MoveComponentOperation_49190295f2"
-				},
-				{
-					"$ref": "#/$defs/ReplaceResourceBytesOperation_e823662a2c"
-				},
-				{
-					"$ref": "#/$defs/RemoveResourceOperation_568b2a65da"
-				},
-				{
-					"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545"
-				},
-				{
-					"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c"
-				},
-				{
-					"$ref": "#/$defs/AttachDisplayNodeOperation_20efb577eb"
-				},
-				{
-					"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54"
-				},
-				{
-					"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f"
-				},
-				{
-					"$ref": "#/$defs/AddControllerOperation_f94f4ef38d"
-				},
-				{
-					"$ref": "#/$defs/UpdateControllerOperation_ae3b74295e"
-				},
-				{
-					"$ref": "#/$defs/RemoveControllerOperation_1e7756c561"
-				},
-				{
-					"$ref": "#/$defs/AddTransitionOperation_85e0053d24"
-				},
-				{
-					"$ref": "#/$defs/UpdateTransitionOperation_d003e5ca09"
-				},
-				{
-					"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94"
-				},
-				{
-					"$ref": "#/$defs/AddLookGearOperation_4e93cae672"
-				},
-				{
-					"$ref": "#/$defs/UpdateLookGearOperation_565172cebf"
-				},
-				{
-					"$ref": "#/$defs/RemoveLookGearOperation_24453a2ad5"
-				},
-				{
-					"$ref": "#/$defs/AddGearOperation_5c927cfd7a"
-				},
-				{
-					"$ref": "#/$defs/UpdateGearOperation_d4c520f1ef"
-				},
-				{
-					"$ref": "#/$defs/RemoveGearOperation_ac1abf65ad"
-				}
-			]
-		},
-		"BackendSuccess_96cb6be703_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendResponseMeta_bbbdb18c02_wire": {
-			"type": "object",
-			"properties": {
-				"requestId": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"durationMs": {
-					"type": "number"
-				},
-				"warnings": {
-					"$ref": "#/$defs/Array_048597e807_wire"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604_wire"
-				},
-				"stage": {
-					"enum": [
-						"runtime",
-						"read",
-						"authoring"
-					]
-				},
-				"contractVersion": {
-					"type": "string",
-					"const": "4.0.0"
-				},
-				"capabilitySchemaVersion": {
-					"type": "number",
-					"const": 18
-				}
-			},
-			"required": [
-				"requestId",
-				"durationMs",
-				"warnings",
-				"diagnostics",
-				"stage",
-				"contractVersion",
-				"capabilitySchemaVersion"
-			],
-			"additionalProperties": false
-		},
-		"Array_048597e807_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendMessage_85792285ec_wire"
-			}
-		},
-		"BackendMessage_85792285ec_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string"
-				},
-				"message": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"Array_ac22034604_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendDiagnostic_39f0aedd66_wire"
-			}
-		},
-		"BackendDiagnostic_39f0aedd66_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"invalid_project_xml",
-						"invalid_package_xml",
-						"invalid_branch_package_xml",
-						"invalid_component_xml",
-						"invalid_project_value",
-						"desktop_incompatible_geometry",
-						"invalid_settings_json",
-						"invalid_uam",
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"path_collision",
-						"unsafe_path",
-						"dangling_resource_reference",
-						"missing_source",
-						"unreadable_source",
-						"corrupt_source",
-						"unsupported_resource_kind",
-						"decode_capability_unavailable",
-						"unsupported_operation",
-						"invalid_operation_payload",
-						"invalid_project_settings",
-						"project_settings_unchanged",
-						"invalid_package_settings",
-						"package_settings_unchanged",
-						"unsupported_display_node_kind",
-						"unsupported_cross_package_image_ref",
-						"unsupported_gear_kind",
-						"duplicate_look_gear_controller",
-						"duplicate_transition_name",
-						"unsupported_resource_mutation",
-						"unsupported_display_node_mutation",
-						"unsupported_text_field_target",
-						"unsupported_display_node_field",
-						"invalid_display_node_payload",
-						"display_node_props_unchanged",
-						"invalid_resource_name",
-						"invalid_resource_path",
-						"invalid_resource_folder_selector",
-						"invalid_resource_folder_path",
-						"invalid_resource_folder_atlas",
-						"resource_folder_atlas_unchanged",
-						"resource_folder_conflict",
-						"resource_folder_not_empty",
-						"invalid_attach_index",
-						"invalid_controller_payload",
-						"invalid_transition_payload",
-						"invalid_look_gear_selector",
-						"invalid_look_gear_payload",
-						"duplicate_look_gear_state_page",
-						"duplicate_gear_controller",
-						"invalid_gear_selector",
-						"invalid_gear_payload",
-						"duplicate_gear_state_page",
-						"invalid_resource_payload",
-						"projection_failed",
-						"invalid_resource_bytes",
-						"invalid_movie_clip_jta",
-						"invalid_resource_selector",
-						"invalid_resource_index",
-						"invalid_resource_reference",
-						"invalid_display_node_selector",
-						"invalid_branch_name",
-						"invalid_branch_selector",
-						"duplicate_branch_name",
-						"branch_not_empty",
-						"branch_referenced",
-						"unavailable_resource_source_bytes",
-						"invalid_package_selector",
-						"invalid_package_payload",
-						"invalid_package_index",
-						"invalid_component_selector",
-						"invalid_component_reference",
-						"invalid_group_reference",
-						"invalid_component_payload",
-						"duplicate_component_id",
-						"invalid_component_index",
-						"invalid_component_move",
-						"package_referenced",
-						"component_referenced",
-						"component_has_package_dependencies",
-						"unsupported_operation_batch",
-						"transaction_unsupported",
-						"selector_ambiguity",
-						"execution_failure",
-						"path_policy_violation",
-						"session_not_found",
-						"session_close_failed",
-						"transaction_preview_failed",
-						"entity_query_failed",
-						"session_read_failed",
-						"stale_read",
-						"session_id_conflict",
-						"session_limit_exceeded",
-						"stale_write",
-						"lock_conflict",
-						"save_partial_failure",
-						"uam_fidelity_unsupported",
-						"materialize_validation_failed",
-						"write_failed",
-						"capability_unavailable",
-						"project_root_not_allowed",
-						"project_open_failed"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"severity": {
-					"enum": [
-						"error",
-						"info",
-						"warning"
-					]
-				},
-				"path": {
-					"type": "string"
-				},
-				"nodeKind": {
-					"type": "string"
-				},
-				"resourceKind": {
-					"type": "string"
-				},
-				"gearKind": {
-					"type": "string"
-				},
-				"field": {
-					"type": "string"
-				},
-				"operationKind": {
-					"type": "string"
-				},
-				"opIndex": {
-					"type": "number"
-				},
-				"opId": {
-					"type": "string"
-				},
-				"owner": {
-					"enum": [
-						"backend",
-						"core.transaction",
-						"core.validation"
-					]
-				},
-				"docsUri": {
-					"type": "string"
-				},
-				"remediation": {
-					"$ref": "#/$defs/BackendDiagnosticRemediation_e560eda704_wire"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"severity"
-			],
-			"additionalProperties": false
-		},
-		"BackendDiagnosticRemediation_e560eda704_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"enum": [
-						"refresh-and-replan",
-						"revise-selector",
-						"revise-operation",
-						"host-action"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"read": {
-					"$ref": "#/$defs/__type_14c05f1448_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"__type_14c05f1448_wire": {
-			"type": "object",
-			"properties": {
-				"method": {
-					"type": "string",
-					"const": "getProjectOutline"
-				},
-				"input": {
-					"$ref": "#/$defs/__type_fb9676efb1_wire"
-				}
-			},
-			"required": [
-				"method",
-				"input"
-			],
-			"additionalProperties": false
-		},
-		"__type_fb9676efb1_wire": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"sessionId"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilities_830909a2de_wire": {
-			"type": "object",
-			"properties": {
-				"contractVersion": {
-					"type": "string",
-					"const": "4.0.0"
-				},
-				"capabilitySchemaVersion": {
-					"type": "number",
-					"const": 18
-				},
-				"transactionKernelOwner": {
-					"type": "string",
-					"const": "@openfairygui/core"
-				},
-				"appSeamOwner": {
-					"type": "string",
-					"const": "@openfairygui/functions"
-				},
-				"runtimeOwner": {
-					"type": "string",
-					"const": "@openfairygui/backend"
-				},
-				"methods": {
-					"$ref": "#/$defs/Shape_8db9662fd4_wire"
-				},
-				"read": {
-					"$ref": "#/$defs/__type_2f1fea189b_wire"
-				},
-				"authoring": {
-					"$ref": "#/$defs/__type_cea960ae37_wire"
-				},
-				"artifact": {
-					"$ref": "#/$defs/__type_c24c67cf7f_wire"
-				},
-				"manifest": {
-					"$ref": "#/$defs/BackendCapabilityManifest_0ee177a0c0_wire"
-				},
-				"compatibilityPolicy": {
-					"$ref": "#/$defs/__object_c0c6c6fd1f_wire"
-				},
-				"runtime": {
-					"$ref": "#/$defs/__type_cffe80394e_wire"
-				}
-			},
-			"required": [
-				"contractVersion",
-				"capabilitySchemaVersion",
-				"transactionKernelOwner",
-				"appSeamOwner",
-				"runtimeOwner",
-				"methods",
-				"read",
-				"authoring",
-				"artifact",
-				"manifest",
-				"compatibilityPolicy",
-				"runtime"
-			],
-			"additionalProperties": false
-		},
-		"Shape_8db9662fd4_wire": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "getCapabilities"
-				},
-				{
-					"type": "string",
-					"const": "openSession"
-				},
-				{
-					"type": "string",
-					"const": "openProjectSession"
-				},
-				{
-					"type": "string",
-					"const": "getSession"
-				},
-				{
-					"type": "string",
-					"const": "getProjectOutline"
-				},
-				{
-					"type": "string",
-					"const": "queryEntity"
-				},
-				{
-					"type": "string",
-					"const": "queryEntities"
-				},
-				{
-					"type": "string",
-					"const": "queryDisplayNodes"
-				},
-				{
-					"type": "string",
-					"const": "searchDisplayNodes"
-				},
-				{
-					"type": "string",
-					"const": "readSessionState"
-				},
-				{
-					"type": "string",
-					"const": "readResourceBytes"
-				},
-				{
-					"type": "string",
-					"const": "validateSession"
-				},
-				{
-					"type": "string",
-					"const": "preflightTransaction"
-				},
-				{
-					"type": "string",
-					"const": "applyTransaction"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				},
-				{
-					"type": "string",
-					"const": "closeSession"
-				}
-			],
-			"minItems": 17,
-			"maxItems": 17,
-			"items": false
-		},
-		"__type_2f1fea189b_wire": {
-			"type": "object",
-			"properties": {
-				"capabilitySnapshot": {
-					"type": "boolean",
-					"const": true
-				},
-				"sessionSnapshot": {
-					"type": "boolean",
-					"const": true
-				},
-				"projectOutline": {
-					"type": "boolean",
-					"const": true
-				},
-				"entityQuery": {
-					"$ref": "#/$defs/__type_14ef9c17ee_wire"
-				},
-				"batchEntityQuery": {
-					"$ref": "#/$defs/__type_d73065cb2d_wire"
-				},
-				"displayNodeQuery": {
-					"$ref": "#/$defs/__type_181f67f6a1_wire"
-				},
-				"displayNodeSearch": {
-					"$ref": "#/$defs/__type_c82b7019a2_wire"
-				},
-				"sessionState": {
-					"$ref": "#/$defs/__type_21fe9bfc0c_wire"
-				},
-				"resourceBytes": {
-					"$ref": "#/$defs/__type_0e06fdec06_wire"
-				},
-				"projectValidation": {
-					"type": "boolean",
-					"const": true
-				}
-			},
-			"required": [
-				"capabilitySnapshot",
-				"sessionSnapshot",
-				"projectOutline",
-				"entityQuery",
-				"batchEntityQuery",
-				"displayNodeQuery",
-				"displayNodeSearch",
-				"sessionState",
-				"resourceBytes",
-				"projectValidation"
-			],
-			"additionalProperties": false
-		},
-		"__type_14ef9c17ee_wire": {
-			"type": "object",
-			"properties": {
-				"kinds": {
-					"$ref": "#/$defs/ReadonlyArray_d9807c9d64_wire"
-				},
-				"projection": {
-					"type": "string",
-					"const": "properties"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_b1d67b008f_wire"
-				}
-			},
-			"required": [
-				"kinds",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_d9807c9d64_wire": {
-			"type": "array",
-			"items": {
-				"enum": [
-					"transition",
-					"controller",
-					"component",
-					"resource",
-					"package",
-					"project",
-					"displayNode"
-				]
-			}
-		},
-		"__object_b1d67b008f_wire": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_d73065cb2d_wire": {
-			"type": "object",
-			"properties": {
-				"kinds": {
-					"$ref": "#/$defs/ReadonlyArray_d9807c9d64_wire"
-				},
-				"projection": {
-					"type": "string",
-					"const": "properties"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_ff8877b8c5_wire"
-				}
-			},
-			"required": [
-				"kinds",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_ff8877b8c5_wire": {
-			"type": "object",
-			"properties": {
-				"maxTargets": {
-					"type": "number",
-					"const": 50
-				},
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				}
-			},
-			"required": [
-				"maxTargets",
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_181f67f6a1_wire": {
-			"type": "object",
-			"properties": {
-				"scope": {
-					"type": "string",
-					"const": "component"
-				},
-				"filterFields": {
-					"$ref": "#/$defs/ReadonlyArray_65b443321f_wire"
-				},
-				"projection": {
-					"type": "string",
-					"const": "summary"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_7de0a6f325_wire"
-				}
-			},
-			"required": [
-				"scope",
-				"filterFields",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_65b443321f_wire": {
-			"type": "array",
-			"items": {
-				"enum": [
-					"name",
-					"url",
-					"visible",
-					"title",
-					"text",
-					"group",
-					"locked",
-					"touchable",
-					"kind",
-					"resourceId",
-					"nameContains",
-					"textContains",
-					"titleContains",
-					"hasGears",
-					"hasRelations"
-				]
-			}
-		},
-		"__object_7de0a6f325_wire": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				},
-				"defaultLimit": {
-					"type": "number",
-					"const": 50
-				},
-				"maxLimit": {
-					"type": "number",
-					"const": 200
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes",
-				"defaultLimit",
-				"maxLimit"
-			],
-			"additionalProperties": false
-		},
-		"__type_c82b7019a2_wire": {
-			"type": "object",
-			"properties": {
-				"scope": {
-					"type": "string",
-					"const": "project"
-				},
-				"filterFields": {
-					"$ref": "#/$defs/ReadonlyArray_65b443321f_wire"
-				},
-				"projection": {
-					"type": "string",
-					"const": "summary"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_7de0a6f325_wire"
-				}
-			},
-			"required": [
-				"scope",
-				"filterFields",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__type_21fe9bfc0c_wire": {
-			"type": "object",
-			"properties": {
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_27165daf3c_wire"
-				}
-			},
-			"required": [
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_27165daf3c_wire": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 4194304
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 64
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 500000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_0e06fdec06_wire": {
-			"type": "object",
-			"properties": {
-				"expectedRevisionRequired": {
-					"type": "boolean",
-					"const": true
-				},
-				"hydration": {
-					"type": "boolean",
-					"const": false
-				},
-				"maxBytes": {
-					"type": "number",
-					"const": 1048576
-				}
-			},
-			"required": [
-				"expectedRevisionRequired",
-				"hydration",
-				"maxBytes"
-			],
-			"additionalProperties": false
-		},
-		"__type_cea960ae37_wire": {
-			"type": "object",
-			"properties": {
-				"preflightTransaction": {
-					"$ref": "#/$defs/__type_0ef32327a8_wire"
-				},
-				"applyTransaction": {
-					"type": "boolean",
-					"const": true
-				},
-				"saveSession": {
-					"type": "boolean",
-					"const": true
-				},
-				"resourceKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				},
-				"nodeKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				},
-				"gearKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				},
-				"transactionScope": {
-					"$ref": "#/$defs/__type_2ce6bcbb2e_wire"
-				},
-				"unsupported": {
-					"$ref": "#/$defs/Shape_88d68b044e_wire"
-				}
-			},
-			"required": [
-				"preflightTransaction",
-				"applyTransaction",
-				"saveSession",
-				"resourceKinds",
-				"nodeKinds",
-				"gearKinds",
-				"transactionScope",
-				"unsupported"
-			],
-			"additionalProperties": false
-		},
-		"__type_0ef32327a8_wire": {
-			"type": "object",
-			"properties": {
-				"mode": {
-					"type": "string",
-					"const": "execute-and-discard"
-				},
-				"reservesRevision": {
-					"type": "boolean",
-					"const": false
-				},
-				"impact": {
-					"type": "string",
-					"const": "model-diff"
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_1df76a57f1_wire"
-				}
-			},
-			"required": [
-				"mode",
-				"reservesRevision",
-				"impact",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_1df76a57f1_wire": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxEntries": {
-					"type": "number",
-					"const": 2000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxEntries"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_95fd5e34e3_wire": {
-			"type": "array",
-			"items": {
-				"type": "string"
-			}
-		},
-		"__type_2ce6bcbb2e_wire": {
-			"type": "object",
-			"properties": {
-				"resourceKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				},
-				"nodeKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				},
-				"gearKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
-				}
-			},
-			"required": [
-				"resourceKinds",
-				"nodeKinds",
-				"gearKinds"
-			],
-			"additionalProperties": false
-		},
-		"Shape_88d68b044e_wire": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "artifact.publish"
-				},
-				{
-					"type": "string",
-					"const": "artifact.restore"
-				}
-			],
-			"minItems": 2,
-			"maxItems": 2,
-			"items": false
-		},
-		"__type_c24c67cf7f_wire": {
-			"type": "object",
-			"properties": {
-				"publish": {
-					"type": "boolean",
-					"const": false
-				},
-				"restore": {
-					"type": "boolean",
-					"const": false
-				},
-				"status": {
-					"type": "string",
-					"const": "bridge-required"
-				},
-				"publishBridge": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
-				},
-				"restoreBridge": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
-				}
-			},
-			"required": [
-				"publish",
-				"restore",
-				"status",
-				"publishBridge",
-				"restoreBridge"
-			],
-			"additionalProperties": false
-		},
-		"BackendArtifactBridgeCapability_08701eb237_wire": {
-			"type": "object",
-			"properties": {
-				"available": {
-					"type": "boolean",
-					"const": false
-				},
-				"requiredHost": {
-					"type": "string",
-					"const": "node"
-				},
-				"executionBoundary": {
-					"type": "string",
-					"const": "external-bridge"
-				},
-				"bridgeEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend/node"
-				},
-				"reason": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"available",
-				"requiredHost",
-				"executionBoundary",
-				"bridgeEntrypoint",
-				"reason"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilityManifest_0ee177a0c0_wire": {
-			"type": "object",
-			"properties": {
-				"browserSafe": {
-					"type": "boolean",
-					"const": true
-				},
-				"rootEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend"
-				},
-				"nodeEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend/node"
-				},
-				"adapters": {
-					"$ref": "#/$defs/__type_f46cbff370_wire"
-				},
-				"executionBoundaries": {
-					"$ref": "#/$defs/__type_0766415c9e_wire"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/__type_2b8accd959_wire"
-				}
-			},
-			"required": [
-				"browserSafe",
-				"rootEntrypoint",
-				"nodeEntrypoint",
-				"adapters",
-				"executionBoundaries",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"__type_f46cbff370_wire": {
-			"type": "object",
-			"properties": {
-				"fileSystem": {
-					"$ref": "#/$defs/__type_3101c58046_wire"
-				},
-				"projectStorage": {
-					"$ref": "#/$defs/__type_c1687c18a0_wire"
-				},
-				"host": {
-					"$ref": "#/$defs/__type_5d8d88d803_wire"
-				}
-			},
-			"required": [
-				"fileSystem",
-				"projectStorage",
-				"host"
-			],
-			"additionalProperties": false
-		},
-		"__type_3101c58046_wire": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_8fb5fd2658_wire"
-				}
-			},
-			"required": [
-				"injected",
-				"requiredFor"
-			],
-			"additionalProperties": false
-		},
-		"Shape_8fb5fd2658_wire": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "openSession"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				}
-			],
-			"minItems": 3,
-			"maxItems": 3,
-			"items": false
-		},
-		"__type_c1687c18a0_wire": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"browserSafe": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_c7e70fdeea_wire"
-				},
-				"adapterFactory": {
-					"type": "string",
-					"const": "createBackendStorageFileSystem"
-				}
-			},
-			"required": [
-				"injected",
-				"browserSafe",
-				"requiredFor",
-				"adapterFactory"
-			],
-			"additionalProperties": false
-		},
-		"Shape_c7e70fdeea_wire": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "openProjectSession.writeback"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				}
-			],
-			"minItems": 3,
-			"maxItems": 3,
-			"items": false
-		},
-		"__type_5d8d88d803_wire": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_f956924063_wire"
-				}
-			},
-			"required": [
-				"injected",
-				"requiredFor"
-			],
-			"additionalProperties": false
-		},
-		"Shape_f956924063_wire": {
-			"type": "array",
-			"minItems": 1,
-			"maxItems": 1,
-			"items": {
-				"type": "string",
-				"const": "advisoryLockMetadata"
-			}
-		},
-		"__type_0766415c9e_wire": {
-			"type": "object",
-			"properties": {
-				"projectSession": {
-					"type": "string",
-					"const": "in-process-browser-safe"
-				},
-				"fileBackedSession": {
-					"type": "string",
-					"const": "adapter-backed"
-				},
-				"artifactPublish": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
-				},
-				"artifactRestore": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
-				}
-			},
-			"required": [
-				"projectSession",
-				"fileBackedSession",
-				"artifactPublish",
-				"artifactRestore"
-			],
-			"additionalProperties": false
-		},
-		"__type_2b8accd959_wire": {
-			"type": "object",
-			"properties": {
-				"stableCodes": {
-					"type": "boolean",
-					"const": true
-				},
-				"errorDiagnosticMirror": {
-					"type": "boolean",
-					"const": true
-				},
-				"recoveryGuides": {
-					"type": "string",
-					"const": "all-formal-codes"
-				},
-				"automaticRepair": {
-					"type": "boolean",
-					"const": false
-				}
-			},
-			"required": [
-				"stableCodes",
-				"errorDiagnosticMirror",
-				"recoveryGuides",
-				"automaticRepair"
-			],
-			"additionalProperties": false
-		},
-		"__object_c0c6c6fd1f_wire": {
-			"type": "object",
-			"properties": {
-				"incompatibleChange": {
-					"type": "string",
-					"const": "requires contractVersion bump"
-				},
-				"capabilitySchemaChange": {
-					"type": "string",
-					"const": "requires capabilitySchemaVersion bump"
-				},
-				"additiveChange": {
-					"type": "string",
-					"const": "allowed without breaking existing consumers"
-				}
-			},
-			"required": [
-				"incompatibleChange",
-				"capabilitySchemaChange",
-				"additiveChange"
-			],
-			"additionalProperties": false
-		},
-		"__type_cffe80394e_wire": {
-			"type": "object",
-			"properties": {
-				"sessionRuntime": {
-					"type": "boolean",
-					"const": true
-				},
-				"maxSessions": {
-					"type": "number"
-				},
-				"idleSessionTimeoutMs": {
-					"type": "number"
-				},
-				"advisoryLocking": {
-					"type": "boolean",
-					"const": true
-				},
-				"coordinatedSave": {
-					"type": "boolean",
-					"const": true
-				},
-				"atomicSave": {
-					"type": "boolean"
-				},
-				"staleRevisionProtection": {
-					"type": "boolean",
-					"const": true
-				},
-				"pathPolicy": {
-					"$ref": "#/$defs/__type_392db18b21_wire"
-				}
-			},
-			"required": [
-				"sessionRuntime",
-				"maxSessions",
-				"idleSessionTimeoutMs",
-				"advisoryLocking",
-				"coordinatedSave",
-				"atomicSave",
-				"staleRevisionProtection",
-				"pathPolicy"
-			],
-			"additionalProperties": false
-		},
-		"__type_392db18b21_wire": {
-			"type": "object",
-			"properties": {
-				"canonicalization": {
-					"enum": [
-						"realpath+normalized",
-						"realpath+normalized-casefold"
-					]
-				},
-				"sessionIdentity": {
-					"type": "string",
-					"const": "project-root"
-				},
-				"saveTarget": {
-					"type": "string",
-					"const": "opened-project-only"
-				},
-				"outputTargets": {
-					"type": "string",
-					"const": "deferred"
-				},
-				"workspaceBoundary": {
-					"type": "string",
-					"const": "project-root-only"
-				}
-			},
-			"required": [
-				"canonicalization",
-				"sessionIdentity",
-				"saveTarget",
-				"outputTargets",
-				"workspaceBoundary"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_d7c94ff4ed_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendFailure_a9d8991187_wire"
-				}
-			]
-		},
-		"BackendSuccess_ecbb234b1b_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendSessionSnapshot_e59c685fc8_wire": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalProjectPath": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"dirty": {
-					"type": "boolean"
-				},
-				"uamFidelity": {
-					"enum": [
-						"full",
-						"unsupported"
-					]
-				},
-				"uamFidelityReport": {
-					"$ref": "#/$defs/UamFidelityReport_aee071a4e7_wire"
-				},
-				"lockHeld": {
-					"type": "boolean"
-				},
-				"capabilities": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
-				}
-			},
-			"required": [
-				"sessionId",
-				"canonicalProjectPath",
-				"revision",
-				"lastSavedRevision",
-				"dirty",
-				"uamFidelity",
-				"lockHeld",
-				"capabilities"
-			],
-			"additionalProperties": false
-		},
-		"UamFidelityReport_aee071a4e7_wire": {
-			"type": "object",
-			"properties": {
-				"reason": {
-					"enum": [
-						"incomplete_read",
-						"materialize_failed",
-						"round_trip_mismatch"
-					]
-				},
-				"errorMessage": {
-					"type": "string"
-				},
-				"totalDiffCount": {
-					"type": "number"
-				},
-				"diffs": {
-					"$ref": "#/$defs/Array_c1dbe9d153_wire"
-				},
-				"truncated": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"reason",
-				"totalDiffCount",
-				"diffs",
-				"truncated"
-			],
-			"additionalProperties": false
-		},
-		"Array_c1dbe9d153_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamFidelityDiffEntry_45527c2258_wire"
-			}
-		},
-		"UamFidelityDiffEntry_45527c2258_wire": {
-			"type": "object",
-			"properties": {
-				"path": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"file",
-						"directory"
-					]
-				},
-				"change": {
-					"enum": [
-						"missing",
-						"extra",
-						"modified",
-						"type_mismatch"
-					]
-				},
-				"line": {
-					"type": "number"
-				},
-				"sourceExcerpt": {
-					"type": "string"
-				},
-				"materializedExcerpt": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"path",
-				"kind",
-				"change"
-			],
-			"additionalProperties": false
-		},
-		"BackendFailure_a9d8991187_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_d32d6dcf09_wire"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_d32d6dcf09_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/SessionLimitExceededError_9e013c55ca_wire"
-				},
-				{
-					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87_wire"
-				},
-				{
-					"$ref": "#/$defs/AdvisoryLockConflictError_babfc4d747_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendCapabilityUnavailableError_abe9cad766_wire"
-				},
-				{
-					"$ref": "#/$defs/ProjectRootNotAllowedError_91f44c66e5_wire"
-				},
-				{
-					"$ref": "#/$defs/ProjectOpenFailedError_63603bdf5c_wire"
-				}
-			]
-		},
-		"SessionLimitExceededError_9e013c55ca_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_limit_exceeded"
-				},
-				"message": {
-					"type": "string"
-				},
-				"maxSessions": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"maxSessions"
-			],
-			"additionalProperties": false
-		},
-		"InProcessLockConflictError_8019d8ab87_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "lock_conflict"
-				},
-				"kind": {
-					"type": "string",
-					"const": "in_process_session_exists"
-				},
-				"message": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"holderSessionId": {
-					"type": "string"
-				},
-				"lockFilePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"kind",
-				"message",
-				"canonicalPathKey",
-				"holderSessionId"
-			],
-			"additionalProperties": false
-		},
-		"AdvisoryLockConflictError_babfc4d747_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "lock_conflict"
-				},
-				"kind": {
-					"type": "string",
-					"const": "advisory_lock_conflict"
-				},
-				"message": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"holderSessionId": {
-					"type": "string"
-				},
-				"lockFilePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"kind",
-				"message",
-				"canonicalPathKey",
-				"lockFilePath"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilityUnavailableError_abe9cad766_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "capability_unavailable"
-				},
-				"message": {
-					"type": "string"
-				},
-				"capability": {
-					"enum": [
-						"artifact.publish",
-						"artifact.restore",
-						"fileSystem"
-					]
-				},
-				"requiredAdapter": {
-					"type": "string",
-					"const": "BackendFileSystem"
-				},
-				"requiredHost": {
-					"type": "string",
-					"const": "node"
-				},
-				"bridgeBoundary": {
-					"type": "string",
-					"const": "external-bridge"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"capability"
-			],
-			"additionalProperties": false
-		},
-		"ProjectRootNotAllowedError_91f44c66e5_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "project_root_not_allowed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"projectPath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"projectPath"
-			],
-			"additionalProperties": false
-		},
-		"ProjectOpenFailedError_63603bdf5c_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "project_open_failed"
-				},
-				"reason": {
-					"enum": [
-						"unknown",
-						"project_not_found",
-						"not_a_project_file",
-						"no_project_file",
-						"multiple_project_files",
-						"symbolic_link_unsupported",
-						"access_denied",
-						"project_read_failed"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"projectPath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"reason",
-				"message",
-				"projectPath"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_e68e171acc_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendFailure_50ba0ee6d2_wire"
-				}
-			]
-		},
-		"BackendFailure_50ba0ee6d2_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_cd391014ac_wire"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_cd391014ac_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/SessionIdConflictError_e0a264826e_wire"
-				},
-				{
-					"$ref": "#/$defs/SessionLimitExceededError_9e013c55ca_wire"
-				},
-				{
-					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87_wire"
-				}
-			]
-		},
-		"SessionIdConflictError_e0a264826e_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_id_conflict"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_e149980912_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
-				}
-			]
-		},
-		"BackendFailure_4a72809733_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"error": {
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543_wire"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"SessionNotFoundError_878fae4543_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_not_found"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_7af844ebf4_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendSuccess_e9f20df47c_wire"
-				}
-			]
-		},
-		"BackendSuccess_e9f20df47c_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendProjectOutline_7f2378e1a4_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendProjectOutline_7f2378e1a4_wire": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"projectId": {
-					"type": "string"
-				},
-				"projectType": {
-					"type": "number"
-				},
-				"version": {
-					"type": "string"
-				},
-				"branches": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"packages": {
-					"$ref": "#/$defs/Array_2800ff9ce5_wire"
-				}
-			},
-			"required": [
-				"sessionId",
-				"revision",
-				"projectId",
-				"projectType",
-				"version",
-				"branches",
-				"packages"
-			],
-			"additionalProperties": false
-		},
-		"Array_5444db1618_wire": {
-			"type": "array",
-			"items": {
-				"type": "string"
-			}
-		},
-		"Array_2800ff9ce5_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendProjectOutlinePackage_3c6113e677_wire"
-			}
-		},
-		"BackendProjectOutlinePackage_3c6113e677_wire": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"branchNames": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"folders": {
-					"$ref": "#/$defs/Array_377106f946_wire"
-				},
-				"resources": {
-					"$ref": "#/$defs/Array_82378814cb_wire"
-				}
-			},
-			"required": [
-				"id",
-				"name",
-				"branchNames",
-				"folders",
-				"resources"
-			],
-			"additionalProperties": false
-		},
-		"Array_377106f946_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_d0fa972426_wire"
-			}
-		},
-		"__type_d0fa972426_wire": {
-			"type": "object",
-			"properties": {
-				"branch": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"branch",
-				"path"
-			],
-			"additionalProperties": false
-		},
-		"Array_82378814cb_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendProjectOutlineResource_fa410fcb55_wire"
-			}
-		},
-		"BackendProjectOutlineResource_fa410fcb55_wire": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"font",
-						"image",
-						"sound",
-						"misc",
-						"swf",
-						"movieClip",
-						"spine",
-						"dragonBones",
-						"component"
-					]
-				},
-				"branch": {
-					"type": "string"
-				},
-				"component": {
-					"$ref": "#/$defs/__type_e1e5bda33e_wire"
-				}
-			},
-			"required": [
-				"id",
-				"name",
-				"path",
-				"kind",
-				"branch"
-			],
-			"additionalProperties": false
-		},
-		"__type_e1e5bda33e_wire": {
-			"type": "object",
-			"properties": {
-				"displayList": {
-					"$ref": "#/$defs/Array_18253ae1bc_wire"
-				},
-				"controllers": {
-					"$ref": "#/$defs/Array_d43f03cd67_wire"
-				},
-				"transitions": {
-					"$ref": "#/$defs/Array_1bf0f7d887_wire"
-				}
-			},
-			"required": [
-				"displayList",
-				"controllers",
-				"transitions"
-			],
-			"additionalProperties": false
-		},
-		"Array_18253ae1bc_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_5403d156c1_wire"
-			}
-		},
-		"__type_5403d156c1_wire": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"button",
-						"label",
-						"image",
-						"text",
-						"group",
-						"list",
-						"movieClip",
-						"component",
-						"richText",
-						"textInput",
-						"tree",
-						"graph",
-						"loader",
-						"loader3D",
-						"comboBox",
-						"progressBar",
-						"slider",
-						"scrollBar"
-					]
-				}
-			},
-			"required": [
-				"id",
-				"name",
-				"kind"
-			],
-			"additionalProperties": false
-		},
-		"Array_d43f03cd67_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_86a8310158_wire"
-			}
-		},
-		"__type_86a8310158_wire": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"pages": {
-					"$ref": "#/$defs/Array_3ee146c367_wire"
-				}
-			},
-			"required": [
-				"name",
-				"pages"
-			],
-			"additionalProperties": false
-		},
-		"Array_3ee146c367_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_a9fe5bd029_wire"
-			}
-		},
-		"__type_a9fe5bd029_wire": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"id",
-				"name"
-			],
-			"additionalProperties": false
-		},
-		"Array_1bf0f7d887_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_824477fcd4_wire"
-			}
-		},
-		"__type_824477fcd4_wire": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"name"
-			],
-			"additionalProperties": false
-		},
-		"BackendResult_31436e4e14_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSuccess_4adc42f37a_wire"
-				},
-				{
-					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
-				}
-			]
-		},
-		"BackendSuccess_4adc42f37a_wire": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendEntitySnapshot_93f1b07c1e_wire"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendEntitySnapshot_93f1b07c1e_wire": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"target": {
-					"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
-				},
-				"entity": {
-					"$ref": "#/$defs/Shape_4bca68b07d_wire"
-				}
-			},
-			"required": [
-				"sessionId",
-				"revision",
-				"target",
-				"entity"
-			],
-			"additionalProperties": false
-		},
-		"BackendEntityTarget_b5c1eb0e3d_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_d93b879b98_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_879da0f1c5_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_d457e5aa01_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_1b4cb0c5b9_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_b1c1f2274b_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_5f36820e75_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_2e01571d4b_wire"
-				}
-			]
-		},
-		"__type_d93b879b98_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "project"
-				}
-			},
-			"required": [
-				"kind"
-			],
-			"additionalProperties": false
-		},
-		"__type_879da0f1c5_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "package"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamPackageSelector_f13c11f4f2_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamPackageSelector_f13c11f4f2_wire": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId"
-			],
-			"additionalProperties": false
-		},
-		"__type_d457e5aa01_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "resource"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamResourceSelector_0dbeb5faa6_wire": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId",
-				"resourceId"
-			],
-			"additionalProperties": false
-		},
-		"__type_1b4cb0c5b9_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamComponentSelector_0f08120f8d_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentSelector_0f08120f8d_wire": {
-			"type": "object",
-			"properties": {
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"__type_b1c1f2274b_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "displayNode"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamDisplayNodeSelector_81010f3333_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamDisplayNodeSelector_81010f3333_wire": {
-			"type": "object",
-			"properties": {
-				"displayNodeId": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"displayNodeId",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"__type_5f36820e75_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "controller"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamControllerSelector_fc0dc75a61_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamControllerSelector_fc0dc75a61_wire": {
-			"type": "object",
-			"properties": {
-				"controllerName": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"controllerName",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"__type_2e01571d4b_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "transition"
-				},
-				"selector": {
-					"$ref": "#/$defs/UamTransitionSelector_1cebd02032_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"selector"
-			],
-			"additionalProperties": false
-		},
-		"UamTransitionSelector_1cebd02032_wire": {
-			"type": "object",
-			"properties": {
-				"transitionName": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"componentResourceId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"transitionName",
-				"packageId",
-				"componentResourceId"
-			],
-			"additionalProperties": false
-		},
-		"Shape_4bca68b07d_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_c89e6f2137_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_335f10aa7c_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_a07c5ad5c1_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_ec21f8f35f_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_85a3319ed2_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_b51191a4e0_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_cc0d87e4dd_wire"
-				}
-			]
-		},
-		"__type_c89e6f2137_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "project"
-				},
-				"properties": {
-					"$ref": "#/$defs/BackendProjectSnapshot_193659dcff_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"properties"
-			],
-			"additionalProperties": false
-		},
-		"BackendProjectSnapshot_193659dcff_wire": {
-			"type": "object",
-			"properties": {
-				"settings": {
 					"$ref": "#/$defs/ProjectSettings_eb04257954_wire"
 				},
-				"projectId": {
-					"type": "string"
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
 				}
 			},
 			"required": [
-				"settings",
-				"projectId"
+				"kind",
+				"settings"
 			],
 			"additionalProperties": false
 		},
@@ -14489,6 +1637,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [],
 			"additionalProperties": false
 		},
+		"Array_5444db1618_wire": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
 		"AdaptationSettings_bc44aaaacd_wire": {
 			"type": "object",
 			"properties": {
@@ -14598,40 +1752,52 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_335f10aa7c_wire": {
+		"UpdatePackageSettingsOperation_94b4fa2261_wire": {
 			"type": "object",
 			"properties": {
 				"kind": {
 					"type": "string",
-					"const": "package"
+					"const": "updatePackageSettings"
 				},
-				"properties": {
-					"$ref": "#/$defs/BackendPackageSnapshot_56e2030ddf_wire"
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"settings": {
+					"$ref": "#/$defs/UamPackageSettings_b7506a6655_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
 				}
 			},
 			"required": [
 				"kind",
-				"properties"
+				"selector",
+				"settings"
 			],
 			"additionalProperties": false
 		},
-		"BackendPackageSnapshot_56e2030ddf_wire": {
+		"UamPackageSelector_f13c11f4f2_wire": {
 			"type": "object",
 			"properties": {
-				"id": {
+				"packageId": {
 					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"settings": {
-					"$ref": "#/$defs/UamPackageSettings_b7506a6655_wire"
 				}
 			},
 			"required": [
-				"id",
-				"name",
-				"settings"
+				"packageId"
 			],
 			"additionalProperties": false
 		},
@@ -14792,87 +1958,540 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_a07c5ad5c1_wire": {
+		"RenameResourceOperation_8722ed2754_wire": {
 			"type": "object",
 			"properties": {
 				"kind": {
 					"type": "string",
-					"const": "resource"
+					"const": "renameResource"
 				},
-				"properties": {
-					"$ref": "#/$defs/BackendResourceSnapshot_5415398554_wire"
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
 				}
 			},
 			"required": [
 				"kind",
-				"properties"
+				"selector",
+				"newName"
 			],
 			"additionalProperties": false
 		},
-		"BackendResourceSnapshot_5415398554_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/ResourceQueryFields_f6bf29abb3_wire"
-				},
-				{
-					"$ref": "#/$defs/ResourceQueryFields_7f224beacc_wire"
-				},
-				{
-					"$ref": "#/$defs/ResourceQueryFields_d6d58556a9_wire"
-				},
-				{
-					"$ref": "#/$defs/ResourceQueryFields_fd0a9d9aa7_wire"
-				}
-			]
-		},
-		"ResourceQueryFields_f6bf29abb3_wire": {
+		"UamResourceSelector_0dbeb5faa6_wire": {
 			"type": "object",
 			"properties": {
-				"name": {
+				"packageId": {
 					"type": "string"
 				},
-				"id": {
+				"resourceId": {
 					"type": "string"
-				},
-				"image": {
-					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659_wire"
-				},
-				"path": {
-					"type": "string"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"fileName": {
-					"type": "string"
-				},
+				}
+			},
+			"required": [
+				"packageId",
+				"resourceId"
+			],
+			"additionalProperties": false
+		},
+		"MoveResourceOperation_34bbcd25cb_wire": {
+			"type": "object",
+			"properties": {
 				"kind": {
 					"type": "string",
-					"const": "image"
+					"const": "moveResource"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"toPath": {
+					"type": "string",
+					"maxLength": 4096
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toPath"
+			],
+			"additionalProperties": false
+		},
+		"SetResourceFavoriteOperation_776adaabe0_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setResourceFavorite"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
 				},
 				"favorite": {
 					"type": "boolean"
 				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"dimensions": {
-					"$ref": "#/$defs/Shape_348b454846_wire"
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
 				}
 			},
 			"required": [
-				"name",
-				"id",
-				"image",
-				"path",
-				"branch",
-				"exported",
 				"kind",
-				"favorite",
-				"branchItemIds"
+				"selector",
+				"favorite"
+			],
+			"additionalProperties": false
+		},
+		"SetResourceFolderFavoriteOperation_a96bd311ad_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setResourceFolderFavorite"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 4096
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"path",
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"favorite"
+			],
+			"additionalProperties": false
+		},
+		"UamResourceFolderSelector_42771fb660_wire": {
+			"type": "object",
+			"properties": {
+				"branch": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"path",
+				"packageId"
+			],
+			"additionalProperties": false
+		},
+		"SetResourceFolderAtlasOperation_4ae2bdf8bf_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setResourceFolderAtlas"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 4096
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"path",
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"atlas": {
+					"type": "string",
+					"maxLength": 32
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"atlas"
+			],
+			"additionalProperties": false
+		},
+		"SetResourceExportedOperation_efdc0f70a1_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setResourceExported"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"exported"
+			],
+			"additionalProperties": false
+		},
+		"AddResourceFolderOperation_2d968b43ad_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addResourceFolder"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"path": {
+					"type": "string",
+					"maxLength": 4096
+				},
+				"branch": {
+					"type": "string",
+					"maxLength": 256
+				},
+				"favorite": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"atlas": {
+					"type": "string",
+					"maxLength": 32
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"path"
+			],
+			"additionalProperties": false
+		},
+		"RenameResourceFolderOperation_fe0ee8a301_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "renameResourceFolder"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 4096
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"path",
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"newName"
+			],
+			"additionalProperties": false
+		},
+		"MoveResourceFolderOperation_bcffdb46a1_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "moveResourceFolder"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 4096
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"path",
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"toPath": {
+					"type": "string",
+					"maxLength": 4096
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toPath"
+			],
+			"additionalProperties": false
+		},
+		"RemoveResourceFolderOperation_06202d2452_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeResourceFolder"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"maxLength": 256
+						},
+						"path": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 4096
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"path",
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"SetImageResourcePropsOperation_053b2685eb_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setImageResourceProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
 			],
 			"additionalProperties": false
 		},
@@ -14941,6 +2560,117 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"type": "number"
 			}
 		},
+		"AddResourceOperation_db35916153_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addResource"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"resource": {
+					"$ref": "#/$defs/UamAssetResource_06ff3fe638_wire"
+				},
+				"atIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"resource"
+			],
+			"additionalProperties": false
+		},
+		"UamAssetResource_06ff3fe638_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UamImageResource_115acc8589_wire"
+				},
+				{
+					"$ref": "#/$defs/UamMovieClipResource_afded4de92_wire"
+				},
+				{
+					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8_wire"
+				}
+			]
+		},
+		"UamImageResource_115acc8589_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "image"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/Shape_348b454846_wire"
+				},
+				"image": {
+					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659_wire"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"image",
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
 		"Shape_348b454846_wire": {
 			"anyOf": [
 				{
@@ -14967,55 +2697,78 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"ResourceQueryFields_7f224beacc_wire": {
+		"Shape_2fab1e7cbb_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"$ref": "#/$defs/Uint8Array_edafc29bf9_wire"
+				}
+			]
+		},
+		"Uint8Array_edafc29bf9_wire": {
+			"type": "string",
+			"contentEncoding": "base64",
+			"pattern": "^[A-Za-z0-9+/]*={0,2}$",
+			"maxLength": 11184812,
+			"x-openfairygui-native": "Uint8Array"
+		},
+		"UamMovieClipResource_afded4de92_wire": {
 			"type": "object",
 			"properties": {
-				"name": {
+				"kind": {
+					"type": "string",
+					"const": "movieClip"
+				},
+				"fileName": {
 					"type": "string"
 				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"movieClip": {
+					"$ref": "#/$defs/UamMovieClipResourceProperties_7891e3deb2_wire"
+				},
 				"id": {
+					"type": "string"
+				},
+				"name": {
 					"type": "string"
 				},
 				"path": {
 					"type": "string"
 				},
-				"branch": {
-					"type": "string"
-				},
 				"exported": {
 					"type": "boolean"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"movieClip": {
-					"$ref": "#/$defs/UamMovieClipResourceProperties_7891e3deb2_wire"
-				},
-				"kind": {
-					"type": "string",
-					"const": "movieClip"
 				},
 				"favorite": {
 					"type": "boolean"
 				},
+				"branch": {
+					"type": "string"
+				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
-				"dimensions": {
-					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				}
 			},
 			"required": [
-				"name",
-				"id",
-				"path",
-				"branch",
-				"exported",
-				"movieClip",
 				"kind",
+				"dimensions",
+				"movieClip",
+				"id",
+				"name",
+				"path",
+				"exported",
 				"favorite",
-				"branchItemIds",
-				"dimensions"
+				"branch",
+				"branchItemIds"
 			],
 			"additionalProperties": false
 		},
@@ -15088,30 +2841,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"ResourceQueryFields_d6d58556a9_wire": {
+		"UamGenericAssetResource_985ccf24a8_wire": {
 			"type": "object",
 			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"file": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"fileName": {
-					"type": "string"
-				},
 				"kind": {
 					"enum": [
 						"font",
@@ -15122,103 +2854,378 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"dragonBones"
 					]
 				},
-				"favorite": {
-					"type": "boolean"
+				"fileName": {
+					"type": "string"
 				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
+				"file": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/Shape_348b454846_wire"
-				}
-			},
-			"required": [
-				"name",
-				"id",
-				"path",
-				"branch",
-				"exported",
-				"kind",
-				"favorite",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"ResourceQueryFields_fd0a9d9aa7_wire": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
+				},
+				"metadata": {
+					"$ref": "#/$defs/Shape_c7da9a8476_wire"
 				},
 				"id": {
+					"type": "string"
+				},
+				"name": {
 					"type": "string"
 				},
 				"path": {
 					"type": "string"
 				},
+				"exported": {
+					"type": "boolean"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
 				"branch": {
+					"type": "string"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"Shape_c7da9a8476_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"$ref": "#/$defs/Record_00831351dc_wire"
+				}
+			]
+		},
+		"Record_00831351dc_wire": {
+			"type": "object",
+			"properties": {},
+			"required": [],
+			"additionalProperties": {}
+		},
+		"AddBranchOperation_03857f2f2d_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addBranch"
+				},
+				"branch": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"branch"
+			],
+			"additionalProperties": false
+		},
+		"RenameBranchOperation_bffb3a6ffc_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "renameBranch"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"branch"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"newName"
+			],
+			"additionalProperties": false
+		},
+		"__type_35a605e4eb_wire": {
+			"type": "object",
+			"properties": {
+				"branch": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"branch"
+			],
+			"additionalProperties": false
+		},
+		"RemoveBranchOperation_4b9677c119_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeBranch"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"branch": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"branch"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"AddPackageOperation_a74ba1a4d3_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addPackage"
+				},
+				"package": {
+					"$ref": "#/$defs/UamPackage_bc8c23dd4d_wire"
+				},
+				"atIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"package",
+				"atIndex"
+			],
+			"additionalProperties": false
+		},
+		"UamPackage_bc8c23dd4d_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"compressPNG": {
+					"$ref": "#/$defs/Shape_e3070b8c30_wire"
+				},
+				"jpegQuality": {
+					"$ref": "#/$defs/Shape_c0aa748fff_wire"
+				},
+				"publish": {
+					"$ref": "#/$defs/Shape_ed4dd118ce_wire"
+				},
+				"branchNames": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"folders": {
+					"$ref": "#/$defs/Array_b86c274617_wire"
+				},
+				"resources": {
+					"$ref": "#/$defs/Array_0a949e1f15_wire"
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"compressPNG",
+				"jpegQuality",
+				"publish",
+				"branchNames",
+				"folders",
+				"resources"
+			],
+			"additionalProperties": false
+		},
+		"Array_b86c274617_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamResourceFolder_1fd3e19c3b_wire"
+			}
+		},
+		"UamResourceFolder_1fd3e19c3b_wire": {
+			"type": "object",
+			"properties": {
+				"branch": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"atlas": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"branch",
+				"path",
+				"favorite",
+				"atlas"
+			],
+			"additionalProperties": false
+		},
+		"Array_0a949e1f15_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamResource_529522ca3e_wire"
+			}
+		},
+		"UamResource_529522ca3e_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UamImageResource_115acc8589_wire"
+				},
+				{
+					"$ref": "#/$defs/UamMovieClipResource_afded4de92_wire"
+				},
+				{
+					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8_wire"
+				},
+				{
+					"$ref": "#/$defs/UamComponentResource_7a6f14a3c8_wire"
+				}
+			]
+		},
+		"UamComponentResource_7a6f14a3c8_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "component"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
 					"type": "string"
 				},
 				"exported": {
 					"type": "boolean"
 				},
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
 				"favorite": {
 					"type": "boolean"
 				},
+				"branch": {
+					"type": "string"
+				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
-				}
-			},
-			"required": [
-				"name",
-				"id",
-				"path",
-				"branch",
-				"exported",
-				"kind",
-				"favorite",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"__type_ec21f8f35f_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
 				},
-				"properties": {
-					"$ref": "#/$defs/BackendComponentSnapshot_cbd012fc2d_wire"
+				"component": {
+					"$ref": "#/$defs/UamComponentModel_dbb5865ef3_wire"
 				}
 			},
 			"required": [
 				"kind",
-				"properties"
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds",
+				"component"
 			],
 			"additionalProperties": false
 		},
-		"BackendComponentSnapshot_cbd012fc2d_wire": {
+		"UamComponentModel_dbb5865ef3_wire": {
 			"type": "object",
 			"properties": {
 				"size": {
 					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
 				},
+				"properties": {
+					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+				},
 				"customData": {
 					"type": "string"
 				},
-				"properties": {
-					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+				"relations": {
+					"$ref": "#/$defs/Array_9d4803aa29_wire"
+				},
+				"displayList": {
+					"$ref": "#/$defs/Array_467ca5fd71_wire"
+				},
+				"controllers": {
+					"$ref": "#/$defs/Array_33931a1f70_wire"
+				},
+				"transitions": {
+					"$ref": "#/$defs/Array_40451c0a9c_wire"
 				}
 			},
 			"required": [
 				"size",
+				"properties",
 				"customData",
-				"properties"
+				"displayList",
+				"controllers",
+				"transitions"
 			],
 			"additionalProperties": false
 		},
@@ -15511,22 +3518,37 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_85a3319ed2_wire": {
+		"Array_9d4803aa29_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamRelation_05734287d5_wire"
+			}
+		},
+		"UamRelation_05734287d5_wire": {
 			"type": "object",
 			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "displayNode"
+				"targetNodeId": {
+					"type": "string"
 				},
-				"properties": {
-					"$ref": "#/$defs/UamDisplayNode_0f29e80218_wire"
+				"type": {
+					"type": "number"
+				},
+				"usePercent": {
+					"type": "boolean"
 				}
 			},
 			"required": [
-				"kind",
-				"properties"
+				"targetNodeId",
+				"type",
+				"usePercent"
 			],
 			"additionalProperties": false
+		},
+		"Array_467ca5fd71_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamDisplayNode_0f29e80218_wire"
+			}
 		},
 		"UamDisplayNode_0f29e80218_wire": {
 			"anyOf": [
@@ -15754,32 +3776,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			},
 			"required": [
 				"resourceId"
-			],
-			"additionalProperties": false
-		},
-		"Array_9d4803aa29_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamRelation_05734287d5_wire"
-			}
-		},
-		"UamRelation_05734287d5_wire": {
-			"type": "object",
-			"properties": {
-				"targetNodeId": {
-					"type": "string"
-				},
-				"type": {
-					"type": "number"
-				},
-				"usePercent": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"targetNodeId",
-				"type",
-				"usePercent"
 			],
 			"additionalProperties": false
 		},
@@ -20349,22 +8345,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_b51191a4e0_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "controller"
-				},
-				"properties": {
-					"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"properties"
-			],
-			"additionalProperties": false
+		"Array_33931a1f70_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
+			}
 		},
 		"UamControllerModel_d2c7df213c_wire": {
 			"type": "object",
@@ -20499,22 +8484,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_cc0d87e4dd_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "transition"
-				},
-				"properties": {
-					"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"properties"
-			],
-			"additionalProperties": false
+		"Array_40451c0a9c_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
+			}
 		},
 		"UamTransitionModel_467f6dc47d_wire": {
 			"type": "object",
@@ -20626,6 +8600,5288 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"RenamePackageOperation_9a40ac54ed_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "renamePackage"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"newName"
+			],
+			"additionalProperties": false
+		},
+		"RemovePackageOperation_94706ec89a_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removePackage"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"AddComponentOperation_67181444e4_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addComponent"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				},
+				"component": {
+					"$ref": "#/$defs/UamComponentResource_7a6f14a3c8_wire"
+				},
+				"atIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"component",
+				"atIndex"
+			],
+			"additionalProperties": false
+		},
+		"RemoveComponentOperation_7e25413076_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeComponent"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"UamComponentSelector_0f08120f8d_wire": {
+			"type": "object",
+			"properties": {
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"MoveComponentOperation_49190295f2_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "moveComponent"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"toPackageId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"toIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toPackageId",
+				"toIndex"
+			],
+			"additionalProperties": false
+		},
+		"ReplaceResourceBytesOperation_e823662a2c_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "replaceResourceBytes"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Uint8Array_edafc29bf9_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"sourceBytes"
+			],
+			"additionalProperties": false
+		},
+		"RemoveResourceOperation_568b2a65da_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeResource"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"SetDisplayNodePropsOperation_9856715545_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setDisplayNodeProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/UamDisplayNodePropsUpdate_9c6d6e989b_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
+			],
+			"additionalProperties": false
+		},
+		"UamDisplayNodeSelector_81010f3333_wire": {
+			"type": "object",
+			"properties": {
+				"displayNodeId": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"displayNodeId",
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"UamDisplayNodePropsUpdate_9c6d6e989b_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"position": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"size": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"locked": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"aspect": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"minSize": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"maxSize": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"pivot": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"pivotAsAnchor": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"scale": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"skew": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"visible": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"touchable": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"grayed": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"alpha": {
+					"type": "number"
+				},
+				"rotation": {
+					"type": "number"
+				},
+				"tooltips": {
+					"type": "string"
+				},
+				"blendMode": {
+					"enum": [
+						"add",
+						"none",
+						"normal",
+						"off",
+						"mask",
+						"multiply",
+						"screen",
+						"erase",
+						"below",
+						"one_oneminussrcalpha",
+						"custom1",
+						"custom2",
+						"custom3"
+					]
+				},
+				"filter": {
+					"type": "string"
+				},
+				"filterData": {
+					"type": "string"
+				},
+				"customData": {
+					"type": "string"
+				},
+				"group": {
+					"type": "string"
+				},
+				"relations": {
+					"$ref": "#/$defs/Array_9d4803aa29_wire"
+				},
+				"text": {
+					"type": "string"
+				},
+				"font": {
+					"type": "string"
+				},
+				"fontSize": {
+					"type": "number"
+				},
+				"color": {
+					"type": "string"
+				},
+				"textProperties": {
+					"$ref": "#/$defs/Shape_5c221494f2_wire"
+				},
+				"imageProperties": {
+					"$ref": "#/$defs/UamImageProperties_66bcc49f97_wire"
+				},
+				"movieClipProperties": {
+					"$ref": "#/$defs/UamMovieClipProperties_253f34a65d_wire"
+				},
+				"graphProperties": {
+					"$ref": "#/$defs/UamGraphProperties_0a044441cd_wire"
+				},
+				"groupProperties": {
+					"$ref": "#/$defs/UamGroupProperties_1273674ebf_wire"
+				},
+				"loaderProperties": {
+					"$ref": "#/$defs/UamLoaderProperties_f29e6e51c5_wire"
+				},
+				"listProperties": {
+					"$ref": "#/$defs/Shape_f4494435d4_wire"
+				},
+				"loader3DProperties": {
+					"$ref": "#/$defs/UamLoader3DProperties_69b589262a_wire"
+				},
+				"componentInstanceProperties": {
+					"$ref": "#/$defs/Shape_b629728baf_wire"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"Shape_5c221494f2_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UamPlainTextProperties_9989a51ba0_wire"
+				},
+				{
+					"$ref": "#/$defs/UamTextProperties_91f2ba990e_wire"
+				}
+			]
+		},
+		"UamPlainTextProperties_9989a51ba0_wire": {
+			"type": "object",
+			"properties": {
+				"demoText": {
+					"type": "string"
+				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
+				"text": {
+					"type": "string"
+				},
+				"font": {
+					"type": "string"
+				},
+				"fontSize": {
+					"type": "number"
+				},
+				"color": {
+					"type": "string"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"leading": {
+					"type": "number"
+				},
+				"letterSpacing": {
+					"type": "number"
+				},
+				"autoSize": {
+					"type": "number"
+				},
+				"singleLine": {
+					"type": "boolean"
+				},
+				"autoClearText": {
+					"type": "boolean"
+				},
+				"outlineSoftness": {
+					"type": "number"
+				},
+				"underlaySoftness": {
+					"type": "number"
+				},
+				"ubbEnabled": {
+					"type": "boolean"
+				},
+				"underline": {
+					"type": "boolean"
+				},
+				"italic": {
+					"type": "boolean"
+				},
+				"bold": {
+					"type": "boolean"
+				},
+				"strikethrough": {
+					"type": "boolean"
+				},
+				"strokeColor": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"strokeSize": {
+					"type": "number"
+				},
+				"shadowColor": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"shadowOffset": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				}
+			},
+			"required": [
+				"demoText",
+				"templateVarsEnabled",
+				"faceDilate",
+				"text",
+				"font",
+				"fontSize",
+				"color",
+				"align",
+				"vAlign",
+				"leading",
+				"letterSpacing",
+				"autoSize",
+				"singleLine",
+				"autoClearText",
+				"outlineSoftness",
+				"underlaySoftness",
+				"ubbEnabled",
+				"underline",
+				"italic",
+				"bold",
+				"strikethrough",
+				"strokeColor",
+				"strokeSize",
+				"shadowColor",
+				"shadowOffset"
+			],
+			"additionalProperties": false
+		},
+		"UamTextProperties_91f2ba990e_wire": {
+			"type": "object",
+			"properties": {
+				"text": {
+					"type": "string"
+				},
+				"font": {
+					"type": "string"
+				},
+				"fontSize": {
+					"type": "number"
+				},
+				"color": {
+					"type": "string"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"leading": {
+					"type": "number"
+				},
+				"letterSpacing": {
+					"type": "number"
+				},
+				"autoSize": {
+					"type": "number"
+				},
+				"singleLine": {
+					"type": "boolean"
+				},
+				"autoClearText": {
+					"type": "boolean"
+				},
+				"outlineSoftness": {
+					"type": "number"
+				},
+				"underlaySoftness": {
+					"type": "number"
+				},
+				"ubbEnabled": {
+					"type": "boolean"
+				},
+				"underline": {
+					"type": "boolean"
+				},
+				"italic": {
+					"type": "boolean"
+				},
+				"bold": {
+					"type": "boolean"
+				},
+				"strikethrough": {
+					"type": "boolean"
+				},
+				"strokeColor": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"strokeSize": {
+					"type": "number"
+				},
+				"shadowColor": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"shadowOffset": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				}
+			},
+			"required": [
+				"text",
+				"font",
+				"fontSize",
+				"color",
+				"align",
+				"vAlign",
+				"leading",
+				"letterSpacing",
+				"autoSize",
+				"singleLine",
+				"autoClearText",
+				"outlineSoftness",
+				"underlaySoftness",
+				"ubbEnabled",
+				"underline",
+				"italic",
+				"bold",
+				"strikethrough",
+				"strokeColor",
+				"strokeSize",
+				"shadowColor",
+				"shadowOffset"
+			],
+			"additionalProperties": false
+		},
+		"UamImageProperties_66bcc49f97_wire": {
+			"type": "object",
+			"properties": {
+				"color": {
+					"type": "string"
+				},
+				"flip": {
+					"type": "number"
+				},
+				"fillMethod": {
+					"type": "number"
+				},
+				"fillOrigin": {
+					"type": "number"
+				},
+				"fillClockwise": {
+					"type": "boolean"
+				},
+				"fillAmount": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"color",
+				"flip",
+				"fillMethod",
+				"fillOrigin",
+				"fillClockwise",
+				"fillAmount"
+			],
+			"additionalProperties": false
+		},
+		"UamMovieClipProperties_253f34a65d_wire": {
+			"type": "object",
+			"properties": {
+				"playing": {
+					"type": "boolean"
+				},
+				"frame": {
+					"type": "number"
+				},
+				"color": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"playing",
+				"frame",
+				"color"
+			],
+			"additionalProperties": false
+		},
+		"UamGraphProperties_0a044441cd_wire": {
+			"type": "object",
+			"properties": {
+				"graphType": {
+					"type": "number"
+				},
+				"lineSize": {
+					"type": "number"
+				},
+				"lineColor": {
+					"type": "string"
+				},
+				"fillColor": {
+					"type": "string"
+				},
+				"cornerRadius": {
+					"$ref": "#/$defs/Shape_901551dc98_wire"
+				},
+				"points": {
+					"$ref": "#/$defs/Shape_3bb3fc0cfc_wire"
+				},
+				"sides": {
+					"type": "number"
+				},
+				"startAngle": {
+					"type": "number"
+				},
+				"distances": {
+					"$ref": "#/$defs/Shape_3bb3fc0cfc_wire"
+				}
+			},
+			"required": [
+				"graphType",
+				"lineSize",
+				"lineColor",
+				"fillColor",
+				"cornerRadius",
+				"points",
+				"sides",
+				"startAngle",
+				"distances"
+			],
+			"additionalProperties": false
+		},
+		"UamGroupProperties_1273674ebf_wire": {
+			"type": "object",
+			"properties": {
+				"layout": {
+					"type": "number"
+				},
+				"lineGap": {
+					"type": "number"
+				},
+				"columnGap": {
+					"type": "number"
+				},
+				"advanced": {
+					"type": "boolean"
+				},
+				"excludeInvisibles": {
+					"type": "boolean"
+				},
+				"autoSizeDisabled": {
+					"type": "boolean"
+				},
+				"mainGridIndex": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"layout",
+				"lineGap",
+				"columnGap",
+				"advanced",
+				"excludeInvisibles",
+				"autoSizeDisabled",
+				"mainGridIndex"
+			],
+			"additionalProperties": false
+		},
+		"UamLoaderProperties_f29e6e51c5_wire": {
+			"type": "object",
+			"properties": {
+				"url": {
+					"type": "string"
+				},
+				"fill": {
+					"type": "number"
+				},
+				"shrinkOnly": {
+					"type": "boolean"
+				},
+				"autoSize": {
+					"type": "boolean"
+				},
+				"useResize": {
+					"type": "boolean"
+				},
+				"showErrorSign": {
+					"type": "boolean"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"frame": {
+					"type": "number"
+				},
+				"playing": {
+					"type": "boolean"
+				},
+				"color": {
+					"type": "string"
+				},
+				"fillMethod": {
+					"type": "number"
+				},
+				"fillOrigin": {
+					"type": "number"
+				},
+				"fillClockwise": {
+					"type": "boolean"
+				},
+				"fillAmount": {
+					"type": "number"
+				},
+				"clearOnPublish": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"url",
+				"fill",
+				"shrinkOnly",
+				"autoSize",
+				"useResize",
+				"showErrorSign",
+				"align",
+				"vAlign",
+				"frame",
+				"playing",
+				"color",
+				"fillMethod",
+				"fillOrigin",
+				"fillClockwise",
+				"fillAmount",
+				"clearOnPublish"
+			],
+			"additionalProperties": false
+		},
+		"Shape_f4494435d4_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UamListProperties_a207b11856_wire"
+				},
+				{
+					"$ref": "#/$defs/UamTreeProperties_b126d94b04_wire"
+				}
+			]
+		},
+		"UamListProperties_a207b11856_wire": {
+			"type": "object",
+			"properties": {
+				"layout": {
+					"type": "number"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"lineGap": {
+					"type": "number"
+				},
+				"columnGap": {
+					"type": "number"
+				},
+				"lineCount": {
+					"type": "number"
+				},
+				"columnCount": {
+					"type": "number"
+				},
+				"selectionMode": {
+					"type": "number"
+				},
+				"defaultItem": {
+					"type": "string"
+				},
+				"autoResizeItem": {
+					"type": "boolean"
+				},
+				"childrenRenderOrder": {
+					"type": "number"
+				},
+				"apexIndex": {
+					"type": "number"
+				},
+				"src": {
+					"type": "string"
+				},
+				"overflow": {
+					"type": "number"
+				},
+				"scrollType": {
+					"type": "number"
+				},
+				"scrollBarDisplay": {
+					"type": "number"
+				},
+				"scrollBarFlags": {
+					"type": "number"
+				},
+				"scrollBarMargin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"vtScrollBarRes": {
+					"type": "string"
+				},
+				"hzScrollBarRes": {
+					"type": "string"
+				},
+				"headerRes": {
+					"type": "string"
+				},
+				"footerRes": {
+					"type": "string"
+				},
+				"margin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"clipSoftness": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"scrollItemToViewOnClick": {
+					"type": "boolean"
+				},
+				"foldInvisibleItems": {
+					"type": "boolean"
+				},
+				"autoClearItems": {
+					"type": "boolean"
+				},
+				"listItems": {
+					"$ref": "#/$defs/Array_4178092e1f_wire"
+				},
+				"pageController": {
+					"type": "string"
+				},
+				"controllerOverrides": {
+					"type": "string"
+				},
+				"selectionController": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"layout",
+				"align",
+				"vAlign",
+				"lineGap",
+				"columnGap",
+				"lineCount",
+				"columnCount",
+				"selectionMode",
+				"defaultItem",
+				"autoResizeItem",
+				"childrenRenderOrder",
+				"apexIndex",
+				"src",
+				"overflow",
+				"scrollType",
+				"scrollBarDisplay",
+				"scrollBarFlags",
+				"scrollBarMargin",
+				"vtScrollBarRes",
+				"hzScrollBarRes",
+				"headerRes",
+				"footerRes",
+				"margin",
+				"clipSoftness",
+				"scrollItemToViewOnClick",
+				"foldInvisibleItems",
+				"autoClearItems",
+				"listItems",
+				"pageController",
+				"controllerOverrides",
+				"selectionController"
+			],
+			"additionalProperties": false
+		},
+		"UamTreeProperties_b126d94b04_wire": {
+			"type": "object",
+			"properties": {
+				"treeView": {
+					"type": "boolean"
+				},
+				"indent": {
+					"type": "number"
+				},
+				"clickToExpand": {
+					"type": "number"
+				},
+				"layout": {
+					"type": "number"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"lineGap": {
+					"type": "number"
+				},
+				"columnGap": {
+					"type": "number"
+				},
+				"lineCount": {
+					"type": "number"
+				},
+				"columnCount": {
+					"type": "number"
+				},
+				"selectionMode": {
+					"type": "number"
+				},
+				"defaultItem": {
+					"type": "string"
+				},
+				"autoResizeItem": {
+					"type": "boolean"
+				},
+				"childrenRenderOrder": {
+					"type": "number"
+				},
+				"apexIndex": {
+					"type": "number"
+				},
+				"src": {
+					"type": "string"
+				},
+				"overflow": {
+					"type": "number"
+				},
+				"scrollType": {
+					"type": "number"
+				},
+				"scrollBarDisplay": {
+					"type": "number"
+				},
+				"scrollBarFlags": {
+					"type": "number"
+				},
+				"scrollBarMargin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"vtScrollBarRes": {
+					"type": "string"
+				},
+				"hzScrollBarRes": {
+					"type": "string"
+				},
+				"headerRes": {
+					"type": "string"
+				},
+				"footerRes": {
+					"type": "string"
+				},
+				"margin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"clipSoftness": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"scrollItemToViewOnClick": {
+					"type": "boolean"
+				},
+				"foldInvisibleItems": {
+					"type": "boolean"
+				},
+				"autoClearItems": {
+					"type": "boolean"
+				},
+				"listItems": {
+					"$ref": "#/$defs/Array_4178092e1f_wire"
+				},
+				"pageController": {
+					"type": "string"
+				},
+				"controllerOverrides": {
+					"type": "string"
+				},
+				"selectionController": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"treeView",
+				"indent",
+				"clickToExpand",
+				"layout",
+				"align",
+				"vAlign",
+				"lineGap",
+				"columnGap",
+				"lineCount",
+				"columnCount",
+				"selectionMode",
+				"defaultItem",
+				"autoResizeItem",
+				"childrenRenderOrder",
+				"apexIndex",
+				"src",
+				"overflow",
+				"scrollType",
+				"scrollBarDisplay",
+				"scrollBarFlags",
+				"scrollBarMargin",
+				"vtScrollBarRes",
+				"hzScrollBarRes",
+				"headerRes",
+				"footerRes",
+				"margin",
+				"clipSoftness",
+				"scrollItemToViewOnClick",
+				"foldInvisibleItems",
+				"autoClearItems",
+				"listItems",
+				"pageController",
+				"controllerOverrides",
+				"selectionController"
+			],
+			"additionalProperties": false
+		},
+		"UamLoader3DProperties_69b589262a_wire": {
+			"type": "object",
+			"properties": {
+				"url": {
+					"type": "string"
+				},
+				"fill": {
+					"type": "number"
+				},
+				"shrinkOnly": {
+					"type": "boolean"
+				},
+				"autoSize": {
+					"type": "boolean"
+				},
+				"align": {
+					"type": "number"
+				},
+				"vAlign": {
+					"type": "number"
+				},
+				"animationName": {
+					"type": "string"
+				},
+				"skinName": {
+					"type": "string"
+				},
+				"playing": {
+					"type": "boolean"
+				},
+				"frame": {
+					"type": "number"
+				},
+				"loop": {
+					"type": "boolean"
+				},
+				"color": {
+					"type": "string"
+				},
+				"clearOnPublish": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"url",
+				"fill",
+				"shrinkOnly",
+				"autoSize",
+				"align",
+				"vAlign",
+				"animationName",
+				"skinName",
+				"playing",
+				"frame",
+				"loop",
+				"color",
+				"clearOnPublish"
+			],
+			"additionalProperties": false
+		},
+		"Shape_b629728baf_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"$ref": "#/$defs/__type_006774ed57_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_3ec408e73a_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_aafd35036e_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_8584fb13b4_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_f9094ab4f6_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_18e05aa3c9_wire"
+				}
+			]
+		},
+		"SetComponentPropsOperation_6fee46b98c_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setComponentProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/__type_23167e1ab8_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
+			],
+			"additionalProperties": false
+		},
+		"__type_23167e1ab8_wire": {
+			"type": "object",
+			"properties": {
+				"size": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"properties": {
+					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"AttachDisplayNodeOperation_20efb577eb_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "attachDisplayNode"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"atIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"node": {
+					"$ref": "#/$defs/UamAttachableDisplayNode_ebdfaeed1f_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"atIndex",
+				"node"
+			],
+			"additionalProperties": false
+		},
+		"UamAttachableDisplayNode_ebdfaeed1f_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UamImageNode_6d7f87f630_wire"
+				},
+				{
+					"$ref": "#/$defs/UamTextNode_85783c6389_wire"
+				},
+				{
+					"$ref": "#/$defs/UamRichTextNode_f95a8b7bf3_wire"
+				},
+				{
+					"$ref": "#/$defs/UamTextInputNode_883228a038_wire"
+				},
+				{
+					"$ref": "#/$defs/UamComponentRefNode_fba1f50b74_wire"
+				},
+				{
+					"$ref": "#/$defs/UamListNode_02caa92ee3_wire"
+				},
+				{
+					"$ref": "#/$defs/UamTreeNode_766f6fba35_wire"
+				},
+				{
+					"$ref": "#/$defs/UamGraphNode_4bd58a17d4_wire"
+				},
+				{
+					"$ref": "#/$defs/UamGroupNode_7f8e4b5101_wire"
+				},
+				{
+					"$ref": "#/$defs/UamLoaderNode_1f097f3724_wire"
+				},
+				{
+					"$ref": "#/$defs/UamLoader3DNode_f53e4afa5e_wire"
+				},
+				{
+					"$ref": "#/$defs/UamMovieClipNode_77dce6d447_wire"
+				},
+				{
+					"$ref": "#/$defs/UamButtonNode_f2028f1d63_wire"
+				},
+				{
+					"$ref": "#/$defs/UamLabelNode_745844563c_wire"
+				},
+				{
+					"$ref": "#/$defs/UamComboBoxNode_fae3458a32_wire"
+				},
+				{
+					"$ref": "#/$defs/UamProgressBarNode_54cbbca18d_wire"
+				},
+				{
+					"$ref": "#/$defs/UamSliderNode_3dc285cb59_wire"
+				},
+				{
+					"$ref": "#/$defs/UamScrollBarNode_6521c99a04_wire"
+				}
+			]
+		},
+		"DetachDisplayNodeOperation_6f5bf52b54_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "detachDisplayNode"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"MoveDisplayNodeOperation_ae595c4c6f_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "moveDisplayNode"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"toIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toIndex"
+			],
+			"additionalProperties": false
+		},
+		"AddControllerOperation_f94f4ef38d_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addController"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"controllerName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"controller": {
+					"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"controller"
+			],
+			"additionalProperties": false
+		},
+		"UamControllerSelector_fc0dc75a61_wire": {
+			"type": "object",
+			"properties": {
+				"controllerName": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"controllerName",
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"UpdateControllerOperation_ae3b74295e_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "updateController"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"controllerName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"controller": {
+					"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"controller"
+			],
+			"additionalProperties": false
+		},
+		"RemoveControllerOperation_1e7756c561_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeController"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"controllerName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"AddTransitionOperation_85e0053d24_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addTransition"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"transitionName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"transitionName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"transition": {
+					"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"transition"
+			],
+			"additionalProperties": false
+		},
+		"UamTransitionSelector_1cebd02032_wire": {
+			"type": "object",
+			"properties": {
+				"transitionName": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"transitionName",
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"UpdateTransitionOperation_d003e5ca09_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "updateTransition"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"transitionName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"transitionName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"transition": {
+					"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"transition"
+			],
+			"additionalProperties": false
+		},
+		"RemoveTransitionOperation_fa9d423c94_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeTransition"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"transitionName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"transitionName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"AddLookGearOperation_4e93cae672_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addLookGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "look",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"gear": {
+					"$ref": "#/$defs/UamLookGearBinding_4c8d5d296f_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"gear"
+			],
+			"additionalProperties": false
+		},
+		"UamLookGearSelector_fae24e1f4a_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "look"
+				},
+				"controllerName": {
+					"type": "string"
+				},
+				"displayNodeId": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"controllerName",
+				"displayNodeId",
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"UpdateLookGearOperation_565172cebf_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "updateLookGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "look",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"gear": {
+					"$ref": "#/$defs/UamLookGearBinding_4c8d5d296f_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"gear"
+			],
+			"additionalProperties": false
+		},
+		"RemoveLookGearOperation_24453a2ad5_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeLookGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"type": "string",
+							"const": "look",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"AddGearOperation_5c927cfd7a_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "addGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"enum": [
+								"size",
+								"animation",
+								"color",
+								"display",
+								"fontSize",
+								"text",
+								"display2",
+								"look",
+								"xy",
+								"icon"
+							],
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"gear": {
+					"$ref": "#/$defs/UamGearBinding_02d8315877_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"gear"
+			],
+			"additionalProperties": false
+		},
+		"UamGearSelector_78a0f67663_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"enum": [
+						"size",
+						"animation",
+						"color",
+						"display",
+						"fontSize",
+						"text",
+						"display2",
+						"look",
+						"xy",
+						"icon"
+					]
+				},
+				"controllerName": {
+					"type": "string"
+				},
+				"displayNodeId": {
+					"type": "string"
+				},
+				"packageId": {
+					"type": "string"
+				},
+				"componentResourceId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"controllerName",
+				"displayNodeId",
+				"packageId",
+				"componentResourceId"
+			],
+			"additionalProperties": false
+		},
+		"UpdateGearOperation_d4c520f1ef_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "updateGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"enum": [
+								"size",
+								"animation",
+								"color",
+								"display",
+								"fontSize",
+								"text",
+								"display2",
+								"look",
+								"xy",
+								"icon"
+							],
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"gear": {
+					"$ref": "#/$defs/UamGearBinding_02d8315877_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"gear"
+			],
+			"additionalProperties": false
+		},
+		"RemoveGearOperation_ac1abf65ad_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "removeGear"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"kind": {
+							"enum": [
+								"size",
+								"animation",
+								"color",
+								"display",
+								"fontSize",
+								"text",
+								"display2",
+								"look",
+								"xy",
+								"icon"
+							],
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"kind",
+						"controllerName",
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"McpUnhandledFailure_fcecd3763a_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/__type_b58d99ecb1_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"BackendResponseMeta_bbbdb18c02_wire": {
+			"type": "object",
+			"properties": {
+				"requestId": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"durationMs": {
+					"type": "number"
+				},
+				"warnings": {
+					"$ref": "#/$defs/Array_048597e807_wire"
+				},
+				"diagnostics": {
+					"$ref": "#/$defs/Array_ac22034604_wire"
+				},
+				"stage": {
+					"enum": [
+						"runtime",
+						"read",
+						"authoring"
+					]
+				},
+				"contractVersion": {
+					"type": "string",
+					"const": "4.0.0"
+				},
+				"capabilitySchemaVersion": {
+					"type": "number",
+					"const": 18
+				}
+			},
+			"required": [
+				"requestId",
+				"durationMs",
+				"warnings",
+				"diagnostics",
+				"stage",
+				"contractVersion",
+				"capabilitySchemaVersion"
+			],
+			"additionalProperties": false
+		},
+		"Array_048597e807_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendMessage_85792285ec_wire"
+			}
+		},
+		"BackendMessage_85792285ec_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string"
+				},
+				"message": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message"
+			],
+			"additionalProperties": false
+		},
+		"Array_ac22034604_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendDiagnostic_39f0aedd66_wire"
+			}
+		},
+		"BackendDiagnostic_39f0aedd66_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"enum": [
+						"invalid_project_xml",
+						"invalid_package_xml",
+						"invalid_branch_package_xml",
+						"invalid_component_xml",
+						"invalid_project_value",
+						"desktop_incompatible_geometry",
+						"invalid_settings_json",
+						"invalid_uam",
+						"duplicate_package_id",
+						"duplicate_package_name",
+						"duplicate_resource_id",
+						"path_collision",
+						"unsafe_path",
+						"dangling_resource_reference",
+						"missing_source",
+						"unreadable_source",
+						"corrupt_source",
+						"unsupported_resource_kind",
+						"decode_capability_unavailable",
+						"unsupported_operation",
+						"invalid_operation_payload",
+						"invalid_project_settings",
+						"project_settings_unchanged",
+						"invalid_package_settings",
+						"package_settings_unchanged",
+						"unsupported_display_node_kind",
+						"unsupported_cross_package_image_ref",
+						"unsupported_gear_kind",
+						"duplicate_look_gear_controller",
+						"duplicate_transition_name",
+						"unsupported_resource_mutation",
+						"unsupported_display_node_mutation",
+						"unsupported_text_field_target",
+						"unsupported_display_node_field",
+						"invalid_display_node_payload",
+						"display_node_props_unchanged",
+						"invalid_resource_name",
+						"invalid_resource_path",
+						"invalid_resource_folder_selector",
+						"invalid_resource_folder_path",
+						"invalid_resource_folder_atlas",
+						"resource_folder_atlas_unchanged",
+						"resource_folder_conflict",
+						"resource_folder_not_empty",
+						"invalid_attach_index",
+						"invalid_controller_payload",
+						"invalid_transition_payload",
+						"invalid_look_gear_selector",
+						"invalid_look_gear_payload",
+						"duplicate_look_gear_state_page",
+						"duplicate_gear_controller",
+						"invalid_gear_selector",
+						"invalid_gear_payload",
+						"duplicate_gear_state_page",
+						"invalid_resource_payload",
+						"projection_failed",
+						"invalid_resource_bytes",
+						"invalid_movie_clip_jta",
+						"invalid_resource_selector",
+						"invalid_resource_index",
+						"invalid_resource_reference",
+						"invalid_display_node_selector",
+						"invalid_branch_name",
+						"invalid_branch_selector",
+						"duplicate_branch_name",
+						"branch_not_empty",
+						"branch_referenced",
+						"unavailable_resource_source_bytes",
+						"invalid_package_selector",
+						"invalid_package_payload",
+						"invalid_package_index",
+						"invalid_component_selector",
+						"invalid_component_reference",
+						"invalid_group_reference",
+						"invalid_component_payload",
+						"duplicate_component_id",
+						"invalid_component_index",
+						"invalid_component_move",
+						"package_referenced",
+						"component_referenced",
+						"component_has_package_dependencies",
+						"unsupported_operation_batch",
+						"transaction_unsupported",
+						"selector_ambiguity",
+						"execution_failure",
+						"path_policy_violation",
+						"session_not_found",
+						"session_close_failed",
+						"transaction_preview_failed",
+						"entity_query_failed",
+						"session_read_failed",
+						"stale_read",
+						"session_id_conflict",
+						"session_limit_exceeded",
+						"stale_write",
+						"lock_conflict",
+						"save_partial_failure",
+						"uam_fidelity_unsupported",
+						"materialize_validation_failed",
+						"write_failed",
+						"capability_unavailable",
+						"project_root_not_allowed",
+						"project_open_failed"
+					]
+				},
+				"message": {
+					"type": "string"
+				},
+				"severity": {
+					"enum": [
+						"error",
+						"info",
+						"warning"
+					]
+				},
+				"path": {
+					"type": "string"
+				},
+				"nodeKind": {
+					"type": "string"
+				},
+				"resourceKind": {
+					"type": "string"
+				},
+				"gearKind": {
+					"type": "string"
+				},
+				"field": {
+					"type": "string"
+				},
+				"operationKind": {
+					"type": "string"
+				},
+				"opIndex": {
+					"type": "number"
+				},
+				"opId": {
+					"type": "string"
+				},
+				"owner": {
+					"enum": [
+						"backend",
+						"core.transaction",
+						"core.validation"
+					]
+				},
+				"docsUri": {
+					"type": "string"
+				},
+				"remediation": {
+					"$ref": "#/$defs/BackendDiagnosticRemediation_e560eda704_wire"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"severity"
+			],
+			"additionalProperties": false
+		},
+		"BackendDiagnosticRemediation_e560eda704_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"enum": [
+						"refresh-and-replan",
+						"revise-selector",
+						"revise-operation",
+						"host-action"
+					]
+				},
+				"message": {
+					"type": "string"
+				},
+				"read": {
+					"$ref": "#/$defs/__type_14c05f1448_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"message"
+			],
+			"additionalProperties": false
+		},
+		"__type_14c05f1448_wire": {
+			"type": "object",
+			"properties": {
+				"method": {
+					"type": "string",
+					"const": "getProjectOutline"
+				},
+				"input": {
+					"$ref": "#/$defs/__type_fb9676efb1_wire"
+				}
+			},
+			"required": [
+				"method",
+				"input"
+			],
+			"additionalProperties": false
+		},
+		"__type_fb9676efb1_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"sessionId"
+			],
+			"additionalProperties": false
+		},
+		"__type_b58d99ecb1_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "backend_unhandled_error"
+				},
+				"message": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message"
+			],
+			"additionalProperties": false
+		},
+		"McpResponseBudgetFailure_c087f9a0fb_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/__type_8b1193f905_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"__type_8b1193f905_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "mcp_response_budget_exceeded"
+				},
+				"message": {
+					"type": "string"
+				},
+				"maxBytes": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"maxBytes"
+			],
+			"additionalProperties": false
+		},
+		"BackendSuccess_96cb6be703_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendCapabilities_830909a2de_wire": {
+			"type": "object",
+			"properties": {
+				"contractVersion": {
+					"type": "string",
+					"const": "4.0.0"
+				},
+				"capabilitySchemaVersion": {
+					"type": "number",
+					"const": 18
+				},
+				"transactionKernelOwner": {
+					"type": "string",
+					"const": "@openfairygui/core"
+				},
+				"appSeamOwner": {
+					"type": "string",
+					"const": "@openfairygui/functions"
+				},
+				"runtimeOwner": {
+					"type": "string",
+					"const": "@openfairygui/backend"
+				},
+				"methods": {
+					"$ref": "#/$defs/Shape_8db9662fd4_wire"
+				},
+				"read": {
+					"$ref": "#/$defs/__type_2f1fea189b_wire"
+				},
+				"authoring": {
+					"$ref": "#/$defs/__type_cea960ae37_wire"
+				},
+				"artifact": {
+					"$ref": "#/$defs/__type_c24c67cf7f_wire"
+				},
+				"manifest": {
+					"$ref": "#/$defs/BackendCapabilityManifest_0ee177a0c0_wire"
+				},
+				"compatibilityPolicy": {
+					"$ref": "#/$defs/__object_c0c6c6fd1f_wire"
+				},
+				"runtime": {
+					"$ref": "#/$defs/__type_cffe80394e_wire"
+				}
+			},
+			"required": [
+				"contractVersion",
+				"capabilitySchemaVersion",
+				"transactionKernelOwner",
+				"appSeamOwner",
+				"runtimeOwner",
+				"methods",
+				"read",
+				"authoring",
+				"artifact",
+				"manifest",
+				"compatibilityPolicy",
+				"runtime"
+			],
+			"additionalProperties": false
+		},
+		"Shape_8db9662fd4_wire": {
+			"type": "array",
+			"prefixItems": [
+				{
+					"type": "string",
+					"const": "getCapabilities"
+				},
+				{
+					"type": "string",
+					"const": "openSession"
+				},
+				{
+					"type": "string",
+					"const": "openProjectSession"
+				},
+				{
+					"type": "string",
+					"const": "getSession"
+				},
+				{
+					"type": "string",
+					"const": "getProjectOutline"
+				},
+				{
+					"type": "string",
+					"const": "queryEntity"
+				},
+				{
+					"type": "string",
+					"const": "queryEntities"
+				},
+				{
+					"type": "string",
+					"const": "queryDisplayNodes"
+				},
+				{
+					"type": "string",
+					"const": "searchDisplayNodes"
+				},
+				{
+					"type": "string",
+					"const": "readSessionState"
+				},
+				{
+					"type": "string",
+					"const": "readResourceBytes"
+				},
+				{
+					"type": "string",
+					"const": "validateSession"
+				},
+				{
+					"type": "string",
+					"const": "preflightTransaction"
+				},
+				{
+					"type": "string",
+					"const": "applyTransaction"
+				},
+				{
+					"type": "string",
+					"const": "saveSession"
+				},
+				{
+					"type": "string",
+					"const": "materializeSession"
+				},
+				{
+					"type": "string",
+					"const": "closeSession"
+				}
+			],
+			"minItems": 17,
+			"maxItems": 17,
+			"items": false
+		},
+		"__type_2f1fea189b_wire": {
+			"type": "object",
+			"properties": {
+				"capabilitySnapshot": {
+					"type": "boolean",
+					"const": true
+				},
+				"sessionSnapshot": {
+					"type": "boolean",
+					"const": true
+				},
+				"projectOutline": {
+					"type": "boolean",
+					"const": true
+				},
+				"entityQuery": {
+					"$ref": "#/$defs/__type_14ef9c17ee_wire"
+				},
+				"batchEntityQuery": {
+					"$ref": "#/$defs/__type_d73065cb2d_wire"
+				},
+				"displayNodeQuery": {
+					"$ref": "#/$defs/__type_181f67f6a1_wire"
+				},
+				"displayNodeSearch": {
+					"$ref": "#/$defs/__type_c82b7019a2_wire"
+				},
+				"sessionState": {
+					"$ref": "#/$defs/__type_21fe9bfc0c_wire"
+				},
+				"resourceBytes": {
+					"$ref": "#/$defs/__type_0e06fdec06_wire"
+				},
+				"projectValidation": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"capabilitySnapshot",
+				"sessionSnapshot",
+				"projectOutline",
+				"entityQuery",
+				"batchEntityQuery",
+				"displayNodeQuery",
+				"displayNodeSearch",
+				"sessionState",
+				"resourceBytes",
+				"projectValidation"
+			],
+			"additionalProperties": false
+		},
+		"__type_14ef9c17ee_wire": {
+			"type": "object",
+			"properties": {
+				"kinds": {
+					"$ref": "#/$defs/ReadonlyArray_d9807c9d64_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "properties"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_b1d67b008f_wire"
+				}
+			},
+			"required": [
+				"kinds",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"ReadonlyArray_d9807c9d64_wire": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"transition",
+					"controller",
+					"component",
+					"resource",
+					"package",
+					"project",
+					"displayNode"
+				]
+			}
+		},
+		"__object_b1d67b008f_wire": {
+			"type": "object",
+			"properties": {
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				}
+			},
+			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes"
+			],
+			"additionalProperties": false
+		},
+		"__type_d73065cb2d_wire": {
+			"type": "object",
+			"properties": {
+				"kinds": {
+					"$ref": "#/$defs/ReadonlyArray_d9807c9d64_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "properties"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_ff8877b8c5_wire"
+				}
+			},
+			"required": [
+				"kinds",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_ff8877b8c5_wire": {
+			"type": "object",
+			"properties": {
+				"maxTargets": {
+					"type": "number",
+					"const": 50
+				},
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				}
+			},
+			"required": [
+				"maxTargets",
+				"maxBytes",
+				"maxDepth",
+				"maxNodes"
+			],
+			"additionalProperties": false
+		},
+		"__type_181f67f6a1_wire": {
+			"type": "object",
+			"properties": {
+				"scope": {
+					"type": "string",
+					"const": "component"
+				},
+				"filterFields": {
+					"$ref": "#/$defs/ReadonlyArray_65b443321f_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "summary"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_7de0a6f325_wire"
+				}
+			},
+			"required": [
+				"scope",
+				"filterFields",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"ReadonlyArray_65b443321f_wire": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"name",
+					"url",
+					"visible",
+					"title",
+					"text",
+					"group",
+					"locked",
+					"touchable",
+					"kind",
+					"resourceId",
+					"nameContains",
+					"textContains",
+					"titleContains",
+					"hasGears",
+					"hasRelations"
+				]
+			}
+		},
+		"__object_7de0a6f325_wire": {
+			"type": "object",
+			"properties": {
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				},
+				"defaultLimit": {
+					"type": "number",
+					"const": 50
+				},
+				"maxLimit": {
+					"type": "number",
+					"const": 200
+				}
+			},
+			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes",
+				"defaultLimit",
+				"maxLimit"
+			],
+			"additionalProperties": false
+		},
+		"__type_c82b7019a2_wire": {
+			"type": "object",
+			"properties": {
+				"scope": {
+					"type": "string",
+					"const": "project"
+				},
+				"filterFields": {
+					"$ref": "#/$defs/ReadonlyArray_65b443321f_wire"
+				},
+				"projection": {
+					"type": "string",
+					"const": "summary"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_7de0a6f325_wire"
+				}
+			},
+			"required": [
+				"scope",
+				"filterFields",
+				"projection",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__type_21fe9bfc0c_wire": {
+			"type": "object",
+			"properties": {
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_27165daf3c_wire"
+				}
+			},
+			"required": [
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_27165daf3c_wire": {
+			"type": "object",
+			"properties": {
+				"maxBytes": {
+					"type": "number",
+					"const": 4194304
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 64
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 500000
+				}
+			},
+			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes"
+			],
+			"additionalProperties": false
+		},
+		"__type_0e06fdec06_wire": {
+			"type": "object",
+			"properties": {
+				"expectedRevisionRequired": {
+					"type": "boolean",
+					"const": true
+				},
+				"hydration": {
+					"type": "boolean",
+					"const": false
+				},
+				"maxBytes": {
+					"type": "number",
+					"const": 1048576
+				}
+			},
+			"required": [
+				"expectedRevisionRequired",
+				"hydration",
+				"maxBytes"
+			],
+			"additionalProperties": false
+		},
+		"__type_cea960ae37_wire": {
+			"type": "object",
+			"properties": {
+				"preflightTransaction": {
+					"$ref": "#/$defs/__type_0ef32327a8_wire"
+				},
+				"applyTransaction": {
+					"type": "boolean",
+					"const": true
+				},
+				"saveSession": {
+					"type": "boolean",
+					"const": true
+				},
+				"resourceKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				},
+				"nodeKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				},
+				"gearKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				},
+				"transactionScope": {
+					"$ref": "#/$defs/__type_2ce6bcbb2e_wire"
+				},
+				"unsupported": {
+					"$ref": "#/$defs/Shape_88d68b044e_wire"
+				}
+			},
+			"required": [
+				"preflightTransaction",
+				"applyTransaction",
+				"saveSession",
+				"resourceKinds",
+				"nodeKinds",
+				"gearKinds",
+				"transactionScope",
+				"unsupported"
+			],
+			"additionalProperties": false
+		},
+		"__type_0ef32327a8_wire": {
+			"type": "object",
+			"properties": {
+				"mode": {
+					"type": "string",
+					"const": "execute-and-discard"
+				},
+				"reservesRevision": {
+					"type": "boolean",
+					"const": false
+				},
+				"impact": {
+					"type": "string",
+					"const": "model-diff"
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_1df76a57f1_wire"
+				}
+			},
+			"required": [
+				"mode",
+				"reservesRevision",
+				"impact",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_1df76a57f1_wire": {
+			"type": "object",
+			"properties": {
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxEntries": {
+					"type": "number",
+					"const": 2000
+				}
+			},
+			"required": [
+				"maxBytes",
+				"maxEntries"
+			],
+			"additionalProperties": false
+		},
+		"ReadonlyArray_95fd5e34e3_wire": {
+			"type": "array",
+			"items": {
+				"type": "string"
+			}
+		},
+		"__type_2ce6bcbb2e_wire": {
+			"type": "object",
+			"properties": {
+				"resourceKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				},
+				"nodeKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				},
+				"gearKinds": {
+					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3_wire"
+				}
+			},
+			"required": [
+				"resourceKinds",
+				"nodeKinds",
+				"gearKinds"
+			],
+			"additionalProperties": false
+		},
+		"Shape_88d68b044e_wire": {
+			"type": "array",
+			"prefixItems": [
+				{
+					"type": "string",
+					"const": "artifact.publish"
+				},
+				{
+					"type": "string",
+					"const": "artifact.restore"
+				}
+			],
+			"minItems": 2,
+			"maxItems": 2,
+			"items": false
+		},
+		"__type_c24c67cf7f_wire": {
+			"type": "object",
+			"properties": {
+				"publish": {
+					"type": "boolean",
+					"const": false
+				},
+				"restore": {
+					"type": "boolean",
+					"const": false
+				},
+				"status": {
+					"type": "string",
+					"const": "bridge-required"
+				},
+				"publishBridge": {
+					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
+				},
+				"restoreBridge": {
+					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
+				}
+			},
+			"required": [
+				"publish",
+				"restore",
+				"status",
+				"publishBridge",
+				"restoreBridge"
+			],
+			"additionalProperties": false
+		},
+		"BackendArtifactBridgeCapability_08701eb237_wire": {
+			"type": "object",
+			"properties": {
+				"available": {
+					"type": "boolean",
+					"const": false
+				},
+				"requiredHost": {
+					"type": "string",
+					"const": "node"
+				},
+				"executionBoundary": {
+					"type": "string",
+					"const": "external-bridge"
+				},
+				"bridgeEntrypoint": {
+					"type": "string",
+					"const": "@openfairygui/backend/node"
+				},
+				"reason": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"available",
+				"requiredHost",
+				"executionBoundary",
+				"bridgeEntrypoint",
+				"reason"
+			],
+			"additionalProperties": false
+		},
+		"BackendCapabilityManifest_0ee177a0c0_wire": {
+			"type": "object",
+			"properties": {
+				"browserSafe": {
+					"type": "boolean",
+					"const": true
+				},
+				"rootEntrypoint": {
+					"type": "string",
+					"const": "@openfairygui/backend"
+				},
+				"nodeEntrypoint": {
+					"type": "string",
+					"const": "@openfairygui/backend/node"
+				},
+				"adapters": {
+					"$ref": "#/$defs/__type_f46cbff370_wire"
+				},
+				"executionBoundaries": {
+					"$ref": "#/$defs/__type_0766415c9e_wire"
+				},
+				"diagnostics": {
+					"$ref": "#/$defs/__type_2b8accd959_wire"
+				}
+			},
+			"required": [
+				"browserSafe",
+				"rootEntrypoint",
+				"nodeEntrypoint",
+				"adapters",
+				"executionBoundaries",
+				"diagnostics"
+			],
+			"additionalProperties": false
+		},
+		"__type_f46cbff370_wire": {
+			"type": "object",
+			"properties": {
+				"fileSystem": {
+					"$ref": "#/$defs/__type_3101c58046_wire"
+				},
+				"projectStorage": {
+					"$ref": "#/$defs/__type_c1687c18a0_wire"
+				},
+				"host": {
+					"$ref": "#/$defs/__type_5d8d88d803_wire"
+				}
+			},
+			"required": [
+				"fileSystem",
+				"projectStorage",
+				"host"
+			],
+			"additionalProperties": false
+		},
+		"__type_3101c58046_wire": {
+			"type": "object",
+			"properties": {
+				"injected": {
+					"type": "boolean",
+					"const": true
+				},
+				"requiredFor": {
+					"$ref": "#/$defs/Shape_8fb5fd2658_wire"
+				}
+			},
+			"required": [
+				"injected",
+				"requiredFor"
+			],
+			"additionalProperties": false
+		},
+		"Shape_8fb5fd2658_wire": {
+			"type": "array",
+			"prefixItems": [
+				{
+					"type": "string",
+					"const": "openSession"
+				},
+				{
+					"type": "string",
+					"const": "saveSession"
+				},
+				{
+					"type": "string",
+					"const": "materializeSession"
+				}
+			],
+			"minItems": 3,
+			"maxItems": 3,
+			"items": false
+		},
+		"__type_c1687c18a0_wire": {
+			"type": "object",
+			"properties": {
+				"injected": {
+					"type": "boolean",
+					"const": true
+				},
+				"browserSafe": {
+					"type": "boolean",
+					"const": true
+				},
+				"requiredFor": {
+					"$ref": "#/$defs/Shape_c7e70fdeea_wire"
+				},
+				"adapterFactory": {
+					"type": "string",
+					"const": "createBackendStorageFileSystem"
+				}
+			},
+			"required": [
+				"injected",
+				"browserSafe",
+				"requiredFor",
+				"adapterFactory"
+			],
+			"additionalProperties": false
+		},
+		"Shape_c7e70fdeea_wire": {
+			"type": "array",
+			"prefixItems": [
+				{
+					"type": "string",
+					"const": "openProjectSession.writeback"
+				},
+				{
+					"type": "string",
+					"const": "saveSession"
+				},
+				{
+					"type": "string",
+					"const": "materializeSession"
+				}
+			],
+			"minItems": 3,
+			"maxItems": 3,
+			"items": false
+		},
+		"__type_5d8d88d803_wire": {
+			"type": "object",
+			"properties": {
+				"injected": {
+					"type": "boolean",
+					"const": true
+				},
+				"requiredFor": {
+					"$ref": "#/$defs/Shape_f956924063_wire"
+				}
+			},
+			"required": [
+				"injected",
+				"requiredFor"
+			],
+			"additionalProperties": false
+		},
+		"Shape_f956924063_wire": {
+			"type": "array",
+			"minItems": 1,
+			"maxItems": 1,
+			"items": {
+				"type": "string",
+				"const": "advisoryLockMetadata"
+			}
+		},
+		"__type_0766415c9e_wire": {
+			"type": "object",
+			"properties": {
+				"projectSession": {
+					"type": "string",
+					"const": "in-process-browser-safe"
+				},
+				"fileBackedSession": {
+					"type": "string",
+					"const": "adapter-backed"
+				},
+				"artifactPublish": {
+					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
+				},
+				"artifactRestore": {
+					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237_wire"
+				}
+			},
+			"required": [
+				"projectSession",
+				"fileBackedSession",
+				"artifactPublish",
+				"artifactRestore"
+			],
+			"additionalProperties": false
+		},
+		"__type_2b8accd959_wire": {
+			"type": "object",
+			"properties": {
+				"stableCodes": {
+					"type": "boolean",
+					"const": true
+				},
+				"errorDiagnosticMirror": {
+					"type": "boolean",
+					"const": true
+				},
+				"recoveryGuides": {
+					"type": "string",
+					"const": "all-formal-codes"
+				},
+				"automaticRepair": {
+					"type": "boolean",
+					"const": false
+				}
+			},
+			"required": [
+				"stableCodes",
+				"errorDiagnosticMirror",
+				"recoveryGuides",
+				"automaticRepair"
+			],
+			"additionalProperties": false
+		},
+		"__object_c0c6c6fd1f_wire": {
+			"type": "object",
+			"properties": {
+				"incompatibleChange": {
+					"type": "string",
+					"const": "requires contractVersion bump"
+				},
+				"capabilitySchemaChange": {
+					"type": "string",
+					"const": "requires capabilitySchemaVersion bump"
+				},
+				"additiveChange": {
+					"type": "string",
+					"const": "allowed without breaking existing consumers"
+				}
+			},
+			"required": [
+				"incompatibleChange",
+				"capabilitySchemaChange",
+				"additiveChange"
+			],
+			"additionalProperties": false
+		},
+		"__type_cffe80394e_wire": {
+			"type": "object",
+			"properties": {
+				"sessionRuntime": {
+					"type": "boolean",
+					"const": true
+				},
+				"maxSessions": {
+					"type": "number"
+				},
+				"idleSessionTimeoutMs": {
+					"type": "number"
+				},
+				"advisoryLocking": {
+					"type": "boolean",
+					"const": true
+				},
+				"coordinatedSave": {
+					"type": "boolean",
+					"const": true
+				},
+				"atomicSave": {
+					"type": "boolean"
+				},
+				"staleRevisionProtection": {
+					"type": "boolean",
+					"const": true
+				},
+				"pathPolicy": {
+					"$ref": "#/$defs/__type_392db18b21_wire"
+				}
+			},
+			"required": [
+				"sessionRuntime",
+				"maxSessions",
+				"idleSessionTimeoutMs",
+				"advisoryLocking",
+				"coordinatedSave",
+				"atomicSave",
+				"staleRevisionProtection",
+				"pathPolicy"
+			],
+			"additionalProperties": false
+		},
+		"__type_392db18b21_wire": {
+			"type": "object",
+			"properties": {
+				"canonicalization": {
+					"enum": [
+						"realpath+normalized",
+						"realpath+normalized-casefold"
+					]
+				},
+				"sessionIdentity": {
+					"type": "string",
+					"const": "project-root"
+				},
+				"saveTarget": {
+					"type": "string",
+					"const": "opened-project-only"
+				},
+				"outputTargets": {
+					"type": "string",
+					"const": "deferred"
+				},
+				"workspaceBoundary": {
+					"type": "string",
+					"const": "project-root-only"
+				}
+			},
+			"required": [
+				"canonicalization",
+				"sessionIdentity",
+				"saveTarget",
+				"outputTargets",
+				"workspaceBoundary"
+			],
+			"additionalProperties": false
+		},
+		"BackendResult_d7c94ff4ed_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendFailure_a9d8991187_wire"
+				}
+			]
+		},
+		"BackendSuccess_ecbb234b1b_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendSessionSnapshot_e59c685fc8_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"canonicalProjectPath": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"lastSavedRevision": {
+					"type": "number"
+				},
+				"dirty": {
+					"type": "boolean"
+				},
+				"uamFidelity": {
+					"enum": [
+						"full",
+						"unsupported"
+					]
+				},
+				"uamFidelityReport": {
+					"$ref": "#/$defs/UamFidelityReport_aee071a4e7_wire"
+				},
+				"lockHeld": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"sessionId",
+				"canonicalProjectPath",
+				"revision",
+				"lastSavedRevision",
+				"dirty",
+				"uamFidelity",
+				"lockHeld"
+			],
+			"additionalProperties": false
+		},
+		"UamFidelityReport_aee071a4e7_wire": {
+			"type": "object",
+			"properties": {
+				"reason": {
+					"enum": [
+						"incomplete_read",
+						"materialize_failed",
+						"round_trip_mismatch"
+					]
+				},
+				"errorMessage": {
+					"type": "string"
+				},
+				"totalDiffCount": {
+					"type": "number"
+				},
+				"diffs": {
+					"$ref": "#/$defs/Array_c1dbe9d153_wire"
+				},
+				"truncated": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"reason",
+				"totalDiffCount",
+				"diffs",
+				"truncated"
+			],
+			"additionalProperties": false
+		},
+		"Array_c1dbe9d153_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamFidelityDiffEntry_45527c2258_wire"
+			}
+		},
+		"UamFidelityDiffEntry_45527c2258_wire": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"file",
+						"directory"
+					]
+				},
+				"change": {
+					"enum": [
+						"missing",
+						"extra",
+						"modified",
+						"type_mismatch"
+					]
+				},
+				"line": {
+					"type": "number"
+				},
+				"sourceExcerpt": {
+					"type": "string"
+				},
+				"materializedExcerpt": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"path",
+				"kind",
+				"change"
+			],
+			"additionalProperties": false
+		},
+		"BackendFailure_a9d8991187_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/Shape_d32d6dcf09_wire"
+				},
+				"session": {
+					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"Shape_d32d6dcf09_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SessionLimitExceededError_9e013c55ca_wire"
+				},
+				{
+					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87_wire"
+				},
+				{
+					"$ref": "#/$defs/AdvisoryLockConflictError_babfc4d747_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendCapabilityUnavailableError_abe9cad766_wire"
+				},
+				{
+					"$ref": "#/$defs/ProjectRootNotAllowedError_91f44c66e5_wire"
+				},
+				{
+					"$ref": "#/$defs/ProjectOpenFailedError_63603bdf5c_wire"
+				}
+			]
+		},
+		"SessionLimitExceededError_9e013c55ca_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "session_limit_exceeded"
+				},
+				"message": {
+					"type": "string"
+				},
+				"maxSessions": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"maxSessions"
+			],
+			"additionalProperties": false
+		},
+		"InProcessLockConflictError_8019d8ab87_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "lock_conflict"
+				},
+				"kind": {
+					"type": "string",
+					"const": "in_process_session_exists"
+				},
+				"message": {
+					"type": "string"
+				},
+				"canonicalPathKey": {
+					"type": "string"
+				},
+				"holderSessionId": {
+					"type": "string"
+				},
+				"lockFilePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"kind",
+				"message",
+				"canonicalPathKey",
+				"holderSessionId"
+			],
+			"additionalProperties": false
+		},
+		"AdvisoryLockConflictError_babfc4d747_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "lock_conflict"
+				},
+				"kind": {
+					"type": "string",
+					"const": "advisory_lock_conflict"
+				},
+				"message": {
+					"type": "string"
+				},
+				"canonicalPathKey": {
+					"type": "string"
+				},
+				"holderSessionId": {
+					"type": "string"
+				},
+				"lockFilePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"kind",
+				"message",
+				"canonicalPathKey",
+				"lockFilePath"
+			],
+			"additionalProperties": false
+		},
+		"BackendCapabilityUnavailableError_abe9cad766_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "capability_unavailable"
+				},
+				"message": {
+					"type": "string"
+				},
+				"capability": {
+					"enum": [
+						"artifact.publish",
+						"artifact.restore",
+						"fileSystem"
+					]
+				},
+				"requiredAdapter": {
+					"type": "string",
+					"const": "BackendFileSystem"
+				},
+				"requiredHost": {
+					"type": "string",
+					"const": "node"
+				},
+				"bridgeBoundary": {
+					"type": "string",
+					"const": "external-bridge"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"capability"
+			],
+			"additionalProperties": false
+		},
+		"ProjectRootNotAllowedError_91f44c66e5_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "project_root_not_allowed"
+				},
+				"message": {
+					"type": "string"
+				},
+				"projectPath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"projectPath"
+			],
+			"additionalProperties": false
+		},
+		"ProjectOpenFailedError_63603bdf5c_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "project_open_failed"
+				},
+				"reason": {
+					"enum": [
+						"unknown",
+						"project_not_found",
+						"not_a_project_file",
+						"no_project_file",
+						"multiple_project_files",
+						"symbolic_link_unsupported",
+						"access_denied",
+						"project_read_failed"
+					]
+				},
+				"message": {
+					"type": "string"
+				},
+				"projectPath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"reason",
+				"message",
+				"projectPath"
+			],
+			"additionalProperties": false
+		},
+		"UamProject_85ce95a6cd_wire": {
+			"type": "object",
+			"properties": {
+				"projectId": {
+					"type": "string"
+				},
+				"projectType": {
+					"type": "number"
+				},
+				"version": {
+					"type": "string"
+				},
+				"branches": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"settings": {
+					"$ref": "#/$defs/ProjectSettings_eb04257954_wire"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_a58ddcdc1a_wire"
+				}
+			},
+			"required": [
+				"projectId",
+				"projectType",
+				"version",
+				"branches",
+				"settings",
+				"packages"
+			],
+			"additionalProperties": false
+		},
+		"Array_a58ddcdc1a_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamPackage_bc8c23dd4d_wire"
+			}
+		},
+		"BackendResult_e68e171acc_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendFailure_50ba0ee6d2_wire"
+				}
+			]
+		},
+		"BackendFailure_50ba0ee6d2_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/Shape_cd391014ac_wire"
+				},
+				"session": {
+					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"Shape_cd391014ac_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SessionIdConflictError_e0a264826e_wire"
+				},
+				{
+					"$ref": "#/$defs/SessionLimitExceededError_9e013c55ca_wire"
+				},
+				{
+					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87_wire"
+				}
+			]
+		},
+		"SessionIdConflictError_e0a264826e_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "session_id_conflict"
+				},
+				"message": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"sessionId"
+			],
+			"additionalProperties": false
+		},
+		"BackendResult_e149980912_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
+				}
+			]
+		},
+		"BackendFailure_4a72809733_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/SessionNotFoundError_878fae4543_wire"
+				},
+				"session": {
+					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"SessionNotFoundError_878fae4543_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "session_not_found"
+				},
+				"message": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"sessionId"
+			],
+			"additionalProperties": false
+		},
+		"BackendResult_7af844ebf4_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendSuccess_e9f20df47c_wire"
+				}
+			]
+		},
+		"BackendSuccess_e9f20df47c_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendProjectOutline_7f2378e1a4_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendProjectOutline_7f2378e1a4_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"projectId": {
+					"type": "string"
+				},
+				"projectType": {
+					"type": "number"
+				},
+				"version": {
+					"type": "string"
+				},
+				"branches": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_2800ff9ce5_wire"
+				}
+			},
+			"required": [
+				"sessionId",
+				"revision",
+				"projectId",
+				"projectType",
+				"version",
+				"branches",
+				"packages"
+			],
+			"additionalProperties": false
+		},
+		"Array_2800ff9ce5_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendProjectOutlinePackage_3c6113e677_wire"
+			}
+		},
+		"BackendProjectOutlinePackage_3c6113e677_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"branchNames": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"folders": {
+					"$ref": "#/$defs/Array_377106f946_wire"
+				},
+				"resources": {
+					"$ref": "#/$defs/Array_82378814cb_wire"
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"branchNames",
+				"folders",
+				"resources"
+			],
+			"additionalProperties": false
+		},
+		"Array_377106f946_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_d0fa972426_wire"
+			}
+		},
+		"__type_d0fa972426_wire": {
+			"type": "object",
+			"properties": {
+				"branch": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"branch",
+				"path"
+			],
+			"additionalProperties": false
+		},
+		"Array_82378814cb_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendProjectOutlineResource_fa410fcb55_wire"
+			}
+		},
+		"BackendProjectOutlineResource_fa410fcb55_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"font",
+						"image",
+						"sound",
+						"misc",
+						"swf",
+						"movieClip",
+						"spine",
+						"dragonBones",
+						"component"
+					]
+				},
+				"branch": {
+					"type": "string"
+				},
+				"component": {
+					"$ref": "#/$defs/__type_e1e5bda33e_wire"
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"path",
+				"kind",
+				"branch"
+			],
+			"additionalProperties": false
+		},
+		"__type_e1e5bda33e_wire": {
+			"type": "object",
+			"properties": {
+				"displayList": {
+					"$ref": "#/$defs/Array_18253ae1bc_wire"
+				},
+				"controllers": {
+					"$ref": "#/$defs/Array_d43f03cd67_wire"
+				},
+				"transitions": {
+					"$ref": "#/$defs/Array_1bf0f7d887_wire"
+				}
+			},
+			"required": [
+				"displayList",
+				"controllers",
+				"transitions"
+			],
+			"additionalProperties": false
+		},
+		"Array_18253ae1bc_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_5403d156c1_wire"
+			}
+		},
+		"__type_5403d156c1_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"button",
+						"label",
+						"image",
+						"text",
+						"group",
+						"list",
+						"movieClip",
+						"component",
+						"richText",
+						"textInput",
+						"tree",
+						"graph",
+						"loader",
+						"loader3D",
+						"comboBox",
+						"progressBar",
+						"slider",
+						"scrollBar"
+					]
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"kind"
+			],
+			"additionalProperties": false
+		},
+		"Array_d43f03cd67_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_86a8310158_wire"
+			}
+		},
+		"__type_86a8310158_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"pages": {
+					"$ref": "#/$defs/Array_3ee146c367_wire"
+				}
+			},
+			"required": [
+				"name",
+				"pages"
+			],
+			"additionalProperties": false
+		},
+		"Array_3ee146c367_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_a9fe5bd029_wire"
+			}
+		},
+		"__type_a9fe5bd029_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"id",
+				"name"
+			],
+			"additionalProperties": false
+		},
+		"Array_1bf0f7d887_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/__type_824477fcd4_wire"
+			}
+		},
+		"__type_824477fcd4_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name"
+			],
+			"additionalProperties": false
+		},
+		"BackendEntityTarget_b5c1eb0e3d_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_d93b879b98_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_879da0f1c5_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_d457e5aa01_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_1b4cb0c5b9_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_b1c1f2274b_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_5f36820e75_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_2e01571d4b_wire"
+				}
+			]
+		},
+		"__type_d93b879b98_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "project"
+				}
+			},
+			"required": [
+				"kind"
+			],
+			"additionalProperties": false
+		},
+		"__type_879da0f1c5_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "package"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"__type_d457e5aa01_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "resource"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"__type_1b4cb0c5b9_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "component"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"__type_b1c1f2274b_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "displayNode"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"__type_5f36820e75_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "controller"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"controllerName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"__type_2e01571d4b_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "transition"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"transitionName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"transitionName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				}
+			},
+			"required": [
+				"kind",
+				"selector"
+			],
+			"additionalProperties": false
+		},
+		"BackendResult_31436e4e14_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendSuccess_4adc42f37a_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
+				}
+			]
+		},
+		"BackendSuccess_4adc42f37a_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendEntitySnapshot_93f1b07c1e_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendEntitySnapshot_93f1b07c1e_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"target": {
+					"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
+				},
+				"entity": {
+					"$ref": "#/$defs/Shape_4bca68b07d_wire"
+				}
+			},
+			"required": [
+				"sessionId",
+				"revision",
+				"target",
+				"entity"
+			],
+			"additionalProperties": false
+		},
+		"Shape_4bca68b07d_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_c89e6f2137_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_335f10aa7c_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_a07c5ad5c1_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_ec21f8f35f_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_85a3319ed2_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_b51191a4e0_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_cc0d87e4dd_wire"
+				}
+			]
+		},
+		"__type_c89e6f2137_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "project"
+				},
+				"properties": {
+					"$ref": "#/$defs/BackendProjectSnapshot_193659dcff_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"BackendProjectSnapshot_193659dcff_wire": {
+			"type": "object",
+			"properties": {
+				"settings": {
+					"$ref": "#/$defs/ProjectSettings_eb04257954_wire"
+				},
+				"projectId": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"settings",
+				"projectId"
+			],
+			"additionalProperties": false
+		},
+		"__type_335f10aa7c_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "package"
+				},
+				"properties": {
+					"$ref": "#/$defs/BackendPackageSnapshot_56e2030ddf_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"BackendPackageSnapshot_56e2030ddf_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"settings": {
+					"$ref": "#/$defs/UamPackageSettings_b7506a6655_wire"
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"settings"
+			],
+			"additionalProperties": false
+		},
+		"__type_a07c5ad5c1_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "resource"
+				},
+				"properties": {
+					"$ref": "#/$defs/BackendResourceSnapshot_5415398554_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"BackendResourceSnapshot_5415398554_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/ResourceQueryFields_f6bf29abb3_wire"
+				},
+				{
+					"$ref": "#/$defs/ResourceQueryFields_7f224beacc_wire"
+				},
+				{
+					"$ref": "#/$defs/ResourceQueryFields_d6d58556a9_wire"
+				},
+				{
+					"$ref": "#/$defs/ResourceQueryFields_fd0a9d9aa7_wire"
+				}
+			]
+		},
+		"ResourceQueryFields_f6bf29abb3_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"image": {
+					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659_wire"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"kind": {
+					"type": "string",
+					"const": "image"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/Shape_348b454846_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"image",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"ResourceQueryFields_7f224beacc_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"movieClip": {
+					"$ref": "#/$defs/UamMovieClipResourceProperties_7891e3deb2_wire"
+				},
+				"kind": {
+					"type": "string",
+					"const": "movieClip"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"movieClip",
+				"kind",
+				"favorite",
+				"branchItemIds",
+				"dimensions"
+			],
+			"additionalProperties": false
+		},
+		"ResourceQueryFields_d6d58556a9_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"font",
+						"sound",
+						"misc",
+						"swf",
+						"spine",
+						"dragonBones"
+					]
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/Shape_348b454846_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"ResourceQueryFields_fd0a9d9aa7_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"kind": {
+					"type": "string",
+					"const": "component"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"__type_ec21f8f35f_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "component"
+				},
+				"properties": {
+					"$ref": "#/$defs/BackendComponentSnapshot_cbd012fc2d_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"BackendComponentSnapshot_cbd012fc2d_wire": {
+			"type": "object",
+			"properties": {
+				"size": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"customData": {
+					"type": "string"
+				},
+				"properties": {
+					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+				}
+			},
+			"required": [
+				"size",
+				"customData",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"__type_85a3319ed2_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "displayNode"
+				},
+				"properties": {
+					"$ref": "#/$defs/UamDisplayNode_0f29e80218_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"__type_b51191a4e0_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "controller"
+				},
+				"properties": {
+					"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
+		"__type_cc0d87e4dd_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "transition"
+				},
+				"properties": {
+					"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"properties"
+			],
+			"additionalProperties": false
+		},
 		"BackendFailure_c6f2a9c77b_wire": {
 			"type": "object",
 			"properties": {
@@ -20690,6 +13946,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"reason"
 			],
 			"additionalProperties": false
+		},
+		"Array_ff2c30af2d_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d_wire"
+			}
 		},
 		"BackendResult_70172d441b_wire": {
 			"anyOf": [
@@ -20818,6 +14080,77 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"reason",
 				"message"
 			],
+			"additionalProperties": false
+		},
+		"DisplayNodeFilter_15d978b0af_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"enum": [
+						"button",
+						"label",
+						"image",
+						"text",
+						"group",
+						"list",
+						"movieClip",
+						"component",
+						"richText",
+						"textInput",
+						"tree",
+						"graph",
+						"loader",
+						"loader3D",
+						"comboBox",
+						"progressBar",
+						"slider",
+						"scrollBar"
+					]
+				},
+				"name": {
+					"type": "string"
+				},
+				"nameContains": {
+					"type": "string"
+				},
+				"text": {
+					"type": "string"
+				},
+				"textContains": {
+					"type": "string"
+				},
+				"title": {
+					"type": "string"
+				},
+				"titleContains": {
+					"type": "string"
+				},
+				"group": {
+					"type": "string"
+				},
+				"resourceId": {
+					"type": "string"
+				},
+				"url": {
+					"type": "string"
+				},
+				"visible": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"locked": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"touchable": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"hasGears": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"hasRelations": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				}
+			},
+			"required": [],
 			"additionalProperties": false
 		},
 		"BackendResult_b18bc44e67_wire": {
@@ -21435,104 +14768,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			]
 		},
-		"UamComponentResource_7a6f14a3c8_wire": {
-			"type": "object",
-			"properties": {
-				"kind": {
-					"type": "string",
-					"const": "component"
-				},
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"component": {
-					"$ref": "#/$defs/UamComponentModel_dbb5865ef3_wire"
-				}
-			},
-			"required": [
-				"kind",
-				"id",
-				"name",
-				"path",
-				"exported",
-				"favorite",
-				"branch",
-				"branchItemIds",
-				"component"
-			],
-			"additionalProperties": false
-		},
-		"UamComponentModel_dbb5865ef3_wire": {
-			"type": "object",
-			"properties": {
-				"size": {
-					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
-				},
-				"properties": {
-					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
-				},
-				"customData": {
-					"type": "string"
-				},
-				"relations": {
-					"$ref": "#/$defs/Array_9d4803aa29_wire"
-				},
-				"displayList": {
-					"$ref": "#/$defs/Array_467ca5fd71_wire"
-				},
-				"controllers": {
-					"$ref": "#/$defs/Array_33931a1f70_wire"
-				},
-				"transitions": {
-					"$ref": "#/$defs/Array_40451c0a9c_wire"
-				}
-			},
-			"required": [
-				"size",
-				"properties",
-				"customData",
-				"displayList",
-				"controllers",
-				"transitions"
-			],
-			"additionalProperties": false
-		},
-		"Array_467ca5fd71_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamDisplayNode_0f29e80218_wire"
-			}
-		},
-		"Array_33931a1f70_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamControllerModel_d2c7df213c_wire"
-			}
-		},
-		"Array_40451c0a9c_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamTransitionModel_467f6dc47d_wire"
-			}
-		},
 		"Omit_c9f8dc1509_wire": {
 			"type": "object",
 			"properties": {
@@ -21704,52 +14939,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_c7da9a8476_wire": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"$ref": "#/$defs/Record_00831351dc_wire"
-				}
-			]
-		},
-		"Record_00831351dc_wire": {
-			"type": "object",
-			"properties": {},
-			"required": [],
-			"additionalProperties": {}
-		},
-		"Array_b86c274617_wire": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamResourceFolder_1fd3e19c3b_wire"
-			}
-		},
-		"UamResourceFolder_1fd3e19c3b_wire": {
-			"type": "object",
-			"properties": {
-				"branch": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"atlas": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"branch",
-				"path",
-				"favorite",
-				"atlas"
-			],
-			"additionalProperties": false
-		},
 		"Array_1839f529ce_wire": {
 			"type": "array",
 			"items": {
@@ -21871,13 +15060,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Uint8Array_edafc29bf9_wire": {
-			"type": "string",
-			"contentEncoding": "base64",
-			"pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$",
-			"maxLength": 11184812,
-			"x-openfairygui-native": "Uint8Array"
-		},
 		"BackendResult_532033df8b_wire": {
 			"anyOf": [
 				{
@@ -21932,6 +15114,142 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"diagnostics"
 			],
 			"additionalProperties": false
+		},
+		"Array_96c9f2280e_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamTransactionOperation_e59799c94d_wire"
+			}
+		},
+		"UamTransactionOperation_e59799c94d_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7_wire"
+				},
+				{
+					"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261_wire"
+				},
+				{
+					"$ref": "#/$defs/RenameResourceOperation_8722ed2754_wire"
+				},
+				{
+					"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb_wire"
+				},
+				{
+					"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0_wire"
+				},
+				{
+					"$ref": "#/$defs/SetResourceFolderFavoriteOperation_a96bd311ad_wire"
+				},
+				{
+					"$ref": "#/$defs/SetResourceFolderAtlasOperation_4ae2bdf8bf_wire"
+				},
+				{
+					"$ref": "#/$defs/SetResourceExportedOperation_efdc0f70a1_wire"
+				},
+				{
+					"$ref": "#/$defs/AddResourceFolderOperation_2d968b43ad_wire"
+				},
+				{
+					"$ref": "#/$defs/RenameResourceFolderOperation_fe0ee8a301_wire"
+				},
+				{
+					"$ref": "#/$defs/MoveResourceFolderOperation_bcffdb46a1_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveResourceFolderOperation_06202d2452_wire"
+				},
+				{
+					"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb_wire"
+				},
+				{
+					"$ref": "#/$defs/AddResourceOperation_db35916153_wire"
+				},
+				{
+					"$ref": "#/$defs/AddBranchOperation_03857f2f2d_wire"
+				},
+				{
+					"$ref": "#/$defs/RenameBranchOperation_bffb3a6ffc_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveBranchOperation_4b9677c119_wire"
+				},
+				{
+					"$ref": "#/$defs/AddPackageOperation_a74ba1a4d3_wire"
+				},
+				{
+					"$ref": "#/$defs/RenamePackageOperation_9a40ac54ed_wire"
+				},
+				{
+					"$ref": "#/$defs/RemovePackageOperation_94706ec89a_wire"
+				},
+				{
+					"$ref": "#/$defs/AddComponentOperation_67181444e4_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveComponentOperation_7e25413076_wire"
+				},
+				{
+					"$ref": "#/$defs/MoveComponentOperation_49190295f2_wire"
+				},
+				{
+					"$ref": "#/$defs/ReplaceResourceBytesOperation_e823662a2c_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveResourceOperation_568b2a65da_wire"
+				},
+				{
+					"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545_wire"
+				},
+				{
+					"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c_wire"
+				},
+				{
+					"$ref": "#/$defs/AttachDisplayNodeOperation_20efb577eb_wire"
+				},
+				{
+					"$ref": "#/$defs/DetachDisplayNodeOperation_6f5bf52b54_wire"
+				},
+				{
+					"$ref": "#/$defs/MoveDisplayNodeOperation_ae595c4c6f_wire"
+				},
+				{
+					"$ref": "#/$defs/AddControllerOperation_f94f4ef38d_wire"
+				},
+				{
+					"$ref": "#/$defs/UpdateControllerOperation_ae3b74295e_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveControllerOperation_1e7756c561_wire"
+				},
+				{
+					"$ref": "#/$defs/AddTransitionOperation_85e0053d24_wire"
+				},
+				{
+					"$ref": "#/$defs/UpdateTransitionOperation_d003e5ca09_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94_wire"
+				},
+				{
+					"$ref": "#/$defs/AddLookGearOperation_4e93cae672_wire"
+				},
+				{
+					"$ref": "#/$defs/UpdateLookGearOperation_565172cebf_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveLookGearOperation_24453a2ad5_wire"
+				},
+				{
+					"$ref": "#/$defs/AddGearOperation_5c927cfd7a_wire"
+				},
+				{
+					"$ref": "#/$defs/UpdateGearOperation_d4c520f1ef_wire"
+				},
+				{
+					"$ref": "#/$defs/RemoveGearOperation_ac1abf65ad_wire"
+				}
+			]
 		},
 		"BackendResult_44c1d577cb_wire": {
 			"anyOf": [
@@ -22930,9 +16248,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"lockHeld": {
 					"type": "boolean"
-				},
-				"capabilities": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
 				}
 			},
 			"required": [
@@ -22948,8 +16263,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"lastSavedRevision",
 				"dirty",
 				"uamFidelity",
-				"lockHeld",
-				"capabilities"
+				"lockHeld"
 			],
 			"additionalProperties": false
 		},
@@ -29783,17 +23097,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": true
 		},
-		"CliEnvelope_605d1f5dcd": {
+		"CliEnvelope_605d1f5dcd_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_283ead9e79"
+					"$ref": "#/$defs/__type_283ead9e79_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_6afbdcd4e3"
+					"$ref": "#/$defs/__type_6afbdcd4e3_wire"
 				}
 			]
 		},
-		"__type_283ead9e79": {
+		"__type_283ead9e79_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -29809,7 +23123,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/PublishNodeResult_84ec936acd"
+					"$ref": "#/$defs/PublishNodeResult_84ec936acd_wire"
 				}
 			},
 			"required": [
@@ -29820,11 +23134,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"PublishNodeResult_84ec936acd": {
+		"PublishNodeResult_84ec936acd_wire": {
 			"type": "object",
 			"properties": {
 				"files": {
-					"$ref": "#/$defs/Array_c7cb5c5238"
+					"$ref": "#/$defs/Array_c7cb5c5238_wire"
 				}
 			},
 			"required": [
@@ -29832,13 +23146,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_c7cb5c5238": {
+		"Array_c7cb5c5238_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_d04fe52f03"
+				"$ref": "#/$defs/__type_d04fe52f03_wire"
 			}
 		},
-		"__type_d04fe52f03": {
+		"__type_d04fe52f03_wire": {
 			"type": "object",
 			"properties": {
 				"path": {
@@ -29854,7 +23168,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_6afbdcd4e3": {
+		"__type_6afbdcd4e3_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -29870,10 +23184,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/PublishNodeResult_84ec936acd"
+					"$ref": "#/$defs/PublishNodeResult_84ec936acd_wire"
 				}
 			},
 			"required": [
@@ -29884,7 +23198,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliError_53076daab4": {
+		"CliError_53076daab4_wire": {
 			"type": "object",
 			"properties": {
 				"code": {
@@ -29910,17 +23224,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_dde966be7c": {
+		"CliEnvelope_dde966be7c_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_b6f4b50841"
+					"$ref": "#/$defs/__type_b6f4b50841_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_9373122fc6"
+					"$ref": "#/$defs/__type_9373122fc6_wire"
 				}
 			]
 		},
-		"__type_b6f4b50841": {
+		"__type_b6f4b50841_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -29936,7 +23250,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68"
+					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
 				}
 			},
 			"required": [
@@ -29947,97 +23261,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"ProjectValidationReport_fb414efc68": {
-			"type": "object",
-			"properties": {
-				"status": {
-					"enum": [
-						"invalid",
-						"valid",
-						"incomplete"
-					]
-				},
-				"complete": {
-					"type": "boolean"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_1839f529ce"
-				}
-			},
-			"required": [
-				"status",
-				"complete",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"Array_1839f529ce": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/ProjectDiagnostic_3fa961a1c6"
-			}
-		},
-		"ProjectDiagnostic_3fa961a1c6": {
-			"type": "object",
-			"properties": {
-				"severity": {
-					"enum": [
-						"error",
-						"info",
-						"warning"
-					]
-				},
-				"code": {
-					"enum": [
-						"invalid_project_xml",
-						"invalid_package_xml",
-						"invalid_branch_package_xml",
-						"invalid_component_xml",
-						"invalid_project_value",
-						"desktop_incompatible_geometry",
-						"invalid_settings_json",
-						"invalid_uam",
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"path_collision",
-						"unsafe_path",
-						"dangling_resource_reference",
-						"missing_source",
-						"unreadable_source",
-						"corrupt_source",
-						"unsupported_resource_kind",
-						"decode_capability_unavailable"
-					]
-				},
-				"path": {
-					"type": "string"
-				},
-				"message": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				},
-				"nodeId": {
-					"type": "string"
-				},
-				"sourcePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"severity",
-				"code",
-				"path",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"__type_9373122fc6": {
+		"__type_9373122fc6_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30053,10 +23277,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68"
+					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
 				}
 			},
 			"required": [
@@ -30067,126 +23291,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_a2522f4864": {
+		"CliEnvelope_69c87a0684_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_b6b531a0e9"
+					"$ref": "#/$defs/__type_bf89755855_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_215ae441f7"
+					"$ref": "#/$defs/__type_0db0e5c957_wire"
 				}
 			]
 		},
-		"__type_b6b531a0e9": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "restore"
-				},
-				"success": {
-					"type": "boolean",
-					"const": true
-				},
-				"result": {
-					"$ref": "#/$defs/__type_2f01710413"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"result"
-			],
-			"additionalProperties": false
-		},
-		"__type_2f01710413": {
-			"type": "object",
-			"properties": {
-				"projectPath": {
-					"type": "string"
-				},
-				"packages": {
-					"$ref": "#/$defs/Array_3ee146c367"
-				},
-				"warnings": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"projectPath",
-				"packages",
-				"warnings"
-			],
-			"additionalProperties": false
-		},
-		"Array_3ee146c367": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_a9fe5bd029"
-			}
-		},
-		"__type_a9fe5bd029": {
-			"type": "object",
-			"properties": {
-				"id": {
-					"type": "string"
-				},
-				"name": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"id",
-				"name"
-			],
-			"additionalProperties": false
-		},
-		"__type_215ae441f7": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "restore"
-				},
-				"success": {
-					"type": "boolean",
-					"const": false
-				},
-				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
-				},
-				"result": {
-					"$ref": "#/$defs/__type_2f01710413"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"CliEnvelope_69c87a0684": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_bf89755855"
-				},
-				{
-					"$ref": "#/$defs/__type_0db0e5c957"
-				}
-			]
-		},
-		"__type_bf89755855": {
+		"__type_bf89755855_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30202,7 +23317,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/PruneReport_b6aa269c2a"
+					"$ref": "#/$defs/PruneReport_b6aa269c2a_wire"
 				}
 			},
 			"required": [
@@ -30213,7 +23328,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"PruneReport_b6aa269c2a": {
+		"PruneReport_b6aa269c2a_wire": {
 			"type": "object",
 			"properties": {
 				"projectPath": {
@@ -30226,7 +23341,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"removed": {
-					"$ref": "#/$defs/Array_336772d610"
+					"$ref": "#/$defs/Array_336772d610_wire"
 				}
 			},
 			"required": [
@@ -30237,13 +23352,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_336772d610": {
+		"Array_336772d610_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_0bd51fbb8b"
+				"$ref": "#/$defs/__type_0bd51fbb8b_wire"
 			}
 		},
-		"__type_0bd51fbb8b": {
+		"__type_0bd51fbb8b_wire": {
 			"type": "object",
 			"properties": {
 				"packageId": {
@@ -30271,7 +23386,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_0db0e5c957": {
+		"__type_0db0e5c957_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30287,10 +23402,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/PruneReport_b6aa269c2a"
+					"$ref": "#/$defs/PruneReport_b6aa269c2a_wire"
 				}
 			},
 			"required": [
@@ -30301,17 +23416,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_b4fa1147d9": {
+		"CliEnvelope_b4fa1147d9_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_a43292b757"
+					"$ref": "#/$defs/__type_a43292b757_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_28bc496672"
+					"$ref": "#/$defs/__type_28bc496672_wire"
 				}
 			]
 		},
-		"__type_a43292b757": {
+		"__type_a43292b757_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30327,7 +23442,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/RenameReport_2d3338d464"
+					"$ref": "#/$defs/RenameReport_2d3338d464_wire"
 				}
 			},
 			"required": [
@@ -30338,7 +23453,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"RenameReport_2d3338d464": {
+		"RenameReport_2d3338d464_wire": {
 			"type": "object",
 			"properties": {
 				"projectPath": {
@@ -30374,7 +23489,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_28bc496672": {
+		"__type_28bc496672_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30390,10 +23505,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/RenameReport_2d3338d464"
+					"$ref": "#/$defs/RenameReport_2d3338d464_wire"
 				}
 			},
 			"required": [
@@ -30404,17 +23519,104 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_f01ada3ccf": {
+		"CliEnvelope_a2522f4864_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_a8e1786a4f"
+					"$ref": "#/$defs/__type_b6b531a0e9_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_fc56576ca5"
+					"$ref": "#/$defs/__type_215ae441f7_wire"
 				}
 			]
 		},
-		"__type_a8e1786a4f": {
+		"__type_b6b531a0e9_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "restore"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/__type_2f01710413_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"__type_2f01710413_wire": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_3ee146c367_wire"
+				},
+				"warnings": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"projectPath",
+				"packages",
+				"warnings"
+			],
+			"additionalProperties": false
+		},
+		"__type_215ae441f7_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "restore"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4_wire"
+				},
+				"result": {
+					"$ref": "#/$defs/__type_2f01710413_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"CliEnvelope_f01ada3ccf_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_a8e1786a4f_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_fc56576ca5_wire"
+				}
+			]
+		},
+		"__type_a8e1786a4f_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30441,7 +23643,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_fc56576ca5": {
+		"__type_fc56576ca5_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30457,7 +23659,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
 					"not": {}
@@ -30471,17 +23673,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_44af2419f6": {
+		"CliEnvelope_44af2419f6_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_cb6c038611"
+					"$ref": "#/$defs/__type_cb6c038611_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_f669c52eba"
+					"$ref": "#/$defs/__type_f669c52eba_wire"
 				}
 			]
 		},
-		"__type_cb6c038611": {
+		"__type_cb6c038611_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -30497,7 +23699,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/TransactionReport_f9eff36da6"
+					"$ref": "#/$defs/TransactionReport_f9eff36da6_wire"
 				}
 			},
 			"required": [
@@ -30508,26 +23710,26 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"TransactionReport_f9eff36da6": {
+		"TransactionReport_f9eff36da6_wire": {
 			"type": "object",
 			"properties": {
 				"open": {
-					"$ref": "#/$defs/BackendResult_d7c94ff4ed"
+					"$ref": "#/$defs/BackendResult_d7c94ff4ed_wire"
 				},
 				"preflight": {
-					"$ref": "#/$defs/Shape_a63ec6306e"
+					"$ref": "#/$defs/Shape_a63ec6306e_wire"
 				},
 				"apply": {
-					"$ref": "#/$defs/Shape_74c6e9999f"
+					"$ref": "#/$defs/Shape_74c6e9999f_wire"
 				},
 				"validation": {
-					"$ref": "#/$defs/Shape_eacf254c2e"
+					"$ref": "#/$defs/Shape_eacf254c2e_wire"
 				},
 				"save": {
-					"$ref": "#/$defs/Shape_27b4899c58"
+					"$ref": "#/$defs/Shape_27b4899c58_wire"
 				},
 				"close": {
-					"$ref": "#/$defs/Shape_390f4d77ea"
+					"$ref": "#/$defs/Shape_390f4d77ea_wire"
 				}
 			},
 			"required": [
@@ -30540,2850 +23742,72 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"BackendResult_d7c94ff4ed": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSuccess_ecbb234b1b"
-				},
-				{
-					"$ref": "#/$defs/BackendFailure_a9d8991187"
-				}
-			]
-		},
-		"BackendSuccess_ecbb234b1b": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendSessionSnapshot_e59c685fc8": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalProjectPath": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"dirty": {
-					"type": "boolean"
-				},
-				"uamFidelity": {
-					"enum": [
-						"full",
-						"unsupported"
-					]
-				},
-				"uamFidelityReport": {
-					"$ref": "#/$defs/UamFidelityReport_aee071a4e7"
-				},
-				"lockHeld": {
-					"type": "boolean"
-				},
-				"capabilities": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de"
-				}
-			},
-			"required": [
-				"sessionId",
-				"canonicalProjectPath",
-				"revision",
-				"lastSavedRevision",
-				"dirty",
-				"uamFidelity",
-				"lockHeld",
-				"capabilities"
-			],
-			"additionalProperties": false
-		},
-		"UamFidelityReport_aee071a4e7": {
-			"type": "object",
-			"properties": {
-				"reason": {
-					"enum": [
-						"incomplete_read",
-						"materialize_failed",
-						"round_trip_mismatch"
-					]
-				},
-				"errorMessage": {
-					"type": "string"
-				},
-				"totalDiffCount": {
-					"type": "number"
-				},
-				"diffs": {
-					"$ref": "#/$defs/Array_c1dbe9d153"
-				},
-				"truncated": {
-					"type": "boolean"
-				}
-			},
-			"required": [
-				"reason",
-				"totalDiffCount",
-				"diffs",
-				"truncated"
-			],
-			"additionalProperties": false
-		},
-		"Array_c1dbe9d153": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamFidelityDiffEntry_45527c2258"
-			}
-		},
-		"UamFidelityDiffEntry_45527c2258": {
-			"type": "object",
-			"properties": {
-				"path": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"file",
-						"directory"
-					]
-				},
-				"change": {
-					"enum": [
-						"missing",
-						"extra",
-						"modified",
-						"type_mismatch"
-					]
-				},
-				"line": {
-					"type": "number"
-				},
-				"sourceExcerpt": {
-					"type": "string"
-				},
-				"materializedExcerpt": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"path",
-				"kind",
-				"change"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilities_830909a2de": {
-			"type": "object",
-			"properties": {
-				"contractVersion": {
-					"type": "string",
-					"const": "4.0.0"
-				},
-				"capabilitySchemaVersion": {
-					"type": "number",
-					"const": 18
-				},
-				"transactionKernelOwner": {
-					"type": "string",
-					"const": "@openfairygui/core"
-				},
-				"appSeamOwner": {
-					"type": "string",
-					"const": "@openfairygui/functions"
-				},
-				"runtimeOwner": {
-					"type": "string",
-					"const": "@openfairygui/backend"
-				},
-				"methods": {
-					"$ref": "#/$defs/Shape_8db9662fd4"
-				},
-				"read": {
-					"$ref": "#/$defs/__type_2f1fea189b"
-				},
-				"authoring": {
-					"$ref": "#/$defs/__type_cea960ae37"
-				},
-				"artifact": {
-					"$ref": "#/$defs/__type_c24c67cf7f"
-				},
-				"manifest": {
-					"$ref": "#/$defs/BackendCapabilityManifest_0ee177a0c0"
-				},
-				"compatibilityPolicy": {
-					"$ref": "#/$defs/__object_c0c6c6fd1f"
-				},
-				"runtime": {
-					"$ref": "#/$defs/__type_cffe80394e"
-				}
-			},
-			"required": [
-				"contractVersion",
-				"capabilitySchemaVersion",
-				"transactionKernelOwner",
-				"appSeamOwner",
-				"runtimeOwner",
-				"methods",
-				"read",
-				"authoring",
-				"artifact",
-				"manifest",
-				"compatibilityPolicy",
-				"runtime"
-			],
-			"additionalProperties": false
-		},
-		"Shape_8db9662fd4": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "getCapabilities"
-				},
-				{
-					"type": "string",
-					"const": "openSession"
-				},
-				{
-					"type": "string",
-					"const": "openProjectSession"
-				},
-				{
-					"type": "string",
-					"const": "getSession"
-				},
-				{
-					"type": "string",
-					"const": "getProjectOutline"
-				},
-				{
-					"type": "string",
-					"const": "queryEntity"
-				},
-				{
-					"type": "string",
-					"const": "queryEntities"
-				},
-				{
-					"type": "string",
-					"const": "queryDisplayNodes"
-				},
-				{
-					"type": "string",
-					"const": "searchDisplayNodes"
-				},
-				{
-					"type": "string",
-					"const": "readSessionState"
-				},
-				{
-					"type": "string",
-					"const": "readResourceBytes"
-				},
-				{
-					"type": "string",
-					"const": "validateSession"
-				},
-				{
-					"type": "string",
-					"const": "preflightTransaction"
-				},
-				{
-					"type": "string",
-					"const": "applyTransaction"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				},
-				{
-					"type": "string",
-					"const": "closeSession"
-				}
-			],
-			"minItems": 17,
-			"maxItems": 17,
-			"items": false
-		},
-		"__type_2f1fea189b": {
-			"type": "object",
-			"properties": {
-				"capabilitySnapshot": {
-					"type": "boolean",
-					"const": true
-				},
-				"sessionSnapshot": {
-					"type": "boolean",
-					"const": true
-				},
-				"projectOutline": {
-					"type": "boolean",
-					"const": true
-				},
-				"entityQuery": {
-					"$ref": "#/$defs/__type_14ef9c17ee"
-				},
-				"batchEntityQuery": {
-					"$ref": "#/$defs/__type_d73065cb2d"
-				},
-				"displayNodeQuery": {
-					"$ref": "#/$defs/__type_181f67f6a1"
-				},
-				"displayNodeSearch": {
-					"$ref": "#/$defs/__type_c82b7019a2"
-				},
-				"sessionState": {
-					"$ref": "#/$defs/__type_21fe9bfc0c"
-				},
-				"resourceBytes": {
-					"$ref": "#/$defs/__type_0e06fdec06"
-				},
-				"projectValidation": {
-					"type": "boolean",
-					"const": true
-				}
-			},
-			"required": [
-				"capabilitySnapshot",
-				"sessionSnapshot",
-				"projectOutline",
-				"entityQuery",
-				"batchEntityQuery",
-				"displayNodeQuery",
-				"displayNodeSearch",
-				"sessionState",
-				"resourceBytes",
-				"projectValidation"
-			],
-			"additionalProperties": false
-		},
-		"__type_14ef9c17ee": {
-			"type": "object",
-			"properties": {
-				"kinds": {
-					"$ref": "#/$defs/ReadonlyArray_d9807c9d64"
-				},
-				"projection": {
-					"type": "string",
-					"const": "properties"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_b1d67b008f"
-				}
-			},
-			"required": [
-				"kinds",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_d9807c9d64": {
-			"type": "array",
-			"items": {
-				"enum": [
-					"transition",
-					"controller",
-					"component",
-					"resource",
-					"package",
-					"project",
-					"displayNode"
-				]
-			}
-		},
-		"__object_b1d67b008f": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_d73065cb2d": {
-			"type": "object",
-			"properties": {
-				"kinds": {
-					"$ref": "#/$defs/ReadonlyArray_d9807c9d64"
-				},
-				"projection": {
-					"type": "string",
-					"const": "properties"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_ff8877b8c5"
-				}
-			},
-			"required": [
-				"kinds",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_ff8877b8c5": {
-			"type": "object",
-			"properties": {
-				"maxTargets": {
-					"type": "number",
-					"const": 50
-				},
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				}
-			},
-			"required": [
-				"maxTargets",
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_181f67f6a1": {
-			"type": "object",
-			"properties": {
-				"scope": {
-					"type": "string",
-					"const": "component"
-				},
-				"filterFields": {
-					"$ref": "#/$defs/ReadonlyArray_65b443321f"
-				},
-				"projection": {
-					"type": "string",
-					"const": "summary"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_7de0a6f325"
-				}
-			},
-			"required": [
-				"scope",
-				"filterFields",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_65b443321f": {
-			"type": "array",
-			"items": {
-				"enum": [
-					"name",
-					"url",
-					"visible",
-					"title",
-					"text",
-					"group",
-					"locked",
-					"touchable",
-					"kind",
-					"resourceId",
-					"nameContains",
-					"textContains",
-					"titleContains",
-					"hasGears",
-					"hasRelations"
-				]
-			}
-		},
-		"__object_7de0a6f325": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 32
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 100000
-				},
-				"defaultLimit": {
-					"type": "number",
-					"const": 50
-				},
-				"maxLimit": {
-					"type": "number",
-					"const": 200
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes",
-				"defaultLimit",
-				"maxLimit"
-			],
-			"additionalProperties": false
-		},
-		"__type_c82b7019a2": {
-			"type": "object",
-			"properties": {
-				"scope": {
-					"type": "string",
-					"const": "project"
-				},
-				"filterFields": {
-					"$ref": "#/$defs/ReadonlyArray_65b443321f"
-				},
-				"projection": {
-					"type": "string",
-					"const": "summary"
-				},
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_7de0a6f325"
-				}
-			},
-			"required": [
-				"scope",
-				"filterFields",
-				"projection",
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__type_21fe9bfc0c": {
-			"type": "object",
-			"properties": {
-				"sourceBytes": {
-					"type": "boolean",
-					"const": false
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_27165daf3c"
-				}
-			},
-			"required": [
-				"sourceBytes",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_27165daf3c": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 4194304
-				},
-				"maxDepth": {
-					"type": "number",
-					"const": 64
-				},
-				"maxNodes": {
-					"type": "number",
-					"const": 500000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxDepth",
-				"maxNodes"
-			],
-			"additionalProperties": false
-		},
-		"__type_0e06fdec06": {
-			"type": "object",
-			"properties": {
-				"expectedRevisionRequired": {
-					"type": "boolean",
-					"const": true
-				},
-				"hydration": {
-					"type": "boolean",
-					"const": false
-				},
-				"maxBytes": {
-					"type": "number",
-					"const": 1048576
-				}
-			},
-			"required": [
-				"expectedRevisionRequired",
-				"hydration",
-				"maxBytes"
-			],
-			"additionalProperties": false
-		},
-		"__type_cea960ae37": {
-			"type": "object",
-			"properties": {
-				"preflightTransaction": {
-					"$ref": "#/$defs/__type_0ef32327a8"
-				},
-				"applyTransaction": {
-					"type": "boolean",
-					"const": true
-				},
-				"saveSession": {
-					"type": "boolean",
-					"const": true
-				},
-				"resourceKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				},
-				"nodeKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				},
-				"gearKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				},
-				"transactionScope": {
-					"$ref": "#/$defs/__type_2ce6bcbb2e"
-				},
-				"unsupported": {
-					"$ref": "#/$defs/Shape_88d68b044e"
-				}
-			},
-			"required": [
-				"preflightTransaction",
-				"applyTransaction",
-				"saveSession",
-				"resourceKinds",
-				"nodeKinds",
-				"gearKinds",
-				"transactionScope",
-				"unsupported"
-			],
-			"additionalProperties": false
-		},
-		"__type_0ef32327a8": {
-			"type": "object",
-			"properties": {
-				"mode": {
-					"type": "string",
-					"const": "execute-and-discard"
-				},
-				"reservesRevision": {
-					"type": "boolean",
-					"const": false
-				},
-				"impact": {
-					"type": "string",
-					"const": "model-diff"
-				},
-				"limits": {
-					"$ref": "#/$defs/__object_1df76a57f1"
-				}
-			},
-			"required": [
-				"mode",
-				"reservesRevision",
-				"impact",
-				"limits"
-			],
-			"additionalProperties": false
-		},
-		"__object_1df76a57f1": {
-			"type": "object",
-			"properties": {
-				"maxBytes": {
-					"type": "number",
-					"const": 262144
-				},
-				"maxEntries": {
-					"type": "number",
-					"const": 2000
-				}
-			},
-			"required": [
-				"maxBytes",
-				"maxEntries"
-			],
-			"additionalProperties": false
-		},
-		"ReadonlyArray_95fd5e34e3": {
-			"type": "array",
-			"items": {
-				"type": "string"
-			}
-		},
-		"__type_2ce6bcbb2e": {
-			"type": "object",
-			"properties": {
-				"resourceKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				},
-				"nodeKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				},
-				"gearKinds": {
-					"$ref": "#/$defs/ReadonlyArray_95fd5e34e3"
-				}
-			},
-			"required": [
-				"resourceKinds",
-				"nodeKinds",
-				"gearKinds"
-			],
-			"additionalProperties": false
-		},
-		"Shape_88d68b044e": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "artifact.publish"
-				},
-				{
-					"type": "string",
-					"const": "artifact.restore"
-				}
-			],
-			"minItems": 2,
-			"maxItems": 2,
-			"items": false
-		},
-		"__type_c24c67cf7f": {
-			"type": "object",
-			"properties": {
-				"publish": {
-					"type": "boolean",
-					"const": false
-				},
-				"restore": {
-					"type": "boolean",
-					"const": false
-				},
-				"status": {
-					"type": "string",
-					"const": "bridge-required"
-				},
-				"publishBridge": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237"
-				},
-				"restoreBridge": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237"
-				}
-			},
-			"required": [
-				"publish",
-				"restore",
-				"status",
-				"publishBridge",
-				"restoreBridge"
-			],
-			"additionalProperties": false
-		},
-		"BackendArtifactBridgeCapability_08701eb237": {
-			"type": "object",
-			"properties": {
-				"available": {
-					"type": "boolean",
-					"const": false
-				},
-				"requiredHost": {
-					"type": "string",
-					"const": "node"
-				},
-				"executionBoundary": {
-					"type": "string",
-					"const": "external-bridge"
-				},
-				"bridgeEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend/node"
-				},
-				"reason": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"available",
-				"requiredHost",
-				"executionBoundary",
-				"bridgeEntrypoint",
-				"reason"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilityManifest_0ee177a0c0": {
-			"type": "object",
-			"properties": {
-				"browserSafe": {
-					"type": "boolean",
-					"const": true
-				},
-				"rootEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend"
-				},
-				"nodeEntrypoint": {
-					"type": "string",
-					"const": "@openfairygui/backend/node"
-				},
-				"adapters": {
-					"$ref": "#/$defs/__type_f46cbff370"
-				},
-				"executionBoundaries": {
-					"$ref": "#/$defs/__type_0766415c9e"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/__type_2b8accd959"
-				}
-			},
-			"required": [
-				"browserSafe",
-				"rootEntrypoint",
-				"nodeEntrypoint",
-				"adapters",
-				"executionBoundaries",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"__type_f46cbff370": {
-			"type": "object",
-			"properties": {
-				"fileSystem": {
-					"$ref": "#/$defs/__type_3101c58046"
-				},
-				"projectStorage": {
-					"$ref": "#/$defs/__type_c1687c18a0"
-				},
-				"host": {
-					"$ref": "#/$defs/__type_5d8d88d803"
-				}
-			},
-			"required": [
-				"fileSystem",
-				"projectStorage",
-				"host"
-			],
-			"additionalProperties": false
-		},
-		"__type_3101c58046": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_8fb5fd2658"
-				}
-			},
-			"required": [
-				"injected",
-				"requiredFor"
-			],
-			"additionalProperties": false
-		},
-		"Shape_8fb5fd2658": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "openSession"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				}
-			],
-			"minItems": 3,
-			"maxItems": 3,
-			"items": false
-		},
-		"__type_c1687c18a0": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"browserSafe": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_c7e70fdeea"
-				},
-				"adapterFactory": {
-					"type": "string",
-					"const": "createBackendStorageFileSystem"
-				}
-			},
-			"required": [
-				"injected",
-				"browserSafe",
-				"requiredFor",
-				"adapterFactory"
-			],
-			"additionalProperties": false
-		},
-		"Shape_c7e70fdeea": {
-			"type": "array",
-			"prefixItems": [
-				{
-					"type": "string",
-					"const": "openProjectSession.writeback"
-				},
-				{
-					"type": "string",
-					"const": "saveSession"
-				},
-				{
-					"type": "string",
-					"const": "materializeSession"
-				}
-			],
-			"minItems": 3,
-			"maxItems": 3,
-			"items": false
-		},
-		"__type_5d8d88d803": {
-			"type": "object",
-			"properties": {
-				"injected": {
-					"type": "boolean",
-					"const": true
-				},
-				"requiredFor": {
-					"$ref": "#/$defs/Shape_f956924063"
-				}
-			},
-			"required": [
-				"injected",
-				"requiredFor"
-			],
-			"additionalProperties": false
-		},
-		"Shape_f956924063": {
-			"type": "array",
-			"minItems": 1,
-			"maxItems": 1,
-			"items": {
-				"type": "string",
-				"const": "advisoryLockMetadata"
-			}
-		},
-		"__type_0766415c9e": {
-			"type": "object",
-			"properties": {
-				"projectSession": {
-					"type": "string",
-					"const": "in-process-browser-safe"
-				},
-				"fileBackedSession": {
-					"type": "string",
-					"const": "adapter-backed"
-				},
-				"artifactPublish": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237"
-				},
-				"artifactRestore": {
-					"$ref": "#/$defs/BackendArtifactBridgeCapability_08701eb237"
-				}
-			},
-			"required": [
-				"projectSession",
-				"fileBackedSession",
-				"artifactPublish",
-				"artifactRestore"
-			],
-			"additionalProperties": false
-		},
-		"__type_2b8accd959": {
-			"type": "object",
-			"properties": {
-				"stableCodes": {
-					"type": "boolean",
-					"const": true
-				},
-				"errorDiagnosticMirror": {
-					"type": "boolean",
-					"const": true
-				},
-				"recoveryGuides": {
-					"type": "string",
-					"const": "all-formal-codes"
-				},
-				"automaticRepair": {
-					"type": "boolean",
-					"const": false
-				}
-			},
-			"required": [
-				"stableCodes",
-				"errorDiagnosticMirror",
-				"recoveryGuides",
-				"automaticRepair"
-			],
-			"additionalProperties": false
-		},
-		"__object_c0c6c6fd1f": {
-			"type": "object",
-			"properties": {
-				"incompatibleChange": {
-					"type": "string",
-					"const": "requires contractVersion bump"
-				},
-				"capabilitySchemaChange": {
-					"type": "string",
-					"const": "requires capabilitySchemaVersion bump"
-				},
-				"additiveChange": {
-					"type": "string",
-					"const": "allowed without breaking existing consumers"
-				}
-			},
-			"required": [
-				"incompatibleChange",
-				"capabilitySchemaChange",
-				"additiveChange"
-			],
-			"additionalProperties": false
-		},
-		"__type_cffe80394e": {
-			"type": "object",
-			"properties": {
-				"sessionRuntime": {
-					"type": "boolean",
-					"const": true
-				},
-				"maxSessions": {
-					"type": "number"
-				},
-				"idleSessionTimeoutMs": {
-					"type": "number"
-				},
-				"advisoryLocking": {
-					"type": "boolean",
-					"const": true
-				},
-				"coordinatedSave": {
-					"type": "boolean",
-					"const": true
-				},
-				"atomicSave": {
-					"type": "boolean"
-				},
-				"staleRevisionProtection": {
-					"type": "boolean",
-					"const": true
-				},
-				"pathPolicy": {
-					"$ref": "#/$defs/__type_392db18b21"
-				}
-			},
-			"required": [
-				"sessionRuntime",
-				"maxSessions",
-				"idleSessionTimeoutMs",
-				"advisoryLocking",
-				"coordinatedSave",
-				"atomicSave",
-				"staleRevisionProtection",
-				"pathPolicy"
-			],
-			"additionalProperties": false
-		},
-		"__type_392db18b21": {
-			"type": "object",
-			"properties": {
-				"canonicalization": {
-					"enum": [
-						"realpath+normalized",
-						"realpath+normalized-casefold"
-					]
-				},
-				"sessionIdentity": {
-					"type": "string",
-					"const": "project-root"
-				},
-				"saveTarget": {
-					"type": "string",
-					"const": "opened-project-only"
-				},
-				"outputTargets": {
-					"type": "string",
-					"const": "deferred"
-				},
-				"workspaceBoundary": {
-					"type": "string",
-					"const": "project-root-only"
-				}
-			},
-			"required": [
-				"canonicalization",
-				"sessionIdentity",
-				"saveTarget",
-				"outputTargets",
-				"workspaceBoundary"
-			],
-			"additionalProperties": false
-		},
-		"BackendFailure_a9d8991187": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_d32d6dcf09"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_d32d6dcf09": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/SessionLimitExceededError_9e013c55ca"
-				},
-				{
-					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87"
-				},
-				{
-					"$ref": "#/$defs/AdvisoryLockConflictError_babfc4d747"
-				},
-				{
-					"$ref": "#/$defs/BackendCapabilityUnavailableError_abe9cad766"
-				},
-				{
-					"$ref": "#/$defs/ProjectRootNotAllowedError_91f44c66e5"
-				},
-				{
-					"$ref": "#/$defs/ProjectOpenFailedError_63603bdf5c"
-				}
-			]
-		},
-		"SessionLimitExceededError_9e013c55ca": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_limit_exceeded"
-				},
-				"message": {
-					"type": "string"
-				},
-				"maxSessions": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"maxSessions"
-			],
-			"additionalProperties": false
-		},
-		"InProcessLockConflictError_8019d8ab87": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "lock_conflict"
-				},
-				"kind": {
-					"type": "string",
-					"const": "in_process_session_exists"
-				},
-				"message": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"holderSessionId": {
-					"type": "string"
-				},
-				"lockFilePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"kind",
-				"message",
-				"canonicalPathKey",
-				"holderSessionId"
-			],
-			"additionalProperties": false
-		},
-		"AdvisoryLockConflictError_babfc4d747": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "lock_conflict"
-				},
-				"kind": {
-					"type": "string",
-					"const": "advisory_lock_conflict"
-				},
-				"message": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"holderSessionId": {
-					"type": "string"
-				},
-				"lockFilePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"kind",
-				"message",
-				"canonicalPathKey",
-				"lockFilePath"
-			],
-			"additionalProperties": false
-		},
-		"BackendCapabilityUnavailableError_abe9cad766": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "capability_unavailable"
-				},
-				"message": {
-					"type": "string"
-				},
-				"capability": {
-					"enum": [
-						"artifact.publish",
-						"artifact.restore",
-						"fileSystem"
-					]
-				},
-				"requiredAdapter": {
-					"type": "string",
-					"const": "BackendFileSystem"
-				},
-				"requiredHost": {
-					"type": "string",
-					"const": "node"
-				},
-				"bridgeBoundary": {
-					"type": "string",
-					"const": "external-bridge"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"capability"
-			],
-			"additionalProperties": false
-		},
-		"ProjectRootNotAllowedError_91f44c66e5": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "project_root_not_allowed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"projectPath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"projectPath"
-			],
-			"additionalProperties": false
-		},
-		"ProjectOpenFailedError_63603bdf5c": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "project_open_failed"
-				},
-				"reason": {
-					"enum": [
-						"unknown",
-						"project_not_found",
-						"not_a_project_file",
-						"no_project_file",
-						"multiple_project_files",
-						"symbolic_link_unsupported",
-						"access_denied",
-						"project_read_failed"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"projectPath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"reason",
-				"message",
-				"projectPath"
-			],
-			"additionalProperties": false
-		},
-		"Shape_a63ec6306e": {
+		"Shape_a63ec6306e_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_e2ed9133ae"
+					"$ref": "#/$defs/BackendSuccess_e2ed9133ae_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendFailure_3615b62782"
+					"$ref": "#/$defs/BackendFailure_3615b62782_wire"
 				}
 			]
 		},
-		"BackendSuccess_e2ed9133ae": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendTransactionPreview_7d174907bf"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"BackendTransactionPreview_7d174907bf": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"baseRevision": {
-					"type": "number"
-				},
-				"projectedRevision": {
-					"type": "number"
-				},
-				"mode": {
-					"type": "string",
-					"const": "execute-and-discard"
-				},
-				"impact": {
-					"$ref": "#/$defs/__type_0ab93660f8"
-				},
-				"persistence": {
-					"$ref": "#/$defs/__type_3f8b6750ff"
-				}
-			},
-			"required": [
-				"sessionId",
-				"baseRevision",
-				"projectedRevision",
-				"mode",
-				"impact",
-				"persistence"
-			],
-			"additionalProperties": false
-		},
-		"__type_0ab93660f8": {
-			"type": "object",
-			"properties": {
-				"entities": {
-					"$ref": "#/$defs/Array_b2cf240a4f"
-				},
-				"files": {
-					"$ref": "#/$defs/Array_ea2a0cc77f"
-				}
-			},
-			"required": [
-				"entities",
-				"files"
-			],
-			"additionalProperties": false
-		},
-		"Array_b2cf240a4f": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/BackendTransactionEntityChange_c2ec417961"
-			}
-		},
-		"BackendTransactionEntityChange_c2ec417961": {
-			"type": "object",
-			"properties": {
-				"target": {
-					"$ref": "#/$defs/BackendEntityTarget_b5c1eb0e3d"
-				},
-				"change": {
-					"enum": [
-						"removed",
-						"added",
-						"updated"
-					]
-				},
-				"fields": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"target",
-				"change",
-				"fields"
-			],
-			"additionalProperties": false
-		},
-		"Array_ea2a0cc77f": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/__type_fad89f2f80"
-			}
-		},
-		"__type_fad89f2f80": {
-			"type": "object",
-			"properties": {
-				"path": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"file",
-						"directory"
-					]
-				},
-				"change": {
-					"enum": [
-						"removed",
-						"added",
-						"updated"
-					]
-				}
-			},
-			"required": [
-				"path",
-				"kind",
-				"change"
-			],
-			"additionalProperties": false
-		},
-		"__type_3f8b6750ff": {
-			"type": "object",
-			"properties": {
-				"requiredAfterApply": {
-					"type": "boolean",
-					"const": true
-				},
-				"nextAction": {
-					"enum": [
-						"host-action",
-						"saveSession",
-						"materializeSession"
-					]
-				},
-				"fileSystemAvailable": {
-					"type": "boolean"
-				},
-				"uamFidelity": {
-					"enum": [
-						"full",
-						"unsupported"
-					]
-				},
-				"writeVerified": {
-					"type": "boolean",
-					"const": false
-				}
-			},
-			"required": [
-				"requiredAfterApply",
-				"nextAction",
-				"fileSystemAvailable",
-				"uamFidelity",
-				"writeVerified"
-			],
-			"additionalProperties": false
-		},
-		"BackendFailure_3615b62782": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_b02fe318db"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_b02fe318db": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/ApplyUamTransactionAppError_af2a5ddf50"
-				},
-				{
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543"
-				},
-				{
-					"$ref": "#/$defs/TransactionPreviewError_5424ca8f17"
-				},
-				{
-					"$ref": "#/$defs/SessionStaleWriteError_4120bade9d"
-				}
-			]
-		},
-		"ApplyUamTransactionAppError_af2a5ddf50": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"invalid_uam",
-						"transaction_unsupported",
-						"selector_ambiguity",
-						"execution_failure"
-					]
-				},
-				"stage": {
-					"enum": [
-						"preflight",
-						"execution",
-						"postflight"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"opIndex": {
-					"type": "number"
-				},
-				"opId": {
-					"type": "string"
-				},
-				"opKind": {
-					"enum": [
-						"updateProjectSettings",
-						"updatePackageSettings",
-						"renameResource",
-						"moveResource",
-						"setResourceFavorite",
-						"setResourceFolderFavorite",
-						"setResourceFolderAtlas",
-						"setResourceExported",
-						"addResourceFolder",
-						"renameResourceFolder",
-						"moveResourceFolder",
-						"removeResourceFolder",
-						"setImageResourceProps",
-						"addResource",
-						"addBranch",
-						"renameBranch",
-						"removeBranch",
-						"addPackage",
-						"renamePackage",
-						"removePackage",
-						"addComponent",
-						"removeComponent",
-						"moveComponent",
-						"replaceResourceBytes",
-						"removeResource",
-						"setDisplayNodeProps",
-						"setComponentProps",
-						"attachDisplayNode",
-						"detachDisplayNode",
-						"moveDisplayNode",
-						"addController",
-						"updateController",
-						"removeController",
-						"addTransition",
-						"updateTransition",
-						"removeTransition",
-						"addLookGear",
-						"updateLookGear",
-						"removeLookGear",
-						"addGear",
-						"updateGear",
-						"removeGear"
-					]
-				},
-				"operationKind": {
-					"enum": [
-						"updateProjectSettings",
-						"updatePackageSettings",
-						"renameResource",
-						"moveResource",
-						"setResourceFavorite",
-						"setResourceFolderFavorite",
-						"setResourceFolderAtlas",
-						"setResourceExported",
-						"addResourceFolder",
-						"renameResourceFolder",
-						"moveResourceFolder",
-						"removeResourceFolder",
-						"setImageResourceProps",
-						"addResource",
-						"addBranch",
-						"renameBranch",
-						"removeBranch",
-						"addPackage",
-						"renamePackage",
-						"removePackage",
-						"addComponent",
-						"removeComponent",
-						"moveComponent",
-						"replaceResourceBytes",
-						"removeResource",
-						"setDisplayNodeProps",
-						"setComponentProps",
-						"attachDisplayNode",
-						"detachDisplayNode",
-						"moveDisplayNode",
-						"addController",
-						"updateController",
-						"removeController",
-						"addTransition",
-						"updateTransition",
-						"removeTransition",
-						"addLookGear",
-						"updateLookGear",
-						"removeLookGear",
-						"addGear",
-						"updateGear",
-						"removeGear"
-					]
-				},
-				"selector": {
-					"$ref": "#/$defs/Record_00831351dc"
-				},
-				"issues": {
-					"$ref": "#/$defs/Shape_016486de03"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_173f778428"
-				}
-			},
-			"required": [
-				"code",
-				"stage",
-				"message",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"Shape_016486de03": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/Array_00ef30dca5"
-				},
-				{
-					"$ref": "#/$defs/Array_b88211955d"
-				}
-			]
-		},
-		"Array_00ef30dca5": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamValidationIssue_2efd33437b"
-			}
-		},
-		"UamValidationIssue_2efd33437b": {
-			"type": "object",
-			"properties": {
-				"severity": {
-					"enum": [
-						"error",
-						"info",
-						"warning"
-					]
-				},
-				"code": {
-					"enum": [
-						"invalid_project_xml",
-						"invalid_package_xml",
-						"invalid_branch_package_xml",
-						"invalid_component_xml",
-						"invalid_project_value",
-						"desktop_incompatible_geometry",
-						"invalid_settings_json",
-						"invalid_uam",
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"path_collision",
-						"unsafe_path",
-						"dangling_resource_reference",
-						"missing_source",
-						"unreadable_source",
-						"corrupt_source",
-						"unsupported_resource_kind",
-						"decode_capability_unavailable"
-					]
-				},
-				"path": {
-					"type": "string"
-				},
-				"message": {
-					"type": "string"
-				},
-				"packageId": {
-					"type": "string"
-				},
-				"resourceId": {
-					"type": "string"
-				},
-				"nodeId": {
-					"type": "string"
-				},
-				"sourcePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"severity",
-				"code",
-				"path",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"Array_b88211955d": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/UamTransactionSupportIssue_e48fd8f88f"
-			}
-		},
-		"UamTransactionSupportIssue_e48fd8f88f": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"unsupported_resource_kind",
-						"unsupported_operation",
-						"invalid_operation_payload",
-						"invalid_project_settings",
-						"project_settings_unchanged",
-						"invalid_package_settings",
-						"package_settings_unchanged",
-						"unsupported_display_node_kind",
-						"unsupported_cross_package_image_ref",
-						"unsupported_gear_kind",
-						"duplicate_look_gear_controller",
-						"duplicate_transition_name",
-						"unsupported_resource_mutation",
-						"unsupported_display_node_mutation",
-						"unsupported_text_field_target",
-						"unsupported_display_node_field",
-						"invalid_display_node_payload",
-						"display_node_props_unchanged",
-						"invalid_resource_name",
-						"invalid_resource_path",
-						"invalid_resource_folder_selector",
-						"invalid_resource_folder_path",
-						"invalid_resource_folder_atlas",
-						"resource_folder_atlas_unchanged",
-						"resource_folder_conflict",
-						"resource_folder_not_empty",
-						"invalid_attach_index",
-						"invalid_controller_payload",
-						"invalid_transition_payload",
-						"invalid_look_gear_selector",
-						"invalid_look_gear_payload",
-						"duplicate_look_gear_state_page",
-						"duplicate_gear_controller",
-						"invalid_gear_selector",
-						"invalid_gear_payload",
-						"duplicate_gear_state_page",
-						"invalid_resource_payload",
-						"projection_failed",
-						"invalid_resource_bytes",
-						"invalid_movie_clip_jta",
-						"invalid_resource_selector",
-						"invalid_resource_index",
-						"invalid_resource_reference",
-						"invalid_display_node_selector",
-						"invalid_branch_name",
-						"invalid_branch_selector",
-						"duplicate_branch_name",
-						"branch_not_empty",
-						"branch_referenced",
-						"unavailable_resource_source_bytes",
-						"invalid_package_selector",
-						"invalid_package_payload",
-						"invalid_package_index",
-						"invalid_component_selector",
-						"invalid_component_reference",
-						"invalid_group_reference",
-						"invalid_component_payload",
-						"duplicate_component_id",
-						"invalid_component_index",
-						"invalid_component_move",
-						"package_referenced",
-						"component_referenced",
-						"component_has_package_dependencies",
-						"unsupported_operation_batch"
-					]
-				},
-				"path": {
-					"type": "string"
-				},
-				"message": {
-					"type": "string"
-				},
-				"operationIndex": {
-					"type": "number"
-				},
-				"operationId": {
-					"type": "string"
-				},
-				"operationKind": {
-					"enum": [
-						"updateProjectSettings",
-						"updatePackageSettings",
-						"renameResource",
-						"moveResource",
-						"setResourceFavorite",
-						"setResourceFolderFavorite",
-						"setResourceFolderAtlas",
-						"setResourceExported",
-						"addResourceFolder",
-						"renameResourceFolder",
-						"moveResourceFolder",
-						"removeResourceFolder",
-						"setImageResourceProps",
-						"addResource",
-						"addBranch",
-						"renameBranch",
-						"removeBranch",
-						"addPackage",
-						"renamePackage",
-						"removePackage",
-						"addComponent",
-						"removeComponent",
-						"moveComponent",
-						"replaceResourceBytes",
-						"removeResource",
-						"setDisplayNodeProps",
-						"setComponentProps",
-						"attachDisplayNode",
-						"detachDisplayNode",
-						"moveDisplayNode",
-						"addController",
-						"updateController",
-						"removeController",
-						"addTransition",
-						"updateTransition",
-						"removeTransition",
-						"addLookGear",
-						"updateLookGear",
-						"removeLookGear",
-						"addGear",
-						"updateGear",
-						"removeGear"
-					]
-				},
-				"nodeKind": {
-					"enum": [
-						"button",
-						"label",
-						"image",
-						"text",
-						"group",
-						"list",
-						"movieClip",
-						"component",
-						"richText",
-						"textInput",
-						"tree",
-						"graph",
-						"loader",
-						"loader3D",
-						"comboBox",
-						"progressBar",
-						"slider",
-						"scrollBar"
-					]
-				},
-				"resourceKind": {
-					"enum": [
-						"font",
-						"image",
-						"sound",
-						"misc",
-						"swf",
-						"movieClip",
-						"spine",
-						"dragonBones",
-						"component"
-					]
-				},
-				"gearKind": {
-					"enum": [
-						"size",
-						"animation",
-						"color",
-						"display",
-						"fontSize",
-						"text",
-						"display2",
-						"look",
-						"xy",
-						"icon"
-					]
-				},
-				"field": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"path",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"Array_173f778428": {
-			"type": "array",
-			"items": {
-				"$ref": "#/$defs/ApplyUamTransactionAppDiagnostic_daac1f44f6"
-			}
-		},
-		"ApplyUamTransactionAppDiagnostic_daac1f44f6": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"invalid_uam",
-						"duplicate_package_id",
-						"duplicate_package_name",
-						"duplicate_resource_id",
-						"unsupported_resource_kind",
-						"unsupported_operation",
-						"invalid_operation_payload",
-						"invalid_project_settings",
-						"project_settings_unchanged",
-						"invalid_package_settings",
-						"package_settings_unchanged",
-						"unsupported_display_node_kind",
-						"unsupported_cross_package_image_ref",
-						"unsupported_gear_kind",
-						"duplicate_look_gear_controller",
-						"duplicate_transition_name",
-						"unsupported_resource_mutation",
-						"unsupported_display_node_mutation",
-						"unsupported_text_field_target",
-						"unsupported_display_node_field",
-						"invalid_display_node_payload",
-						"display_node_props_unchanged",
-						"invalid_resource_name",
-						"invalid_resource_path",
-						"invalid_resource_folder_selector",
-						"invalid_resource_folder_path",
-						"invalid_resource_folder_atlas",
-						"resource_folder_atlas_unchanged",
-						"resource_folder_conflict",
-						"resource_folder_not_empty",
-						"invalid_attach_index",
-						"invalid_controller_payload",
-						"invalid_transition_payload",
-						"invalid_look_gear_selector",
-						"invalid_look_gear_payload",
-						"duplicate_look_gear_state_page",
-						"duplicate_gear_controller",
-						"invalid_gear_selector",
-						"invalid_gear_payload",
-						"duplicate_gear_state_page",
-						"invalid_resource_payload",
-						"projection_failed",
-						"invalid_resource_bytes",
-						"invalid_movie_clip_jta",
-						"invalid_resource_selector",
-						"invalid_resource_index",
-						"invalid_resource_reference",
-						"invalid_display_node_selector",
-						"invalid_branch_name",
-						"invalid_branch_selector",
-						"duplicate_branch_name",
-						"branch_not_empty",
-						"branch_referenced",
-						"unavailable_resource_source_bytes",
-						"invalid_package_selector",
-						"invalid_package_payload",
-						"invalid_package_index",
-						"invalid_component_selector",
-						"invalid_component_reference",
-						"invalid_group_reference",
-						"invalid_component_payload",
-						"duplicate_component_id",
-						"invalid_component_index",
-						"invalid_component_move",
-						"package_referenced",
-						"component_referenced",
-						"component_has_package_dependencies",
-						"unsupported_operation_batch",
-						"transaction_unsupported",
-						"selector_ambiguity",
-						"execution_failure"
-					]
-				},
-				"message": {
-					"type": "string"
-				},
-				"severity": {
-					"type": "string",
-					"const": "error"
-				},
-				"path": {
-					"type": "string"
-				},
-				"nodeKind": {
-					"type": "string"
-				},
-				"resourceKind": {
-					"type": "string"
-				},
-				"gearKind": {
-					"type": "string"
-				},
-				"field": {
-					"type": "string"
-				},
-				"operationKind": {
-					"enum": [
-						"updateProjectSettings",
-						"updatePackageSettings",
-						"renameResource",
-						"moveResource",
-						"setResourceFavorite",
-						"setResourceFolderFavorite",
-						"setResourceFolderAtlas",
-						"setResourceExported",
-						"addResourceFolder",
-						"renameResourceFolder",
-						"moveResourceFolder",
-						"removeResourceFolder",
-						"setImageResourceProps",
-						"addResource",
-						"addBranch",
-						"renameBranch",
-						"removeBranch",
-						"addPackage",
-						"renamePackage",
-						"removePackage",
-						"addComponent",
-						"removeComponent",
-						"moveComponent",
-						"replaceResourceBytes",
-						"removeResource",
-						"setDisplayNodeProps",
-						"setComponentProps",
-						"attachDisplayNode",
-						"detachDisplayNode",
-						"moveDisplayNode",
-						"addController",
-						"updateController",
-						"removeController",
-						"addTransition",
-						"updateTransition",
-						"removeTransition",
-						"addLookGear",
-						"updateLookGear",
-						"removeLookGear",
-						"addGear",
-						"updateGear",
-						"removeGear"
-					]
-				},
-				"opIndex": {
-					"type": "number"
-				},
-				"opId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"severity"
-			],
-			"additionalProperties": false
-		},
-		"SessionNotFoundError_878fae4543": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_not_found"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId"
-			],
-			"additionalProperties": false
-		},
-		"TransactionPreviewError_5424ca8f17": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "transaction_preview_failed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"reason": {
-					"enum": [
-						"projection_failed",
-						"response_budget_exceeded"
-					]
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"reason"
-			],
-			"additionalProperties": false
-		},
-		"SessionStaleWriteError_4120bade9d": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "stale_write"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"expectedRevision": {
-					"type": "number"
-				},
-				"actualRevision": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"canonicalPathKey",
-				"expectedRevision",
-				"actualRevision"
-			],
-			"additionalProperties": false
-		},
-		"Shape_74c6e9999f": {
+		"Shape_74c6e9999f_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_ecbb234b1b"
+					"$ref": "#/$defs/BackendSuccess_ecbb234b1b_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendFailure_e3b44ea65d"
+					"$ref": "#/$defs/BackendFailure_e3b44ea65d_wire"
 				}
 			]
 		},
-		"BackendFailure_e3b44ea65d": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_840acf0b32"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_840acf0b32": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/ApplyUamTransactionAppError_af2a5ddf50"
-				},
-				{
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543"
-				},
-				{
-					"$ref": "#/$defs/SessionStaleWriteError_4120bade9d"
-				}
-			]
-		},
-		"Shape_eacf254c2e": {
+		"Shape_eacf254c2e_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendFailure_4a72809733"
+					"$ref": "#/$defs/BackendFailure_4a72809733_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_dce64b347b"
+					"$ref": "#/$defs/BackendSuccess_dce64b347b_wire"
 				}
 			]
 		},
-		"BackendFailure_4a72809733": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"BackendSuccess_dce64b347b": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"Shape_27b4899c58": {
+		"Shape_27b4899c58_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_4af402d323"
+					"$ref": "#/$defs/BackendSuccess_4af402d323_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendFailure_8582838b4e"
+					"$ref": "#/$defs/BackendFailure_8582838b4e_wire"
 				}
 			]
 		},
-		"BackendSuccess_4af402d323": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/Shape_2723b16085"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"Shape_2723b16085": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				},
-				{
-					"$ref": "#/$defs/MaterializeSessionSnapshot_ccbea57cc2"
-				}
-			]
-		},
-		"MaterializeSessionSnapshot_ccbea57cc2": {
-			"type": "object",
-			"properties": {
-				"mode": {
-					"type": "string",
-					"const": "fullProject"
-				},
-				"reason": {
-					"type": "string"
-				},
-				"materializeRevision": {
-					"type": "number"
-				},
-				"saveRevision": {
-					"type": "number"
-				},
-				"writtenPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"skippedPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalProjectPath": {
-					"type": "string"
-				},
-				"revision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"dirty": {
-					"type": "boolean"
-				},
-				"uamFidelity": {
-					"enum": [
-						"full",
-						"unsupported"
-					]
-				},
-				"uamFidelityReport": {
-					"$ref": "#/$defs/UamFidelityReport_aee071a4e7"
-				},
-				"lockHeld": {
-					"type": "boolean"
-				},
-				"capabilities": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de"
-				}
-			},
-			"required": [
-				"mode",
-				"materializeRevision",
-				"saveRevision",
-				"writtenPaths",
-				"skippedPaths",
-				"diagnostics",
-				"sessionId",
-				"canonicalProjectPath",
-				"revision",
-				"lastSavedRevision",
-				"dirty",
-				"uamFidelity",
-				"lockHeld",
-				"capabilities"
-			],
-			"additionalProperties": false
-		},
-		"BackendFailure_8582838b4e": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_2b8d001d3d"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_2b8d001d3d": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/PathPolicyViolationError_18840ac3f7"
-				},
-				{
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543"
-				},
-				{
-					"$ref": "#/$defs/SessionStaleWriteError_4120bade9d"
-				},
-				{
-					"$ref": "#/$defs/InProcessLockConflictError_8019d8ab87"
-				},
-				{
-					"$ref": "#/$defs/SavePartialFailureError_ed894aecf1"
-				},
-				{
-					"$ref": "#/$defs/UamFidelityUnsupportedError_5d35d9b9da"
-				},
-				{
-					"$ref": "#/$defs/MaterializeValidationFailedError_8e1dfdb713"
-				},
-				{
-					"$ref": "#/$defs/MaterializeWriteFailedError_886435525e"
-				},
-				{
-					"$ref": "#/$defs/BackendCapabilityUnavailableError_abe9cad766"
-				}
-			]
-		},
-		"PathPolicyViolationError_18840ac3f7": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "path_policy_violation"
-				},
-				"message": {
-					"type": "string"
-				},
-				"policy": {
-					"type": "string",
-					"const": "save_target"
-				},
-				"attemptedPath": {
-					"type": "string"
-				},
-				"allowedPath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"policy",
-				"attemptedPath",
-				"allowedPath"
-			],
-			"additionalProperties": false
-		},
-		"SavePartialFailureError_ed894aecf1": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "save_partial_failure"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"attemptedRevision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"committedPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"failedPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"diskMayBePartiallyUpdated": {
-					"type": "boolean"
-				},
-				"recoveryPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"canonicalPathKey",
-				"attemptedRevision",
-				"lastSavedRevision",
-				"committedPaths",
-				"failedPaths",
-				"diskMayBePartiallyUpdated"
-			],
-			"additionalProperties": false
-		},
-		"UamFidelityUnsupportedError_5d35d9b9da": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "uam_fidelity_unsupported"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"fidelityReport": {
-					"$ref": "#/$defs/UamFidelityReport_aee071a4e7"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"canonicalPathKey"
-			],
-			"additionalProperties": false
-		},
-		"MaterializeValidationFailedError_8e1dfdb713": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "materialize_validation_failed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"issueCount": {
-					"type": "number"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"canonicalPathKey",
-				"issueCount",
-				"diagnostics"
-			],
-			"additionalProperties": false
-		},
-		"MaterializeWriteFailedError_886435525e": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "write_failed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"canonicalPathKey": {
-					"type": "string"
-				},
-				"attemptedRevision": {
-					"type": "number"
-				},
-				"lastSavedRevision": {
-					"type": "number"
-				},
-				"writtenPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"failedPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"skippedPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				},
-				"diagnostics": {
-					"$ref": "#/$defs/Array_ac22034604"
-				},
-				"diskMayBePartiallyUpdated": {
-					"type": "boolean"
-				},
-				"recoveryPaths": {
-					"$ref": "#/$defs/Array_5444db1618"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"canonicalPathKey",
-				"attemptedRevision",
-				"lastSavedRevision",
-				"writtenPaths",
-				"failedPaths",
-				"skippedPaths",
-				"diagnostics",
-				"diskMayBePartiallyUpdated"
-			],
-			"additionalProperties": false
-		},
-		"Shape_390f4d77ea": {
+		"Shape_390f4d77ea_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendFailure_44bf2b498a"
+					"$ref": "#/$defs/BackendFailure_44bf2b498a_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_a36da64ce4"
+					"$ref": "#/$defs/BackendSuccess_a36da64ce4_wire"
 				}
 			]
 		},
-		"BackendFailure_44bf2b498a": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": false
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"error": {
-					"$ref": "#/$defs/Shape_387b06a626"
-				},
-				"session": {
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"Shape_387b06a626": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/SessionNotFoundError_878fae4543"
-				},
-				{
-					"$ref": "#/$defs/SessionCloseFailedError_a32cd3d7ef"
-				}
-			]
-		},
-		"SessionCloseFailedError_a32cd3d7ef": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "session_close_failed"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"lockFilePath": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"lockFilePath"
-			],
-			"additionalProperties": false
-		},
-		"BackendSuccess_a36da64ce4": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/__type_2ced8e92b6"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"__type_2ced8e92b6": {
-			"type": "object",
-			"properties": {
-				"sessionId": {
-					"type": "string"
-				},
-				"closed": {
-					"type": "boolean",
-					"const": true
-				}
-			},
-			"required": [
-				"sessionId",
-				"closed"
-			],
-			"additionalProperties": false
-		},
-		"__type_f669c52eba": {
+		"__type_f669c52eba_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33399,10 +23823,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/TransactionReport_f9eff36da6"
+					"$ref": "#/$defs/TransactionReport_f9eff36da6_wire"
 				}
 			},
 			"required": [
@@ -33413,17 +23837,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_6a1cbceb1b": {
+		"CliEnvelope_6a1cbceb1b_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_7c462d49af"
+					"$ref": "#/$defs/__type_7c462d49af_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_0b33e43c51"
+					"$ref": "#/$defs/__type_0b33e43c51_wire"
 				}
 			]
 		},
-		"__type_7c462d49af": {
+		"__type_7c462d49af_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33439,7 +23863,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/TransactionReport_f9eff36da6"
+					"$ref": "#/$defs/TransactionReport_f9eff36da6_wire"
 				}
 			},
 			"required": [
@@ -33450,7 +23874,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_0b33e43c51": {
+		"__type_0b33e43c51_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33466,10 +23890,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/TransactionReport_f9eff36da6"
+					"$ref": "#/$defs/TransactionReport_f9eff36da6_wire"
 				}
 			},
 			"required": [
@@ -33480,17 +23904,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_e114e8964e": {
+		"CliEnvelope_e114e8964e_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_5c642f8bd3"
+					"$ref": "#/$defs/__type_5c642f8bd3_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_c094f5ecce"
+					"$ref": "#/$defs/__type_c094f5ecce_wire"
 				}
 			]
 		},
-		"__type_5c642f8bd3": {
+		"__type_5c642f8bd3_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33517,7 +23941,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_c094f5ecce": {
+		"__type_c094f5ecce_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33533,7 +23957,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
 					"not": {}
@@ -33547,17 +23971,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_9749346e3a": {
+		"CliEnvelope_9749346e3a_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_57fde40281"
+					"$ref": "#/$defs/__type_57fde40281_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_aef4813838"
+					"$ref": "#/$defs/__type_aef4813838_wire"
 				}
 			]
 		},
-		"__type_57fde40281": {
+		"__type_57fde40281_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33584,7 +24008,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_aef4813838": {
+		"__type_aef4813838_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33600,7 +24024,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
 					"not": {}
@@ -33614,17 +24038,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_54f391b1e9": {
+		"CliEnvelope_54f391b1e9_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_7e665d3dec"
+					"$ref": "#/$defs/__type_7e665d3dec_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_efd5bc8713"
+					"$ref": "#/$defs/__type_efd5bc8713_wire"
 				}
 			]
 		},
-		"__type_7e665d3dec": {
+		"__type_7e665d3dec_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33640,7 +24064,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/InspectReport_55a7994c5a"
+					"$ref": "#/$defs/InspectReport_55a7994c5a_wire"
 				}
 			},
 			"required": [
@@ -33651,7 +24075,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"InspectReport_55a7994c5a": {
+		"InspectReport_55a7994c5a_wire": {
 			"type": "object",
 			"properties": {
 				"projectId": {
@@ -33664,10 +24088,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"packages": {
-					"$ref": "#/$defs/Array_e92efe2f91"
+					"$ref": "#/$defs/Array_e92efe2f91_wire"
 				},
 				"totals": {
-					"$ref": "#/$defs/__type_d3553de5d4"
+					"$ref": "#/$defs/__type_d3553de5d4_wire"
 				}
 			},
 			"required": [
@@ -33679,13 +24103,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_e92efe2f91": {
+		"Array_e92efe2f91_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_31cfcda78c"
+				"$ref": "#/$defs/__type_31cfcda78c_wire"
 			}
 		},
-		"__type_31cfcda78c": {
+		"__type_31cfcda78c_wire": {
 			"type": "object",
 			"properties": {
 				"name": {
@@ -33698,10 +24122,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"resources": {
-					"$ref": "#/$defs/__type_1fdeefbc79"
+					"$ref": "#/$defs/__type_1fdeefbc79_wire"
 				},
 				"componentDetails": {
-					"$ref": "#/$defs/Array_41195aa75b"
+					"$ref": "#/$defs/Array_41195aa75b_wire"
 				}
 			},
 			"required": [
@@ -33713,23 +24137,23 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_1fdeefbc79": {
+		"__type_1fdeefbc79_wire": {
 			"type": "object",
 			"properties": {
 				"images": {
-					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e"
+					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e_wire"
 				},
 				"sounds": {
-					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e"
+					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e_wire"
 				},
 				"fonts": {
-					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e"
+					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e_wire"
 				},
 				"movieClips": {
-					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e"
+					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e_wire"
 				},
 				"components": {
-					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e"
+					"$ref": "#/$defs/InspectCategoryReport_cbba4d501e_wire"
 				}
 			},
 			"required": [
@@ -33741,14 +24165,14 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"InspectCategoryReport_cbba4d501e": {
+		"InspectCategoryReport_cbba4d501e_wire": {
 			"type": "object",
 			"properties": {
 				"count": {
 					"type": "number"
 				},
 				"details": {
-					"$ref": "#/$defs/Array_16326e9364"
+					"$ref": "#/$defs/Array_16326e9364_wire"
 				}
 			},
 			"required": [
@@ -33757,13 +24181,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_16326e9364": {
+		"Array_16326e9364_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_895e5d9711"
+				"$ref": "#/$defs/__type_895e5d9711_wire"
 			}
 		},
-		"__type_895e5d9711": {
+		"__type_895e5d9711_wire": {
 			"type": "object",
 			"properties": {
 				"name": {
@@ -33776,7 +24200,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"exported": {
-					"$ref": "#/$defs/Shape_6b49a92435"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				}
 			},
 			"required": [
@@ -33785,13 +24209,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_41195aa75b": {
+		"Array_41195aa75b_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_d93579e814"
+				"$ref": "#/$defs/__type_d93579e814_wire"
 			}
 		},
-		"__type_d93579e814": {
+		"__type_d93579e814_wire": {
 			"type": "object",
 			"properties": {
 				"name": {
@@ -33819,7 +24243,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_d3553de5d4": {
+		"__type_d3553de5d4_wire": {
 			"type": "object",
 			"properties": {
 				"packages": {
@@ -33867,7 +24291,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_efd5bc8713": {
+		"__type_efd5bc8713_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33883,10 +24307,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/InspectReport_55a7994c5a"
+					"$ref": "#/$defs/InspectReport_55a7994c5a_wire"
 				}
 			},
 			"required": [
@@ -33897,17 +24321,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_55e2263f6b": {
+		"CliEnvelope_55e2263f6b_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_47651e2b32"
+					"$ref": "#/$defs/__type_47651e2b32_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_ba7bd6e59d"
+					"$ref": "#/$defs/__type_ba7bd6e59d_wire"
 				}
 			]
 		},
-		"__type_47651e2b32": {
+		"__type_47651e2b32_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33923,7 +24347,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26"
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
 				}
 			},
 			"required": [
@@ -33934,20 +24358,20 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CodegenReport_e2fbbdcf26": {
+		"CodegenReport_e2fbbdcf26_wire": {
 			"type": "object",
 			"properties": {
 				"projectPath": {
 					"type": "string"
 				},
 				"packages": {
-					"$ref": "#/$defs/Array_5444db1618"
+					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
 				"files": {
-					"$ref": "#/$defs/Array_c7cb5c5238"
+					"$ref": "#/$defs/Array_c7cb5c5238_wire"
 				},
 				"deletedFiles": {
-					"$ref": "#/$defs/Array_5444db1618"
+					"$ref": "#/$defs/Array_5444db1618_wire"
 				}
 			},
 			"required": [
@@ -33958,7 +24382,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_ba7bd6e59d": {
+		"__type_ba7bd6e59d_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -33974,10 +24398,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26"
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
 				}
 			},
 			"required": [
@@ -33988,17 +24412,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_5faeabe7ff": {
+		"CliEnvelope_5faeabe7ff_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_a23bb2b7d7"
+					"$ref": "#/$defs/__type_a23bb2b7d7_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_3fff4b68d6"
+					"$ref": "#/$defs/__type_3fff4b68d6_wire"
 				}
 			]
 		},
-		"__type_a23bb2b7d7": {
+		"__type_a23bb2b7d7_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34014,7 +24438,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/DoctorReport_f6957bc480"
+					"$ref": "#/$defs/DoctorReport_f6957bc480_wire"
 				}
 			},
 			"required": [
@@ -34025,7 +24449,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"DoctorReport_f6957bc480": {
+		"DoctorReport_f6957bc480_wire": {
 			"type": "object",
 			"properties": {
 				"scope": {
@@ -34046,22 +24470,22 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					]
 				},
 				"errors": {
-					"$ref": "#/$defs/Array_a98b34d025"
+					"$ref": "#/$defs/Array_a98b34d025_wire"
 				},
 				"checks": {
-					"$ref": "#/$defs/Array_e8c088258f"
+					"$ref": "#/$defs/Array_e8c088258f_wire"
 				},
 				"capabilities": {
-					"$ref": "#/$defs/BackendSuccess_96cb6be703"
+					"$ref": "#/$defs/BackendSuccess_96cb6be703_wire"
 				},
 				"projectPath": {
-					"$ref": "#/$defs/Shape_5eeb3f060e"
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
 				},
 				"project": {
-					"$ref": "#/$defs/Shape_75b23ac9b6"
+					"$ref": "#/$defs/Shape_75b23ac9b6_wire"
 				},
 				"limits": {
-					"$ref": "#/$defs/Array_5444db1618"
+					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
 				"contractDigest": {
 					"type": "string"
@@ -34106,13 +24530,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_a98b34d025": {
+		"Array_a98b34d025_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__type_147e3a1d9b"
+				"$ref": "#/$defs/__type_147e3a1d9b_wire"
 			}
 		},
-		"__type_147e3a1d9b": {
+		"__type_147e3a1d9b_wire": {
 			"type": "object",
 			"properties": {
 				"code": {
@@ -34132,23 +24556,23 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_e8c088258f": {
+		"Array_e8c088258f_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/Shape_af550ea90c"
+				"$ref": "#/$defs/Shape_af550ea90c_wire"
 			}
 		},
-		"Shape_af550ea90c": {
+		"Shape_af550ea90c_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_dc6430b4c8"
+					"$ref": "#/$defs/__type_dc6430b4c8_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_8fc444f096"
+					"$ref": "#/$defs/__type_8fc444f096_wire"
 				}
 			]
 		},
-		"__type_dc6430b4c8": {
+		"__type_dc6430b4c8_wire": {
 			"type": "object",
 			"properties": {
 				"id": {
@@ -34175,7 +24599,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_8fc444f096": {
+		"__type_8fc444f096_wire": {
 			"type": "object",
 			"properties": {
 				"id": {
@@ -34197,7 +24621,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"exists": {
-					"$ref": "#/$defs/Shape_e3070b8c30"
+					"$ref": "#/$defs/Shape_e3070b8c30_wire"
 				},
 				"message": {
 					"type": "string"
@@ -34213,38 +24637,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"BackendSuccess_96cb6be703": {
-			"type": "object",
-			"properties": {
-				"ok": {
-					"type": "boolean",
-					"const": true
-				},
-				"meta": {
-					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02"
-				},
-				"data": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de"
-				}
-			},
-			"required": [
-				"ok",
-				"meta",
-				"data"
-			],
-			"additionalProperties": false
-		},
-		"Shape_75b23ac9b6": {
+		"Shape_75b23ac9b6_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68"
+					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
 				}
 			]
 		},
-		"__type_3fff4b68d6": {
+		"__type_3fff4b68d6_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34260,10 +24663,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/DoctorReport_f6957bc480"
+					"$ref": "#/$defs/DoctorReport_f6957bc480_wire"
 				}
 			},
 			"required": [
@@ -34274,17 +24677,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_708c085e05": {
+		"CliEnvelope_708c085e05_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_42441d8470"
+					"$ref": "#/$defs/__type_42441d8470_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_09084398c3"
+					"$ref": "#/$defs/__type_09084398c3_wire"
 				}
 			]
 		},
-		"__type_42441d8470": {
+		"__type_42441d8470_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34300,7 +24703,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de"
+					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
 				}
 			},
 			"required": [
@@ -34311,7 +24714,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_09084398c3": {
+		"__type_09084398c3_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34327,10 +24730,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/BackendCapabilities_830909a2de"
+					"$ref": "#/$defs/BackendCapabilities_830909a2de_wire"
 				}
 			},
 			"required": [
@@ -34341,17 +24744,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_6fb21a60c4": {
+		"CliEnvelope_6fb21a60c4_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_ab3335801b"
+					"$ref": "#/$defs/__type_ab3335801b_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_771e998e81"
+					"$ref": "#/$defs/__type_771e998e81_wire"
 				}
 			]
 		},
-		"__type_ab3335801b": {
+		"__type_ab3335801b_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34367,7 +24770,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/__object_467c637867"
+					"$ref": "#/$defs/__object_467c637867_wire"
 				}
 			},
 			"required": [
@@ -34378,11 +24781,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__object_467c637867": {
+		"__object_467c637867_wire": {
 			"type": "object",
 			"properties": {
 				"documents": {
-					"$ref": "#/$defs/Array_4b491c131a"
+					"$ref": "#/$defs/Array_4b491c131a_wire"
 				},
 				"contractDigest": {
 					"type": "string"
@@ -34418,13 +24821,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Array_4b491c131a": {
+		"Array_4b491c131a_wire": {
 			"type": "array",
 			"items": {
-				"$ref": "#/$defs/__object_38bbe2a9dd"
+				"$ref": "#/$defs/__object_38bbe2a9dd_wire"
 			}
 		},
-		"__object_38bbe2a9dd": {
+		"__object_38bbe2a9dd_wire": {
 			"type": "object",
 			"properties": {
 				"id": {
@@ -34444,7 +24847,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_771e998e81": {
+		"__type_771e998e81_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34460,10 +24863,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/__object_467c637867"
+					"$ref": "#/$defs/__object_467c637867_wire"
 				}
 			},
 			"required": [
@@ -34474,17 +24877,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_c1319166b8": {
+		"CliEnvelope_c1319166b8_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_8df9161e68"
+					"$ref": "#/$defs/__type_8df9161e68_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_ac636a75a4"
+					"$ref": "#/$defs/__type_ac636a75a4_wire"
 				}
 			]
 		},
-		"__type_8df9161e68": {
+		"__type_8df9161e68_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34500,7 +24903,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/__object_467c637867"
+					"$ref": "#/$defs/__object_467c637867_wire"
 				}
 			},
 			"required": [
@@ -34511,7 +24914,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_ac636a75a4": {
+		"__type_ac636a75a4_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34527,10 +24930,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/__object_467c637867"
+					"$ref": "#/$defs/__object_467c637867_wire"
 				}
 			},
 			"required": [
@@ -34541,17 +24944,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_82e85ce3fb": {
+		"CliEnvelope_82e85ce3fb_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_24620691b9"
+					"$ref": "#/$defs/__type_24620691b9_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_573e88f39b"
+					"$ref": "#/$defs/__type_573e88f39b_wire"
 				}
 			]
 		},
-		"__type_24620691b9": {
+		"__type_24620691b9_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34567,7 +24970,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -34578,7 +24981,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__object_9cdfc5254f": {
+		"__object_9cdfc5254f_wire": {
 			"type": "object",
 			"properties": {
 				"mimeType": {
@@ -34634,7 +25037,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_573e88f39b": {
+		"__type_573e88f39b_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34650,10 +25053,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -34664,17 +25067,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_bedeeb256a": {
+		"CliEnvelope_bedeeb256a_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_9e28efd9b0"
+					"$ref": "#/$defs/__type_9e28efd9b0_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_55b53c5d66"
+					"$ref": "#/$defs/__type_55b53c5d66_wire"
 				}
 			]
 		},
-		"__type_9e28efd9b0": {
+		"__type_9e28efd9b0_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34690,7 +25093,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -34701,7 +25104,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_55b53c5d66": {
+		"__type_55b53c5d66_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34717,10 +25120,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -34731,17 +25134,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"CliEnvelope_fbfa36bc2a": {
+		"CliEnvelope_fbfa36bc2a_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/__type_c7f60874b8"
+					"$ref": "#/$defs/__type_c7f60874b8_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_4ab50b7539"
+					"$ref": "#/$defs/__type_4ab50b7539_wire"
 				}
 			]
 		},
-		"__type_c7f60874b8": {
+		"__type_c7f60874b8_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34757,7 +25160,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": true
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -34768,7 +25171,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_4ab50b7539": {
+		"__type_4ab50b7539_wire": {
 			"type": "object",
 			"properties": {
 				"schemaVersion": {
@@ -34784,10 +25187,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"error": {
-					"$ref": "#/$defs/CliError_53076daab4"
+					"$ref": "#/$defs/CliError_53076daab4_wire"
 				},
 				"result": {
-					"$ref": "#/$defs/__object_9cdfc5254f"
+					"$ref": "#/$defs/__object_9cdfc5254f_wire"
 				}
 			},
 			"required": [
@@ -35836,5 +26239,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3"
+	"digest": "93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84"
 };

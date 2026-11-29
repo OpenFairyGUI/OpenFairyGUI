@@ -44,10 +44,22 @@ test('server startup defers schemas; calls load one tool and discovery caches al
 		t.deepEqual([...accessed].sort(), ['getCapabilities.inputSchema', 'getCapabilities.outputSchema']);
 		const first = await client.listTools();
 		t.is(first.tools.length, 18);
-		t.is(accessed.size, 34);
+		t.is(accessed.size, 18);
 		const afterDiscovery = reads;
 		t.deepEqual(await client.listTools(), first);
 		t.is(reads, afterDiscovery, 'Repeated discovery must reuse converted wire schemas');
+		const hostDenied = await client.callTool({
+			name: 'openfairygui_backend_get_session',
+			arguments: { sessionId: 'missing' },
+		});
+		t.true(hostDenied.isError);
+		t.false(accessed.has('getSession.outputSchema'), 'Host-rejected calls validate via failureSchema');
+		const missingSession = await client.callTool({
+			name: 'openfairygui_backend_close_session',
+			arguments: { sessionId: 'missing' },
+		});
+		t.true(missingSession.isError);
+		t.true(accessed.has('closeSession.outputSchema'), 'Tool execution loads its full output schema lazily');
 		for (const definition of OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS) {
 			t.is(definition.inputSchema, definition.inputSchema);
 			t.is(definition.outputSchema, definition.outputSchema);

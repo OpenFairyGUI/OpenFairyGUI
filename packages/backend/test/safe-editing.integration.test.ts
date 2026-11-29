@@ -634,7 +634,7 @@ test('entity query applies UTF-8 response budgets and rejects non-JSON native pa
 		t.is(result.error.reason, reason);
 		t.false('data' in result);
 		t.deepEqual(runtime.getSession({ sessionId }).ok, true);
-		t.deepEqual(opened.data.capabilities.read.entityQuery.limits, BACKEND_ENTITY_QUERY_LIMITS);
+		t.deepEqual(runtime.getCapabilities().data.read.entityQuery.limits, BACKEND_ENTITY_QUERY_LIMITS);
 		await runtime.closeSession({ sessionId });
 	}
 });
@@ -645,7 +645,7 @@ test('complex queries retain complete pages/actions/items and gears, detach deep
 	const opened = runtime.openProjectSession({ project });
 	assert(opened.ok);
 	const sessionId = opened.data.sessionId;
-	t.deepEqual(opened.data.capabilities.read.entityQuery.kinds, [
+	t.deepEqual(runtime.getCapabilities().data.read.entityQuery.kinds, [
 		'project',
 		'package',
 		'resource',

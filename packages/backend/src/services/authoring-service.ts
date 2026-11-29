@@ -118,7 +118,7 @@ export class AuthoringService {
 					'authoring',
 					startedAt,
 					createStaleWriteError(session, queuedInput.expectedRevision),
-					toSessionSnapshot(session, this.context.capabilities),
+					toSessionSnapshot(session),
 					meta,
 				);
 			}
@@ -131,13 +131,10 @@ export class AuthoringService {
 				return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
 			}
 			if (!result.ok) {
-				return failure(
-					'authoring',
-					startedAt,
-					result.error,
-					toSessionSnapshot(session, this.context.capabilities),
-					{ ...meta, diagnostics: toBackendDiagnostics(result.error) },
-				);
+				return failure('authoring', startedAt, result.error, toSessionSnapshot(session), {
+					...meta,
+					diagnostics: toBackendDiagnostics(result.error),
+				});
 			}
 			try {
 				const preview = await previewTransactionImpact(session, result.project, Boolean(session.fileSystem));
@@ -158,7 +155,7 @@ export class AuthoringService {
 								: ('projection_failed' as const),
 						message: error instanceof Error ? error.message : String(error),
 					},
-					toSessionSnapshot(session, this.context.capabilities),
+					toSessionSnapshot(session),
 					meta,
 				);
 			}
@@ -196,7 +193,7 @@ export class AuthoringService {
 				'authoring',
 				startedAt,
 				createStaleWriteError(session, input.expectedRevision),
-				toSessionSnapshot(session, this.context.capabilities),
+				toSessionSnapshot(session),
 				{
 					sessionId: session.sessionId,
 					revision: session.revision,
@@ -213,17 +210,11 @@ export class AuthoringService {
 		}
 		if (result.ok === false) {
 			const diagnostics = toBackendDiagnostics(result.error);
-			return failure(
-				'authoring',
-				startedAt,
-				result.error,
-				toSessionSnapshot(session, this.context.capabilities),
-				{
-					sessionId: session.sessionId,
-					revision: session.revision,
-					diagnostics,
-				},
-			);
+			return failure('authoring', startedAt, result.error, toSessionSnapshot(session), {
+				sessionId: session.sessionId,
+				revision: session.revision,
+				diagnostics,
+			});
 		}
 
 		recordStaleProjectFiles(session, session.project, result.project);
@@ -231,7 +222,7 @@ export class AuthoringService {
 		session.revision += 1;
 		session.dirty = true;
 
-		return success('authoring', startedAt, toSessionSnapshot(session, this.context.capabilities), {
+		return success('authoring', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,
 			revision: session.revision,
 		});

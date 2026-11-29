@@ -687,7 +687,8 @@ test('root backend entry opens pure UAM project sessions without a filesystem ad
 	if (!opened.ok) return;
 	t.false(opened.data.lockHeld);
 	t.is(opened.data.canonicalProjectPath, 'memory://browser-project');
-	t.true(opened.data.capabilities.manifest.browserSafe);
+	t.false('capabilities' in opened.data);
+	t.true(runtime.getCapabilities().data.manifest.browserSafe);
 
 	const applied = await runtime.applyTransaction({
 		sessionId: opened.data.sessionId,

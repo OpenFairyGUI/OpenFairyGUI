@@ -29,6 +29,32 @@ export interface ContractSnapshot {
 
 export const OPENFAIRYGUI_DOCS_INDEX_URI = 'openfairygui://docs/index';
 
+const BASE64_BODY_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/;
+export const MAX_CONTRACT_BINARY_BYTES = 8 * 1024 * 1024;
+
+export function isValidContractBase64(value: string): boolean {
+	return value.length % 4 === 0 && BASE64_BODY_PATTERN.test(value);
+}
+
+export function decodedContractBase64Length(value: string): number {
+	if (value.length === 0) return 0;
+	return (value.length / 4) * 3 - (value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0);
+}
+
+function decodeBase64Bytes(value: string): Uint8Array {
+	const decodedLength = decodedContractBase64Length(value);
+	if (decodedLength > MAX_CONTRACT_BINARY_BYTES) {
+		throw new RangeError('Binary input exceeds 8 MiB.');
+	}
+	if (typeof Buffer === 'function') {
+		return new Uint8Array(Buffer.from(value, 'base64'));
+	}
+	const binary = atob(value);
+	const out = new Uint8Array(binary.length);
+	for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+	return out;
+}
+
 /** Decode only generated native-byte paths in JSON transport inputs, preserving extension JSON. */
 export function decodeContractBytes(input: Record<string, unknown>, paths: string[][]): Record<string, unknown> {
 	if (!paths.length) return input;
@@ -37,11 +63,12 @@ export function decodeContractBytes(input: Record<string, unknown>, paths: strin
 	function visit(value: unknown, parts: string[]): unknown {
 		if (!parts.length) {
 			if (value === null || value instanceof Uint8Array) return value;
-			if (!Array.isArray(value) || !value.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255))
-				throw new TypeError('Binary input must be an array of integer bytes.');
-			bytes += value.length;
-			if (bytes > 8 * 1024 * 1024) throw new RangeError('Binary input exceeds 8 MiB.');
-			return Uint8Array.from(value);
+			if (typeof value !== 'string' || !isValidContractBase64(value))
+				throw new TypeError('Binary input must be a base64 string.');
+			const decoded = decodeBase64Bytes(value);
+			bytes += decoded.byteLength;
+			if (bytes > MAX_CONTRACT_BINARY_BYTES) throw new RangeError('Binary input exceeds 8 MiB.');
+			return decoded;
 		}
 		if (!value || typeof value !== 'object') return value;
 		const [key, ...rest] = parts;

@@ -309,7 +309,11 @@ async function sessionReadSmoke() {
 						selector: { packageId: 'pkgdemo1', componentResourceId: 'cmpdemo1', displayNodeId: 'title' },
 						props: { text: 'unsaved consumer read' },
 					},
-					{ kind: 'replaceResourceBytes', selector, sourceBytes: runtime ? replacement : [...replacement] },
+					{
+						kind: 'replaceResourceBytes',
+						selector,
+						sourceBytes: runtime ? replacement : Buffer.from(replacement).toString('base64'),
+					},
 				],
 			});
 			assert(applied.ok, JSON.stringify(applied));

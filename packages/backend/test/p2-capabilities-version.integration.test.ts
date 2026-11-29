@@ -44,7 +44,7 @@ test('capability snapshots are isolated from external mutation', (t) => {
 	t.true(again.data.runtime.advisoryLocking);
 });
 
-test('session capability snapshots are isolated from external mutation', async (t) => {
+test('session snapshots exclude full capabilities payload to avoid per-call cloning', async (t) => {
 	const fixture = await createTempBackendProject();
 	const runtime = createBackendRuntime();
 	try {
@@ -52,15 +52,11 @@ test('session capability snapshots are isolated from external mutation', async (
 		t.true(opened.ok);
 		if (!opened.ok) return;
 
-		const mutable = opened.data.capabilities as unknown as MutableCapabilitiesProbe;
-		mutable.methods.length = 0;
-		mutable.runtime.advisoryLocking = false;
-
+		t.false('capabilities' in opened.data);
 		const session = runtime.getSession({ sessionId: opened.data.sessionId });
 		t.true(session.ok);
 		if (!session.ok) return;
-		t.true(session.data.capabilities.methods.includes('saveSession'));
-		t.true(session.data.capabilities.runtime.advisoryLocking);
+		t.false('capabilities' in session.data);
 	} finally {
 		await fixture.cleanup();
 	}

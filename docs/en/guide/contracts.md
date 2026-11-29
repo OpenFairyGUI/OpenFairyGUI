@@ -141,7 +141,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3`
+SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -212,9 +212,9 @@ SHA-256: `dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3`
 |---|---|
 | `publish` | `cli/publish` |
 | `validate` | `cli/validate` |
-| `restore` | `cli/restore` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
 | `tx preflight` | `cli/tx preflight` |
 | `tx apply` | `cli/tx apply` |

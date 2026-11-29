@@ -7,7 +7,7 @@ import { getInstalledDocumentationIndex, readInstalledDocumentation } from '@ope
 import { isOpenFairyGuiMcpPayloadWithinBudget } from './tool-definitions.js';
 import { registerOpenFairyGuiBackendPrompts } from './prompt-definitions.js';
 import { registerOpenFairyGuiBackendResources } from './resource-definitions.js';
-import { compactToolSchema, CONTRACT_SNAPSHOT } from './contract-schema.js';
+import { compactToolListOutputSchema, compactToolSchema, CONTRACT_SNAPSHOT } from './contract-schema.js';
 import {
 	executeOpenFairyGuiBackendTool,
 	type OpenFairyGuiBackendRuntime,
@@ -108,13 +108,6 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 
 	for (const definition of OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS) {
 		const policy = options.toolPolicies?.[definition.name];
-		let outputSchema: z.ZodObject | undefined;
-		const getOutputSchema = () =>
-			(outputSchema ??= policy
-				? definition.outputSchema.extend({
-						backendResult: z.union([definition.outputSchema.shape.backendResult, policy.failureSchema]),
-					})
-				: definition.outputSchema);
 		const metadata = {
 			name: definition.name,
 			title: definition.title,
@@ -140,7 +133,10 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 							CONTRACT_SNAPSHOT.tools[definition.backendMethod].bytePaths,
 						),
 				),
-				outputSchema: compactToolSchema(getOutputSchema, 'output'),
+				outputSchema: compactToolSchema(
+					() => compactToolListOutputSchema(definition.backendMethod, policy?.failureSchema),
+					'output',
+				),
 			},
 			async (args: Record<string, unknown>) => {
 				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {

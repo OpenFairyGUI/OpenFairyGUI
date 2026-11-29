@@ -133,4 +133,88 @@ export function compactToolSchema(
 		.meta(lazyMetadata);
 }
 
+function derefSchema(schema: ContractSchema, seen = new Set<string>()): ContractSchema {
+	let current = schema;
+	while (current.$ref) {
+		const key = current.$ref.slice('#/$defs/'.length);
+		if (seen.has(key)) break;
+		seen.add(key);
+		const resolved = CONTRACT_SNAPSHOT.$defs[key];
+		if (!resolved) break;
+		current = resolved;
+	}
+	return current;
+}
+
+function collectErrorCodes(backendMethod: string): string[] {
+	const output = CONTRACT_SNAPSHOT.tools[backendMethod]?.output;
+	if (!output) return [];
+	const backendResult = (output.properties as Record<string, ContractSchema> | undefined)?.backendResult;
+	if (!backendResult) return [];
+	const codes = new Set<string>();
+	const visitCodeSchema = (node: ContractSchema, seen = new Set<string>()): void => {
+		const resolved = derefSchema(node, seen);
+		if (typeof resolved.const === 'string') codes.add(resolved.const);
+		if (Array.isArray(resolved.enum)) {
+			for (const entry of resolved.enum) if (typeof entry === 'string') codes.add(entry);
+		}
+		if (Array.isArray(resolved.anyOf)) {
+			for (const branch of resolved.anyOf as ContractSchema[]) visitCodeSchema(branch, new Set(seen));
+		}
+	};
+	const visitErrorSchema = (node: ContractSchema, seen = new Set<string>()): void => {
+		const resolved = derefSchema(node, seen);
+		if (Array.isArray(resolved.anyOf)) {
+			for (const branch of resolved.anyOf as ContractSchema[]) visitErrorSchema(branch, new Set(seen));
+			return;
+		}
+		const errorProps = resolved.properties as Record<string, ContractSchema> | undefined;
+		if (errorProps?.code) visitCodeSchema(errorProps.code);
+	};
+	const visitVariant = (node: ContractSchema, seen = new Set<string>()): void => {
+		const resolved = derefSchema(node, seen);
+		if (Array.isArray(resolved.anyOf)) {
+			for (const branch of resolved.anyOf as ContractSchema[]) visitVariant(branch, new Set(seen));
+			return;
+		}
+		const props = resolved.properties as Record<string, ContractSchema> | undefined;
+		if (props?.error) visitErrorSchema(props.error);
+	};
+	visitVariant(backendResult);
+	return [...codes].sort();
+}
+
+const compactListOutputCache = new Map<string, z.ZodObject>();
+
+/**
+ * Compact `tools/list` envelope preserving per-tool declared error codes and host policy branches.
+ * Server-side tool execution still validates against the full `definition.outputSchema`.
+ */
+export function compactToolListOutputSchema(
+	backendMethod: string,
+	hostFailureSchema?: z.ZodType<{ ok: false }>,
+): z.ZodObject {
+	let base = compactListOutputCache.get(backendMethod);
+	if (!base) {
+		const codes = collectErrorCodes(backendMethod);
+		const okEnvelope = z.looseObject({ ok: z.literal(true), meta: z.looseObject({}), data: z.unknown() });
+		const errorCodeSchema =
+			codes.length === 0
+				? z.string()
+				: codes.length === 1
+					? z.literal(codes[0])
+					: z.enum(codes as [string, ...string[]]);
+		const errorEnvelope = z.looseObject({
+			ok: z.literal(false),
+			meta: z.looseObject({}),
+			error: z.looseObject({ code: errorCodeSchema, message: z.string() }),
+		});
+		base = z.strictObject({ backendResult: z.union([okEnvelope, errorEnvelope]) });
+		compactListOutputCache.set(backendMethod, base);
+	}
+	if (!hostFailureSchema) return base;
+	const union = base.shape.backendResult as z.ZodUnion<[z.ZodType, z.ZodType]>;
+	return z.strictObject({ backendResult: z.union([...union.options, hostFailureSchema]) });
+}
+
 export { decodeContractBytes as decodeToolBytes } from '@openfairygui/backend/docs';

@@ -530,7 +530,6 @@ export interface BackendSessionSnapshot {
 	/** Present when `uamFidelity` is `unsupported` and a bounded failure report was captured. */
 	uamFidelityReport?: UamFidelityReport;
 	lockHeld: boolean;
-	capabilities: BackendCapabilities;
 }
 
 export interface BackendProjectOutline {

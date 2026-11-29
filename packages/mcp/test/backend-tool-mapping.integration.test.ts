@@ -93,14 +93,26 @@ test('MCP schemas reject unknown transaction kinds and oversized batches', (t) =
 			sessionId: 's',
 			expectedRevision: 0,
 			operations: [
-				{ kind: 'replaceResourceBytes', selector: { packageId: 'p', resourceId: 'r' }, sourceBytes: [0, 255] },
+				{
+					kind: 'replaceResourceBytes',
+					selector: { packageId: 'p', resourceId: 'r' },
+					sourceBytes: Buffer.from([0, 255]).toString('base64'),
+				},
 			],
 		}).success,
 	);
 
 	const projectSchema = byMethod.get('openProjectSession')!.inputSchema;
 	t.false(projectSchema.safeParse({ project: { projectId: 'p' } }).success);
-	t.true(projectSchema.safeParse({ project: createMcpFixtureProject() }).success);
+	const wireProject = structuredClone(createMcpFixtureProject()) as unknown as Record<string, unknown>;
+	for (const pkg of wireProject.packages as Array<{ resources: Array<Record<string, unknown>> }>) {
+		for (const resource of pkg.resources) {
+			if (resource.sourceBytes instanceof Uint8Array) {
+				resource.sourceBytes = Buffer.from(resource.sourceBytes).toString('base64');
+			}
+		}
+	}
+	t.true(projectSchema.safeParse({ project: wireProject }).success);
 });
 
 test('MCP pure UAM sessions cannot materialize or save through the runtime filesystem', async (t) => {

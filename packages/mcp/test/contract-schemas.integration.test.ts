@@ -321,7 +321,7 @@ test('kind-discriminated validation reports the selected branch or the valid kin
 			branch: '',
 			branchItemIds: [],
 			file: 'd.bin',
-			sourceBytes: [1],
+			sourceBytes: Buffer.from([1]).toString('base64'),
 		};
 		const [nestedKind, ...nestedRest] = await issues({
 			kind: 'addResource',
@@ -340,15 +340,15 @@ test('kind-discriminated validation reports the selected branch or the valid kin
 				nestedKind.message.endsWith(` (schema: ${OPENFAIRYGUI_OPERATION_CATALOG_URI}/addResource)`),
 			nestedKind.message,
 		);
-		const [bytes, ...bytesRest] = await issues({
+		const [unionIssue, ...unionRest] = await issues({
 			kind: 'addResource',
 			selector: { packageId: 'p' },
-			resource: { ...resource, sourceBytes: 'oops' },
+			resource: { ...resource, dimensions: 'oops' },
 		});
-		t.deepEqual(bytesRest, []);
+		t.deepEqual(unionRest, []);
 		t.like(
-			bytes,
-			{ code: 'invalid_union', path: ['operations', 1, 'resource', 'sourceBytes'] },
+			unionIssue,
+			{ code: 'invalid_union', path: ['operations', 1, 'resource', 'dimensions'] },
 			'Unions without kind tags keep their Zod issue',
 		);
 		t.true(
@@ -460,7 +460,7 @@ test('MCP discovery and four representative operations preserve semantics throug
 						branch: '',
 						branchItemIds: [],
 						file: 'data.bin',
-						sourceBytes: [1, 2, 3],
+						sourceBytes: Buffer.from([1, 2, 3]).toString('base64'),
 					},
 				},
 			],
@@ -472,7 +472,7 @@ test('MCP discovery and four representative operations preserve semantics throug
 				{
 					kind: 'replaceResourceBytes',
 					selector: { packageId: 'pkg001', resourceId: 'data001' },
-					sourceBytes: [0, 255, 42],
+					sourceBytes: Buffer.from([0, 255, 42]).toString('base64'),
 				},
 			],
 		});

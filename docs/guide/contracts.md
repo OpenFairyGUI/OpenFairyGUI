@@ -141,7 +141,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3`
+SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -212,9 +212,9 @@ SHA-256: `dec4e202d432157a92103245b594af5dc115c792f7f7a8814775abf9b99a90f3`
 |---|---|
 | `publish` | `cli/publish` |
 | `validate` | `cli/validate` |
-| `restore` | `cli/restore` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
 | `tx preflight` | `cli/tx preflight` |
 | `tx apply` | `cli/tx apply` |

@@ -235,7 +235,7 @@ export class RuntimeService {
 			};
 			reservation.commit(session);
 
-			return success('runtime', startedAt, toSessionSnapshot(session, this.context.capabilities), {
+			return success('runtime', startedAt, toSessionSnapshot(session), {
 				sessionId: session.sessionId,
 				revision: session.revision,
 			});
@@ -319,7 +319,7 @@ export class RuntimeService {
 		};
 		reservation.commit(session);
 
-		return success('runtime', startedAt, toSessionSnapshot(session, this.context.capabilities), {
+		return success('runtime', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,
 			revision: session.revision,
 		});
@@ -346,7 +346,7 @@ export class RuntimeService {
 					sessionId: session.sessionId,
 					lockFilePath: session.lockFilePath,
 				},
-				toSessionSnapshot(session, this.context.capabilities),
+				toSessionSnapshot(session),
 				{ sessionId: session.sessionId, revision: session.revision },
 			);
 		}
