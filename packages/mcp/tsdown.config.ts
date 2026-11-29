@@ -8,13 +8,13 @@ const packageVersion = (
 export default defineConfig([
 	{
 		entry: ['src/index.ts'],
-		format: ['esm', 'cjs'],
+		format: ['esm'],
 		platform: 'node',
 		define: { __OPENFAIRYGUI_PACKAGE_VERSION__: JSON.stringify(packageVersion) },
 	},
 	{
 		entry: ['src/stdio.ts'],
-		format: ['esm', 'cjs'],
+		format: ['esm'],
 		platform: 'node',
 		clean: false,
 		define: { __OPENFAIRYGUI_PACKAGE_VERSION__: JSON.stringify(packageVersion) },

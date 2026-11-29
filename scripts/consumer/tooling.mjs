@@ -14,18 +14,12 @@ const entries = manifests.flatMap((manifest) =>
 	})),
 );
 
-for (const [extension, selected] of [
-	['mts', entries],
-	['cts', entries.filter((entry) => entry.conditions.require)],
-]) {
-	assert(selected.length > 0);
-	writeFileSync(
-		`entries.${extension}`,
-		selected
-			.map(({ specifier }, index) => `import * as entry${index} from '${specifier}'; void entry${index};`)
-			.join('\n'),
-	);
-}
+writeFileSync(
+	'entries.mts',
+	entries
+		.map(({ specifier }, index) => `import * as entry${index} from '${specifier}'; void entry${index};`)
+		.join('\n'),
+);
 writeFileSync(
 	'publish-result.mts',
 	`import { publishNode, type PublishNodeOptions, type PublishNodeResult } from '@openfairygui/functions/node';
@@ -61,7 +55,7 @@ writeFileSync(
 			types: ['node'],
 			lib: ['ES2022', 'DOM', 'DOM.Iterable'],
 		},
-		files: ['entries.mts', 'entries.cts', 'publish-result.mts', 'host-composition.mts'],
+		files: ['entries.mts', 'publish-result.mts', 'host-composition.mts'],
 	}),
 );
 // The repository compiler is an npm alias; use its declared binary, not an assumed bin/tsc path.
@@ -107,5 +101,5 @@ for (const entry of ['browser.mjs', 'worker.mjs']) {
 	for (const file of Object.keys(result.metafile.inputs)) contained(root, path.resolve(root, file));
 }
 console.log(
-	`[consumer] Tooling PASS: strict NodeNext .mts/.cts declarations; ${browser.length} browser/Worker exports bundled without Node externals`,
+	`[consumer] Tooling PASS: strict NodeNext .mts declarations; ${browser.length} browser/Worker exports bundled without Node externals`,
 );

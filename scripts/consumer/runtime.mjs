@@ -824,8 +824,8 @@ export async function runtimeSmoke() {
 	for (const name of ['@openfairygui/test-utils', 'tsx', 'typescript'])
 		assert.throws(() => require.resolve(name), `Unexpected development dependency: ${name}`);
 	const expected = json(path.join(root, 'expected.json'));
-	// Check the installed artifacts, including both fresh-process load orders.
-	for (const format of ['esm', 'cjs']) {
+	// Check the installed artifacts, including both dynamic import() and Node 22+ native require(esm).
+	for (const mode of ['esm', 'require-esm']) {
 		for (const order of [
 			['@openfairygui/backend', '@openfairygui/backend/node'],
 			['@openfairygui/backend/node', '@openfairygui/backend'],
@@ -842,8 +842,8 @@ export async function runtimeSmoke() {
 				const require = createRequire(import.meta.url);
 				const entries = {};
 				for (const name of ${JSON.stringify(order)}) {
-					entries[name] = ${format === 'esm' ? 'await import(name)' : 'require(name)'};
-					if (name === '@openfairygui/backend' && '${format}' === 'cjs' && !entries['@openfairygui/backend/node']) {
+					entries[name] = ${mode === 'esm' ? 'await import(name)' : 'require(name)'};
+					if (name === '@openfairygui/backend' && '${mode}' === 'require-esm' && !entries['@openfairygui/backend/node']) {
 						assert(!require.cache[require.resolve('@openfairygui/backend/node')], 'root loaded Node bridge');
 					}
 				}
@@ -856,7 +856,7 @@ export async function runtimeSmoke() {
 				{ cwd: root, encoding: 'utf8' },
 			);
 			assert.equal(result.status, 0, result.stderr);
-			assert.equal(result.stderr, '', `${format} entry loading must not emit circular-dependency warnings`);
+			assert.equal(result.stderr, '', `${mode} entry loading must not emit circular-dependency warnings`);
 		}
 	}
 	const cliDirectory = path.join(root, 'node_modules/@openfairygui/cli');
@@ -874,9 +874,8 @@ export async function runtimeSmoke() {
 		);
 	}
 	assert(Buffer.byteLength(cliBundle) < 100_000, 'CLI unexpectedly contains a private runtime bundle');
-	console.log('[consumer] CLI external dependencies and Backend ESM/CJS entry identity PASS');
+	console.log('[consumer] CLI external dependencies and Backend ESM/require(esm) entry identity PASS');
 	let esmCount = 0;
-	let cjsCount = 0;
 	for (const source of expected) {
 		const directory = path.join(root, 'node_modules', source.name);
 		contained(root, directory);
@@ -897,17 +896,13 @@ export async function runtimeSmoke() {
 		for (const range of Object.values({ ...manifest.dependencies, ...manifest.optionalDependencies }))
 			assert(!/^(workspace:|link:|file:)/.test(range), 'Unpublishable dependency');
 		exportFiles(directory, manifest);
-		for (const [subpath, conditions] of Object.entries(manifest.exports ?? {})) {
+		for (const [subpath] of Object.entries(manifest.exports ?? {})) {
 			const specifier = source.name + (subpath === '.' ? '' : subpath.slice(1));
 			contained(directory, fileURLToPath(import.meta.resolve(specifier)));
 			if (specifier.endsWith('/image-validation-worker')) continue; // Dedicated browser Worker; bundled separately.
 			assert(Object.keys(await import(specifier)).length > 0, `Empty ESM entry: ${specifier}`);
+			assert(Object.keys(require(specifier)).length > 0, `Empty require(esm) entry: ${specifier}`);
 			esmCount++;
-			if (conditions.require) {
-				contained(directory, require.resolve(specifier));
-				assert(Object.keys(require(specifier)).length > 0, `Empty CJS entry: ${specifier}`);
-				cjsCount++;
-			}
 		}
 	}
 	const { createDemoProject } = await import('./examples/create-demo-project.mjs');
@@ -1290,9 +1285,9 @@ export async function runtimeSmoke() {
 		});
 		contained(root, JSON.parse(output).projectPath);
 	}
-	writeFileSync(path.join(root, 'runtime-result.json'), JSON.stringify({ esmCount, cjsCount, projectPath }));
+	writeFileSync(path.join(root, 'runtime-result.json'), JSON.stringify({ esmCount, projectPath }));
 	console.log(
-		`[consumer] Runtime PASS: ${esmCount} ESM / ${cjsCount} CJS entries; CLI JSON; MCP discovery; read/edit/save/reread`,
+		`[consumer] Runtime PASS: ${esmCount} ESM entries (import + require); CLI JSON; MCP discovery; read/edit/save/reread`,
 	);
 }
 
