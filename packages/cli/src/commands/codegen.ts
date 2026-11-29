@@ -123,7 +123,7 @@ export function registerCodegenCommand(program: Command): void {
 
 			const tracked = createTrackedNodeCodegenFs();
 			await publishCodeGeneration(doc, {
-				basePath: projectRootDir,
+				basePath: path.join(projectRootDir, 'assets'),
 				fs: tracked.fs,
 				packages: selectedPackages,
 			});
