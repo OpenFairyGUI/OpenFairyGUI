@@ -683,6 +683,11 @@ test('CI and release gates retain mandatory checks and isolate privileged jobs',
 		/npm dist-tag add "@openfairygui\/\$pkg@\$version" next --registry=https:\/\/npm\.pkg\.github\.com/,
 	);
 	assert.match(publish, /Verify published npm dist-tags/);
+	assert.match(
+		publish,
+		/npm view "@openfairygui\/\$pkg" dist-tags --json --registry=https:\/\/registry\.npmjs\.org --prefer-online/,
+	);
+	assert.match(publish, /for attempt in \$\(seq 1 36\)/);
 	assert.match(publish, /--notes-file .release\/release-notes\.md/);
 	const helperMatch = /cat <<'EOF' > "\$RUNNER_TEMP\/compare-next-tag\.mjs"\r?\n([\s\S]*?)\r?\n\s*EOF/.exec(publish);
 	assert(helperMatch, 'publish job must define compare-next-tag.mjs helper');

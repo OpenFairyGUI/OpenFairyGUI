@@ -6,7 +6,7 @@ import {
 	resourceFolderName,
 	resourceFolderParentPath,
 } from '../../utils/resource-folder.js';
-import { normalizeUamProject } from '../normalize.js';
+import { normalizeUamProjectInternal } from '../normalize.js';
 import { validateUamProject } from '../validate.js';
 import type { UamTransactionOperation, UamTransactionSupportIssue } from '../transaction-contracts.js';
 import {
@@ -54,7 +54,7 @@ function validateSnapshotModel(project: UamProject): {
 	project: UamProject;
 	issues: ReturnType<typeof validateUamProject>;
 } {
-	const normalized = normalizeUamProject(project);
+	const normalized = normalizeUamProjectInternal(project, { cloneBytes: false });
 	return { project: normalized, issues: validateUamProject(normalized) };
 }
 
@@ -400,7 +400,7 @@ export function validateLifecycleOperationPayloads(
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
 ): void {
-	const projected = normalizeUamProject(project);
+	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
 	const referenceChecks: UamLifecycleReferenceCheck[] = [];
 	const initialIssueCount = issues.length;
 	for (const [operationIndex, operation] of operations.entries()) {
@@ -981,6 +981,36 @@ export function validateLifecycleOperationPayloads(
 					operation.kind,
 				);
 				break;
+			case 'moveDisplayNode': {
+				validateTouchedDisplayNodeKind(
+					projected,
+					operation.selector,
+					`${operationPath}.selector.displayNodeId`,
+					issues,
+					operation.kind,
+				);
+				if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0) {
+					pushSupportIssue(
+						issues,
+						'invalid_attach_index',
+						`${operationPath}.toIndex`,
+						'moveDisplayNode.toIndex must be a non-negative integer.',
+						{ operationKind: operation.kind },
+					);
+				} else {
+					const component = findComponentSpec(projected, operation.selector);
+					if (component && operation.toIndex >= component.component.displayList.length) {
+						pushSupportIssue(
+							issues,
+							'invalid_attach_index',
+							`${operationPath}.toIndex`,
+							`moveDisplayNode.toIndex must be between 0 and ${Math.max(0, component.component.displayList.length - 1)}.`,
+							{ operationKind: operation.kind },
+						);
+					}
+				}
+				break;
+			}
 			case 'setDisplayNodeProps':
 				validateTouchedDisplayNodeKind(
 					projected,

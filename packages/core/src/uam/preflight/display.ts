@@ -27,6 +27,7 @@ import { pushSupportIssue } from './support.js';
 import { hasExactKeys, isFiniteNumber, stableJson, isIntegerBetween, describeValue } from './values.js';
 
 const COMMON_DISPLAY_PROP_KEYS = new Set<keyof UamDisplayNodePropsUpdate>([
+	'name',
 	'position',
 	'size',
 	'locked',
@@ -520,6 +521,28 @@ export function validateDisplayPropsPayload(
 					'invalid_display_node_payload',
 					`${path}.props.group`,
 					'Display node group must be a string.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			}
+			continue;
+		}
+		if (key === 'relations') {
+			const relations = op.props.relations;
+			const valid =
+				Array.isArray(relations) &&
+				relations.every(
+					(entry) =>
+						hasExactKeys(entry, ['targetNodeId', 'type', 'usePercent']) &&
+						typeof entry.targetNodeId === 'string' &&
+						isIntegerBetween(entry.type, 0, 24) &&
+						typeof entry.usePercent === 'boolean',
+				);
+			if (!valid) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.props.relations`,
+					'Display node relations must be an array of { targetNodeId, type (0..24), usePercent } entries.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}

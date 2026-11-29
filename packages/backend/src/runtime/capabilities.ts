@@ -8,6 +8,7 @@ import { createRuntimePathPolicy } from '../path-policy.js';
 import { createArtifactCapabilities } from '../services/artifact-service.js';
 import type { BackendArtifactBridgeCapability, BackendCapabilities, BackendMethodName } from './contracts.js';
 import {
+	BACKEND_BATCH_ENTITY_QUERY_LIMITS,
 	BACKEND_DISPLAY_NODE_FILTER_FIELDS,
 	BACKEND_DISPLAY_NODE_QUERY_LIMITS,
 	BACKEND_ENTITY_QUERY_LIMITS,
@@ -22,7 +23,9 @@ export const BACKEND_METHODS = [
 	'getSession',
 	'getProjectOutline',
 	'queryEntity',
+	'queryEntities',
 	'queryDisplayNodes',
+	'searchDisplayNodes',
 	'readSessionState',
 	'readResourceBytes',
 	'validateSession',
@@ -69,8 +72,21 @@ export function createCapabilities(
 				sourceBytes: false,
 				limits: BACKEND_ENTITY_QUERY_LIMITS,
 			},
+			batchEntityQuery: {
+				kinds: ['project', 'package', 'resource', 'component', 'displayNode', 'controller', 'transition'],
+				projection: 'properties',
+				sourceBytes: false,
+				limits: BACKEND_BATCH_ENTITY_QUERY_LIMITS,
+			},
 			displayNodeQuery: {
 				scope: 'component',
+				filterFields: BACKEND_DISPLAY_NODE_FILTER_FIELDS,
+				projection: 'summary',
+				sourceBytes: false,
+				limits: BACKEND_DISPLAY_NODE_QUERY_LIMITS,
+			},
+			displayNodeSearch: {
+				scope: 'project',
 				filterFields: BACKEND_DISPLAY_NODE_FILTER_FIELDS,
 				projection: 'summary',
 				sourceBytes: false,

@@ -7,16 +7,23 @@ import {
 	type SessionReadView,
 } from './context.js';
 import type {
+	BackendBatchEntityEntry,
+	BackendBatchEntitySnapshot,
 	BackendCapabilities,
+	BackendCrossComponentDisplayNodeCandidate,
 	BackendDisplayNodeCandidate,
 	BackendDisplayNodeQueryResult,
+	BackendDisplayNodeSearchResult,
+	BackendEntityTarget,
 	BackendProjectOutline,
 	BackendResult,
 	BackendSessionSnapshot,
 	DisplayNodeFilter,
 	GetProjectOutlineInput,
 	QueryDisplayNodesInput,
+	QueryEntitiesInput,
 	QueryEntityInput,
+	SearchDisplayNodesInput,
 	BackendEntitySnapshot,
 	BackendResourceSnapshot,
 	EntityQueryError,
@@ -33,6 +40,7 @@ import { validateProject } from '@openfairygui/functions';
 import type { ProjectValidationReport } from '@openfairygui/core';
 import type { UamDisplayNode, UamDisplayNodeKind } from '@openfairygui/core/uam';
 import {
+	BACKEND_BATCH_ENTITY_QUERY_LIMITS,
 	BACKEND_DISPLAY_NODE_FILTER_FIELDS,
 	BACKEND_DISPLAY_NODE_QUERY_LIMITS,
 	BACKEND_ENTITY_QUERY_LIMITS,
@@ -65,6 +73,8 @@ const DISPLAY_NODE_FILTER_EXACT_STRINGS = ['name', 'text', 'title', 'group', 'ur
 const DISPLAY_NODE_FILTER_CONTAINS_STRINGS = ['nameContains', 'textContains', 'titleContains'] as const;
 const DISPLAY_NODE_FILTER_BOOLEANS = ['visible', 'locked', 'touchable', 'hasGears', 'hasRelations'] as const;
 const DISPLAY_NODE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'filter', 'limit']);
+const DISPLAY_NODE_SEARCH_INPUT_KEYS = new Set(['sessionId', 'packageId', 'filter', 'limit']);
+const BATCH_ENTITY_QUERY_INPUT_KEYS = new Set(['sessionId', 'targets']);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
 	return (
@@ -356,45 +366,23 @@ export class ReadService {
 		});
 	}
 
-	public queryEntity(
-		input: QueryEntityInput,
-	): BackendResult<BackendEntitySnapshot, SessionNotFoundError | EntityQueryError> {
-		const startedAt = Date.now();
-		const session = this.getSessionState(input.sessionId);
-		if (!session || session.closed) return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
-		const meta = { sessionId: session.sessionId, revision: session.revision };
-		const reject = (reason: EntityQueryError['reason']) =>
-			failure(
-				'read',
-				startedAt,
-				{
-					code: 'entity_query_failed' as const,
-					sessionId: session.sessionId,
-					reason,
-					message: `Entity query failed: ${reason}.`,
-				},
-				undefined,
-				meta,
-			);
-		const target = input.target;
+	private resolveEntityTarget(
+		session: SessionReadView,
+		target: BackendEntityTarget,
+	):
+		| { ok: true; entity: ReadonlyData<BackendEntitySnapshot['entity']> }
+		| { ok: false; reason: 'invalid_query' | 'not_found' | 'ambiguous' } {
 		if (
 			!target ||
 			typeof target !== 'object' ||
 			Array.isArray(target) ||
 			Object.keys(target).some((key) => key !== 'kind' && key !== 'selector')
 		)
-			return reject('invalid_query');
-		const respond = (entity: ReadonlyData<BackendEntitySnapshot['entity']>) => {
-			const data = { ...meta, target, entity };
-			const problem = queryResponseProblem(data);
-			return problem
-				? reject(problem)
-				: success('read', startedAt, cloneReadData<BackendEntitySnapshot>(data), meta);
-		};
+			return { ok: false, reason: 'invalid_query' };
 		if (target.kind === 'project') {
-			if (Object.hasOwn(target, 'selector')) return reject('invalid_query');
+			if (Object.hasOwn(target, 'selector')) return { ok: false, reason: 'invalid_query' };
 			const { projectId, settings } = session.project;
-			return respond({ kind: 'project', properties: { projectId, settings } });
+			return { ok: true, entity: { kind: 'project', properties: { projectId, settings } } };
 		}
 		const keys =
 			target.kind === 'package'
@@ -425,58 +413,141 @@ export class ReadService {
 					(selector[key] as string).length > 256,
 			)
 		)
-			return reject('invalid_query');
+			return { ok: false, reason: 'invalid_query' };
 		const packages = session.project.packages.filter((pkg) => pkg.id === selector.packageId);
-		if (packages.length !== 1) return reject(packages.length ? 'ambiguous' : 'not_found');
+		if (packages.length !== 1) return { ok: false, reason: packages.length ? 'ambiguous' : 'not_found' };
 		if (target.kind === 'package') {
 			const { id, name, compressPNG, jpegQuality, publish } = packages[0];
-			return respond({
-				kind: 'package',
-				properties: { id, name, settings: { compressPNG, jpegQuality, publish } },
-			});
+			return {
+				ok: true,
+				entity: {
+					kind: 'package',
+					properties: { id, name, settings: { compressPNG, jpegQuality, publish } },
+				},
+			};
 		}
 		const resources = packages[0].resources.filter(
 			(resource) =>
 				resource.id === (target.kind === 'resource' ? selector.resourceId : selector.componentResourceId),
 		);
-		if (resources.length !== 1) return reject(resources.length ? 'ambiguous' : 'not_found');
+		if (resources.length !== 1) return { ok: false, reason: resources.length ? 'ambiguous' : 'not_found' };
 		const resource = resources[0];
-		let entity: ReadonlyData<BackendEntitySnapshot['entity']>;
 		if (target.kind === 'resource') {
 			const record = resource as unknown as Record<string, unknown>;
-			entity = {
-				kind: 'resource',
-				properties: Object.fromEntries(
-					BACKEND_RESOURCE_QUERY_FIELDS.filter((key) => Object.hasOwn(record, key)).map((key) => [
-						key,
-						record[key],
-					]),
-				) as BackendResourceSnapshot,
+			return {
+				ok: true,
+				entity: {
+					kind: 'resource',
+					properties: Object.fromEntries(
+						BACKEND_RESOURCE_QUERY_FIELDS.filter((key) => Object.hasOwn(record, key)).map((key) => [
+							key,
+							record[key],
+						]),
+					) as BackendResourceSnapshot,
+				},
 			};
-		} else {
-			if (resource.kind !== 'component') return reject('not_found');
-			if (target.kind === 'component') {
-				const { size, properties, customData } = resource.component;
-				entity = { kind: 'component', properties: { size, properties, customData } };
-			} else if (target.kind === 'controller') {
-				const controllers = resource.component.controllers.filter(
-					(controller) => controller.name === selector.controllerName,
-				);
-				if (controllers.length !== 1) return reject(controllers.length ? 'ambiguous' : 'not_found');
-				entity = { kind: 'controller', properties: controllers[0] };
-			} else if (target.kind === 'transition') {
-				const transitions = resource.component.transitions.filter(
-					(transition) => transition.name === selector.transitionName,
-				);
-				if (transitions.length !== 1) return reject(transitions.length ? 'ambiguous' : 'not_found');
-				entity = { kind: 'transition', properties: transitions[0] };
+		}
+		if (resource.kind !== 'component') return { ok: false, reason: 'not_found' };
+		if (target.kind === 'component') {
+			const { size, properties, customData } = resource.component;
+			return { ok: true, entity: { kind: 'component', properties: { size, properties, customData } } };
+		}
+		if (target.kind === 'controller') {
+			const controllers = resource.component.controllers.filter(
+				(controller) => controller.name === selector.controllerName,
+			);
+			if (controllers.length !== 1) return { ok: false, reason: controllers.length ? 'ambiguous' : 'not_found' };
+			return { ok: true, entity: { kind: 'controller', properties: controllers[0] } };
+		}
+		if (target.kind === 'transition') {
+			const transitions = resource.component.transitions.filter(
+				(transition) => transition.name === selector.transitionName,
+			);
+			if (transitions.length !== 1) return { ok: false, reason: transitions.length ? 'ambiguous' : 'not_found' };
+			return { ok: true, entity: { kind: 'transition', properties: transitions[0] } };
+		}
+		const nodes = resource.component.displayList.filter((node) => node.id === selector.displayNodeId);
+		if (nodes.length !== 1) return { ok: false, reason: nodes.length ? 'ambiguous' : 'not_found' };
+		return { ok: true, entity: { kind: 'displayNode', properties: nodes[0] } };
+	}
+
+	public queryEntity(
+		input: QueryEntityInput,
+	): BackendResult<BackendEntitySnapshot, SessionNotFoundError | EntityQueryError> {
+		const startedAt = Date.now();
+		const session = this.getSessionState(input.sessionId);
+		if (!session || session.closed) return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
+		const meta = { sessionId: session.sessionId, revision: session.revision };
+		const reject = (reason: EntityQueryError['reason']) =>
+			failure(
+				'read',
+				startedAt,
+				{
+					code: 'entity_query_failed' as const,
+					sessionId: session.sessionId,
+					reason,
+					message: `Entity query failed: ${reason}.`,
+				},
+				undefined,
+				meta,
+			);
+		const resolved = this.resolveEntityTarget(session, input.target);
+		if (!resolved.ok) return reject(resolved.reason);
+		const data = { ...meta, target: input.target, entity: resolved.entity };
+		const problem = queryResponseProblem(data);
+		return problem ? reject(problem) : success('read', startedAt, cloneReadData<BackendEntitySnapshot>(data), meta);
+	}
+
+	public queryEntities(
+		input: QueryEntitiesInput,
+	): BackendResult<BackendBatchEntitySnapshot, SessionNotFoundError | EntityQueryError> {
+		const startedAt = Date.now();
+		const sessionId = typeof input?.sessionId === 'string' ? input.sessionId : '';
+		const session = this.getSessionState(sessionId);
+		if (!session || session.closed) return failure('read', startedAt, createSessionNotFoundError(sessionId));
+		const meta = { sessionId: session.sessionId, revision: session.revision };
+		const reject = (reason: EntityQueryError['reason']) =>
+			failure(
+				'read',
+				startedAt,
+				{
+					code: 'entity_query_failed' as const,
+					sessionId: session.sessionId,
+					reason,
+					message: `Batch entity query failed: ${reason}.`,
+				},
+				undefined,
+				meta,
+			);
+		if (!isPlainRecord(input) || Object.keys(input).some((key) => !BATCH_ENTITY_QUERY_INPUT_KEYS.has(key))) {
+			return reject('invalid_query');
+		}
+		if (
+			!Array.isArray(input.targets) ||
+			input.targets.length < 1 ||
+			input.targets.length > BACKEND_BATCH_ENTITY_QUERY_LIMITS.maxTargets
+		) {
+			return reject('invalid_query');
+		}
+		const results: ReadonlyData<BackendBatchEntityEntry>[] = [];
+		for (const target of input.targets) {
+			const resolved = this.resolveEntityTarget(session, target);
+			if (resolved.ok) {
+				results.push({ target, ok: true, entity: resolved.entity });
 			} else {
-				const nodes = resource.component.displayList.filter((node) => node.id === selector.displayNodeId);
-				if (nodes.length !== 1) return reject(nodes.length ? 'ambiguous' : 'not_found');
-				entity = { kind: 'displayNode', properties: nodes[0] };
+				if (resolved.reason === 'invalid_query') return reject('invalid_query');
+				results.push({
+					target,
+					ok: false,
+					error: { reason: resolved.reason, message: `Entity query failed: ${resolved.reason}.` },
+				});
 			}
 		}
-		return respond(entity);
+		const data = { ...meta, results };
+		const problem = queryResponseProblem(data, BACKEND_BATCH_ENTITY_QUERY_LIMITS);
+		return problem
+			? reject(problem)
+			: success('read', startedAt, cloneReadData<BackendBatchEntitySnapshot>(data), meta);
 	}
 
 	public queryDisplayNodes(
@@ -551,6 +622,83 @@ export class ReadService {
 				packageId: selector.packageId as string,
 				componentResourceId: selector.componentResourceId as string,
 			},
+			totalMatched,
+			truncated: totalMatched > nodes.length,
+			nodes,
+		};
+		const problem = queryResponseProblem(data, BACKEND_DISPLAY_NODE_QUERY_LIMITS);
+		return problem ? reject(problem) : success('read', startedAt, structuredClone(data), meta);
+	}
+
+	public searchDisplayNodes(
+		input: SearchDisplayNodesInput,
+	): BackendResult<BackendDisplayNodeSearchResult, SessionNotFoundError | EntityQueryError> {
+		const startedAt = Date.now();
+		const sessionId = typeof input?.sessionId === 'string' ? input.sessionId : '';
+		const session = this.getSessionState(sessionId);
+		if (!session || session.closed) return failure('read', startedAt, createSessionNotFoundError(sessionId));
+		const meta = { sessionId: session.sessionId, revision: session.revision };
+		const reject = (reason: EntityQueryError['reason']) =>
+			failure(
+				'read',
+				startedAt,
+				{
+					code: 'entity_query_failed' as const,
+					sessionId: session.sessionId,
+					reason,
+					message: `Display node search failed: ${reason}.`,
+				},
+				undefined,
+				meta,
+			);
+		if (!isPlainRecord(input) || Object.keys(input).some((key) => !DISPLAY_NODE_SEARCH_INPUT_KEYS.has(key))) {
+			return reject('invalid_query');
+		}
+		if (
+			input.packageId !== undefined &&
+			(typeof input.packageId !== 'string' || !input.packageId.length || input.packageId.length > 256)
+		) {
+			return reject('invalid_query');
+		}
+		const limit = input.limit ?? BACKEND_DISPLAY_NODE_QUERY_LIMITS.defaultLimit;
+		if (
+			typeof limit !== 'number' ||
+			!Number.isInteger(limit) ||
+			limit < 1 ||
+			limit > BACKEND_DISPLAY_NODE_QUERY_LIMITS.maxLimit
+		) {
+			return reject('invalid_query');
+		}
+		if (input.filter !== undefined && !isValidDisplayNodeFilter(input.filter)) {
+			return reject('invalid_query');
+		}
+		let packages = session.project.packages;
+		if (input.packageId !== undefined) {
+			packages = session.project.packages.filter((pkg) => pkg.id === input.packageId);
+			if (packages.length !== 1) return reject(packages.length ? 'ambiguous' : 'not_found');
+		}
+		let totalMatched = 0;
+		const nodes: BackendCrossComponentDisplayNodeCandidate[] = [];
+		for (const pkg of packages) {
+			for (const resource of pkg.resources) {
+				if (resource.kind !== 'component') continue;
+				for (const [index, node] of resource.component.displayList.entries()) {
+					if (!matchesDisplayNodeFilter(node, input.filter)) continue;
+					totalMatched += 1;
+					if (nodes.length < limit) {
+						nodes.push({
+							packageId: pkg.id,
+							componentResourceId: resource.id,
+							componentName: resource.name,
+							...toDisplayNodeCandidate(node, index),
+						});
+					}
+				}
+			}
+		}
+		const data: BackendDisplayNodeSearchResult = {
+			...meta,
+			...(input.packageId !== undefined ? { packageId: input.packageId } : {}),
 			totalMatched,
 			truncated: totalMatched > nodes.length,
 			nodes,

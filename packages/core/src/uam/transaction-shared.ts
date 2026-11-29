@@ -27,7 +27,7 @@ export type UamLifecycleOperation = Extract<
 
 export type UamDisplayListRewriteOperation = Extract<
 	UamTransactionOperation,
-	{ kind: 'attachDisplayNode' | 'detachDisplayNode' }
+	{ kind: 'attachDisplayNode' | 'detachDisplayNode' | 'moveDisplayNode' }
 >;
 
 export type UamResourceLifecycleOperation = Extract<
@@ -57,7 +57,11 @@ export function isLifecycleOperation(operation: UamTransactionOperation): operat
 export function isDisplayListRewriteOperation(
 	operation: UamTransactionOperation,
 ): operation is UamDisplayListRewriteOperation {
-	return operation.kind === 'attachDisplayNode' || operation.kind === 'detachDisplayNode';
+	return (
+		operation.kind === 'attachDisplayNode' ||
+		operation.kind === 'detachDisplayNode' ||
+		operation.kind === 'moveDisplayNode'
+	);
 }
 
 export function isResourceLifecycleOperation(

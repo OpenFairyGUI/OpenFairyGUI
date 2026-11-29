@@ -9,7 +9,7 @@ import { registerOpenFairyGuiBackendPrompts } from './prompt-definitions.js';
 import { registerOpenFairyGuiBackendResources } from './resource-definitions.js';
 import { compactToolSchema, CONTRACT_SNAPSHOT } from './contract-schema.js';
 import {
-	callOpenFairyGuiBackendTool,
+	executeOpenFairyGuiBackendTool,
 	type OpenFairyGuiBackendRuntime,
 	type OpenFairyGuiMcpToolPolicy,
 } from './tool-handler.js';
@@ -143,7 +143,9 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				outputSchema: compactToolSchema(getOutputSchema, 'output'),
 			},
 			async (args: Record<string, unknown>) => {
-				const result = await callOpenFairyGuiBackendTool(runtime, definition.name, args, policy);
+				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {
+					prevalidatedInput: true,
+				});
 				if (!ownedRuntime && !result.isError) {
 					const backendResult = (
 						result.structuredContent as

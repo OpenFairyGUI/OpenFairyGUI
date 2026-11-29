@@ -4,6 +4,25 @@
 
 ## 未发布
 
+## v0.9.x
+
+### v0.9.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.9.0)）
+
+非破坏性性能优化、UAM 事务引擎统一与 Agent / CLI 读写能力补齐：在不破坏公开 API 与 `BACKEND_CONTRACT_VERSION = 3.0.0` 的前提下消除事务冗余克隆并统一至单一 `transaction-uam-apply` 引擎，收敛 `ui://` 引用遍历，外置 Core 打包依赖并优化 MCP/CLI/文档索引路径；新增显示节点 `name`/`relations` 编辑与 `moveDisplayNode`（42 operations）、跨组件搜索 `searchDisplayNodes` 与批量实体查询 `queryEntities`（20 methods，能力 schema 17）、CLI `prune`/`rename`/`codegen` 及 `tx --ops -` stdin 与默认 revision 0。
+
+新功能：
+
+- core：为 `setDisplayNodeProps` 增加 `name` 与 `relations`（0..24 校验）更新支持，新增 `moveDisplayNode` 操作以调整组件内显示节点 z-order，事务操作总数扩充至 42 项并保持向后兼容。
+- backend、mcp：新增跨组件/按包筛选 `searchDisplayNodes` 与批量查询 `queryEntities`（每次 1..50 目标、单条 `not_found`/`ambiguous` 内联错误），开放对应 MCP 工具 `openfairygui_backend_search_display_nodes` 与 `openfairygui_backend_query_entities`（共 20 个 Backend 方法 / 21 个 MCP 工具）；能力 schema 版本提升至 17（`BACKEND_CONTRACT_VERSION` 保持 `3.0.0`，无破坏性变更）。
+- cli：新增 `ofgui prune`（支持 `--dry-run` 与 `--json`）、`ofgui rename`（支持 `--package`、`--resource`、`--to`、`--no-update-references`、`--dry-run` 与 `--json`）及 `ofgui codegen`（支持 `--output`、`--project-type` 与 `--json`），共 19 个 CLI 命令；增强 `ofgui tx apply` 支持 `--ops -` 从 stdin 读取操作列表并默认 `--expected-revision 0`。
+
+其他：
+
+- core、backend：引入内部 `normalizeUamProjectInternal(..., { cloneBytes: false })`（保留 `SharedArrayBuffer` 剥离边界）并在事务预检、应用与 `authoring-service` 复用已规范化基线和投影态，消除单次事务 7–8 次全工程字节克隆；将全部 14 项剩余资源/控制器/动效/Gear 操作迁入单一 `transaction-uam-apply` 引擎并移除 `transaction-document-apply.ts`。
+- core、functions：在 `@openfairygui/core` 新增并导出 `ParsedUiUrl`、`parseUiUrl` 与 `extractUiUrls` 工具，抽离共享 `packages/core/src/uam/ui-references.ts` 消除校验与预检重复遍历，并扩展 `packages/functions/src/publish/resource-references.ts` 供 `prune` 复用。
+- core、backend、cli、mcp：`packages/core` 主入口外置 `jpeg-js`/`pako`（仅保留 worker 独立内联）并通过 `interop` chunk 避免 CJS 循环依赖；MCP 缓存 `WeakMap` draft-07 wire schema、去除已预校验入参与非字节工具的重复深拷贝/二次序列化；Backend 延迟缓存文档搜索语料并导出轻量 `getInstalledContractToolBytePaths` 替代 CLI 大对象克隆，简化 CLI 命令注册复用。
+- 开发、文档与路线图：`.github/workflows/release.yml` 将 npm dist-tag 传播检查窗口从 2 分钟延长至 6 分钟并加上 `--prefer-online`；重新生成双语契约文档、`getting-started.md` 与 `README*`，并在 `ROADMAP.md` / `ROADMAP_EN.md` 正式登记 `v0.10.0` 契约瘦身与架构减负计划（`BACKEND_CONTRACT_VERSION 4.0.0`、纯 ESM、轻量文件锁等）。
+
 ## v0.8.x
 
 ### v0.8.1（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.8.1)）

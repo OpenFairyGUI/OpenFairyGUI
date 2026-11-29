@@ -84,6 +84,11 @@ export function focusContractIssues(issues: readonly ContractIssue[], input: unk
 	});
 }
 
+const wireSchemaCache = {
+	input: new WeakMap<z.ZodObject, Record<string, unknown>>(),
+	output: new WeakMap<z.ZodObject, Record<string, unknown>>(),
+};
+
 /** Keep SDK discovery dynamic without expanding shared contract definitions. */
 export function compactToolSchema(
 	getSchema: () => z.ZodObject,
@@ -95,8 +100,17 @@ export function compactToolSchema(
 	// Metadata is read/enumerated by SDK discovery, not tool registration. Defer both
 	// contract compilation and JSON conversion until a tool is called or listed.
 	let metadata: Record<string, unknown> | undefined;
-	const getMetadata = () =>
-		(metadata ??= { ...z.toJSONSchema(getSchema(), { target: 'draft-07', io, reused: 'ref' }) });
+	const getMetadata = () => {
+		if (metadata) return metadata;
+		const schema = getSchema();
+		let cached = wireSchemaCache[io].get(schema);
+		if (!cached) {
+			cached = { ...z.toJSONSchema(schema, { target: 'draft-07', io, reused: 'ref' }) };
+			wireSchemaCache[io].set(schema, cached);
+		}
+		metadata = { ...cached };
+		return metadata;
+	};
 	const lazyMetadata = new Proxy(
 		{},
 		{

@@ -126,10 +126,11 @@ export class AuthoringService {
 					meta,
 				);
 			}
-			// The authoritative session, including source bytes, never enters the preview executor.
-			const project = structuredClone(session.project);
-			detachSharedByteViews(project);
-			const result = await applyUamTransactionAppAsync({ project, operations: queuedInput.operations });
+			// The authoritative session project is never mutated by transaction application or impact preview.
+			const result = await applyUamTransactionAppAsync({
+				project: session.project,
+				operations: queuedInput.operations,
+			});
 			if (this.context.sessions.get(queuedInput.sessionId) !== session || session.closed) {
 				return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
 			}
@@ -143,11 +144,7 @@ export class AuthoringService {
 				);
 			}
 			try {
-				const preview = await previewTransactionImpact(
-					{ ...session, project },
-					result.project,
-					Boolean(session.fileSystem),
-				);
+				const preview = await previewTransactionImpact(session, result.project, Boolean(session.fileSystem));
 				if (this.context.sessions.get(queuedInput.sessionId) !== session || session.closed) {
 					return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
 				}

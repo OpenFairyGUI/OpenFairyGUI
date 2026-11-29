@@ -35,6 +35,12 @@ import type { BackendRuntime } from '../runtime.js';
 export type BackendMethodName = keyof BackendRuntime;
 
 export const BACKEND_ENTITY_QUERY_LIMITS = { maxBytes: 262144, maxDepth: 32, maxNodes: 100000 } as const;
+export const BACKEND_BATCH_ENTITY_QUERY_LIMITS = {
+	maxTargets: 50,
+	maxBytes: 262144,
+	maxDepth: 32,
+	maxNodes: 100000,
+} as const;
 export const BACKEND_DISPLAY_NODE_QUERY_LIMITS = {
 	maxBytes: 262144,
 	maxDepth: 32,
@@ -227,6 +233,23 @@ export interface BackendDisplayNodeCandidate {
 	gearCount: number;
 	relationCount: number;
 }
+export interface QueryEntitiesInput {
+	sessionId: string;
+	/** Ordered list of 1..50 entity targets to inspect at the same revision. */
+	targets: BackendEntityTarget[];
+}
+export type BackendBatchEntityEntry =
+	| { target: BackendEntityTarget; ok: true; entity: BackendEntitySnapshot['entity'] }
+	| {
+			target: BackendEntityTarget;
+			ok: false;
+			error: { reason: 'invalid_query' | 'not_found' | 'ambiguous'; message: string };
+	  };
+export interface BackendBatchEntitySnapshot {
+	sessionId: string;
+	revision: number;
+	results: BackendBatchEntityEntry[];
+}
 export interface BackendDisplayNodeQueryResult {
 	sessionId: string;
 	revision: number;
@@ -234,6 +257,27 @@ export interface BackendDisplayNodeQueryResult {
 	totalMatched: number;
 	truncated: boolean;
 	nodes: BackendDisplayNodeCandidate[];
+}
+export interface SearchDisplayNodesInput {
+	sessionId: string;
+	/** Optional package ID to scope the search; omit to search across all packages. */
+	packageId?: string;
+	filter?: DisplayNodeFilter;
+	/** Maximum candidate entries to return (default 50, max 200). */
+	limit?: number;
+}
+export interface BackendCrossComponentDisplayNodeCandidate extends BackendDisplayNodeCandidate {
+	packageId: string;
+	componentResourceId: string;
+	componentName: string;
+}
+export interface BackendDisplayNodeSearchResult {
+	sessionId: string;
+	revision: number;
+	packageId?: string;
+	totalMatched: number;
+	truncated: boolean;
+	nodes: BackendCrossComponentDisplayNodeCandidate[];
 }
 
 /** An exclusive lock owned for the lifetime of one backend session. */
@@ -373,8 +417,21 @@ export interface BackendCapabilities {
 			sourceBytes: false;
 			limits: typeof BACKEND_ENTITY_QUERY_LIMITS;
 		};
+		batchEntityQuery: {
+			kinds: readonly BackendEntityTarget['kind'][];
+			projection: 'properties';
+			sourceBytes: false;
+			limits: typeof BACKEND_BATCH_ENTITY_QUERY_LIMITS;
+		};
 		displayNodeQuery: {
 			scope: 'component';
+			filterFields: readonly (keyof DisplayNodeFilter)[];
+			projection: 'summary';
+			sourceBytes: false;
+			limits: typeof BACKEND_DISPLAY_NODE_QUERY_LIMITS;
+		};
+		displayNodeSearch: {
+			scope: 'project';
 			filterFields: readonly (keyof DisplayNodeFilter)[];
 			projection: 'summary';
 			sourceBytes: false;

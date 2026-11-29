@@ -60,32 +60,71 @@ function failureText(payload: unknown): string {
 	});
 }
 
-function jsonResult(payload: unknown, isError = false, paths: string[][] = []): CallToolResult {
-	const envelope = { backendResult: structuredClone(payload) };
-	function encode(value: unknown, parts: string[]): void {
-		if (!value || typeof value !== 'object') return;
-		const [key, ...rest] = parts;
-		const record = value as Record<string, unknown>;
-		for (const name of key === '*' ? Object.keys(record) : [key]) {
-			if (!Object.hasOwn(record, name)) continue;
-			if (rest.length) encode(record[name], rest);
-			else if (record[name] instanceof Uint8Array) record[name] = Buffer.from(record[name]).toString('base64');
+function encodeBytesAlongPath(value: unknown, parts: readonly string[]): unknown {
+	if (!value || typeof value !== 'object') return value;
+	const [key, ...rest] = parts;
+	if (Array.isArray(value)) {
+		let changed = false;
+		const nextArray = value.map((item, index) => {
+			if (key !== '*' && key !== String(index)) return item;
+			const next = rest.length
+				? encodeBytesAlongPath(item, rest)
+				: item instanceof Uint8Array
+					? Buffer.from(item).toString('base64')
+					: item;
+			if (next !== item) changed = true;
+			return next;
+		});
+		return changed ? nextArray : value;
+	}
+	const record = value as Record<string, unknown>;
+	let copy: Record<string, unknown> | undefined;
+	for (const name of key === '*' ? Object.keys(record) : [key]) {
+		if (!Object.hasOwn(record, name)) continue;
+		const current = record[name];
+		const next = rest.length
+			? encodeBytesAlongPath(current, rest)
+			: current instanceof Uint8Array
+				? Buffer.from(current).toString('base64')
+				: current;
+		if (next !== current) {
+			copy ??= { ...record };
+			copy[name] = next;
 		}
 	}
-	for (const path of paths) encode(envelope, path);
-	const text = JSON.stringify(envelope.backendResult);
+	return copy ?? value;
+}
+
+function jsonResult(
+	payload: unknown,
+	isError = false,
+	paths: readonly string[][] = [],
+): { result: CallToolResult; serializedBytes: number } {
+	let encodedPayload: unknown = payload;
+	if (paths.length > 0) {
+		let envelope: unknown = { backendResult: payload };
+		for (const path of paths) envelope = encodeBytesAlongPath(envelope, path);
+		encodedPayload = (envelope as { backendResult: unknown }).backendResult;
+	}
+	const text = JSON.stringify(encodedPayload);
 	const wirePayload = JSON.parse(text) as unknown;
-	return {
-		content: [
-			{
-				type: 'text',
-				text: isError ? failureText(wirePayload) : 'Result available in structuredContent.backendResult.',
-			},
-		],
-		structuredContent: {
-			backendResult: wirePayload,
+	const content: CallToolResult['content'] = [
+		{
+			type: 'text',
+			text: isError ? failureText(wirePayload) : 'Result available in structuredContent.backendResult.',
 		},
-		isError,
+	];
+	const wrapperBytes =
+		Buffer.byteLength(JSON.stringify({ content, structuredContent: { backendResult: null }, isError }), 'utf8') - 4;
+	return {
+		result: {
+			content,
+			structuredContent: {
+				backendResult: wirePayload,
+			},
+			isError,
+		},
+		serializedBytes: wrapperBytes + Buffer.byteLength(text, 'utf8'),
 	};
 }
 
@@ -112,21 +151,31 @@ function unhandledBackendFailure(startedAt: number): McpUnhandledFailure {
 	};
 }
 
-export async function callOpenFairyGuiBackendTool(
+export interface ExecuteOpenFairyGuiBackendToolOptions {
+	prevalidatedInput?: boolean;
+}
+
+export async function executeOpenFairyGuiBackendTool(
 	runtime: OpenFairyGuiBackendRuntime,
 	name: OpenFairyGuiBackendToolName,
 	input: Record<string, unknown>,
 	policy?: OpenFairyGuiMcpToolPolicy,
+	options: ExecuteOpenFairyGuiBackendToolOptions = {},
 ): Promise<CallToolResult> {
 	const definition = OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.find((entry) => entry.name === name);
 	if (!definition) throw new RangeError(`Unknown OpenFairyGUI backend MCP tool: ${name}`);
 	const bytePaths = CONTRACT_SNAPSHOT.tools[definition.backendMethod].bytePaths;
-	if (!isOpenFairyGuiMcpPayloadWithinBudget(input, bytePaths)) {
-		throw new RangeError('MCP input exceeds the depth, node, key, string, or byte budget.');
+	let parsed: Record<string, unknown>;
+	if (options.prevalidatedInput) {
+		parsed = input;
+	} else {
+		if (!isOpenFairyGuiMcpPayloadWithinBudget(input, bytePaths)) {
+			throw new RangeError('MCP input exceeds the depth, node, key, string, or byte budget.');
+		}
+		const checked = definition.inputSchema.safeParse(input);
+		if (!checked.success) throw new z.ZodRealError(focusContractIssues(checked.error.issues, input));
+		parsed = checked.data as Record<string, unknown>;
 	}
-	const checked = definition.inputSchema.safeParse(input);
-	if (!checked.success) throw new z.ZodRealError(focusContractIssues(checked.error.issues, input));
-	const parsed = checked.data as Record<string, unknown>;
 	const startedAt = Date.now();
 	try {
 		let hostFailure = await policy?.beforeCall(structuredClone(parsed));
@@ -141,16 +190,13 @@ export async function callOpenFairyGuiBackendTool(
 				runtime,
 				definition.backendMethod === 'getCapabilities' ? [] : [decodeToolBytes(parsed, bytePaths)],
 			));
-		let response = jsonResult(
+		let encoded = jsonResult(
 			result,
 			isBackendFailure(result),
 			CONTRACT_SNAPSHOT.tools[definition.backendMethod].outputBytePaths,
 		);
-		if (
-			definition.maxResponseBytes !== undefined &&
-			Buffer.byteLength(JSON.stringify(response), 'utf8') > definition.maxResponseBytes
-		) {
-			response = jsonResult(
+		if (definition.maxResponseBytes !== undefined && encoded.serializedBytes > definition.maxResponseBytes) {
+			encoded = jsonResult(
 				{
 					...unhandledBackendFailure(startedAt),
 					error: {
@@ -163,13 +209,22 @@ export async function callOpenFairyGuiBackendTool(
 			);
 			hostFailure = undefined;
 		}
-		if (hostFailure === undefined) definition.outputSchema.parse(response.structuredContent);
-		else policy!.failureSchema.parse(response.structuredContent?.backendResult);
-		return response;
+		if (hostFailure === undefined) definition.outputSchema.parse(encoded.result.structuredContent);
+		else policy!.failureSchema.parse(encoded.result.structuredContent?.backendResult);
+		return encoded.result;
 	} catch (error) {
 		const failure = unhandledBackendFailure(startedAt);
 		// Callers get a stable envelope without internals; the host keeps the cause on stderr, which stdio leaves free.
 		console.error(`[openfairygui-mcp] ${name} failed (requestId ${failure.meta.requestId}):`, error);
-		return jsonResult(failure, true);
+		return jsonResult(failure, true).result;
 	}
+}
+
+export async function callOpenFairyGuiBackendTool(
+	runtime: OpenFairyGuiBackendRuntime,
+	name: OpenFairyGuiBackendToolName,
+	input: Record<string, unknown>,
+	policy?: OpenFairyGuiMcpToolPolicy,
+): Promise<CallToolResult> {
+	return executeOpenFairyGuiBackendTool(runtime, name, input, policy);
 }

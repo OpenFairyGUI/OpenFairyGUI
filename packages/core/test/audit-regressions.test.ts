@@ -14,6 +14,8 @@ import {
 import { ByteBuffer } from '../src/io/byte-buffer.js';
 import { WriteBuffer } from '../src/io/write-buffer.js';
 import { NodeIO } from '../src/node.js';
+import { applyUamTransaction, liftDocumentToUamProject } from '../src/uam/index.js';
+import { normalizeUamProjectInternal } from '../src/uam/normalize.js';
 import { parseScale9GridString } from '../src/utils/xml-utils.js';
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -202,4 +204,125 @@ test('Component XML preserves multiline/tab attributes, Gear.customEasePath, and
 		?.listChildren()[0] as GTextField | undefined;
 	t.is(rereadLabel?.getText(), 'Line1\n\tLine2');
 	t.is(rereadLabel?.listGears()[0]?.getCustomEasePath(), 'M0,0 C0.2,0.8 0.8,0.2 1,1');
+});
+
+test('normalizeUamProjectInternal preserves non-shared bytes when cloneBytes=false, detaches SharedArrayBuffer, and applyUamTransaction isolates caller bytes', (t) => {
+	const doc = new Document();
+	const pkg = doc.createPackage('Main').setId('pkg001');
+	const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+	const img = doc
+		.createImageResource('icon')
+		.setId('img001')
+		.setPath('/')
+		.setFileName('icon.png')
+		.setSourceData(doc.createBuffer().setURI('icon.png').setData(pngBytes));
+	const comp = doc.createComponent('Panel').setId('cmp001').setPath('/').setSize(100, 100);
+	pkg.addResource(img).addResource(comp);
+
+	const project = liftDocumentToUamProject(doc);
+	const asset = project.packages[0]!.resources.find((r) => r.kind === 'image')!;
+	t.truthy(asset.sourceBytes);
+
+	// Internal zero-copy mode reuses non-shared Uint8Array references.
+	const sharedView = normalizeUamProjectInternal(project, { cloneBytes: false });
+	const sharedAsset = sharedView.packages[0]!.resources.find((r) => r.kind === 'image')!;
+	t.is(sharedAsset.sourceBytes, asset.sourceBytes);
+
+	// SharedArrayBuffer-backed Uint8Array is always detached even when cloneBytes=false.
+	if (typeof SharedArrayBuffer !== 'undefined') {
+		const sab = new Uint8Array(new SharedArrayBuffer(4));
+		sab.set([1, 2, 3, 4]);
+		asset.sourceBytes = sab;
+		const detached = normalizeUamProjectInternal(project, { cloneBytes: false });
+		const detachedAsset = detached.packages[0]!.resources.find((r) => r.kind === 'image')!;
+		t.not(detachedAsset.sourceBytes, sab);
+		t.false(detachedAsset.sourceBytes!.buffer instanceof SharedArrayBuffer);
+		t.deepEqual([...detachedAsset.sourceBytes!], [1, 2, 3, 4]);
+		asset.sourceBytes = new Uint8Array(pngBytes);
+	}
+
+	// Public applyUamTransaction must still isolate input and output sourceBytes from caller mutation.
+	const originalBytes = asset.sourceBytes!;
+	const next = applyUamTransaction(project, [
+		{
+			kind: 'setComponentProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+			props: { size: { width: 200, height: 150 } },
+		},
+	]);
+	const nextAsset = next.packages[0]!.resources.find((r) => r.kind === 'image')!;
+	t.not(nextAsset.sourceBytes, originalBytes);
+	originalBytes[0] = 0x00;
+	t.is(nextAsset.sourceBytes![0], 0x89);
+});
+
+test('setDisplayNodeProps supports name/relations and moveDisplayNode reorders z-order with validation', (t) => {
+	const doc = new Document();
+	const pkg = doc.createPackage('Main').setId('pkg001');
+	const comp = doc.createComponent('Panel').setId('cmp001').setPath('/').setSize(200, 100);
+	const first = doc.createGTextField('first').setId('n1').setText('A');
+	const second = doc.createGTextField('second').setId('n2').setText('B');
+	const third = doc.createGTextField('third').setId('n3').setText('C');
+	comp.addChild(first).addChild(second).addChild(third);
+	pkg.addResource(comp);
+
+	const project = liftDocumentToUamProject(doc);
+	const updated = applyUamTransaction(project, [
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+			props: {
+				name: 'renamedSecond',
+				relations: [{ targetNodeId: 'n1', type: RelationType.Right_Right, usePercent: false }],
+			},
+		},
+		{
+			kind: 'moveDisplayNode',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n3' },
+			toIndex: 0,
+		},
+	]);
+	const outComp = updated.packages[0]!.resources[0]!;
+	t.is(outComp.kind, 'component');
+	if (outComp.kind !== 'component') return;
+	t.deepEqual(
+		outComp.component.displayList.map((n) => [n.id, n.name]),
+		[
+			['n3', 'third'],
+			['n1', 'first'],
+			['n2', 'renamedSecond'],
+		],
+	);
+	t.deepEqual(outComp.component.displayList[2]!.relations, [
+		{ targetNodeId: 'n1', type: RelationType.Right_Right, usePercent: false },
+	]);
+
+	// Invalid relation type & out-of-bounds toIndex must be rejected cleanly.
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+				props: { relations: [{ targetNodeId: 'n1', type: 99, usePercent: false }] },
+			},
+		]),
+	);
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'moveDisplayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n3' },
+				toIndex: 5,
+			},
+		]),
+	);
+	t.throws(() =>
+		applyUamTransaction(project, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n2' },
+				props: { relations: [{ targetNodeId: 'missing_node', type: RelationType.Size, usePercent: false }] },
+			},
+		]),
+	);
 });

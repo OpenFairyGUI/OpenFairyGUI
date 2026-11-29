@@ -4,6 +4,25 @@
 
 ## Unreleased
 
+## v0.9.x
+
+### v0.9.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.9.0))
+
+Non-breaking performance optimizations, UAM transaction engine unification, and Agent/CLI read-write enhancements: without breaking public APIs or bumping `BACKEND_CONTRACT_VERSION` (`3.0.0`), eliminate redundant transaction byte cloning and unify all operations into `transaction-uam-apply`, consolidate `ui://` reference walkers, externalize Core bundle dependencies, and optimize MCP/CLI/docs paths; add display-node `name`/`relations` edits and `moveDisplayNode` (42 operations), cross-component `searchDisplayNodes` and batch `queryEntities` (20 methods, capability schema 17), CLI `prune`/`rename`/`codegen`, and `ofgui tx apply` stdin (`--ops -`) with default revision 0.
+
+Features:
+
+- core: Add `name` and `relations` (validated `0..24`) support to `setDisplayNodeProps` and introduce `moveDisplayNode` for component z-order updates, expanding formal UAM operations to 42 without breaking changes.
+- backend, mcp: Add cross-component / package-scoped `searchDisplayNodes` and batched `queryEntities` (1..50 targets with inline per-target `not_found`/`ambiguous` results), exposed via `openfairygui_backend_search_display_nodes` and `openfairygui_backend_query_entities` (20 Backend methods / 21 MCP tools total); bump capability schema version to 17 (`BACKEND_CONTRACT_VERSION` stays `3.0.0`, non-breaking).
+- cli: Add `ofgui prune` (`--dry-run`, `--json`), `ofgui rename` (`--package`, `--resource`, `--to`, `--no-update-references`, `--dry-run`, `--json`), and `ofgui codegen` (`--output`, `--project-type`, `--json`), bringing CLI commands to 19; enhance `ofgui tx apply` to accept `--ops -` from stdin and default `--expected-revision` to `0`.
+
+Other:
+
+- core, backend: Add internal `normalizeUamProjectInternal(..., { cloneBytes: false })` (still detaching `SharedArrayBuffer`) and reuse normalized baseline/projected state across preflight, apply, and `authoring-service` to eliminate 7–8 redundant full-project byte clones per transaction; migrate the remaining 14 resource/controller/transition/gear operations into `transaction-uam-apply` and delete `transaction-document-apply.ts`.
+- core, functions: Add and export `ParsedUiUrl`, `parseUiUrl`, and `extractUiUrls` in `@openfairygui/core`, extract shared `packages/core/src/uam/ui-references.ts` to deduplicate validation/preflight walkers, and extend `packages/functions/src/publish/resource-references.ts` for shared reuse by `prune`.
+- core, backend, cli, mcp: Externalize `jpeg-js`/`pako` from `@openfairygui/core` main entries (keeping bundling only in the worker) with an isolated `interop` chunk to prevent CJS cycles; cache draft-07 wire schemas per `ZodObject` in MCP while skipping redundant input validation and non-byte deep clones/serialization; lazily cache Backend doc search corpus, expose lightweight `getInstalledContractToolBytePaths` for CLI, and deduplicate CLI command registration.
+- Development, docs, and roadmap: Extend `.github/workflows/release.yml` npm dist-tag verification from 2 to 6 minutes with `--prefer-online`; regenerate bilingual contracts, `getting-started`, and README product facts; record `v0.10.0` breaking contract-slimming and architectural simplification plans in `ROADMAP.md` and `ROADMAP_EN.md` (`BACKEND_CONTRACT_VERSION 4.0.0`, pure ESM, lightweight file lock).
+
 ## v0.8.x
 
 ### v0.8.1 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.8.1))

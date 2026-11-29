@@ -1,4 +1,13 @@
-import { GearType, parseURL, type Component, type Document, type Gear, type Package } from '@openfairygui/core';
+import {
+	extractUiUrls,
+	GearType,
+	parseUiUrl,
+	parseURL,
+	type Component,
+	type Document,
+	type Gear,
+	type Package,
+} from '@openfairygui/core';
 import type { HasOptionalFont } from '../shared-types.js';
 
 interface ReferenceItem {
@@ -46,6 +55,8 @@ interface ReferenceChild extends HasOptionalFont {
 
 interface ReferenceComponent {
 	listChildren(): ReferenceChild[];
+	getDesignImage?(): string;
+	getHitTest?(): string;
 	getAddedToStageSound?(): string;
 	getRemovedFromStageSound?(): string;
 	getDropdown?(): string;
@@ -61,6 +72,42 @@ interface ReferenceComponent {
 export interface PackageResourceReferences {
 	localResourceIds: Set<string>;
 	packageIds: Set<string>;
+	/** All referenced resources across local and external packages as `${packageId}:${resourceId}`. */
+	resourceKeys: Set<string>;
+}
+
+interface ComponentReferenceWalkOptions {
+	includeClearedOnPublish?: boolean;
+	includeExternalFonts?: boolean;
+	includeDesignTime?: boolean;
+}
+
+export function resolveUiReference(
+	url: string | null | undefined,
+	doc?: Document,
+): { packageId: string; resourceId: string } | null {
+	if (!url) return null;
+	const parsed = parseUiUrl(url);
+	if (!parsed) return null;
+	if (parsed.kind === 'named') {
+		if (doc) {
+			const root = doc.getRoot();
+			const pkg =
+				root.getPackageById(parsed.packageKey) ??
+				root.listPackages().find((candidate) => candidate.getName() === parsed.packageKey);
+			if (pkg) {
+				const res =
+					pkg.getResourceById(parsed.resourceKey) ??
+					pkg.listResources().find((candidate) => candidate.getName() === parsed.resourceKey);
+				return { packageId: pkg.getId(), resourceId: res ? res.getId() : parsed.resourceKey };
+			}
+		}
+		return { packageId: parsed.packageKey, resourceId: parsed.resourceKey };
+	}
+	if (parsed.body.length > 8) {
+		return { packageId: parsed.body.slice(0, 8), resourceId: parsed.body.slice(8) };
+	}
+	return null;
 }
 
 function addReference(
@@ -70,6 +117,7 @@ function addReference(
 	resourceId: string,
 ): void {
 	if (!packageId || !resourceId) return;
+	target.resourceKeys.add(`${packageId}:${resourceId}`);
 	if (packageId === ownerPackageId) target.localResourceIds.add(resourceId);
 	else target.packageIds.add(packageId);
 }
@@ -80,31 +128,8 @@ function addUiReference(
 	value: string | null | undefined,
 	doc?: Document,
 ): void {
-	if (!value?.startsWith('ui://')) return;
-	const reference = value.slice(5);
-	const slashIndex = reference.indexOf('/');
-	if (slashIndex >= 0) {
-		const pkgToken = reference.slice(0, slashIndex);
-		const resToken = reference.slice(slashIndex + 1);
-		if (doc) {
-			const root = doc.getRoot();
-			const pkg =
-				root.getPackageById(pkgToken) ??
-				root.listPackages().find((candidate) => candidate.getName() === pkgToken);
-			if (pkg) {
-				const res =
-					pkg.getResourceById(resToken) ??
-					pkg.listResources().find((candidate) => candidate.getName() === resToken);
-				addReference(target, ownerPackageId, pkg.getId(), res ? res.getId() : resToken);
-				return;
-			}
-		}
-		addReference(target, ownerPackageId, pkgToken, resToken);
-		return;
-	}
-	if (reference.length > 8) {
-		addReference(target, ownerPackageId, reference.slice(0, 8), reference.slice(8));
-	}
+	const resolved = resolveUiReference(value, doc);
+	if (resolved) addReference(target, ownerPackageId, resolved.packageId, resolved.resourceId);
 }
 
 function addTextReferences(
@@ -114,8 +139,8 @@ function addTextReferences(
 	doc?: Document,
 ): void {
 	if (!value) return;
-	for (const match of value.matchAll(/ui:\/\/([^\s"'<>[\]]+)/giu)) {
-		addUiReference(target, ownerPackageId, `ui://${match[1] ?? ''}`, doc);
+	for (const url of extractUiUrls(value)) {
+		addUiReference(target, ownerPackageId, url, doc);
 	}
 }
 
@@ -140,12 +165,15 @@ function addFontReferences(
 	ownerPackageId: string,
 	value: string | string[] | null | undefined,
 	doc?: Document,
+	includeExternalFonts = false,
 ): void {
 	for (const entry of Array.isArray(value) ? value : [value]) {
-		const reference = entry ? parseURL(entry) : null;
-		const resource =
-			reference && doc?.getRoot().getPackageById(reference.packageId)?.getResourceById(reference.resourceId);
-		if (resource?.propertyType === 'FontResource' && resource.isExternalFont()) continue;
+		if (!includeExternalFonts) {
+			const reference = entry ? parseURL(entry) : null;
+			const resource =
+				reference && doc?.getRoot().getPackageById(reference.packageId)?.getResourceById(reference.resourceId);
+			if (resource?.propertyType === 'FontResource' && resource.isExternalFont()) continue;
+		}
 		addUiReference(target, ownerPackageId, entry, doc);
 	}
 }
@@ -155,21 +183,40 @@ function collectComponentReferences(
 	ownerPackageId: string,
 	component: Component,
 	doc?: Document,
+	walkOptions: ComponentReferenceWalkOptions = {},
 ): void {
+	const includeCleared = walkOptions.includeClearedOnPublish ?? false;
+	const includeExternalFonts = walkOptions.includeExternalFonts ?? false;
+	const includeDesignTime = walkOptions.includeDesignTime ?? false;
 	const referenceComponent = component as unknown as ReferenceComponent;
+
+	if (includeDesignTime) {
+		addUiReference(target, ownerPackageId, referenceComponent.getDesignImage?.(), doc);
+		const hitTest = referenceComponent.getHitTest?.();
+		if (hitTest) {
+			const hitId = hitTest.split(',')[0]?.trim();
+			if (hitId) addReference(target, ownerPackageId, ownerPackageId, hitId);
+		}
+	}
+
 	for (const child of referenceComponent.listChildren()) {
 		const sourceId = child.getSrc?.();
+		const sourcePackageId = child.getPackageId?.()?.trim();
 		if (sourceId) {
 			if (sourceId.startsWith('ui://')) addUiReference(target, ownerPackageId, sourceId, doc);
-			else target.localResourceIds.add(sourceId);
+			else {
+				target.localResourceIds.add(sourceId);
+				target.resourceKeys.add(`${sourcePackageId || ownerPackageId}:${sourceId}`);
+			}
 		}
-		const sourcePackageId = child.getPackageId?.()?.trim();
 		if (sourcePackageId && sourcePackageId !== ownerPackageId) target.packageIds.add(sourcePackageId);
 
-		addFontReferences(target, ownerPackageId, child.getFont?.(), doc);
-		if (!child.getAutoClearText?.()) addTextReferences(target, ownerPackageId, child.getText?.(), doc);
+		addFontReferences(target, ownerPackageId, child.getFont?.(), doc, includeExternalFonts);
+		if (includeCleared || !child.getAutoClearText?.()) {
+			addTextReferences(target, ownerPackageId, child.getText?.(), doc);
+		}
 		for (const reference of [
-			child.getClearOnPublish?.() ? undefined : child.getUrl?.(),
+			!includeCleared && child.getClearOnPublish?.() ? undefined : child.getUrl?.(),
 			child.getDefaultItem?.(),
 			child.getIcon?.(),
 			child.getSelectedIcon?.(),
@@ -185,10 +232,12 @@ function collectComponentReferences(
 		]) {
 			addUiReference(target, ownerPackageId, reference, doc);
 		}
-		for (const item of child.getInstanceAutoClearItems?.() ? [] : (child.getInstanceComboItems?.() ?? [])) {
+		for (const item of !includeCleared && child.getInstanceAutoClearItems?.()
+			? []
+			: (child.getInstanceComboItems?.() ?? [])) {
 			addUiReference(target, ownerPackageId, item.icon, doc);
 		}
-		for (const item of child.getAutoClearItems?.() ? [] : (child.getListItems?.() ?? [])) {
+		for (const item of !includeCleared && child.getAutoClearItems?.() ? [] : (child.getListItems?.() ?? [])) {
 			addUiReference(target, ownerPackageId, item.icon, doc);
 			addUiReference(target, ownerPackageId, item.selectedIcon, doc);
 			addUiReference(target, ownerPackageId, item.url, doc);
@@ -206,16 +255,21 @@ function collectComponentReferences(
 			doc,
 		);
 		for (const gear of child.listGears?.() ?? []) {
-			const values =
-				gear.getGearType() === GearType.Text || gear.getGearType() === GearType.Icon
-					? Object.values(gear.getPageValues())
-					: gear.getValues();
-			addUnknownReferences(target, ownerPackageId, values, doc);
+			if (includeCleared) {
+				addUnknownReferences(target, ownerPackageId, gear.getValues?.(), doc);
+				addUnknownReferences(target, ownerPackageId, Object.values(gear.getPageValues?.() ?? {}), doc);
+			} else {
+				const values =
+					gear.getGearType() === GearType.Text || gear.getGearType() === GearType.Icon
+						? Object.values(gear.getPageValues())
+						: gear.getValues();
+				addUnknownReferences(target, ownerPackageId, values, doc);
+			}
 			addUnknownReferences(target, ownerPackageId, gear.getDefaultValue?.(), doc);
 		}
 	}
 
-	addFontReferences(target, ownerPackageId, referenceComponent.getFont?.(), doc);
+	addFontReferences(target, ownerPackageId, referenceComponent.getFont?.(), doc, includeExternalFonts);
 	for (const reference of [
 		referenceComponent.getAddedToStageSound?.(),
 		referenceComponent.getRemovedFromStageSound?.(),
@@ -236,7 +290,7 @@ function collectComponentReferences(
 	}
 }
 
-export interface CollectPackageResourceReferencesOptions {
+export interface CollectPackageResourceReferencesOptions extends ComponentReferenceWalkOptions {
 	/**
 	 * When true, perform transitive reachability traversal starting only from
 	 * exported resources (matching FairyGUI Editor publish reachability).
@@ -246,6 +300,8 @@ export interface CollectPackageResourceReferencesOptions {
 	includeBranches?: boolean;
 	/** Active branch name when includeBranches is false. */
 	activeBranch?: string;
+	/** When true, also traverse components marked as excluded from publish atlases (e.g. for prune). */
+	includeExcludedComponents?: boolean;
 }
 
 function buildBranchVariantKey(resource: { propertyType: string; getPath(): string; getName(): string }): string {
@@ -269,14 +325,17 @@ export function collectPackageResourceReferences(
 	const references: PackageResourceReferences = {
 		localResourceIds: new Set<string>(),
 		packageIds: new Set<string>(),
+		resourceKeys: new Set<string>(),
 	};
-	const excludedResourceIds = new Set(pkg.getSourceAtlasSettings().excludedResourceIds);
+	const excludedResourceIds = options.includeExcludedComponents
+		? new Set<string>()
+		: new Set(pkg.getSourceAtlasSettings().excludedResourceIds);
 	const resources = pkg.listResources();
 
 	if (!options.exportedOnly) {
 		for (const resource of resources) {
 			if (resource.propertyType === 'Component' && !excludedResourceIds.has(resource.getId())) {
-				collectComponentReferences(references, pkg.getId(), resource, doc);
+				collectComponentReferences(references, pkg.getId(), resource, doc, options);
 			}
 		}
 		return references;
@@ -347,9 +406,11 @@ export function collectPackageResourceReferences(
 		const stepRefs: PackageResourceReferences = {
 			localResourceIds: new Set<string>(),
 			packageIds: new Set<string>(),
+			resourceKeys: new Set<string>(),
 		};
-		collectComponentReferences(stepRefs, pkg.getId(), component, doc);
+		collectComponentReferences(stepRefs, pkg.getId(), component, doc, options);
 		for (const pkgId of stepRefs.packageIds) references.packageIds.add(pkgId);
+		for (const key of stepRefs.resourceKeys) references.resourceKeys.add(key);
 		for (const localId of stepRefs.localResourceIds) {
 			references.localResourceIds.add(localId);
 			const target = resourcesById.get(localId);

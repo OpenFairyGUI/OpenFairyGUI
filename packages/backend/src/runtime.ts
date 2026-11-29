@@ -31,8 +31,12 @@ import type {
 	GetProjectOutlineInput,
 	QueryDisplayNodesInput,
 	BackendDisplayNodeQueryResult,
+	SearchDisplayNodesInput,
+	BackendDisplayNodeSearchResult,
 	QueryEntityInput,
 	BackendEntitySnapshot,
+	QueryEntitiesInput,
+	BackendBatchEntitySnapshot,
 	EntityQueryError,
 	ReadSessionStateInput,
 	ReadResourceBytesInput,
@@ -194,10 +198,22 @@ export class BackendRuntime {
 		return this.readService.queryEntity(input);
 	}
 
+	public queryEntities(
+		input: QueryEntitiesInput,
+	): BackendResult<BackendBatchEntitySnapshot, SessionNotFoundError | EntityQueryError> {
+		return this.readService.queryEntities(input);
+	}
+
 	public queryDisplayNodes(
 		input: QueryDisplayNodesInput,
 	): BackendResult<BackendDisplayNodeQueryResult, SessionNotFoundError | EntityQueryError> {
 		return this.readService.queryDisplayNodes(input);
+	}
+
+	public searchDisplayNodes(
+		input: SearchDisplayNodesInput,
+	): BackendResult<BackendDisplayNodeSearchResult, SessionNotFoundError | EntityQueryError> {
+		return this.readService.searchDisplayNodes(input);
 	}
 
 	public readSessionState(

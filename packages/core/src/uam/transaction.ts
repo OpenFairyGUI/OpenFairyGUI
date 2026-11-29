@@ -1,11 +1,12 @@
 import { clearBrowserRasterValidation, prepareBrowserRasterValidation } from '../utils/image-info.js';
-import { liftDocumentToUamProject, materializeUamProject } from './bridge.js';
 import type { UamProject } from './model.js';
 import { normalizeUamProject } from './normalize.js';
 import { UamTransactionError, type UamTransactionOperation } from './transaction-contracts.js';
-import { applyDocumentOperation } from './transaction-document-apply.js';
-import { assertTransactionOperationShapes, assertTransactionSupported } from './transaction-preflight.js';
-import { asTransactionError, findProjectedResource, selectorDetails } from './transaction-shared.js';
+import {
+	assertNormalizedTransactionSupportedAndProject,
+	assertTransactionOperationShapes,
+} from './transaction-preflight.js';
+import { asTransactionError, findProjectedResource } from './transaction-shared.js';
 import { applyUamNativeOperations, canApplyOperationsInUam } from './transaction-uam-apply.js';
 import { validateUamProject } from './validate.js';
 
@@ -60,9 +61,9 @@ function applyNormalizedUamTransaction(baseline: UamProject, operations: UamTran
 }
 
 function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransactionOperation[]): UamProject {
-	assertTransactionSupported(baseline, operations);
+	const projected = assertNormalizedTransactionSupportedAndProject(baseline, operations);
 	if (canApplyOperationsInUam(operations)) {
-		return applyUamNativeOperations(baseline, operations);
+		return projected ?? applyUamNativeOperations(baseline, operations, { cloneBytes: false });
 	}
 
 	const baselineIssues = validateUamProject(baseline);
@@ -76,25 +77,10 @@ function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransac
 		);
 	}
 
-	const workingDocument = materializeUamProject(baseline);
-	for (const [opIndex, operation] of operations.entries()) {
-		try {
-			applyDocumentOperation(workingDocument, operation);
-		} catch (error) {
-			throw asTransactionError(error, {
-				code: error instanceof UamTransactionError ? error.code : 'execution_failure',
-				opIndex,
-				opId: operation.opId,
-				opKind: operation.kind,
-				selector:
-					'selector' in operation
-						? selectorDetails(operation.selector as unknown as Record<string, unknown>)
-						: undefined,
-			});
-		}
-	}
-
-	const result = normalizeUamProject(liftDocumentToUamProject(workingDocument));
+	const result = applyUamNativeOperations(baseline, operations, {
+		cloneBytes: false,
+		validateAttachedGears: true,
+	});
 	const resultIssues = validateUamProject(result);
 	if (resultIssues.length > 0) {
 		throw new UamTransactionError(

@@ -1,9 +1,17 @@
 import { applyDisplayNodePropsUpdate } from './property-updates.js';
-import type { UamAssetResource, UamComponentResource, UamPackage, UamProject } from './model.js';
+import type { UamAssetResource, UamComponentResource, UamDisplayNode, UamPackage, UamProject } from './model.js';
+import { probeRasterImageDimensions, rasterImageFormatFromFileName } from '../utils/image-info.js';
 import { normalizeResourceFolderPath, resourceFolderName, resourceFolderParentPath } from '../utils/resource-folder.js';
 import { deriveMovieClipModelFromJta } from '../utils/jta-parser.js';
-import { normalizeUamProject } from './normalize.js';
-import { UamTransactionError, type UamTransactionOperation } from './transaction-contracts.js';
+import { normalizeUamProject, normalizeUamProjectInternal } from './normalize.js';
+import { defaultAssetSourcePath } from './project-source-files.js';
+import {
+	UamTransactionError,
+	type UamControllerSelector,
+	type UamGearSelector,
+	type UamTransactionOperation,
+	type UamTransitionSelector,
+} from './transaction-contracts.js';
 import {
 	asTransactionError,
 	findComponentSpec,
@@ -15,6 +23,7 @@ import {
 	isLifecycleOperation,
 	isResourceLifecycleOperation,
 	isUamNativeOperation,
+	renamedResourceFileName,
 	selectorDetails,
 	type UamDisplayListRewriteOperation,
 	type UamLifecycleOperation,
@@ -179,9 +188,139 @@ export function applyUamLifecycleOperation(project: UamProject, operation: UamLi
 	}
 }
 
+function requireComponentSpec(
+	project: UamProject,
+	selector: { packageId: string; componentResourceId: string },
+): UamComponentResource {
+	const found = findResourceSpecWithPath(project, {
+		packageId: selector.packageId,
+		resourceId: selector.componentResourceId,
+	});
+	if (!found) {
+		if (!findPackageSpec(project, selector.packageId)) {
+			throw new Error(`Package "${selector.packageId}" was not found.`);
+		}
+		throw new Error(`Resource "${selector.componentResourceId}" was not found in package "${selector.packageId}".`);
+	}
+	if (found.resource.kind !== 'component') {
+		throw new Error(`Resource "${selector.componentResourceId}" is not a component.`);
+	}
+	return found.resource;
+}
+
+function requireDisplayNodeSpec(
+	project: UamProject,
+	selector: { packageId: string; componentResourceId: string; displayNodeId: string },
+): { component: UamComponentResource; node: UamDisplayNode } {
+	const component = requireComponentSpec(project, selector);
+	const node = component.component.displayList.find((candidate) => candidate.id === selector.displayNodeId);
+	if (!node) {
+		throw new Error(
+			`Display node "${selector.displayNodeId}" was not found in component "${selector.componentResourceId}".`,
+		);
+	}
+	return { component, node };
+}
+
+function resolveUniqueControllerIndex(component: UamComponentResource, selector: UamControllerSelector): number {
+	const matches: number[] = [];
+	for (const [index, controller] of component.component.controllers.entries()) {
+		if (controller.name === selector.controllerName) matches.push(index);
+	}
+	if (matches.length === 0) {
+		throw new Error(
+			`Controller "${selector.controllerName}" was not found in component "${selector.componentResourceId}".`,
+		);
+	}
+	if (matches.length > 1) {
+		throw new UamTransactionError(
+			`Controller selector "${selector.controllerName}" is ambiguous in component "${selector.componentResourceId}".`,
+			{
+				code: 'selector_ambiguity',
+				selector: selectorDetails(selector as unknown as Record<string, unknown>),
+			},
+		);
+	}
+	return matches[0]!;
+}
+
+function resolveUniqueTransitionIndex(component: UamComponentResource, selector: UamTransitionSelector): number {
+	const matches: number[] = [];
+	for (const [index, transition] of component.component.transitions.entries()) {
+		if (transition.name === selector.transitionName) matches.push(index);
+	}
+	if (matches.length === 0) {
+		throw new Error(
+			`Transition "${selector.transitionName}" was not found in component "${selector.componentResourceId}".`,
+		);
+	}
+	if (matches.length > 1) {
+		throw new UamTransactionError(
+			`Transition selector "${selector.transitionName}" is ambiguous in component "${selector.componentResourceId}".`,
+			{
+				code: 'selector_ambiguity',
+				selector: selectorDetails(selector as unknown as Record<string, unknown>),
+			},
+		);
+	}
+	return matches[0]!;
+}
+
+function hasControllerGear(node: UamDisplayNode, selector: Pick<UamGearSelector, 'kind' | 'controllerName'>): boolean {
+	return node.gears.some((gear) => gear.kind === selector.kind && gear.controllerName === selector.controllerName);
+}
+
+function resolveUniqueGearIndex(node: UamDisplayNode, selector: UamGearSelector): number {
+	const matches: number[] = [];
+	for (const [index, gear] of node.gears.entries()) {
+		if (gear.kind === selector.kind && gear.controllerName === selector.controllerName) {
+			matches.push(index);
+		}
+	}
+	if (matches.length === 0) {
+		throw new Error(
+			`${selector.kind} gear for controller "${selector.controllerName}" was not found on node "${selector.displayNodeId}".`,
+		);
+	}
+	if (matches.length > 1) {
+		throw new UamTransactionError(
+			`${selector.kind} gear selector is ambiguous on node "${selector.displayNodeId}" for controller "${selector.controllerName}".`,
+			{
+				code: 'selector_ambiguity',
+				selector: selectorDetails(selector as unknown as Record<string, unknown>),
+			},
+		);
+	}
+	return matches[0]!;
+}
+
+function assetPrimaryFileName(resource: UamAssetResource): string {
+	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? '';
+}
+
+function setAssetPrimaryFileName(resource: UamAssetResource, fileName: string): void {
+	if (resource.kind === 'image' || resource.kind === 'movieClip' || resource.kind === 'font') {
+		resource.fileName = fileName;
+		return;
+	}
+	resource.file = fileName;
+}
+
+function resourceNameFromFileName(fileName: string): string {
+	const extensionIndex = fileName.lastIndexOf('.');
+	return extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+}
+
+function pinAssetSourcePath(resource: UamAssetResource): void {
+	if (resource.sourceBytes !== undefined && !resource.sourcePath) {
+		resource.sourcePath = defaultAssetSourcePath(resource);
+	}
+}
+
 export function applyUamDisplayListRewriteOperation(
 	project: UamProject,
 	operation: UamDisplayListRewriteOperation,
+	options?: { validateAttachedGears?: boolean },
 ): void {
 	switch (operation.kind) {
 		case 'attachDisplayNode': {
@@ -201,11 +340,38 @@ export function applyUamDisplayListRewriteOperation(
 				component.component.displayList.length,
 				'attachDisplayNode.atIndex',
 			);
-			component.component.displayList.splice(
-				operation.atIndex,
-				0,
-				structuredClone(withDefaultOwnPackageRef(operation.selector.packageId, operation.node)),
+			const attachedNode = structuredClone(
+				withDefaultOwnPackageRef(operation.selector.packageId, operation.node),
 			);
+			if (options?.validateAttachedGears && attachedNode.gears.length > 0) {
+				const seen = new Set<string>();
+				for (const gear of attachedNode.gears) {
+					const gearSelector: UamGearSelector = {
+						packageId: operation.selector.packageId,
+						componentResourceId: operation.selector.componentResourceId,
+						displayNodeId: attachedNode.id,
+						kind: gear.kind,
+						controllerName: gear.controllerName,
+					};
+					const key = `${gear.kind}\0${gear.controllerName}`;
+					if (seen.has(key)) {
+						throw new UamTransactionError(
+							`${gearSelector.kind} gear for controller "${gearSelector.controllerName}" already exists on node "${gearSelector.displayNodeId}".`,
+							{
+								code: 'selector_ambiguity',
+								selector: selectorDetails(gearSelector as unknown as Record<string, unknown>),
+							},
+						);
+					}
+					seen.add(key);
+					resolveUniqueControllerIndex(component, {
+						packageId: gearSelector.packageId,
+						componentResourceId: gearSelector.componentResourceId,
+						controllerName: gearSelector.controllerName,
+					});
+				}
+			}
+			component.component.displayList.splice(operation.atIndex, 0, attachedNode);
 			return;
 		}
 		case 'detachDisplayNode': {
@@ -217,6 +383,24 @@ export function applyUamDisplayListRewriteOperation(
 			}
 			const nodeIndex = found.component.component.displayList.indexOf(found.node);
 			found.component.component.displayList.splice(nodeIndex, 1);
+			return;
+		}
+		case 'moveDisplayNode': {
+			const found = findDisplayNodeSpecWithPath(project, operation.selector);
+			if (!found) {
+				throw new Error(
+					`Display node "${operation.selector.displayNodeId}" was not found in component "${operation.selector.componentResourceId}".`,
+				);
+			}
+			const list = found.component.component.displayList;
+			if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0 || operation.toIndex >= list.length) {
+				throw new Error(`moveDisplayNode.toIndex ${operation.toIndex} is out of bounds.`);
+			}
+			const fromIndex = list.indexOf(found.node);
+			if (fromIndex !== operation.toIndex) {
+				list.splice(fromIndex, 1);
+				list.splice(operation.toIndex, 0, found.node);
+			}
 			return;
 		}
 	}
@@ -301,7 +485,11 @@ export function canApplyOperationsInUam(operations: UamTransactionOperation[]): 
 	);
 }
 
-function applyUamNativeOperation(project: UamProject, operation: UamTransactionOperation): void {
+function applyUamNativeOperation(
+	project: UamProject,
+	operation: UamTransactionOperation,
+	options?: { validateAttachedGears?: boolean },
+): void {
 	switch (operation.kind) {
 		case 'updateProjectSettings':
 			project.settings = structuredClone(operation.settings);
@@ -311,6 +499,74 @@ function applyUamNativeOperation(project: UamProject, operation: UamTransactionO
 			pkg.compressPNG = operation.settings.compressPNG;
 			pkg.jpegQuality = operation.settings.jpegQuality;
 			pkg.publish = structuredClone(operation.settings.publish);
+			return;
+		}
+		case 'renameResource': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found) {
+				throw new Error(
+					`Resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			if (found.resource.kind === 'component') {
+				found.resource.name = operation.newName;
+				return;
+			}
+			pinAssetSourcePath(found.resource);
+			const fileName = renamedResourceFileName(assetPrimaryFileName(found.resource), operation.newName);
+			if (!fileName) {
+				throw new Error(`Resource "${found.resource.name}" does not define a primary source file.`);
+			}
+			setAssetPrimaryFileName(found.resource, fileName);
+			found.resource.name = resourceNameFromFileName(fileName);
+			return;
+		}
+		case 'moveResource': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found) {
+				throw new Error(
+					`Resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			if (found.resource.kind !== 'component') pinAssetSourcePath(found.resource);
+			found.resource.path = operation.toPath;
+			return;
+		}
+		case 'replaceResourceBytes': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found) {
+				throw new Error(
+					`Resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			if (found.resource.kind === 'component') {
+				throw new Error('Expected a binary package resource.');
+			}
+			const resource = found.resource;
+			let imageInfo: ReturnType<typeof probeRasterImageDimensions> = null;
+			if (resource.kind === 'image') {
+				const fileName = assetPrimaryFileName(resource);
+				const expectedFormat = rasterImageFormatFromFileName(fileName);
+				imageInfo = probeRasterImageDimensions(operation.sourceBytes);
+				if (!expectedFormat) {
+					throw new Error(`Image resource "${resource.name}" uses an unsupported source format.`);
+				}
+				if (!imageInfo || imageInfo.format !== expectedFormat) {
+					throw new Error(`Image replacement bytes do not match source file "${fileName}".`);
+				}
+			} else if (resource.kind === 'movieClip') {
+				deriveMovieClipModelFromJta(operation.sourceBytes);
+			}
+			if (resource.sourceBytes === undefined && !resource.sourcePath) {
+				throw new Error(`Resource "${resource.name}" has no hydrated primary source bytes.`);
+			}
+			resource.sourcePath = resource.sourcePath || defaultAssetSourcePath(resource);
+			resource.sourceBytes = new Uint8Array(operation.sourceBytes);
+			if (resource.kind === 'image' && imageInfo) {
+				resource.dimensions = { width: imageInfo.width, height: imageInfo.height };
+			} else if (resource.kind === 'movieClip') {
+				canonicalizeMovieClipSnapshot(resource);
+			}
 			return;
 		}
 		case 'setComponentProps': {
@@ -417,20 +673,119 @@ function applyUamNativeOperation(project: UamProject, operation: UamTransactionO
 		case 'moveComponent':
 			applyUamLifecycleOperation(project, operation);
 			return;
+		case 'addController': {
+			const component = requireComponentSpec(project, operation.selector);
+			if (component.component.controllers.some((c) => c.name === operation.selector.controllerName)) {
+				throw new Error(
+					`Controller "${operation.selector.controllerName}" already exists in component "${operation.selector.componentResourceId}".`,
+				);
+			}
+			component.component.controllers.push(structuredClone(operation.controller));
+			return;
+		}
+		case 'updateController': {
+			const component = requireComponentSpec(project, operation.selector);
+			const index = resolveUniqueControllerIndex(component, operation.selector);
+			component.component.controllers[index] = structuredClone(operation.controller);
+			return;
+		}
+		case 'removeController': {
+			const component = requireComponentSpec(project, operation.selector);
+			const index = resolveUniqueControllerIndex(component, operation.selector);
+			const controller = component.component.controllers[index]!;
+			for (const child of component.component.displayList) {
+				if (child.gears.some((gear) => gear.controllerName === controller.name)) {
+					throw new Error(
+						`Cannot remove controller "${controller.name}" while a child gear still references it.`,
+					);
+				}
+			}
+			component.component.controllers.splice(index, 1);
+			return;
+		}
+		case 'addTransition': {
+			const component = requireComponentSpec(project, operation.selector);
+			if (component.component.transitions.some((t) => t.name === operation.selector.transitionName)) {
+				throw new Error(
+					`Transition "${operation.selector.transitionName}" already exists in component "${operation.selector.componentResourceId}".`,
+				);
+			}
+			component.component.transitions.push(structuredClone(operation.transition));
+			return;
+		}
+		case 'updateTransition': {
+			const component = requireComponentSpec(project, operation.selector);
+			const index = resolveUniqueTransitionIndex(component, operation.selector);
+			component.component.transitions[index] = structuredClone(operation.transition);
+			return;
+		}
+		case 'removeTransition': {
+			const component = requireComponentSpec(project, operation.selector);
+			const index = resolveUniqueTransitionIndex(component, operation.selector);
+			component.component.transitions.splice(index, 1);
+			return;
+		}
+		case 'addLookGear':
+		case 'addGear': {
+			const { component, node } = requireDisplayNodeSpec(project, operation.selector);
+			if (hasControllerGear(node, operation.selector)) {
+				throw new UamTransactionError(
+					`${operation.selector.kind} gear for controller "${operation.selector.controllerName}" already exists on node "${operation.selector.displayNodeId}".`,
+					{
+						code: 'selector_ambiguity',
+						selector: selectorDetails(operation.selector as unknown as Record<string, unknown>),
+					},
+				);
+			}
+			resolveUniqueControllerIndex(component, {
+				packageId: operation.selector.packageId,
+				componentResourceId: operation.selector.componentResourceId,
+				controllerName: operation.selector.controllerName,
+			});
+			node.gears.push(structuredClone(operation.gear));
+			return;
+		}
+		case 'updateLookGear':
+		case 'updateGear': {
+			const { component, node } = requireDisplayNodeSpec(project, operation.selector);
+			const index = resolveUniqueGearIndex(node, operation.selector);
+			resolveUniqueControllerIndex(component, {
+				packageId: operation.selector.packageId,
+				componentResourceId: operation.selector.componentResourceId,
+				controllerName: operation.selector.controllerName,
+			});
+			node.gears.splice(index, 1);
+			node.gears.push(structuredClone(operation.gear));
+			return;
+		}
+		case 'removeLookGear':
+		case 'removeGear': {
+			const { node } = requireDisplayNodeSpec(project, operation.selector);
+			const index = resolveUniqueGearIndex(node, operation.selector);
+			node.gears.splice(index, 1);
+			return;
+		}
 		case 'attachDisplayNode':
 		case 'detachDisplayNode':
-			applyUamDisplayListRewriteOperation(project, operation);
+		case 'moveDisplayNode':
+			applyUamDisplayListRewriteOperation(project, operation, options);
 			return;
 		default:
-			throw new Error(`UAM-native transaction path does not support operation "${operation.kind}".`);
+			throw new Error(
+				`UAM-native transaction path does not support operation "${(operation as { kind: string }).kind}".`,
+			);
 	}
 }
 
-export function applyUamNativeOperations(project: UamProject, operations: UamTransactionOperation[]): UamProject {
-	const result = normalizeUamProject(project);
+export function applyUamNativeOperations(
+	project: UamProject,
+	operations: UamTransactionOperation[],
+	options?: { cloneBytes?: boolean; validateAttachedGears?: boolean },
+): UamProject {
+	const result = normalizeUamProjectInternal(project, { cloneBytes: options?.cloneBytes ?? true });
 	for (const [opIndex, operation] of operations.entries()) {
 		try {
-			applyUamNativeOperation(result, operation);
+			applyUamNativeOperation(result, operation, options);
 		} catch (error) {
 			throw asTransactionError(error, {
 				code: error instanceof UamTransactionError ? error.code : 'execution_failure',
@@ -444,5 +799,5 @@ export function applyUamNativeOperations(project: UamProject, operations: UamTra
 			});
 		}
 	}
-	return normalizeUamProject(result);
+	return normalizeUamProjectInternal(result, { cloneBytes: false });
 }

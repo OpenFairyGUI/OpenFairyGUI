@@ -1123,7 +1123,14 @@ function normalizeMovieClipResourceProperties(
 	};
 }
 
-function normalizeAssetResource(resource: UamAssetResource): UamAssetResource {
+function normalizeSourceBytes(sourceBytes: Uint8Array, cloneBytes: boolean): Uint8Array {
+	if (cloneBytes || (typeof SharedArrayBuffer !== 'undefined' && sourceBytes.buffer instanceof SharedArrayBuffer)) {
+		return new Uint8Array(sourceBytes);
+	}
+	return sourceBytes;
+}
+
+function normalizeAssetResource(resource: UamAssetResource, cloneBytes: boolean): UamAssetResource {
 	const sourceBytes = resource.sourceBytes;
 	const base = {
 		kind: resource.kind,
@@ -1134,7 +1141,9 @@ function normalizeAssetResource(resource: UamAssetResource): UamAssetResource {
 		favorite: resource.favorite ?? false,
 		branch: resource.branch ?? '',
 		branchItemIds: [...(resource.branchItemIds ?? [])],
-		...(sourceBytes === undefined ? {} : { sourceBytes: sourceBytes ? new Uint8Array(sourceBytes) : null }),
+		...(sourceBytes === undefined
+			? {}
+			: { sourceBytes: sourceBytes ? normalizeSourceBytes(sourceBytes, cloneBytes) : null }),
 		...(resource.sourcePath ? { sourcePath: resource.sourcePath } : {}),
 	};
 	if (resource.kind === 'image') {
@@ -1172,7 +1181,7 @@ function normalizeAssetResource(resource: UamAssetResource): UamAssetResource {
 	};
 }
 
-function normalizeResource(resource: UamResource): UamResource {
+function normalizeResource(resource: UamResource, cloneBytes: boolean): UamResource {
 	if (resource.kind === 'component') {
 		return {
 			kind: 'component',
@@ -1186,11 +1195,11 @@ function normalizeResource(resource: UamResource): UamResource {
 			component: normalizeComponentModel(resource.component),
 		} satisfies UamComponentResource;
 	}
-	return normalizeAssetResource(resource);
+	return normalizeAssetResource(resource, cloneBytes);
 }
 
-function normalizePackage(pkg: UamPackage): UamPackage {
-	const resources = (pkg.resources ?? []).map(normalizeResource);
+function normalizePackage(pkg: UamPackage, cloneBytes: boolean): UamPackage {
+	const resources = (pkg.resources ?? []).map((resource) => normalizeResource(resource, cloneBytes));
 	const folders = (pkg.folders ?? []).map(
 		(folder): UamResourceFolder => ({
 			branch: folder.branch ?? '',
@@ -1223,7 +1232,12 @@ function normalizePackage(pkg: UamPackage): UamPackage {
 	};
 }
 
-export function normalizeUamProject(project: UamProject): UamProject {
+export interface NormalizeUamProjectOptions {
+	cloneBytes?: boolean;
+}
+
+export function normalizeUamProjectInternal(project: UamProject, options: NormalizeUamProjectOptions = {}): UamProject {
+	const cloneBytes = options.cloneBytes ?? true;
 	const settings = project.settings ?? {};
 	return {
 		projectId: project.projectId,
@@ -1236,6 +1250,10 @@ export function normalizeUamProject(project: UamProject): UamProject {
 			common: settings.common ?? {},
 			adaptation: settings.adaptation ?? {},
 		}),
-		packages: (project.packages ?? []).map(normalizePackage),
+		packages: (project.packages ?? []).map((pkg) => normalizePackage(pkg, cloneBytes)),
 	};
+}
+
+export function normalizeUamProject(project: UamProject): UamProject {
+	return normalizeUamProjectInternal(project, { cloneBytes: true });
 }

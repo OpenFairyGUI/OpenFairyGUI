@@ -9,7 +9,11 @@ import test from 'ava';
 import { createNodeBackendRuntime, disposeBackendRuntime } from '@openfairygui/backend/node';
 import { Document } from '@openfairygui/core';
 import { NodeIO } from '@openfairygui/core/node';
-import { createOpenFairyGuiMcpServer, OPENFAIRYGUI_BACKEND_TOOL_NAMES } from '../src/index.js';
+import {
+	createOpenFairyGuiMcpServer,
+	OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS,
+	OPENFAIRYGUI_BACKEND_TOOL_NAMES,
+} from '../src/index.js';
 
 async function createMinimalProject(): Promise<{ rootDir: string; cleanup: () => Promise<void> }> {
 	const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-mcp-audit-'));
@@ -103,5 +107,100 @@ test.serial('built packages/mcp/dist/stdio.mjs executes directly over stdio', as
 		);
 	} finally {
 		await client.close();
+	}
+});
+
+test('MCP server validates tool inputs once and encodes readResourceBytes without mutating backend bytes', async (t) => {
+	const fixture = await createMinimalProject();
+	t.teardown(() => fixture.cleanup());
+
+	const png = Buffer.from(
+		'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+		'base64',
+	);
+	const doc = await new NodeIO().readProject(path.join(fixture.rootDir, 'Demo.fairy'));
+	doc.getRoot()
+		.getPackageById('pkgdemo1')!
+		.addResource(
+			doc
+				.createImageResource('pixel')
+				.setId('img001')
+				.setPath('/')
+				.setFileName('pixel.png')
+				.setSourceData(doc.createBuffer().setURI('pixel.png').setData(new Uint8Array(png))),
+		);
+	await new NodeIO().writeProject(doc, path.join(fixture.rootDir, 'Demo.fairy'));
+
+	const getSessionDef = OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.find((entry) => entry.backendMethod === 'getSession')!;
+	const originalSafeParse = getSessionDef.inputSchema.safeParse.bind(getSessionDef.inputSchema);
+	let parseCalls = 0;
+	getSessionDef.inputSchema.safeParse = ((...args: Parameters<typeof originalSafeParse>) => {
+		parseCalls += 1;
+		return originalSafeParse(...args);
+	}) as typeof getSessionDef.inputSchema.safeParse;
+	t.teardown(() => {
+		getSessionDef.inputSchema.safeParse = originalSafeParse;
+	});
+
+	const server = createOpenFairyGuiMcpServer({ allowedProjectRoots: [fixture.rootDir] });
+	const client = new Client({ name: 'single-validate-regression', version: 'test' });
+	const [ct, st] = InMemoryTransport.createLinkedPair();
+	await Promise.all([client.connect(ct), server.connect(st)]);
+	try {
+		const opened = await client.callTool({
+			name: 'openfairygui_backend_open_session',
+			arguments: { projectPath: fixture.rootDir },
+		});
+		t.false(opened.isError);
+		const sessionId = (opened.structuredContent as { backendResult: { data: { sessionId: string } } }).backendResult
+			.data.sessionId;
+
+		parseCalls = 0;
+		const sessionRes = await client.callTool({
+			name: 'openfairygui_backend_get_session',
+			arguments: { sessionId },
+		});
+		t.false(sessionRes.isError);
+		t.is(parseCalls, 1, 'MCP server must not double-validate inputSchema per tool call');
+
+		const readBytes = await client.callTool({
+			name: 'openfairygui_backend_read_resource_bytes',
+			arguments: { sessionId, expectedRevision: 0, selector: { packageId: 'pkgdemo1', resourceId: 'img001' } },
+		});
+		t.false(readBytes.isError);
+		const encoded = (readBytes.structuredContent as { backendResult: { data: { sourceBytes: string } } })
+			.backendResult.data.sourceBytes;
+		t.is(encoded, png.toString('base64'));
+
+		const searched = await client.callTool({
+			name: 'openfairygui_backend_search_display_nodes',
+			arguments: { sessionId, filter: { nameContains: 'nonexistent' } },
+		});
+		t.false(searched.isError);
+		t.is(
+			(searched.structuredContent as { backendResult: { data: { totalMatched: number } } }).backendResult.data
+				.totalMatched,
+			0,
+		);
+
+		const batched = await client.callTool({
+			name: 'openfairygui_backend_query_entities',
+			arguments: {
+				sessionId,
+				targets: [
+					{ kind: 'project' },
+					{ kind: 'component', selector: { packageId: 'pkgdemo1', componentResourceId: 'cmpdemo1' } },
+				],
+			},
+		});
+		t.false(batched.isError);
+		t.is(
+			(batched.structuredContent as { backendResult: { data: { results: unknown[] } } }).backendResult.data
+				.results.length,
+			2,
+		);
+	} finally {
+		await client.close();
+		await server.close();
 	}
 });

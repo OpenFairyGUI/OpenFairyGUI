@@ -11,9 +11,12 @@ export default defineConfig([
 		format: ['esm', 'cjs'],
 		platform: 'neutral',
 		deps: {
-			alwaysBundle: ['jpeg-js', 'pako'],
-			onlyBundle: false,
 			neverBundle: ['node:fs', 'node:path', 'node:fs/promises'],
+		},
+		outputOptions: {
+			// Keep interop helpers out of the Node entry: shared CJS chunks must not
+			// acquire a back-edge to node.cjs just to initialize bundler helpers.
+			codeSplitting: { groups: [{ name: 'interop', test: /\0rolldown\/runtime\.js/ }] },
 		},
 		define: { __OPENFAIRYGUI_PACKAGE_VERSION__: JSON.stringify(packageVersion) },
 	},

@@ -4,6 +4,11 @@ import path from 'node:path';
 import test from 'ava';
 import { Document, liftDocumentToUamProject } from '@openfairygui/core';
 import { createNodeBackendFileSystem, createNodeBackendRuntime, disposeBackendRuntime } from '../src/node.js';
+import {
+	findInstalledDocumentation,
+	getInstalledContractSnapshot,
+	getInstalledContractToolBytePaths,
+} from '../src/docs.js';
 import { assertProjectPathContained, normalizeComparablePath } from '../src/path-policy.js';
 import type { BackendFileSystem } from '../src/index.js';
 import { createTempBackendProject } from './helpers.js';
@@ -199,5 +204,99 @@ test('disposeBackendRuntime closes active file sessions and releases locks', asy
 		t.true(reopened.ok, 'Disposing runtimeA must release session locks for runtimeB');
 	} finally {
 		await disposeBackendRuntime(runtimeB);
+	}
+});
+
+test('getInstalledContractToolBytePaths and cached findInstalledDocumentation return isolated copies', (t) => {
+	const bytePaths = getInstalledContractToolBytePaths('applyTransaction');
+	t.deepEqual(bytePaths, getInstalledContractSnapshot().tools.applyTransaction.bytePaths);
+	bytePaths.push(['mutated']);
+	t.deepEqual(
+		getInstalledContractToolBytePaths('applyTransaction'),
+		getInstalledContractSnapshot().tools.applyTransaction.bytePaths,
+	);
+	t.throws(() => getInstalledContractToolBytePaths('__proto__'), { instanceOf: RangeError });
+	t.throws(() => getInstalledContractToolBytePaths('unknownMethod'), { instanceOf: RangeError });
+
+	const first = findInstalledDocumentation('stale_write');
+	t.true(first.documents.length > 0);
+	const expectedIds = first.documents.map((doc) => doc.id);
+	first.documents.length = 0;
+	const second = findInstalledDocumentation('stale_write');
+	t.deepEqual(
+		second.documents.map((doc) => doc.id),
+		expectedIds,
+	);
+});
+
+test('searchDisplayNodes searches across packages/components and queryEntities batches entity snapshots', async (t) => {
+	const doc = new Document();
+	const pkgA = doc.createPackage('PkgA').setId('pkgA');
+	const compA = doc.createComponent('ViewA').setId('cmpA').setPath('/').setSize(200, 100);
+	compA.addChild(doc.createGTextField('heroTitle').setId('n1').setText('Welcome Hero'));
+	pkgA.addResource(compA);
+
+	const pkgB = doc.createPackage('PkgB').setId('pkgB');
+	const compB = doc.createComponent('ViewB').setId('cmpB').setPath('/').setSize(200, 100);
+	compB.addChild(doc.createGTextField('subTitle').setId('n2').setText('Hero Sub'));
+	pkgB.addResource(compB);
+
+	const runtime = createNodeBackendRuntime();
+	try {
+		const opened = runtime.openProjectSession({ project: liftDocumentToUamProject(doc) });
+		t.true(opened.ok);
+		if (!opened.ok) return;
+		const sessionId = opened.data.sessionId;
+
+		const allHits = runtime.searchDisplayNodes({ sessionId, filter: { textContains: 'Hero' } });
+		t.true(allHits.ok);
+		if (allHits.ok) {
+			t.is(allHits.data.totalMatched, 2);
+			t.deepEqual(
+				allHits.data.nodes.map((n) => [n.packageId, n.componentResourceId, n.componentName, n.id]),
+				[
+					['pkgA', 'cmpA', 'ViewA', 'n1'],
+					['pkgB', 'cmpB', 'ViewB', 'n2'],
+				],
+			);
+		}
+
+		const scoped = runtime.searchDisplayNodes({
+			sessionId,
+			packageId: 'pkgB',
+			filter: { textContains: 'Hero' },
+		});
+		t.true(scoped.ok);
+		if (scoped.ok) {
+			t.is(scoped.data.totalMatched, 1);
+			t.is(scoped.data.nodes[0]?.id, 'n2');
+		}
+
+		const batch = runtime.queryEntities({
+			sessionId,
+			targets: [
+				{
+					kind: 'displayNode',
+					selector: { packageId: 'pkgA', componentResourceId: 'cmpA', displayNodeId: 'n1' },
+				},
+				{
+					kind: 'displayNode',
+					selector: { packageId: 'pkgB', componentResourceId: 'cmpB', displayNodeId: 'missing' },
+				},
+				{ kind: 'component', selector: { packageId: 'pkgB', componentResourceId: 'cmpB' } },
+			],
+		});
+		t.true(batch.ok);
+		if (batch.ok) {
+			t.is(batch.data.results.length, 3);
+			t.true(batch.data.results[0]?.ok);
+			t.false(batch.data.results[1]?.ok);
+			if (!batch.data.results[1]?.ok) {
+				t.is(batch.data.results[1]?.error.reason, 'not_found');
+			}
+			t.true(batch.data.results[2]?.ok);
+		}
+	} finally {
+		await disposeBackendRuntime(runtime);
 	}
 });

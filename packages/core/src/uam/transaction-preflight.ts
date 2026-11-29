@@ -5,6 +5,7 @@ import {
 	type UamTransactionOperation,
 	type UamTransactionSupportIssue,
 } from './transaction-contracts.js';
+import { findComponentSpec } from './transaction-shared.js';
 import {
 	pushSupportIssue,
 	validateDisplayNodePayload,
@@ -216,6 +217,36 @@ function validateOperationPayloads(
 					operation.kind,
 				);
 				break;
+			case 'moveDisplayNode':
+				if (usesSequentialDisplayProjection) break;
+				validateTouchedDisplayNodeKind(
+					project,
+					operation.selector,
+					`${operationPath}.selector.displayNodeId`,
+					issues,
+					operation.kind,
+				);
+				if (!Number.isInteger(operation.toIndex) || operation.toIndex < 0) {
+					pushSupportIssue(
+						issues,
+						'invalid_attach_index',
+						`${operationPath}.toIndex`,
+						'moveDisplayNode.toIndex must be a non-negative integer.',
+						{ operationKind: operation.kind },
+					);
+				} else {
+					const component = findComponentSpec(project, operation.selector);
+					if (component && operation.toIndex >= component.component.displayList.length) {
+						pushSupportIssue(
+							issues,
+							'invalid_attach_index',
+							`${operationPath}.toIndex`,
+							`moveDisplayNode.toIndex must be between 0 and ${Math.max(0, component.component.displayList.length - 1)}.`,
+							{ operationKind: operation.kind },
+						);
+					}
+				}
+				break;
 			case 'addController':
 			case 'updateController':
 			case 'removeController':
@@ -244,24 +275,32 @@ function validateOperationPayloads(
 	}
 }
 
-export function validateTransactionSupport(
+function runTransactionSupportChecks(
 	project: UamProject,
-	operations?: UamTransactionOperation[],
-): UamTransactionSupportIssue[] {
+	operations: UamTransactionOperation[] | undefined,
+	baselineNormalized: boolean,
+): { issues: UamTransactionSupportIssue[]; projected?: UamProject } {
 	const issues: UamTransactionSupportIssue[] = [];
 	if (operations === undefined) {
 		validateBaselineSupport(project, issues);
-		return issues;
+		return { issues };
 	}
-	if (!validateOperationShapes(operations, issues)) return issues;
+	if (!validateOperationShapes(operations, issues)) return { issues };
 	const lifecycleOnly = validateLifecycleBatchCompatibility(operations, issues);
 	validateOperationPayloads(project, operations, issues);
 	if (lifecycleOnly && requiresSequentialDisplayProjection(operations)) {
 		validateLifecycleOperationPayloads(project, operations, issues);
 	}
-	validateProjectedGroupState(project, operations, issues);
-	validateProjectedState(project, operations, issues);
-	return issues;
+	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
+	const projected = validateProjectedState(project, operations, issues, { baselineNormalized });
+	return { issues, projected };
+}
+
+export function validateTransactionSupport(
+	project: UamProject,
+	operations?: UamTransactionOperation[],
+): UamTransactionSupportIssue[] {
+	return runTransactionSupportChecks(project, operations, false).issues;
 }
 
 function transactionUnsupportedError(issues: UamTransactionSupportIssue[]): UamTransactionError {
@@ -285,4 +324,13 @@ export function assertTransactionOperationShapes(operations: unknown): asserts o
 export function assertTransactionSupported(project: UamProject, operations?: UamTransactionOperation[]): void {
 	const issues = validateTransactionSupport(project, operations);
 	if (issues.length > 0) throw transactionUnsupportedError(issues);
+}
+
+export function assertNormalizedTransactionSupportedAndProject(
+	baseline: UamProject,
+	operations: UamTransactionOperation[],
+): UamProject | undefined {
+	const { issues, projected } = runTransactionSupportChecks(baseline, operations, true);
+	if (issues.length > 0) throw transactionUnsupportedError(issues);
+	return projected;
 }

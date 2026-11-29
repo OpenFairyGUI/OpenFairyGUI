@@ -43,6 +43,36 @@ export interface TransactionReport {
 	save: Awaited<ReturnType<BackendRuntime['saveSession']>> | null;
 	close: Awaited<ReturnType<BackendRuntime['closeSession']>> | null;
 }
+export interface PruneReport {
+	projectPath: string;
+	dryRun: boolean;
+	removedCount: number;
+	removed: {
+		packageId: string;
+		packageName: string;
+		resourceId: string;
+		resourceName: string;
+		propertyType: string;
+	}[];
+}
+
+export interface RenameReport {
+	projectPath: string;
+	dryRun: boolean;
+	packageName: string;
+	resourceId: string;
+	oldName: string;
+	newName: string;
+	updateReferences: boolean;
+}
+
+export interface CodegenReport {
+	projectPath: string;
+	packages: string[];
+	files: { path: string; size: number }[];
+	deletedFiles: string[];
+}
+
 export interface CliCommandResults {
 	tx: never;
 	'tx preflight': TransactionReport;
@@ -53,6 +83,9 @@ export interface CliCommandResults {
 	validate: ProjectValidationReport;
 	publish: PublishNodeResult;
 	restore: { projectPath: string; packages: { id: string; name: string }[]; warnings: string[] };
+	prune: PruneReport;
+	rename: RenameReport;
+	codegen: CodegenReport;
 	doctor: DoctorReport;
 	'backend-capabilities': Extract<ReturnType<BackendRuntime['getCapabilities']>, { ok: true }>['data'];
 	'docs ls': ReturnType<typeof getInstalledDocumentationIndex>;

@@ -1,5 +1,5 @@
 import { type UamPackage, type UamProject, UAM_SUPPORTED_TRANSACTION_SCOPE } from '../model.js';
-import { normalizeUamProject } from '../normalize.js';
+import { normalizeUamProjectInternal } from '../normalize.js';
 import { validateUamProject } from '../validate.js';
 import {
 	UamTransactionError,
@@ -14,6 +14,7 @@ import {
 	isUamNativeOperation,
 } from '../transaction-shared.js';
 import { applyUamNativeOperations } from '../transaction-uam-apply.js';
+import { collectUiReferences, findUiResource } from '../ui-references.js';
 import { pushSupportIssue } from './support.js';
 import { describeValue } from './values.js';
 
@@ -21,38 +22,6 @@ interface ProjectedResourceReferenceIssue {
 	key: string;
 	path: string;
 	message: string;
-}
-
-function findUiResource(project: UamProject, value: string) {
-	if (!value.startsWith('ui://')) return null;
-	const reference = value.slice(5);
-	const slashIndex = reference.indexOf('/');
-	if (slashIndex >= 0) {
-		const packageKey = reference.slice(0, slashIndex);
-		const resourceKey = reference.slice(slashIndex + 1);
-		const pkg = project.packages.find((candidate) => candidate.id === packageKey || candidate.name === packageKey);
-		return (
-			pkg?.resources.find(
-				(resource) =>
-					resource.id === resourceKey ||
-					resource.name === resourceKey ||
-					resource.name.replace(/\.[^.]+$/, '') === resourceKey,
-			) ?? null
-		);
-	}
-	const pkg = [...project.packages]
-		.sort((left, right) => right.id.length - left.id.length)
-		.find((candidate) => reference.startsWith(candidate.id));
-	return pkg?.resources.find((resource) => resource.id === reference.slice(pkg.id.length)) ?? null;
-}
-
-function collectUiReferences(value: unknown): string[] {
-	if (Array.isArray(value)) return value.flatMap(collectUiReferences);
-	if (typeof value === 'object' && value !== null) {
-		return Object.values(value).flatMap(collectUiReferences);
-	}
-	if (typeof value !== 'string') return [];
-	return [...value.matchAll(/ui:\/\/[^\s"'<>()[\]{}]+/g)].map((match) => match[0]);
 }
 
 function collectProjectedResourceReferenceIssues(project: UamProject): ProjectedResourceReferenceIssue[] {
@@ -356,11 +325,13 @@ export function validateProjectedState(
 	project: UamProject,
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
-): void {
-	if (issues.length > 0 || !operations.every(isUamNativeOperation)) return;
+	options?: { baselineNormalized?: boolean },
+): UamProject | undefined {
+	if (issues.length > 0 || !operations.every(isUamNativeOperation)) return undefined;
+	const initialIssueCount = issues.length;
 	let projected: UamProject;
 	try {
-		projected = applyUamNativeOperations(project, operations);
+		projected = applyUamNativeOperations(project, operations, { cloneBytes: false });
 	} catch (error) {
 		pushSupportIssue(
 			issues,
@@ -371,10 +342,13 @@ export function validateProjectedState(
 				? { operationIndex: error.opIndex, operationId: error.opId, operationKind: error.opKind }
 				: {},
 		);
-		return;
+		return undefined;
 	}
+	const normalizedBaseline = options?.baselineNormalized
+		? project
+		: normalizeUamProjectInternal(project, { cloneBytes: false });
 	const baselineValidationIssues = new Set(
-		validateUamProject(normalizeUamProject(project)).map((issue) => `${issue.path}\0${issue.message}`),
+		validateUamProject(normalizedBaseline).map((issue) => `${issue.path}\0${issue.message}`),
 	);
 	const touchedGroupPaths = collectTouchedGroupPaths(projected, operations);
 	for (const issue of validateUamProject(projected)) {
@@ -400,19 +374,21 @@ export function validateProjectedState(
 		)
 	) {
 		const baselineReferenceKeys = new Set(
-			collectProjectedResourceReferenceIssues(normalizeUamProject(project)).map((issue) => issue.key),
+			collectProjectedResourceReferenceIssues(normalizedBaseline).map((issue) => issue.key),
 		);
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
 			if (baselineReferenceKeys.has(issue.key)) continue;
 			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
 		}
 	}
+	return issues.length === initialIssueCount ? projected : undefined;
 }
 
 export function validateProjectedGroupState(
 	project: UamProject,
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
+	options?: { baselineNormalized?: boolean },
 ): void {
 	if (issues.length > 0 || operations.every(isUamNativeOperation)) return;
 	const relevantOperations = operations.filter(
@@ -425,8 +401,10 @@ export function validateProjectedGroupState(
 	try {
 		projected =
 			relevantOperations.length === 0
-				? normalizeUamProject(project)
-				: applyUamNativeOperations(project, relevantOperations);
+				? options?.baselineNormalized
+					? project
+					: normalizeUamProjectInternal(project, { cloneBytes: false })
+				: applyUamNativeOperations(project, relevantOperations, { cloneBytes: false });
 	} catch (error) {
 		pushSupportIssue(
 			issues,
