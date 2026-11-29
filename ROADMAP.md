@@ -22,11 +22,11 @@
 
 计划内破坏性变更（合入前需发 `-rc.1` 供外部宿主预验证）：
 
-- **MCP 契约大幅瘦身（`BACKEND_CONTRACT_VERSION` 升至 `4.0.0`）**：精简 `tools/list` 约 880 KB 的重复 `outputSchema` 与诊断码字面量展开；`toSessionSnapshot` 不再在每次调用时整份克隆 `capabilities`。
-- **移除空载后端模块**：下线无内部读取方的 `CacheService`（`getCacheSnapshot` / `refreshCache`）与不可观测的轮询 `EventService`（或重构为显式宿主回调）。
-- **统一 MCP 二进制输入编码**：废除 JSON 整数数组字节输入，统一使用 base64（并按需补充授权本地路径导入）。
-- **重写轻量独占文件锁**：替代 384 行磁盘 Lamport 面包店锁，移除永久 `.coordination/` 目录及 Windows 冷启动 `powershell.exe` 派生。
-- **纯 ESM 收敛（Node 22+）**：移除全仓双份 CJS 构建与 `.d.cts`，直接基于 Node 22+ 原生 ESM 与 `require(esm)`，使 `dist/` 体积减半。
+- [x] **MCP 契约大幅瘦身（`BACKEND_CONTRACT_VERSION` 升至 `4.0.0`，`BACKEND_CAPABILITY_SCHEMA_VERSION` 升至 `18`）**：`tools/list` 总载荷由约 1,031 KB 降至约 307 KB（其中 `outputSchema` 由约 750 KB 降至约 14 KB），服务端仍保留完整生成契约校验；`toSessionSnapshot` 不再携带完整 `capabilities`。
+- [x] **移除空载后端模块**：下线无内部读取方的 `CacheService`（`getCacheSnapshot` / `refreshCache`）与轮询 `EventService`（`getEvents` / `event_cursor_invalid`）。
+- [x] **统一 MCP 二进制输入编码**：废除 JSON 整数数组字节输入，输入与输出统一使用 base64（解码后合计上限 8 MiB）。
+- [x] **重写轻量独占文件锁**：以基于 `O_CREAT | O_EXCL` 的独占锁文件替代磁盘 Lamport 面包店锁，消除 `.coordination/` 目录及 Windows 冷启动 `powershell.exe` / `ps` 派生。
+- [x] **纯 ESM 收敛（Node 22+）**：移除全仓双份 CJS 构建与 `.d.cts`，直接基于 Node 22+ 原生 ESM 与 `require(esm)`。
 
 ### 1. 补齐双客户端真实模型评测基线并扩展评测覆盖（v0.9.0 顺延）
 

@@ -22,11 +22,11 @@ The repository uses a single-trunk model: features and fixes merge into `main` v
 
 Planned breaking changes (publish `-rc.1` before final release so external hosts can validate):
 
-- **MCP contract slimming (`BACKEND_CONTRACT_VERSION` → `4.0.0`)**: Trim ~880 KB of repeated `outputSchema` and diagnostic-code literal expansion in `tools/list`, and stop cloning full `capabilities` on every `toSessionSnapshot` response.
-- **Remove idle backend subsystems**: Retire `CacheService` (`getCacheSnapshot` / `refreshCache`) and unobservable polling `EventService` (or replace with explicit host callbacks).
-- **Standardize MCP binary inputs on base64**: Drop JSON integer-array byte inputs in favor of base64 (plus optional authorized local-path import).
-- **Lightweight exclusive file lock**: Replace the 384-line on-disk Lamport bakery lock, eliminating permanent `.coordination/` directories and Windows cold-start `powershell.exe` spawning.
-- **Pure-ESM convergence (Node 22+)**: Drop dual CJS / `.d.cts` builds across all packages, relying on Node 22+ native ESM and `require(esm)` to cut `dist/` size in half.
+- [x] **MCP contract slimming (`BACKEND_CONTRACT_VERSION` → `4.0.0`, `BACKEND_CAPABILITY_SCHEMA_VERSION` → `18`)**: Reduced `tools/list` wire payload from ~1,031 KB to ~307 KB (`outputSchema` from ~750 KB to ~14 KB) while preserving full server-side generated schema validation, and removed `capabilities` from `toSessionSnapshot`.
+- [x] **Remove idle backend subsystems**: Retired `CacheService` (`getCacheSnapshot` / `refreshCache`) and polling `EventService` (`getEvents`, `event_cursor_invalid`).
+- [x] **Standardize MCP binary inputs on base64**: Dropped JSON integer-array byte inputs; both wire binary inputs and outputs now use base64 (8 MiB aggregate decoded limit).
+- [x] **Lightweight exclusive file lock**: Replaced the on-disk Lamport bakery lock with an `O_CREAT | O_EXCL` exclusive lock file, eliminating permanent `.coordination/` directories and `powershell.exe` / `ps` spawns.
+- [x] **Pure-ESM convergence (Node 22+)**: Dropped dual CJS / `.d.cts` builds across all packages, relying on Node 22+ native ESM and `require(esm)`.
 
 ### 1. Complete dual-client real-model evaluation baselines and expand task coverage (deferred from v0.9.0)
 

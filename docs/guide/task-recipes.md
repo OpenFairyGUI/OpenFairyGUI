@@ -35,7 +35,7 @@ pnpm check:fast --base origin/main
 2. 运行契约生成与漂移检查；必要时同步 resources/prompts。读写注解不授予授权，不得放宽 roots、revision 或字节预算；Backend 映射不获得 publish/restore 执行权；独立发布工具仅调用显式注入并负责授权的宿主回调。
 3. 参考 `packages/mcp/test/backend-tool-mapping.integration.test.ts`、`contract-schemas.integration.test.ts`、`stdio-smoke.integration.test.ts` 检查发现、无效参数、结构化错误和真实调用。用[公开 stdio 示例与 tarball 消费者](./examples.md)验证安装入口；stdout 仅承载协议，不假设 HTTP 端口。
 
-MCP 默认握手给出文档 → outline → query → preflight → apply → validate → save → close 的顺序。`openfairygui_docs_read` 供只支持工具的客户端读取安装语料。正式二进制输出是 `structuredContent.backendResult` 中的 base64，文本仅给摘要；输入仍按生成契约使用字节数组。显式注入 `publish` 回调才注册 `openfairygui_host_publish`，路径授权、输出范围和插件策略归宿主；默认 stdio 不开启发布。
+MCP 默认握手给出文档 → outline → query → preflight → apply → validate → save → close 的顺序。`openfairygui_docs_read` 供只支持工具的客户端读取安装语料。正式二进制输入与输出均采用 base64 编码，文本仅给摘要。显式注入 `publish` 回调才注册 `openfairygui_host_publish`，路径授权、输出范围和插件策略归宿主；默认 stdio 不开启发布。
 
 ## 排查发布与受限恢复
 

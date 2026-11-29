@@ -11,7 +11,7 @@ UAM 是公开的声明式创作契约；Document / Property Graph 是 Core 的�
 | MCP | Backend 传输映射、预算、文档和 prompts；可选发布回调由宿主显式注入 |
 | test-utils | 测试辅助与固定提交的公开 fixture |
 
-Node 能力从 /node 入口提供。Backend 入口在同一模块格式内共享运行时；ESM/CJS 是独立图，不承诺跨格式类身份。安装包分发构建入口、声明与离线文档；CLI 不内联私有依赖副本。
+Node 能力从 /node 入口提供。全仓发布纯 ESM 入口（支持 Node 22+ 原生 ESM 与 `require(esm)` 单一模块图共享运行时）。安装包分发构建入口、声明与离线文档；CLI 不内联私有依赖副本。
 
 ## 数据流
 
@@ -40,6 +40,6 @@ flowchart TD
 
 ## 契约与文档事实源
 
-Core/Backend/CLI 的 TypeScript 类型生成 operation/schema/CLI envelope；Backend/docs 分发安装版本语料。MCP 按需编译并缓存 schema，输入预算先于深层结构解析；正式二进制输出采用 base64，完整 payload 只放 structuredContent。扩展 JSON 不改写成字节。Host policy 在输入校验后、Backend 调用前执行。
+Core/Backend/CLI 的 TypeScript 类型生成 operation/schema/CLI envelope；Backend/docs 分发安装版本语料。MCP 按需编译并缓存完整校验器，输入预算先于深层结构解析；`tools/list` 提供精简输出信封（保留方法错误码与宿主策略分支），服务端运行仍按完整生成契约校验输出。正式二进制输入与输出均采用 base64，完整 payload 只放 structuredContent。扩展 JSON 不改写成字节。Host policy 在输入校验后、Backend 调用前执行。
 
 精确字段、限制和恢复流程见[契约](./guide/contracts.md)、[工程验证](./project-validation.md)、[诊断](./guide/diagnostics.md)、[安装文档](./guide/installed-docs.md)、[发布设置](./editor-publish-settings.md)、[二进制协议](./fairygui-binary-package-format.md)和[插件](./publish-plugins.md)。修改入口见[任务指引](./guide/task-recipes.md)，验证见[开发指南](./guide/development.md)。

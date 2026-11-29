@@ -10,7 +10,7 @@ Core 的 `UamTransactionOperation` 与 UAM 模型拥有参数结构和事务语�
 
 `project` 直接派生自 Core 的公开 UAM 类型，只移除每个 asset resource 的正式 `sourceBytes` 字段，保留 `sourcePath`、组件完整内容及 Reader 保留的 JSON 扩展字段。不会按属性名递归删除扩展数据中的 `sourceBytes`。只有这份完整只读模型的输出 schema 允许未列名的对象字段；已列名字段仍保留正式类型，事务输入及现有查询契约不变。读取不重新验证引用、不规范化或修复工程，也不返回内部 Document、锁、文件系统、缓存或清理队列。
 
-通过 `readResourceBytes({ sessionId, expectedRevision, selector: { packageId, resourceId } })` 获取单个 asset resource 已在会话中的主文件字节。返回实际 revision、selector 和独立 `Uint8Array`；MCP 在 `structuredContent.backendResult` 中编码为 base64 字符串（输入字节字段仍按生成契约使用整数数组）。不读取磁盘、不加载辅助文件、不补齐缺失字节；component 不提供此字节读取。
+通过 `readResourceBytes({ sessionId, expectedRevision, selector: { packageId, resourceId } })` 获取单个 asset resource 已在会话中的主文件字节。返回实际 revision、selector 和独立 `Uint8Array`；MCP 在输入与 `structuredContent.backendResult` 输出中统一编码为 base64 字符串。不读取磁盘、不加载辅助文件、不补齐缺失字节；component 不提供此字节读取。
 
 ```ts
 const state = runtime.readSessionState({ sessionId });
@@ -56,7 +56,7 @@ MCP `resources/list` 提供 `openfairygui://contracts/operations`，列出正式
 
 `tools/list` 的每个工具使用对应 Backend 方法的输入/输出 schema，不再共享宽泛的结果定义。工具 `_meta` 中的 `openfairygui/contractDigest`、operation catalog 和下表摘要对应同一份生成快照。参数或注解变化后，未更新快照或双语表格会使检查失败。
 
-MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 Zod 的 draft-07 `definitions` 与本地 `$ref` 复用重复结构，不展开整份事务子树。所有引用包含在单个 schema 内，无需网络解析。调用继续使用原 Zod 校验器和预算检查；这是传输表达优化，不新增或省略字段。原始安装契约/单项操作文档仍提供 draft-2020-12 `$defs`。
+MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用已有 Zod 的 draft-07 `definitions` 与本地 `$ref` 复用重复结构，不展开整份事务子树；`tools/list` 输出 schema 使用保留方法错误码与宿主策略分支的精简信封，而调用继续使用完整生成的 Zod 校验器和预算检查。所有引用包含在单个 schema 内，无需网络解析。这是传输表达优化，不新增或省略字段；原始安装契约/单项操作文档仍提供 draft-2020-12 `$defs`。
 
 `apply_transaction` / `preflight_transaction` 的工具说明给出以 `kind` 区分的最小 operation 示例，并指向上述 catalog 与单项 schema URI。按 `kind` 区分的联合校验失败时，MCP 只报告输入 `kind` 选中分支的问题，路径保持完整；operation 分支的问题消息附带 `openfairygui://contracts/operations/<kind>`。缺少或未知 `kind` 时只在 `…kind` 路径报告一个 `invalid_value` 问题，`values` 与消息列出全部有效 kind，operation 联合另附单项 schema URI 模板。其他联合保留 Zod 原始问题；`callOpenFairyGuiBackendTool` 直接调用抛出相同的问题列表。真实客户端的发现和执行检查见[Agent 评测](./agent-evaluations.md)。
 
@@ -88,7 +88,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 
 
 `updateProjectSettings` 和 `updatePackageSettings` 都替换完整设置快照。先查询对应的 `project` 或 `package`，复制 `entity.properties.settings`，仅修改请求字段，保留其余嵌套设置和可选字段；将完整 `settings` 与查询得到的 revision 一起提交。包设置还需使用原 `packageId` selector。出现 `stale_write` 后重新查询并规划，避免用旧快照覆盖其他编辑。设置查询与其他实体共享相同的响应预算。
 
-查询不改变工程、revision、dirty、缓存或业务事件，返回对象与会话深度隔离。selector 不猜测、不按名称模糊匹配：控制器和动画使用组件范围内区分大小写的精确名称，不虚构 ID；不同组件中的同名对象不冲突。结构不正确、目标不存在或指定范围内身份不唯一时返回 `entity_query_failed`，`reason` 分别为 `invalid_query`、`not_found`、`ambiguous`；关闭或失效会话返回 `session_not_found`。
+查询不改变工程、revision 或 dirty 状态，返回对象与会话深度隔离。selector 不猜测、不按名称模糊匹配：控制器和动画使用组件范围内区分大小写的精确名称，不虚构 ID；不同组件中的同名对象不冲突。结构不正确、目标不存在或指定范围内身份不唯一时返回 `entity_query_failed`，`reason` 分别为 `invalid_query`、`not_found`、`ambiguous`；关闭或失效会话返回 `session_not_found`。
 
 `updateController` 和 `updateTransition` 接收完整快照，而非局部 patch。复制查询的 `entity.properties`，仅修改请求字段；保留页面 ID、顺序、备注、actions、动画 items 顺序及目标引用，使用原 selector 和查询 revision 提交。事务更新保留未修改页面备注及动画在组件内的顺序。出现 stale_write 后重新查询、重新规划完整快照，不盲目替换 revision。读取成功不代表引用有效；预演与正式校验仍独立执行。gears 已随 displayNode 返回，不需要独立查询工具。
 
@@ -108,7 +108,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 
 
 成功返回 `ok: true`，`data` 包含 `sessionId`、`baseRevision`、`projectedRevision`（正式 apply 后的 revision，未预留）、`mode: 'execute-and-discard'`、`impact` 和 `persistence`；失败保留正式事务的 `error.code`、`stage`、operation 定位及 `meta.diagnostics`。当前基准见 `meta.revision`；失效或关闭会话返回 `session_not_found`，revision 不匹配返回 `stale_write`。输入参数在排队前复制，SharedArrayBuffer 支撑的字节也会脱离共享内存。
 
-成功和失败都不改变 authoritative 工程、revision、dirty、待清理文件记录、缓存或业务事件，也不写入磁盘。
+成功和失败都不改变 authoritative 工程、revision、dirty 或待清理文件记录，也不写入磁盘。
 
 `impact.entities` 比较当前与预演后的正式 UAM：每项包含精确 `target`、`change`（added/removed/updated）和变更的顶层 `fields`，不返回属性值或源字节。包与工程有各自 target；子集合在父实体上比较 ID/名称顺序，节点、控制器、动画分别比较自身属性。正式执行产生的引用补全/重写也会列出，不只照抄输入 selector。
 
@@ -126,11 +126,11 @@ MCP 服务工厂暴露固定的 Backend 工具目录；发现声明使用已有 
 
 ## 传输与语义边界
 
-- Core 中的二进制仍是 `Uint8Array`。MCP 的正式输入二进制字段使用整数数组（0–255），输出二进制字段使用 base64 字符串，通过生成的字段路径显式还原；`replaceResourceBytes`、资源/包快照和导入工程使用同一转换。扩展 JSON 中同名的 `sourceBytes` 不会被改写。
+- Core 中的二进制仍是 `Uint8Array`。MCP 的正式输入与输出二进制字段统一使用 base64 字符串，通过生成的字段路径显式转换与还原；`replaceResourceBytes`、资源/包快照和导入工程使用同一转换。扩展 JSON 中同名的 `sourceBytes` 不会被改写。
 - MCP 不接受宿主对象：`openProjectSession.storage`、`saveSession.fileSystem`、`materializeSession.storage/fileSystem/targetPath` 不在工具输入中。宿主注入继续通过 Backend API 完成。
 - 结构 schema 保留正式类型声明的开放字段，例如扩展设置、资源 metadata 和部分动态值；它们不是凭空补齐的协议。未知的封闭对象字段会被拒绝，不静默丢弃。
 - 同类型定长元组（例如四个数值的 `scale9Grid` / `cornerRadius`）生成单一 `items` schema，并保留相等的 `minItems` / `maxItems`；MCP 工具发现无需解析位置数组，元素类型和固定长度约束不变。不同类型的位置元组仍保留逐位置约束。
-- 输入继续受批次上限（1–1000）、revision 整数、selector 长度及总节点/深度/字符串预算约束。通用预算为深度 32、节点 100000、单个数组/对象 10000 项、单个字符串 1000000 字符、键长 256。仅生成契约声明的字节路径使用整数 0–255 数组，绕过通用数组长度和逐字节节点计数；所有字节字段合计最多 8 MiB。任意 metadata 中同名字节字段不获此豁免。schema 中的单字段限制不覆盖总预算。
+- 输入继续受批次上限（1–1000）、revision 整数、selector 长度及总节点/深度/字符串预算约束。通用预算为深度 32、节点 100000、单个数组/对象 10000 项、单个字符串 1000000 字符、键长 256。仅生成契约声明的字节路径接受合法 base64 字符串（绕过通用 1000000 字符上限）；所有字节字段解码后合计最多 8 MiB。任意 metadata 中同名字节字段不获此豁免。schema 中的单字段限制不覆盖总预算。
 - schema 不替代 Core 的引用、资源内容、字段适用性和合法批次检查；校验成功不表示事务可执行或保存会成功。MCP 不增加第二套事务内核，预演也只映射 Backend 的正式入口。
 - 同一契约快照还生成 Core 的载荷结构表（`packages/core/src/uam/generated/operation-payload-schema.ts`），因此直接调用 SDK 的事务与 MCP 接受相同的快照结构；传输上限只属于 MCP。
 - 方法专属结果保留 Backend 的错误分类；适配层抛出的未处理错误使用 `backend_unhandled_error`，不暴露内部异常详情。响应预算及诊断修复策略不由结构 schema 承诺。
