@@ -69,12 +69,6 @@ test('MCP P1 prompts are discoverable and tied to existing backend tools', async
 				'expectedRevision',
 				'Backend path policy remains authoritative',
 			],
-			openfairygui_poll_runtime_state: [
-				'openfairygui_backend_get_events',
-				'openfairygui_backend_get_cache_snapshot',
-				'openfairygui_backend_refresh_cache',
-				'synchronously',
-			],
 		};
 
 		const toolNames = new Set((await client.listTools()).tools.map((tool) => tool.name));

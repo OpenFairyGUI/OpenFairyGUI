@@ -11,7 +11,7 @@ UAM is the public declarative authoring contract. Document / Property Graph is C
 | MCP | Backend transport mapping, budgets, documentation and prompts; optional host-injected publishing |
 | test-utils | Test helpers and pinned public fixtures |
 
-Node capabilities use /node entries. Backend entries share runtime within each module format; ESM and CJS remain separate graphs without cross-format identity guarantees. Installed packages contain built entries, declarations and offline docs; CLI does not inline private dependency copies.
+Node capabilities use /node entries. All packages distribute pure ESM (supporting Node 22+ native ESM and single-graph require(esm) runtime identity). Installed packages contain built entries, declarations and offline docs; CLI does not inline private dependency copies.
 
 ## Data flow
 
@@ -40,6 +40,6 @@ The contract generator emits the Core payload table from the same canonical snap
 
 ## Contracts and documentation
 
-Core/Backend/CLI TypeScript types generate operation schemas and command envelopes. Backend/docs distributes the installed corpus. MCP compiles schemas lazily and checks input budgets before deep validation. Native binary output uses base64 and appears only in structuredContent; arbitrary JSON metadata is not converted to bytes. Host policy runs after input validation and before Backend invocation.
+Core/Backend/CLI TypeScript types generate operation schemas and command envelopes. Backend/docs distributes the installed corpus. MCP compiles full validators lazily and checks input budgets before deep validation; tools/list emits compact output envelopes (preserving per-tool error codes and host policy branches) while server-side execution still validates the complete generated output schemas. Native binary inputs and outputs both use base64, and full payloads appear only in structuredContent; arbitrary JSON metadata is not converted to bytes. Host policy runs after input validation and before Backend invocation.
 
 See [contracts](./guide/contracts.md), [validation](./project-validation.md), [diagnostics](./guide/diagnostics.md), [installed docs](./guide/installed-docs.md), [publish settings](./editor-publish-settings.md), [binary format](./fairygui-binary-package-format.md) and [plugins](./publish-plugins.md). Implementation entrypoints belong in [task recipes](./guide/task-recipes.md); verification in [development](./guide/development.md).

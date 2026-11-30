@@ -3,18 +3,15 @@ import type { ProjectValidationReport } from '@openfairygui/core';
 import { classifyProjectOpenFailure, type PathPolicyViolationError } from './path-policy.js';
 import { AuthoringService } from './services/authoring-service.js';
 import { PersistenceService } from './services/persistence-service.js';
-import { CacheService } from './services/cache-service.js';
 import { type BackendContext, failure, readView } from './services/context.js';
 import { SessionRegistry } from './services/session-registry.js';
 import { SessionOperationQueue } from './services/session-operation-queue.js';
-import { EventService } from './services/event-service.js';
 import { ReadService } from './services/read-service.js';
 import { RuntimeService } from './services/runtime-service.js';
 import { createCapabilities, DEFAULT_MAX_SESSIONS } from './runtime/capabilities.js';
 import type {
 	AdvisoryLockConflictError,
 	ApplySessionTransactionInput,
-	BackendCacheSnapshot,
 	BackendCapabilities,
 	BackendCapabilityUnavailableError,
 	BackendFileSystem,
@@ -24,10 +21,6 @@ import type {
 	BackendSessionSnapshot,
 	BackendSuccess,
 	BackendTransactionPreview,
-	EventCursorInvalidError,
-	GetCacheSnapshotInput,
-	GetEventsInput,
-	GetEventsSnapshot,
 	GetProjectOutlineInput,
 	QueryDisplayNodesInput,
 	BackendDisplayNodeQueryResult,
@@ -53,7 +46,6 @@ import type {
 	OpenProjectSessionInput,
 	ProjectOpenFailedError,
 	ProjectRootNotAllowedError,
-	RefreshCacheInput,
 	SavePartialFailureError,
 	SaveSessionInput,
 	SessionIdConflictError,
@@ -88,8 +80,6 @@ export class BackendRuntime {
 	private readonly runtimeService: RuntimeService;
 	private readonly authoringService: AuthoringService;
 	private readonly persistenceService: PersistenceService;
-	private readonly cacheService: CacheService;
-	private readonly eventService: EventService;
 
 	public constructor(options: BackendRuntimeOptions = {}) {
 		this.fileSystem = options.fileSystem;
@@ -118,26 +108,9 @@ export class BackendRuntime {
 		};
 		const getSession = (sessionId: string) => this.sessions.get(sessionId);
 		this.readService = new ReadService((sessionId) => readView(getSession(sessionId)), this.capabilities);
-		this.eventService = new EventService(getSession);
-		this.cacheService = new CacheService(getSession, this.eventService);
-		this.runtimeService = new RuntimeService(
-			this.context,
-			this.cacheService,
-			this.eventService,
-			this.sessionOperations,
-		);
-		this.authoringService = new AuthoringService(
-			this.context,
-			this.cacheService,
-			this.eventService,
-			this.sessionOperations,
-		);
-		this.persistenceService = new PersistenceService(
-			this.context,
-			this.cacheService,
-			this.eventService,
-			this.sessionOperations,
-		);
+		this.runtimeService = new RuntimeService(this.context, this.sessionOperations);
+		this.authoringService = new AuthoringService(this.context, this.sessionOperations);
+		this.persistenceService = new PersistenceService(this.context, this.sessionOperations);
 		runtimeDisposers.set(this, async () => {
 			const sessionIds = this.sessions.listSessionIds();
 			await Promise.allSettled(sessionIds.map((sessionId) => this.closeSession({ sessionId })));
@@ -296,19 +269,5 @@ export class BackendRuntime {
 	}): Promise<BackendResult<{ sessionId: string; closed: true }, SessionNotFoundError | SessionCloseFailedError>> {
 		const captured = { ...input };
 		return this.sessionOperations.run(captured.sessionId, () => this.runtimeService.closeSession(captured));
-	}
-
-	public getEvents(
-		input: GetEventsInput,
-	): BackendResult<GetEventsSnapshot, SessionNotFoundError | EventCursorInvalidError> {
-		return this.eventService.getEvents(input);
-	}
-
-	public getCacheSnapshot(input: GetCacheSnapshotInput): BackendResult<BackendCacheSnapshot, SessionNotFoundError> {
-		return this.cacheService.getCacheSnapshot(input);
-	}
-
-	public refreshCache(input: RefreshCacheInput): BackendResult<BackendCacheSnapshot, SessionNotFoundError> {
-		return this.cacheService.refreshCache(input);
 	}
 }

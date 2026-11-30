@@ -44,6 +44,22 @@ export function corePayloadSchema(contract) {
 		return add(build(schema, 'inline schema'));
 	}
 	function build(schema, label) {
+		if (schema['x-openfairygui-native'] === 'Uint8Array') {
+			const unsupported = Object.keys(schema).filter(
+				(key) =>
+					![
+						'type',
+						'contentEncoding',
+						'pattern',
+						'maxLength',
+						'maxItems',
+						'items',
+						'x-openfairygui-native',
+					].includes(key),
+			);
+			assert.deepEqual(unsupported, [], `Unsupported binary schema construct in ${label}`);
+			return ['bytes'];
+		}
 		const unsupported = Object.keys(schema).filter(
 			(key) =>
 				!TRANSPORT_KEYWORDS.has(key) &&
@@ -61,7 +77,6 @@ export function corePayloadSchema(contract) {
 		);
 		assert.deepEqual(unsupported, [], `Unsupported payload schema construct in ${label}`);
 		if (Object.keys(schema).length === 0) return ['any'];
-		if (schema['x-openfairygui-native'] === 'Uint8Array') return ['bytes'];
 		if (schema.const !== undefined || schema.enum) return ['literal', literals(schema)];
 		if (schema.anyOf) return union(schema.anyOf, label);
 		switch (schema.type) {

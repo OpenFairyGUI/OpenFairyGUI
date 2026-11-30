@@ -173,27 +173,4 @@ export const OPENFAIRYGUI_BACKEND_TOOL_METADATA = [
 		description: 'Close a backend session and release its backend-local session lock.',
 		annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
 	},
-	{
-		name: 'openfairygui_backend_get_events',
-		backendMethod: 'getEvents',
-		title: 'Get Runtime Events',
-		description:
-			'Poll backend runtime events for a session using the backend event cursor contract. Complete tool response is limited to 16 MiB.',
-		maxResponseBytes: 16777216,
-		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-	},
-	{
-		name: 'openfairygui_backend_get_cache_snapshot',
-		backendMethod: 'getCacheSnapshot',
-		title: 'Get Cache Snapshot',
-		description: 'Return the backend P2 derived read-only cache snapshot for a session.',
-		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-	},
-	{
-		name: 'openfairygui_backend_refresh_cache',
-		backendMethod: 'refreshCache',
-		title: 'Refresh Cache',
-		description: 'Synchronously refresh the derived session cache and return its revision-bound snapshot.',
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-	},
 ] as const satisfies readonly BackendToolMetadata[];

@@ -687,7 +687,8 @@ test('root backend entry opens pure UAM project sessions without a filesystem ad
 	if (!opened.ok) return;
 	t.false(opened.data.lockHeld);
 	t.is(opened.data.canonicalProjectPath, 'memory://browser-project');
-	t.true(opened.data.capabilities.manifest.browserSafe);
+	t.false('capabilities' in opened.data);
+	t.true(runtime.getCapabilities().data.manifest.browserSafe);
 
 	const applied = await runtime.applyTransaction({
 		sessionId: opened.data.sessionId,
@@ -3551,14 +3552,6 @@ test('materializeSession writes a clean browser-safe session without advancing e
 	t.true(materialized.data.writtenPaths.some((filePath) => filePath.endsWith('Project.fairy')));
 	t.true(storage.hasFile('Workspace/Project.fairy'));
 	t.deepEqual(materialized.meta.diagnostics, []);
-	const events = runtime.getEvents({ sessionId: opened.data.sessionId });
-	t.true(events.ok);
-	if (events.ok) {
-		t.deepEqual(
-			events.data.events.slice(-3).map((event) => event.kind),
-			['save.started', 'save.completed', 'cache.updated'],
-		);
-	}
 
 	const reloaded = normalizeUamProject(
 		liftDocumentToUamProject(await new ProjectReader(fileSystem).read('Workspace/Project.fairy')),

@@ -129,7 +129,7 @@ test.serial('built backend entries share runtime identity without loading the No
 				shell: process.platform === 'win32',
 			},
 		);
-		for (const format of ['cjs', 'mjs']) {
+		for (const mode of ['import', 'require'] as const) {
 			for (const order of [
 				['index', 'node'],
 				['node', 'index'],
@@ -141,10 +141,10 @@ test.serial('built backend entries share runtime identity without loading the No
 					(async () => {
 						const entries = {};
 						for (const entry of ${JSON.stringify(order)}) {
-							const file = path.join(${JSON.stringify(outputDir)}, entry + '.${format}');
-							entries[entry] = ${format === 'cjs' ? 'require(file)' : 'await import(pathToFileURL(file).href)'};
-							if (entry === 'index' && '${format}' === 'cjs' && !entries.node) {
-								assert(!require.cache[path.join(${JSON.stringify(outputDir)}, 'node.cjs')], 'root loaded Node bridge');
+							const file = path.join(${JSON.stringify(outputDir)}, entry + '.mjs');
+							entries[entry] = ${mode === 'require' ? 'require(file)' : 'await import(pathToFileURL(file).href)'};
+							if (entry === 'index' && '${mode}' === 'require' && !entries.node) {
+								assert(!require.cache[path.join(${JSON.stringify(outputDir)}, 'node.mjs')], 'root loaded Node bridge');
 							}
 						}
 						assert.equal(entries.index.BackendRuntime, entries.node.BackendRuntime);
@@ -152,7 +152,7 @@ test.serial('built backend entries share runtime identity without loading the No
 					})().catch(error => { console.error(error); process.exitCode = 1; });
 				`;
 				const { stderr } = await execFileAsync(process.execPath, ['--trace-warnings', '-e', script]);
-				t.is(stderr, '', `${format}: ${order.join(' then ')}`);
+				t.is(stderr, '', `${mode}: ${order.join(' then ')}`);
 			}
 		}
 	} finally {

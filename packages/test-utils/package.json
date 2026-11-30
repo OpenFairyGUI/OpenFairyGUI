@@ -19,22 +19,15 @@
 	},
 	"type": "module",
 	"sideEffects": false,
-	"main": "./dist/index.cjs",
-	"module": "./dist/index.mjs",
+	"main": "./dist/index.mjs",
 	"types": "./dist/index.d.mts",
 	"exports": {
-		"require": {
-			"types": "./dist/index.d.cts",
-			"default": "./dist/index.cjs"
-		},
-		"default": {
-			"types": "./dist/index.d.mts",
-			"default": "./dist/index.mjs"
-		}
+		"types": "./dist/index.d.mts",
+		"default": "./dist/index.mjs"
 	},
 	"scripts": {
-		"build": "tsdown --format esm,cjs",
-		"build:watch": "tsdown --watch --format esm,cjs"
+		"build": "tsdown --format esm",
+		"build:watch": "tsdown --watch --format esm"
 	},
 	"files": [
 		"dist/",

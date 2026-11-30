@@ -1,6 +1,6 @@
 {
 	"name": "@openfairygui/functions",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"description": "FairyGUI Headless Authoring SDK — composable transform functions.",
 	"author": "OpenFairyGUI Contributors",
 	"license": "MIT",
@@ -18,49 +18,24 @@
 	},
 	"type": "module",
 	"sideEffects": false,
-	"main": "./dist/index.cjs",
-	"module": "./dist/index.js",
+	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
 	"exports": {
 		".": {
-			"require": {
-				"types": "./dist/index.d.cts",
-				"default": "./dist/index.cjs"
-			},
-			"default": {
-				"types": "./dist/index.d.ts",
-				"default": "./dist/index.js"
-			}
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
 		},
 		"./uam": {
-			"require": {
-				"types": "./dist/uam-transaction.d.cts",
-				"default": "./dist/uam-transaction.cjs"
-			},
-			"default": {
-				"types": "./dist/uam-transaction.d.ts",
-				"default": "./dist/uam-transaction.js"
-			}
+			"types": "./dist/uam-transaction.d.ts",
+			"default": "./dist/uam-transaction.js"
 		},
 		"./node": {
-			"require": {
-				"types": "./dist/node.d.cts",
-				"default": "./dist/node.cjs"
-			},
-			"default": {
-				"types": "./dist/node.d.ts",
-				"default": "./dist/node.js"
-			}
+			"types": "./dist/node.d.ts",
+			"default": "./dist/node.js"
 		},
 		"./web": {
-			"require": {
-				"types": "./dist/web.d.cts",
-				"default": "./dist/web.cjs"
-			},
-			"default": {
-				"types": "./dist/web.d.ts",
-				"default": "./dist/web.js"
-			}
+			"types": "./dist/web.d.ts",
+			"default": "./dist/web.js"
 		}
 	},
 	"scripts": {

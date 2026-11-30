@@ -93,14 +93,26 @@ test('MCP schemas reject unknown transaction kinds and oversized batches', (t) =
 			sessionId: 's',
 			expectedRevision: 0,
 			operations: [
-				{ kind: 'replaceResourceBytes', selector: { packageId: 'p', resourceId: 'r' }, sourceBytes: [0, 255] },
+				{
+					kind: 'replaceResourceBytes',
+					selector: { packageId: 'p', resourceId: 'r' },
+					sourceBytes: Buffer.from([0, 255]).toString('base64'),
+				},
 			],
 		}).success,
 	);
 
 	const projectSchema = byMethod.get('openProjectSession')!.inputSchema;
 	t.false(projectSchema.safeParse({ project: { projectId: 'p' } }).success);
-	t.true(projectSchema.safeParse({ project: createMcpFixtureProject() }).success);
+	const wireProject = structuredClone(createMcpFixtureProject()) as unknown as Record<string, unknown>;
+	for (const pkg of wireProject.packages as Array<{ resources: Array<Record<string, unknown>> }>) {
+		for (const resource of pkg.resources) {
+			if (resource.sourceBytes instanceof Uint8Array) {
+				resource.sourceBytes = Buffer.from(resource.sourceBytes).toString('base64');
+			}
+		}
+	}
+	t.true(projectSchema.safeParse({ project: wireProject }).success);
 });
 
 test('MCP pure UAM sessions cannot materialize or save through the runtime filesystem', async (t) => {
@@ -190,8 +202,6 @@ test('MCP P0 tool annotations reflect backend side effects and non-goals', (t) =
 		'readResourceBytes',
 		'validateSession',
 		'preflightTransaction',
-		'getEvents',
-		'getCacheSnapshot',
 	] as const) {
 		t.true(definitionsByMethod.get(method)?.annotations.readOnlyHint);
 	}
@@ -203,7 +213,6 @@ test('MCP P0 tool annotations reflect backend side effects and non-goals', (t) =
 		'saveSession',
 		'materializeSession',
 		'closeSession',
-		'refreshCache',
 	] as const) {
 		t.false(definitionsByMethod.get(method)?.annotations.readOnlyHint ?? false);
 	}
@@ -298,18 +307,6 @@ test('MCP P0 direct tool handler can call every backend P2 method without redefi
 			reason: 'mcp_mapping',
 		});
 		t.true(materialized.ok);
-
-		const events = await callTool(runtime, 'openfairygui_backend_get_events', { sessionId, after: '0', limit: 10 });
-		t.true(events.ok);
-
-		const cache = await callTool(runtime, 'openfairygui_backend_get_cache_snapshot', { sessionId });
-		t.true(cache.ok);
-
-		const refresh = await callTool(runtime, 'openfairygui_backend_refresh_cache', { sessionId, reason: 'manual' });
-		t.true(refresh.ok);
-		t.is((refresh.data as { cacheRevision: number }).cacheRevision, 1);
-		const refreshedCache = await callTool(runtime, 'openfairygui_backend_get_cache_snapshot', { sessionId });
-		t.deepEqual(refreshedCache.data, refresh.data);
 
 		const closed = await callTool(runtime, 'openfairygui_backend_close_session', { sessionId });
 		t.true(closed.ok);

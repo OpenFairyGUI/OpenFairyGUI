@@ -19,10 +19,8 @@ import type {
 	SessionLimitExceededError,
 	SessionNotFoundError,
 	SessionCloseFailedError,
-} from '../runtime.js';
-import type { CacheService } from './cache-service.js';
+} from '../runtime/contracts.js';
 import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
-import type { EventService } from './event-service.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, toSessionSnapshot } from './session-utils.js';
 import { evaluateUamFidelity } from './uam-fidelity.js';
@@ -99,8 +97,6 @@ function extractFairyFileName(fairyPath: string): string {
 export class RuntimeService {
 	public constructor(
 		private readonly context: BackendContext,
-		private readonly cacheService: CacheService,
-		private readonly eventService: EventService,
 		private readonly sessionOperations: SessionOperationQueue,
 	) {}
 
@@ -238,10 +234,8 @@ export class RuntimeService {
 				closed: false,
 			};
 			reservation.commit(session);
-			this.cacheService.refreshSession(session);
-			this.eventService.emit({ kind: 'session.opened', sessionId, canonicalPathKey, revision: session.revision });
 
-			return success('runtime', startedAt, toSessionSnapshot(session, this.context.capabilities), {
+			return success('runtime', startedAt, toSessionSnapshot(session), {
 				sessionId: session.sessionId,
 				revision: session.revision,
 			});
@@ -324,10 +318,8 @@ export class RuntimeService {
 			closed: false,
 		};
 		reservation.commit(session);
-		this.cacheService.refreshSession(session);
-		this.eventService.emit({ kind: 'session.opened', sessionId, canonicalPathKey, revision: session.revision });
 
-		return success('runtime', startedAt, toSessionSnapshot(session, this.context.capabilities), {
+		return success('runtime', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,
 			revision: session.revision,
 		});
@@ -342,12 +334,6 @@ export class RuntimeService {
 			return failure('runtime', startedAt, createSessionNotFoundError(input.sessionId));
 		}
 
-		this.eventService.emit({
-			kind: 'session.closeRequested',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-		});
 		try {
 			await session.sessionLock?.release();
 		} catch (error) {
@@ -360,7 +346,7 @@ export class RuntimeService {
 					sessionId: session.sessionId,
 					lockFilePath: session.lockFilePath,
 				},
-				toSessionSnapshot(session, this.context.capabilities),
+				toSessionSnapshot(session),
 				{ sessionId: session.sessionId, revision: session.revision },
 			);
 		}
@@ -368,14 +354,6 @@ export class RuntimeService {
 		session.lockHeld = false;
 		session.closed = true;
 		this.context.sessions.remove(session);
-		this.cacheService.removeSession(session.sessionId);
-		this.eventService.emit({
-			kind: 'session.closed',
-			sessionId: session.sessionId,
-			canonicalPathKey: session.canonicalPathKey,
-			revision: session.revision,
-		});
-		this.eventService.removeSession(session.sessionId);
 
 		return success(
 			'runtime',

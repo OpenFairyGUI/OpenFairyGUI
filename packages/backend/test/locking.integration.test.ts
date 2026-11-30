@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import test, { type ExecutionContext } from 'ava';
+import test from 'ava';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createNodeBackendFileSystem } from '../src/node.js';
@@ -184,7 +184,7 @@ test('active Node lock metadata remains an advisory conflict', async (t) => {
 		t.true(opened.ok);
 		if (!opened.ok) return;
 		const metadata = JSON.parse(await fs.readFile(lockPath, 'utf-8')) as Record<string, unknown>;
-		t.is(metadata.schemaVersion, 2);
+		t.is(metadata.schemaVersion, 3);
 		t.is(metadata.pid, process.pid);
 		t.is(metadata.hostname, os.hostname());
 		t.is(typeof metadata.processStartTime, 'number');
@@ -199,36 +199,7 @@ test('active Node lock metadata remains an advisory conflict', async (t) => {
 	}
 });
 
-test('a live foreign PID with a different OS creation identity does not keep a stale lock', async (t) => {
-	const fixture = await createTempBackendProject();
-	t.teardown(() => fixture.cleanup());
-	const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
-		stdio: 'ignore',
-		windowsHide: true,
-	});
-	await once(child, 'spawn');
-	t.teardown(() => {
-		child.kill();
-	});
-	const base = createNodeBackendFileSystem();
-	const lockPath = base.getSessionLockPath!(fixture.rootDir);
-	await fs.writeFile(
-		lockPath,
-		JSON.stringify({
-			schemaVersion: 2,
-			pid: child.pid,
-			processStartTime: 0,
-			processIdentity: 'previous-process',
-			hostname: os.hostname(),
-			token: 'old',
-		}),
-	);
-	const lock = await base.acquireSessionLock(lockPath);
-	t.not(JSON.parse(await fs.readFile(lockPath, 'utf8')).token, 'old');
-	await lock.release();
-});
-
-test('a live foreign PID with an unverified identity keeps its lock', async (t) => {
+test('a live foreign PID keeps its lock without spawning OS probes', async (t) => {
 	const fixture = await createTempBackendProject();
 	t.teardown(() => fixture.cleanup());
 	const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
@@ -242,19 +213,18 @@ test('a live foreign PID with an unverified identity keeps its lock', async (t) 
 	const base = createNodeBackendFileSystem();
 	const lockPath = base.getSessionLockPath!(fixture.rootDir);
 	const record = JSON.stringify({
-		schemaVersion: 2,
+		schemaVersion: 3,
 		pid: child.pid,
 		processStartTime: 0,
-		processIdentity: 'unverified:owner-without-os-probe',
 		hostname: os.hostname(),
-		token: 'unverified',
+		token: 'live-foreign',
 	});
 	await fs.writeFile(lockPath, record);
 	await t.throwsAsync(base.acquireSessionLock(lockPath), { code: 'EEXIST' });
 	t.is(await fs.readFile(lockPath, 'utf8'), record);
 });
 
-test('concurrent stale-lock contenders publish exactly one owner before host metadata', async (t) => {
+test('concurrent stale-lock contenders publish exactly one owner without creating coordination directories', async (t) => {
 	const fixture = await createTempBackendProject();
 	t.teardown(() => fixture.cleanup());
 	const base = createNodeBackendFileSystem();
@@ -265,9 +235,13 @@ test('concurrent stale-lock contenders publish exactly one owner before host met
 	const results = await Promise.allSettled(Array.from({ length: 8 }, () => base.acquireSessionLock(lockPath)));
 	const winners = results.filter((result) => result.status === 'fulfilled');
 	t.is(winners.length, 1);
-	t.is(typeof JSON.parse(await fs.readFile(lockPath, 'utf8')).processIdentity, 'string');
+	const lockRecord = JSON.parse(await fs.readFile(lockPath, 'utf8')) as { pid?: number; token?: string };
+	t.is(lockRecord.pid, process.pid);
+	t.is(typeof lockRecord.token, 'string');
 	for (const winner of winners) await winner.value.release();
-	t.deepEqual(await fs.readdir(lockPath + '.coordination'), []);
+	await t.throwsAsync(fs.stat(lockPath + '.coordination'), { code: 'ENOENT' });
+	const siblings = await fs.readdir(path.dirname(lockPath));
+	t.false(siblings.some((name) => name.startsWith(path.basename(lockPath))));
 });
 
 test('independent Node processes racing a stale lock cannot both acquire it', async (t) => {
@@ -309,43 +283,55 @@ test('independent Node processes racing a stale lock cannot both acquire it', as
 	const exited = once(winner, 'exit');
 	winner.send('release');
 	await exited;
-	t.deepEqual(await fs.readdir(lockPath + '.coordination'), []);
+	await t.throwsAsync(fs.stat(lockPath), { code: 'ENOENT' });
+	await t.throwsAsync(fs.stat(lockPath + '.coordination'), { code: 'ENOENT' });
 });
 
-test.serial('Windows retries transient lock publication without losing ownership', async (t) => {
-	if (process.platform !== 'win32') {
-		t.pass('Windows-specific retry');
-		return;
-	}
-	const fixture = await createTempBackendProject();
-	t.teardown(() => fixture.cleanup());
-	const base = createNodeBackendFileSystem();
-	const lockPath = lockPathFor(fixture.rootDir);
-	const link = fs.link;
-	let failures = 0;
-	fs.link = async (source, target) => {
-		if (String(target) === lockPath && failures++ < 2)
-			throw Object.assign(new Error('temporarily occupied'), { code: 'EPERM' });
-		return link(source, target);
-	};
-	let lock;
-	try {
-		lock = await base.acquireSessionLock(lockPath);
-	} finally {
-		fs.link = link;
-	}
-	t.true(failures >= 3);
-	const before = await fs.readFile(lockPath, 'utf8');
-	await lock.writeMetadata('{"host":"test"}');
-	t.is(await fs.readFile(lockPath, 'utf8'), before, 'host metadata never replaces ownership');
-	const owner = JSON.parse(before);
-	t.is(
-		JSON.parse(await fs.readFile(path.join(lockPath + '.coordination', '.host-' + owner.token), 'utf8')).host,
-		'test',
-	);
-	await lock.release();
-	t.deepEqual(await fs.readdir(lockPath + '.coordination'), []);
-});
+test.serial(
+	'Windows retries transient lock publication and preserves ownership when writing host metadata',
+	async (t) => {
+		if (process.platform !== 'win32') {
+			t.pass('Windows-specific retry');
+			return;
+		}
+		const fixture = await createTempBackendProject();
+		t.teardown(() => fixture.cleanup());
+		const base = createNodeBackendFileSystem();
+		const lockPath = lockPathFor(fixture.rootDir);
+		const open = fs.open;
+		let failures = 0;
+		fs.open = (async (...args: Parameters<typeof open>) => {
+			if (String(args[0]) === lockPath && failures++ < 2)
+				throw Object.assign(new Error('temporarily occupied'), { code: 'EPERM' });
+			return open(...args);
+		}) as typeof open;
+		let lock;
+		try {
+			lock = await base.acquireSessionLock(lockPath);
+		} finally {
+			fs.open = open;
+		}
+		t.true(failures >= 3);
+		const before = JSON.parse(await fs.readFile(lockPath, 'utf8')) as {
+			token: string;
+			pid: number;
+			processStartTime: number;
+		};
+		await lock.writeMetadata('{"host":"test"}');
+		const after = JSON.parse(await fs.readFile(lockPath, 'utf8')) as {
+			token: string;
+			pid: number;
+			processStartTime: number;
+			host?: { host?: string };
+		};
+		t.is(after.token, before.token, 'host metadata never replaces ownership token');
+		t.is(after.pid, before.pid);
+		t.is(after.processStartTime, before.processStartTime);
+		t.is(after.host?.host, 'test');
+		await lock.release();
+		await t.throwsAsync(fs.stat(lockPath), { code: 'ENOENT' });
+	},
+);
 
 test.serial('Windows sharing violations against a live foreign lock surface as a lock conflict', async (t) => {
 	if (process.platform !== 'win32') {
@@ -356,172 +342,25 @@ test.serial('Windows sharing violations against a live foreign lock surface as a
 	t.teardown(() => fixture.cleanup());
 	const base = createNodeBackendFileSystem();
 	const lockPath = lockPathFor(fixture.rootDir);
-	const link = fs.link;
-	const occupied = async (source: Parameters<typeof link>[0], target: Parameters<typeof link>[1]) => {
-		if (String(target) === lockPath) throw Object.assign(new Error('sharing violation'), { code: 'EPERM' });
-		return link(source, target);
-	};
-	fs.link = occupied;
+	const open = fs.open;
+	const occupied = (async (...args: Parameters<typeof open>) => {
+		if (String(args[0]) === lockPath) throw Object.assign(new Error('sharing violation'), { code: 'EPERM' });
+		return open(...args);
+	}) as typeof open;
+	fs.open = occupied;
 	try {
 		// Without an owner, the host error is a real failure and must not be disguised as contention.
 		await t.throwsAsync(base.acquireSessionLock(lockPath), { code: 'EPERM' });
 	} finally {
-		fs.link = link;
+		fs.open = open;
 	}
 	const held = await base.acquireSessionLock(lockPath);
-	fs.link = occupied;
+	fs.open = occupied;
 	try {
 		await t.throwsAsync(base.acquireSessionLock(lockPath), { code: 'EEXIST' });
 	} finally {
-		fs.link = link;
+		fs.open = open;
 	}
 	await held.release();
-	t.deepEqual(await fs.readdir(lockPath + '.coordination'), []);
-});
-
-test.serial('Windows lock coordination waits out briefly unreadable contender files', async (t) => {
-	if (process.platform !== 'win32') {
-		t.pass('Windows-specific delete-pending files');
-		return;
-	}
-	const fixture = await createTempBackendProject();
-	t.teardown(() => fixture.cleanup());
-	const base = createNodeBackendFileSystem();
-	const lockPath = lockPathFor(fixture.rootDir);
-	const exited = spawn(process.execPath, ['-e', ''], { windowsHide: true });
-	await once(exited, 'exit');
-	const directory = lockPath + '.coordination';
-	const departed = 'departed-contender';
-	await fs.mkdir(directory, { recursive: true });
-	await fs.writeFile(
-		path.join(directory, departed),
-		JSON.stringify({
-			schemaVersion: 2,
-			processIdentity: 'departed',
-			pid: exited.pid,
-			processStartTime: 0,
-			hostname: os.hostname(),
-			token: departed,
-			ticket: 0,
-		}),
-	);
-	const readFile = fs.readFile;
-	let failures = 0;
-	fs.readFile = (async (...args: Parameters<typeof readFile>) => {
-		if (path.basename(String(args[0])) === departed && failures++ < 2)
-			throw Object.assign(new Error('delete pending'), { code: 'EPERM' });
-		return readFile(...args);
-	}) as typeof readFile;
-	let lock;
-	try {
-		lock = await base.acquireSessionLock(lockPath);
-	} finally {
-		fs.readFile = readFile;
-	}
-	t.true(failures >= 2);
-	await lock.release();
-	t.deepEqual(await fs.readdir(directory), []);
-});
-
-/** Runs a lock script in a separate process: it starts with an empty identity cache and isolates OS-probe injection. */
-async function runLockScript(t: ExecutionContext, script: string): Promise<void> {
-	const child = spawn(process.execPath, ['--import', 'tsx/esm', '--input-type=module', '-e', script], {
-		stdio: ['ignore', 'ignore', 'pipe'],
-		windowsHide: true,
-		timeout: 30_000,
-	});
-	t.teardown(() => child.kill());
-	let stderr = '';
-	child.stderr!.on('data', (chunk) => {
-		stderr += chunk;
-	});
-	const [code] = await once(child, 'exit');
-	t.is(code, 0, stderr);
-}
-
-test('an unavailable OS identity probe falls back to an unverified lock owner', async (t) => {
-	const fixture = await createTempBackendProject();
-	t.teardown(() => fixture.cleanup());
-	const entry = new URL('../src/node-session-lock.ts', import.meta.url).href;
-	const lockPath = lockPathFor(fixture.rootDir);
-	await runLockScript(
-		t,
-		`
-		import assert from 'node:assert/strict';
-		import cp from 'node:child_process';
-		import fs from 'node:fs/promises';
-		import { syncBuiltinESMExports } from 'node:module';
-		import { promisify } from 'node:util';
-		let probes = 0;
-		const unavailable = () => {
-			probes++;
-			return Promise.reject(Object.assign(new Error('OS identity probe unavailable'), { code: 'ENOENT' }));
-		};
-		const original = cp.execFile;
-		const wrapped = (...args) => original(...args);
-		wrapped[promisify.custom] = unavailable;
-		cp.execFile = wrapped;
-		const readFile = fs.readFile;
-		fs.readFile = (file, ...rest) => /^\\/proc\\/\\d+\\/stat$/.test(String(file)) ? unavailable() : readFile(file, ...rest);
-		syncBuiltinESMExports();
-		const { acquireNodeSessionLock } = await import(${JSON.stringify(entry)});
-		const lockPath = ${JSON.stringify(lockPath)};
-		const locks = await Promise.all([
-			acquireNodeSessionLock(lockPath),
-			acquireNodeSessionLock(lockPath + '-second'),
-		]);
-		const owner = JSON.parse(await readFile(lockPath, 'utf8'));
-		assert.match(owner.processIdentity, /^unverified:/);
-		assert.equal(JSON.parse(await readFile(lockPath + '-second', 'utf8')).processIdentity, owner.processIdentity);
-		await assert.rejects(acquireNodeSessionLock(lockPath), { code: 'EEXIST' }, 'a live unverified owner keeps its lock');
-		await Promise.all(locks.map(lock => lock.release()));
-		await assert.rejects(fs.stat(lockPath), { code: 'ENOENT' });
-		assert.equal(probes, 1, 'the fallback identity is resolved once per process');
-	`,
-	);
-});
-
-test('Windows lock identity survives slow PowerShell startup', async (t) => {
-	if (process.platform !== 'win32') {
-		t.pass('Windows-specific process identity probe');
-		return;
-	}
-	const fixture = await createTempBackendProject();
-	t.teardown(() => fixture.cleanup());
-	const entry = new URL('../src/node-session-lock.ts', import.meta.url).href;
-	const lockPath = lockPathFor(fixture.rootDir);
-	await runLockScript(
-		t,
-		`
-		import assert from 'node:assert/strict';
-		import cp from 'node:child_process';
-		import fs from 'node:fs/promises';
-		import { syncBuiltinESMExports } from 'node:module';
-		import { promisify } from 'node:util';
-		const original = cp.execFile;
-		const execute = promisify(original);
-		let probes = 0;
-		let closedInputs = 0;
-		const wrapped = (...args) => original(...args);
-		wrapped[promisify.custom] = (file, args, options) => {
-			if (file !== 'powershell.exe') return execute(file, args, options);
-			probes++;
-			const pending = execute(file, [...args.slice(0, -1), 'Start-Sleep -Seconds 6; ' + args.at(-1)], options);
-			pending.child.stdin.once('finish', () => { closedInputs++; });
-			return pending;
-		};
-		cp.execFile = wrapped;
-		syncBuiltinESMExports();
-		const { acquireNodeSessionLock } = await import(${JSON.stringify(entry)});
-		const lockPath = ${JSON.stringify(lockPath)};
-		const locks = await Promise.all([
-			acquireNodeSessionLock(lockPath),
-			acquireNodeSessionLock(lockPath + '-second'),
-		]);
-		assert.match(JSON.parse(await fs.readFile(lockPath, 'utf8')).processIdentity, /^win32:\\d+$/);
-		await Promise.all(locks.map(lock => lock.release()));
-		assert.equal(probes, 1, 'concurrent opens share one identity probe');
-		assert.equal(closedInputs, 1, 'noninteractive PowerShell receives EOF');
-	`,
-	);
+	await t.throwsAsync(fs.stat(lockPath), { code: 'ENOENT' });
 });

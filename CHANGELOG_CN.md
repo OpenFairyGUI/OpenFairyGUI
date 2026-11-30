@@ -4,6 +4,40 @@
 
 ## 未发布
 
+## v0.10.x
+
+### v0.10.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0)）
+
+Stage B 契约瘦身与架构减负正式版（`BACKEND_CONTRACT_VERSION = 4.0.0`、Capability Schema `18`）：收敛全仓为纯 ESM（Node 22+）、重写轻量独占文件锁并取消外部进程探针、移除空载 `CacheService`/`EventService`、裁剪会话快照冗余 `capabilities`、统一 MCP / 契约二进制输入输出为 `base64` 并将 `tools/list` 总载荷缩减约 70%，在保留服务端严格校验的同时显著降低分发体积与工具发现上下文开销。
+
+破坏性变更：
+
+- workspace、build：全仓停止构建双份 `.cjs` / `.d.cts` 产物并从包导出移除 `require` 条件，收敛为纯 ESM 分发（依赖 Node 22+ 原生 ESM 与 `require(esm)` 单一模块图，保留 `ofgui` / `ofgui-mcp` 启动器）。
+- backend：以基于 `O_CREAT | O_EXCL` 的轻量独占锁文件替代原有磁盘 Lamport 面包店锁，移除 `.coordination/` 目录及 Windows 冷启动 `powershell.exe` / `ps` 外部进程探针（同机失活锁按 `pid` 存活与同进程 `processStartTime` 判断）。
+- backend、mcp：移除空载 `CacheService` 与 `EventService`（下线 `getEvents`、`getCacheSnapshot`、`refreshCache`、`event_cursor_invalid`、`openfairygui://backend/cache/{sessionId}` 及 `runtime.events` / `runtime.cache`），`BACKEND_CONTRACT_VERSION` 升至 `4.0.0`、Capability Schema 升至 `18`（17 个 Backend 方法 / 18 个 MCP 工具 / 103 条诊断码）。
+- backend、mcp：`BackendSessionSnapshot` 与 `toSessionSnapshot` 不再在每次调用返回或深拷贝完整 `capabilities`（改为独立调用 `getCapabilities` 获取）。
+- backend、mcp：废除 MCP / 契约中的 JSON 整数数组字节输入，输入与输出统一使用 `base64`（解码后合计上限 8 MiB，拒绝整数数组与非对齐输入），并改用线性长度模 4 配合 `^[A-Za-z0-9+/]*={0,2}$` 消除大载荷正则回溯栈溢出；MCP `tools/list` 改用保留各工具错误码与宿主 `policy.failureSchema` 的精简输出信封（`tools/list` 总载荷 `1,031,108 B → 306,741 B`、`outputSchema` `750,291 B → 14,179 B`），服务端运行仍按完整生成契约校验输出。
+
+其他：
+
+- 文档、契约与路线图：补齐英文 `docs/en/architecture-overview.md`、双语 `docs/guide/contracts.md` / `docs/en/guide/contracts.md` 尾段及双语 `project-validation.md` 锁探针说明，同步更新 `packages/{backend,mcp}/README.md`、`docs/guide/task-recipes.md`、`packages/mcp/AGENTS.md` 与 `ROADMAP.md` / `ROADMAP_EN.md`（并将三项未包含在本版的评测与评估事项顺延至 `v0.11.0`），重新生成 `CONTRACT_SNAPSHOT`（`489,709 B → 364,219 B`，`952 → 674` 个 `$defs`）与随包文档语料。
+
+### v0.10.0-rc.1（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0-rc.1)）
+
+Stage B 契约瘦身与架构减负预发布候选版（`BACKEND_CONTRACT_VERSION = 4.0.0`、Capability Schema `18`、`npm` `next` 通道）：供外部宿主在正式合入前预验证纯 ESM 收敛、轻量独占锁、服务裁剪、`base64` 二进制 wire 编码与精简 `tools/list` 输出信封。
+
+破坏性变更：
+
+- workspace、build：全仓停止构建双份 `.cjs` / `.d.cts` 产物并从包导出移除 `require` 条件，收敛为纯 ESM 分发（依赖 Node 22+ 原生 ESM 与 `require(esm)` 单一模块图，保留 `ofgui` / `ofgui-mcp` 启动器）。
+- backend：以基于 `O_CREAT | O_EXCL` 的轻量独占锁文件替代原有磁盘 Lamport 面包店锁，移除 `.coordination/` 目录及 Windows 冷启动 `powershell.exe` / `ps` 子进程派生。
+- backend、mcp：移除空载 `CacheService` 与 `EventService`（下线 `getEvents`、`getCacheSnapshot`、`refreshCache`、`event_cursor_invalid`、`openfairygui://backend/cache/{sessionId}` 及 `runtime.events` / `runtime.cache`），`BACKEND_CONTRACT_VERSION` 升至 `4.0.0`、Capability Schema 升至 `18`（17 个 Backend 方法 / 18 个 MCP 工具 / 103 条诊断码）。
+- backend、mcp：`BackendSessionSnapshot` 与 `toSessionSnapshot` 不再在每次调用返回或深拷贝完整 `capabilities`（改为独立调用 `getCapabilities` 获取）。
+- backend、mcp：废除 MCP / 契约中的 JSON 整数数组字节输入，输入与输出统一使用 `base64`（解码后合计上限 8 MiB，拒绝整数数组与非对齐输入），并改用线性长度模 4 配合 `^[A-Za-z0-9+/]*={0,2}$` 消除 5 MiB–8 MiB 大载荷下的正则回溯栈溢出；MCP `tools/list` 改用保留各工具错误码与宿主 `policy.failureSchema` 的精简输出信封（`tools/list` 总载荷 `1,031,108 B → 306,741 B`、`outputSchema` `750,291 B → 14,179 B`），服务端运行仍按完整生成契约校验输出。
+
+其他：
+
+- 文档、契约与路线图：同步更新双语 `contracts.md`、`docs/architecture-overview.md`、`packages/{backend,mcp}/README.md`、`docs/guide/task-recipes.md`、`packages/mcp/AGENTS.md` 与 `ROADMAP.md` / `ROADMAP_EN.md`，重新生成 `CONTRACT_SNAPSHOT`（`489,709 B → 364,219 B`，`952 → 674` 个 `$defs`）与随包文档语料。
+
 ## v0.9.x
 
 ### v0.9.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.9.0)）

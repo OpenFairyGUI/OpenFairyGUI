@@ -346,7 +346,7 @@ export class ReadService {
 		if (!session || session.closed) {
 			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
 		}
-		return success('read', startedAt, toSessionSnapshot(session, this.capabilities), {
+		return success('read', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,
 			revision: session.revision,
 		});

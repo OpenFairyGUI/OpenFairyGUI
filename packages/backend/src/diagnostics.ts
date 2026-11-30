@@ -189,15 +189,6 @@ export const BACKEND_DIAGNOSTIC_GUIDES = [
 				'Another owner holds the project lock. Preserve unsaved work and ask that owner to close its session, then explicitly reopen. Never remove a live lock, force-close a peer, or bypass locking.',
 		},
 	},
-	{
-		code: 'event_cursor_invalid',
-		owners: ['backend'],
-		remediation: {
-			kind: 'refresh-and-replan',
-			message:
-				'Read the error and getEvents cursor bounds. Request a fresh bounded event page without the invalid cursor and refresh the current outline before replanning; missing retained history is not evidence that nothing changed.',
-		},
-	},
 	{ code: 'corrupt_source', owners: ['core.validation'], remediation: source },
 	{ code: 'unsupported_operation', owners: ['core.transaction'], remediation: unsupported },
 	{ code: 'invalid_operation_payload', owners: ['core.transaction'], remediation: payload },

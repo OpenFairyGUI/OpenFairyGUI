@@ -166,7 +166,7 @@ console.log(report.projectType, report.totals.packages);
 `Document` 是可变低层 API；公共编辑入口使用 UAM transaction。诊断处理见[诊断与恢复](./diagnostics.md)，架构与协议入口见[文档总览](../README.md)。
 
 <!-- product-facts:start -->
-Package: `0.9.0` · Backend contract: `3.0.0` · Capability schema: `17`
+Package: `0.10.0` · Backend contract: `4.0.0` · Capability schema: `18`
 
-Operations: 42 · Backend methods: 20 · CLI commands: 19 · Diagnostic codes: 104
+Operations: 42 · Backend methods: 17 · CLI commands: 19 · Diagnostic codes: 103
 <!-- product-facts:end -->

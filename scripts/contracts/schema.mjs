@@ -94,7 +94,7 @@ export function createSchemaEmitter(checker, root = ROOT, openObjects = false, b
 				? {
 						type: 'string',
 						contentEncoding: 'base64',
-						pattern: '^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$',
+						pattern: '^[A-Za-z0-9+/]*={0,2}$',
 						maxLength: 11184812,
 						'x-openfairygui-native': 'Uint8Array',
 					}

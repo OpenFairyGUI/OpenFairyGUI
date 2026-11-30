@@ -26,8 +26,8 @@ export { generatedSource, contractTables, generatedFiles, checkGeneratedFiles } 
 
 export function generateContract(program = createContractProgram()) {
 	const checker = program.getTypeChecker();
-	const emitter = createSchemaEmitter(checker);
-	const outputEmitter = createSchemaEmitter(checker, ROOT, false, true);
+	const emitter = createSchemaEmitter(checker, ROOT, false, true);
+	const outputEmitter = emitter;
 	const operation = exported(program, CORE, 'UamTransactionOperation').type;
 	assert(operation.isUnion(), 'Operations must remain a discriminated union');
 	const operations = {};

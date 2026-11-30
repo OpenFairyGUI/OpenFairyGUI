@@ -221,14 +221,6 @@ URI: `openfairygui://docs/diagnostics/lock_conflict`
 
 Another owner holds the project lock. Preserve unsaved work and ask that owner to close its session, then explicitly reopen. Never remove a live lock, force-close a peer, or bypass locking.
 
-### event_cursor_invalid
-
-Owners: `backend` · Recovery: `refresh-and-replan`
-
-URI: `openfairygui://docs/diagnostics/event_cursor_invalid`
-
-Read the error and getEvents cursor bounds. Request a fresh bounded event page without the invalid cursor and refresh the current outline before replanning; missing retained history is not evidence that nothing changed.
-
 ### corrupt_source
 
 Owners: `core.validation` · Recovery: `host-action`
@@ -855,7 +847,7 @@ Inspect the execution/cache failure and current session/revision. Preserve sourc
 <!-- diagnostics:end -->
 
 <!-- product-facts:start -->
-Package: `0.9.0` · Backend contract: `3.0.0` · Capability schema: `17`
+Package: `0.10.0` · Backend contract: `4.0.0` · Capability schema: `18`
 
-Operations: 42 · Backend methods: 20 · CLI commands: 19 · Diagnostic codes: 104
+Operations: 42 · Backend methods: 17 · CLI commands: 19 · Diagnostic codes: 103
 <!-- product-facts:end -->

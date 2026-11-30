@@ -4,6 +4,40 @@
 
 ## Unreleased
 
+## v0.10.x
+
+### v0.10.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0))
+
+Stage B contract-slimming and architectural-simplification release (`BACKEND_CONTRACT_VERSION = 4.0.0`, Capability Schema `18`): converges all packages on pure ESM (Node 22+), replaces the file lock without spawning OS process probes, retires idle `CacheService`/`EventService`, omits redundant `capabilities` from session snapshots, standardizes wire binary inputs and outputs on `base64`, and cuts `tools/list` payload size by ~70% while keeping full server-side schema enforcement.
+
+Breaking changes:
+
+- workspace, build: Drop dual `.cjs` / `.d.cts` builds and `require` export conditions across all packages, converging on pure-ESM distribution built for Node 22+ native ESM and single-graph `require(esm)` (retaining the `ofgui` and `ofgui-mcp` launchers).
+- backend: Replace the on-disk Lamport bakery lock with an `O_CREAT | O_EXCL` exclusive lock file, eliminating `.coordination/` directories and Windows cold-start `powershell.exe` / `ps` OS probes (using `kill(pid, 0)` liveness checks and `processStartTime` matching for same-PID reuse).
+- backend, mcp: Retire `CacheService` and `EventService` (removing `getEvents`, `getCacheSnapshot`, `refreshCache`, `event_cursor_invalid`, `openfairygui://backend/cache/{sessionId}`, and `runtime.events` / `runtime.cache`), bumping `BACKEND_CONTRACT_VERSION` to `4.0.0` and Capability Schema to `18` (17 Backend methods / 18 MCP tools / 103 diagnostic codes).
+- backend, mcp: Stop returning or deep-cloning full `capabilities` on `BackendSessionSnapshot` and `toSessionSnapshot` (call `getCapabilities` instead).
+- backend, mcp: Retire JSON integer-array byte inputs in favor of strict `base64` across both wire inputs and outputs (8 MiB aggregate decoded budget, rejecting integer arrays and unaligned base64), using linear `length % 4 === 0` + `^[A-Za-z0-9+/]*={0,2}$` validation to avoid V8 regex stack overflows on large payloads; emit compact per-tool `tools/list` output envelopes preserving declared error codes and host `policy.failureSchema` (`tools/list` `1,031,108 B → 306,741 B`, `outputSchema` `750,291 B → 14,179 B`) while keeping full server-side runtime output validation.
+
+Other:
+
+- Docs, contracts, and roadmap: Complete bilingual alignment across `docs/en/architecture-overview.md`, `contracts.md` footers, and `project-validation.md` lock probe notes alongside `packages/{backend,mcp}/README.md`, `docs/guide/task-recipes.md`, `packages/mcp/AGENTS.md`, and `ROADMAP.md` / `ROADMAP_EN.md` (carrying deferred evaluation/feasibility items to `v0.11.0`), and regenerate `CONTRACT_SNAPSHOT` (`489,709 B → 364,219 B`, `952 → 674` `$defs`) and bundled docs.
+
+### v0.10.0-rc.1 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0-rc.1))
+
+Stage B contract-slimming and architectural-simplification release candidate (`BACKEND_CONTRACT_VERSION = 4.0.0`, Capability Schema `18`, npm `next` dist-tag): published ahead of merging `main` so external hosts can validate pure-ESM convergence, lightweight locking, subsystem retirement, `base64` binary wire inputs, and compact `tools/list` output envelopes.
+
+Breaking changes:
+
+- workspace, build: Drop dual `.cjs` / `.d.cts` builds and `require` export conditions across all packages, converging on pure-ESM distribution built for Node 22+ native ESM and single-graph `require(esm)` (retaining the `ofgui` and `ofgui-mcp` launchers).
+- backend: Replace the on-disk Lamport bakery lock with an `O_CREAT | O_EXCL` exclusive lock file, eliminating permanent `.coordination/` directories and Windows cold-start `powershell.exe` / `ps` spawns.
+- backend, mcp: Retire `CacheService` and `EventService` (removing `getEvents`, `getCacheSnapshot`, `refreshCache`, `event_cursor_invalid`, `openfairygui://backend/cache/{sessionId}`, and `runtime.events` / `runtime.cache`), bumping `BACKEND_CONTRACT_VERSION` to `4.0.0` and Capability Schema to `18` (17 Backend methods / 18 MCP tools / 103 diagnostic codes).
+- backend, mcp: Stop returning or deep-cloning full `capabilities` on `BackendSessionSnapshot` and `toSessionSnapshot` (call `getCapabilities` instead).
+- backend, mcp: Retire JSON integer-array byte inputs in favor of strict `base64` across both wire inputs and outputs (8 MiB aggregate decoded budget, rejecting integer arrays and unaligned base64), using linear `length % 4 === 0` + `^[A-Za-z0-9+/]*={0,2}$` validation to avoid V8 regex stack overflows on 5–8 MiB payloads; emit compact per-tool `tools/list` output envelopes preserving declared error codes and host `policy.failureSchema` (`tools/list` `1,031,108 B → 306,741 B`, `outputSchema` `750,291 B → 14,179 B`) while keeping full server-side runtime output validation.
+
+Other:
+
+- Docs, contracts, and roadmap: Synchronize bilingual `contracts.md`, `docs/architecture-overview.md`, `packages/{backend,mcp}/README.md`, `docs/guide/task-recipes.md`, `packages/mcp/AGENTS.md`, and `ROADMAP.md` / `ROADMAP_EN.md`, and regenerate `CONTRACT_SNAPSHOT` (`489,709 B → 364,219 B`, `952 → 674` `$defs`) and bundled docs.
+
 ## v0.9.x
 
 ### v0.9.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.9.0))

@@ -25,9 +25,6 @@ It also provides:
 - centralized path/workspace safety policy
 - backend contract versioning surface
 - compatibility policy
-- polling runtime events with per-runtime monotonic sequence and bounded retention
-- synchronous cache refresh returning a detached revision-bound snapshot
-- revision-bound derived read-only cache snapshots
 - revision-bound project identity outlines for transaction planning
 - revision-bound in-component display-node filtering with explicit candidate limits and byte budgets
 - bounded, detached public UAM model and primary resource-byte reads with edit-revision checks
@@ -144,11 +141,6 @@ console.log(capabilities.data.runtimeOwner);
 console.log(capabilities.data.contractVersion);
 console.log(capabilities.data.artifact.publishBridge.executionBoundary);
 console.log(capabilities.data.compatibilityPolicy.incompatibleChange);
-
-const refresh = runtime.refreshCache({ sessionId: opened.data.sessionId });
-if (refresh.ok) {
-	console.log(refresh.data.cacheRevision, refresh.data.entries);
-}
 
 await runtime.closeSession({ sessionId: opened.data.sessionId });
 ```

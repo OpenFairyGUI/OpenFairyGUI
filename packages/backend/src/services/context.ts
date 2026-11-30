@@ -17,7 +17,7 @@ import type {
 	BackendSessionLock,
 	BackendSessionSnapshot,
 	BackendSuccess,
-} from '../runtime.js';
+} from '../runtime/contracts.js';
 
 export interface BackendSessionState {
 	readonly sessionId: string;

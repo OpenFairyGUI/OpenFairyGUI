@@ -139,7 +139,8 @@ test('queryDisplayNodes filters by every modeled property, preserves displayList
 	const sessionId = opened.data.sessionId;
 	t.teardown(() => runtime.closeSession({ sessionId }).then(() => undefined));
 
-	t.deepEqual(opened.data.capabilities.read.displayNodeQuery, {
+	t.false('capabilities' in opened.data);
+	t.deepEqual(runtime.getCapabilities().data.read.displayNodeQuery, {
 		scope: 'component',
 		filterFields: BACKEND_DISPLAY_NODE_FILTER_FIELDS,
 		projection: 'summary',

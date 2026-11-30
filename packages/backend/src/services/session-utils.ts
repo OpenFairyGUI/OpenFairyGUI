@@ -1,11 +1,10 @@
 import type {
-	BackendCapabilities,
 	BackendSessionSnapshot,
 	SessionNotFoundError,
 	SessionStaleWriteError,
 	UamFidelityReport,
-} from '../runtime.js';
-import { cloneReadData, type ReadonlyData, type BackendSessionState, type SessionReadView } from './context.js';
+} from '../runtime/contracts.js';
+import { cloneReadData, type BackendSessionState, type SessionReadView } from './context.js';
 
 export function toSessionSnapshot(
 	session: Pick<
@@ -19,7 +18,6 @@ export function toSessionSnapshot(
 		| 'uamFidelityReport'
 		| 'lockHeld'
 	>,
-	capabilities: ReadonlyData<BackendCapabilities>,
 ): BackendSessionSnapshot {
 	return {
 		sessionId: session.sessionId,
@@ -32,7 +30,6 @@ export function toSessionSnapshot(
 			? { uamFidelityReport: cloneReadData<UamFidelityReport>(session.uamFidelityReport) }
 			: {}),
 		lockHeld: session.lockHeld,
-		capabilities: cloneReadData<BackendCapabilities>(capabilities),
 	};
 }
 

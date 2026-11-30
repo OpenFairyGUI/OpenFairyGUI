@@ -1,5 +1,10 @@
 import type { z } from 'zod';
 import type { BackendMethodName } from '@openfairygui/backend';
+import {
+	decodedContractBase64Length,
+	isValidContractBase64,
+	MAX_CONTRACT_BINARY_BYTES,
+} from '@openfairygui/backend/docs';
 import { contractObjectSchema, CONTRACT_SNAPSHOT } from './contract-schema.js';
 import { OPENFAIRYGUI_BACKEND_TOOL_METADATA, type BackendToolMetadata } from './tool-metadata.js';
 
@@ -14,6 +19,12 @@ export interface OpenFairyGuiBackendToolDefinition extends BackendToolMetadata {
 	outputSchema: z.ZodObject;
 }
 
+function matchesBytePath(path: readonly string[], bytePaths: readonly string[][]): boolean {
+	return bytePaths.some(
+		(parts) => parts.length === path.length && parts.every((part, index) => part === '*' || part === path[index]),
+	);
+}
+
 export function isOpenFairyGuiMcpPayloadWithinBudget(root: unknown, bytePaths: readonly string[][] = []): boolean {
 	const pending: Array<{ value: unknown; path: string[] }> = [{ value: root, path: [] }];
 	let nodes = 0,
@@ -22,37 +33,33 @@ export function isOpenFairyGuiMcpPayloadWithinBudget(root: unknown, bytePaths: r
 		const { value, path } = pending.pop()!;
 		nodes += 1;
 		if (nodes > 100_000 || path.length > 32) return false;
-		if (value === undefined || value === null || typeof value === 'boolean') continue;
+		const isByteField = matchesBytePath(path, bytePaths);
+		if (value === undefined || value === null) continue;
+		if (typeof value === 'boolean') {
+			if (isByteField) return false;
+			continue;
+		}
 		if (typeof value === 'number') {
-			if (!Number.isFinite(value)) return false;
+			if (isByteField || !Number.isFinite(value)) return false;
 			continue;
 		}
 		if (typeof value === 'string') {
+			if (isByteField) {
+				if (!isValidContractBase64(value)) return false;
+				binaryBytes += decodedContractBase64Length(value);
+				if (binaryBytes > MAX_CONTRACT_BINARY_BYTES) return false;
+				continue;
+			}
 			if (value.length > 1_000_000) return false;
 			continue;
 		}
 		if (value instanceof Uint8Array) {
 			binaryBytes += value.byteLength;
-			if (binaryBytes > 8 * 1024 * 1024) return false;
+			if (binaryBytes > MAX_CONTRACT_BINARY_BYTES) return false;
 			continue;
 		}
+		if (isByteField) return false;
 		if (Array.isArray(value)) {
-			if (
-				bytePaths.some(
-					(parts) =>
-						parts.length === path.length &&
-						parts.every((part, index) => part === '*' || part === path[index]),
-				)
-			) {
-				binaryBytes += value.length;
-				if (binaryBytes > 8 * 1024 * 1024) return false;
-				for (const entry of value) {
-					if (typeof entry !== 'number' || !Number.isInteger(entry) || entry < 0 || entry > 255) {
-						return false;
-					}
-				}
-				continue;
-			}
 			if (value.length > 10_000) return false;
 			for (const [index, child] of value.entries())
 				pending.push({ value: child, path: [...path, String(index)] });

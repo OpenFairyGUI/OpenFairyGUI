@@ -103,7 +103,8 @@ test('real LayaBox UIProject supports browser-safe UAM session edit with undo an
 	t.false(opened.data.lockHeld);
 	t.is(opened.data.revision, 0);
 	t.false(opened.data.dirty);
-	t.true(opened.data.capabilities.manifest.browserSafe);
+	t.false('capabilities' in opened.data);
+	t.true(runtime.getCapabilities().data.manifest.browserSafe);
 
 	const applied = await runtime.applyTransaction({
 		sessionId: opened.data.sessionId,

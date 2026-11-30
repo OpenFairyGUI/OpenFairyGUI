@@ -1,6 +1,6 @@
 {
 	"name": "@openfairygui/backend",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"description": "FairyGUI Headless Authoring SDK — stateful backend runtime and session services.",
 	"author": "OpenFairyGUI Contributors",
 	"license": "MIT",
@@ -18,39 +18,20 @@
 	},
 	"type": "module",
 	"sideEffects": false,
-	"main": "./dist/index.cjs",
-	"module": "./dist/index.mjs",
+	"main": "./dist/index.mjs",
 	"types": "./dist/index.d.mts",
 	"exports": {
 		".": {
-			"require": {
-				"types": "./dist/index.d.cts",
-				"default": "./dist/index.cjs"
-			},
-			"default": {
-				"types": "./dist/index.d.mts",
-				"default": "./dist/index.mjs"
-			}
+			"types": "./dist/index.d.mts",
+			"default": "./dist/index.mjs"
 		},
 		"./docs": {
-			"require": {
-				"types": "./dist/docs.d.cts",
-				"default": "./dist/docs.cjs"
-			},
-			"default": {
-				"types": "./dist/docs.d.mts",
-				"default": "./dist/docs.mjs"
-			}
+			"types": "./dist/docs.d.mts",
+			"default": "./dist/docs.mjs"
 		},
 		"./node": {
-			"require": {
-				"types": "./dist/node.d.cts",
-				"default": "./dist/node.cjs"
-			},
-			"default": {
-				"types": "./dist/node.d.mts",
-				"default": "./dist/node.mjs"
-			}
+			"types": "./dist/node.d.mts",
+			"default": "./dist/node.mjs"
 		}
 	},
 	"scripts": {

@@ -64,9 +64,7 @@ test('MCP round-trips a real image above the generic array budget through read, 
 		const input = {
 			sessionId,
 			expectedRevision: 0,
-			operations: [
-				{ kind: 'replaceResourceBytes', selector, sourceBytes: [...Buffer.from(wireBytes, 'base64')] },
-			],
+			operations: [{ kind: 'replaceResourceBytes', selector, sourceBytes: wireBytes }],
 		};
 		for (const method of ['preflight_transaction', 'apply_transaction']) {
 			const result = await client.callTool({ name: `openfairygui_backend_${method}`, arguments: input });
@@ -82,21 +80,25 @@ test('MCP round-trips a real image above the generic array budget through read, 
 	}
 });
 
-test('MCP byte allowances are schema-scoped, integer-only and bounded in aggregate', (t) => {
+test('MCP byte allowances are schema-scoped, base64-only and bounded in aggregate', (t) => {
 	const bytePaths = [['operations', '*', 'sourceBytes']];
 	const payload = (bytes: unknown) => ({ operations: [{ sourceBytes: bytes }] });
-	t.true(isOpenFairyGuiMcpPayloadWithinBudget(payload(Array(100_001).fill(255)), bytePaths));
-	t.false(isOpenFairyGuiMcpPayloadWithinBudget(payload(Array(10_001).fill(0))));
-	t.false(isOpenFairyGuiMcpPayloadWithinBudget({ metadata: { sourceBytes: Array(10_001).fill(0) } }, bytePaths));
-	for (const value of [-1, 256, 0.5, NaN, '1'])
-		t.false(isOpenFairyGuiMcpPayloadWithinBudget(payload([value]), bytePaths));
-	t.false(isOpenFairyGuiMcpPayloadWithinBudget(payload(new Array(8 * 1024 * 1024 + 1)), bytePaths));
+	const largeBase64 = Buffer.alloc(1_000_001, 255).toString('base64');
+	t.true(largeBase64.length > 1_000_000);
+	t.true(isOpenFairyGuiMcpPayloadWithinBudget(payload(largeBase64), bytePaths));
+	t.false(isOpenFairyGuiMcpPayloadWithinBudget(payload(largeBase64)));
+	t.false(isOpenFairyGuiMcpPayloadWithinBudget({ metadata: { sourceBytes: largeBase64 } }, bytePaths));
+	for (const value of [[1, 2], 'not-base64!', 'ABC', '====', 123])
+		t.false(isOpenFairyGuiMcpPayloadWithinBudget(payload(value), bytePaths));
+	t.false(
+		isOpenFairyGuiMcpPayloadWithinBudget(payload(Buffer.alloc(8 * 1024 * 1024 + 1).toString('base64')), bytePaths),
+	);
 	t.false(
 		isOpenFairyGuiMcpPayloadWithinBudget(
 			{
 				operations: [
-					{ sourceBytes: new Uint8Array(5 * 1024 * 1024) },
-					{ sourceBytes: new Uint8Array(5 * 1024 * 1024) },
+					{ sourceBytes: Buffer.alloc(5 * 1024 * 1024).toString('base64') },
+					{ sourceBytes: Buffer.alloc(5 * 1024 * 1024).toString('base64') },
 				],
 			},
 			bytePaths,
@@ -491,7 +493,6 @@ test('MCP queries, previews, applies and saves with generated schemas and revisi
 				},
 			],
 		};
-		const events = runtime.getEvents({ sessionId: opened.data.sessionId });
 		const binaryPreview = await client.callTool({
 			name: 'openfairygui_backend_preflight_transaction',
 			arguments: {
@@ -511,7 +512,7 @@ test('MCP queries, previews, applies and saves with generated schemas and revisi
 							branch: '',
 							branchItemIds: [],
 							metadata: null,
-							sourceBytes: [1, 2, 3],
+							sourceBytes: Buffer.from([1, 2, 3]).toString('base64'),
 						},
 					},
 				],
@@ -556,9 +557,6 @@ test('MCP queries, previews, applies and saves with generated schemas and revisi
 		);
 		t.deepEqual(preview.data.impact.files, [{ path: 'assets/Main/MainView.xml', kind: 'file', change: 'updated' }]);
 		t.is(preview.data.persistence.nextAction, 'saveSession');
-		const eventsAfter = runtime.getEvents({ sessionId: opened.data.sessionId });
-		assert(events.ok && eventsAfter.ok);
-		t.deepEqual(eventsAfter.data, events.data);
 		const unchanged = await client.callTool({
 			name: 'openfairygui_backend_query_entity',
 			arguments: { sessionId: opened.data.sessionId, target: snapshot.target },
