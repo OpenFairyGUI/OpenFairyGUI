@@ -2,7 +2,7 @@
 
 [English](./ROADMAP_EN.md)
 
-> **状态：建议稿，不是发布承诺。** 本文基于 v0.9.0（2026-11-28）与 `main` 主干整理。正式能力以[更新日志](./CHANGELOG_CN.md)和[文档](./docs/README.md)为准；`docs/` 只描述当前实现，规划只写在本文件。
+> **状态：建议稿，不是发布承诺。** 本文基于 v0.10.0（2026-11-30）与 `main` 主干整理。正式能力以[更新日志](./CHANGELOG_CN.md)和[文档](./docs/README.md)为准；`docs/` 只描述当前实现，规划只写在本文件。
 
 ## 版本与发布规则
 
@@ -18,29 +18,21 @@
 
 采用单主干模型：功能和修复均以 PR 合入 `main`（合并后自动删除源分支），直接从 `main` 打 tag 触发[发布工作流](./.github/workflows/release.yml)发布（完整步骤见[开发指南](./docs/guide/development.md#发布流程)）。只有需要给已发布的 minor 打补丁、而 `main` 已有未发布的破坏性变更时，才从对应 tag 临时开 `release/0.x`；修复先合入 `main`，再 cherry-pick 过去。
 
-## Now：v0.10.0（主题：契约瘦身、架构减负与未竟验证收口）
+## Now：v0.11.0（主题：双客户端评测基线、视觉验证评估与代码生成扩展）
 
-计划内破坏性变更（合入前需发 `-rc.1` 供外部宿主预验证）：
-
-- [x] **MCP 契约大幅瘦身（`BACKEND_CONTRACT_VERSION` 升至 `4.0.0`，`BACKEND_CAPABILITY_SCHEMA_VERSION` 升至 `18`）**：`tools/list` 总载荷由约 1,031 KB 降至约 307 KB（其中 `outputSchema` 由约 750 KB 降至约 14 KB），服务端仍保留完整生成契约校验；`toSessionSnapshot` 不再携带完整 `capabilities`。
-- [x] **移除空载后端模块**：下线无内部读取方的 `CacheService`（`getCacheSnapshot` / `refreshCache`）与轮询 `EventService`（`getEvents` / `event_cursor_invalid`）。
-- [x] **统一 MCP 二进制输入编码**：废除 JSON 整数数组字节输入，输入与输出统一使用 base64（解码后合计上限 8 MiB）。
-- [x] **重写轻量独占文件锁**：以基于 `O_CREAT | O_EXCL` 的独占锁文件替代磁盘 Lamport 面包店锁，消除 `.coordination/` 目录及 Windows 冷启动 `powershell.exe` / `ps` 派生。
-- [x] **纯 ESM 收敛（Node 22+）**：移除全仓双份 CJS 构建与 `.d.cts`，直接基于 Node 22+ 原生 ESM 与 `require(esm)`。
-
-### 1. 补齐双客户端真实模型评测基线并扩展评测覆盖（v0.9.0 顺延）
+### 1. 补齐双客户端真实模型评测基线并扩展评测覆盖（v0.9.0 / v0.10.0 顺延）
 
 - 现状：v0.8.0 已在候选版本完成 Codex 全量 11/11 真实模型基线记录，但 Claude runner 在 `--bare` 隔离模式下不读取本机订阅 OAuth 登录态（需独立 API / provider 凭据，[评测指南](./docs/guide/agent-evaluations.md)），尚未取得带分数的 Claude 完整基线；同时评测套件尚未覆盖图片编辑、复杂组件与浏览器交互场景。
 - 做法：在具备可用 API / provider 凭据的隔离环境中完成 Claude 全量任务运行并沉淀可按版本横向对比的基线汇总；结合 v0.8.0/v0.9.0 能力，新增 1–2 个真实消费者评测任务（优先图片/资源属性编辑或复杂组件改动）。
 - 验收：Codex 与 Claude 两种客户端各有一次可按版本对比的完整运行记录（失败项保留原始证据与产品 / 宿主 / 客户端归因）；新增任务进入 `reference` 门禁并在真实模型基线中运行。
 
-### 2. 视觉验证可行性评估（v0.9.0 顺延）
+### 2. 视觉验证可行性评估（v0.9.0 / v0.10.0 顺延）
 
 - 现状：Agent 修改组件布局与样式后看不到渲染结果，验收停留在 XML/UAM/二进制数据层（相关反馈：[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）。
 - 做法：先评估最小可行的只读组件预览/截图方案，核对运行时渲染边界、浏览器/无头宿主依赖、与 `browser-safe` 入口及 MCP 响应预算的兼容关系，形成明确的架构边界与原型结论，不承诺在本版本交付完整渲染器。
 - 验收：产出包含依赖约束、渲染一致性边界与最小可行验证结果的评估结论，决定后续是纳入独立预览工具还是维持外部宿主集成。
 
-### 3. 扩大代码生成覆盖（时间够再做，v0.9.0 顺延）
+### 3. 扩大代码生成覆盖（时间够再做，v0.9.0 / v0.10.0 顺延）
 
 - 现状：[`codegen-settings.ts`](./packages/functions/src/codegen-settings.ts) 当前只支持 LayaBox、Cocos Creator 与 `codeType` 为空的 Unity。
 - 做法：按下游实际工程需求与可核验的固定版本样本排序确定下一目标，补齐代码生成器、清理语义与双语文档。
@@ -50,9 +42,9 @@
 
 | 事项 | 现状与排期条件 |
 |---|---|
-| 视觉验证落地 | 取决于 v0.10.0 可行性评估结论（[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）；仅在明确宿主边界与渲染一致性成本后再排期。 |
+| 视觉验证落地 | 取决于 v0.11.0 可行性评估结论（[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）；仅在明确宿主边界与渲染一致性成本后再排期。 |
 | 浏览器交互与复杂组件评测 | 在基础评测覆盖扩展后，按需继续补齐 OPFS 浏览器端交互与多包复杂组件任务。 |
-| 1.0 稳定面 | Backend 契约自 v0.7.0 保持在 3.0.0，计划在 v0.10.0 完成 4.0.0 契约瘦身后进入 1.0 冻结与实验面边界规划，并给宿主留迁移窗口。 |
+| 1.0 稳定面 | 已在 v0.10.0 完成 4.0.0 契约瘦身，待进入 1.0 冻结与实验面边界规划，并给宿主留迁移窗口。 |
 
 ## 维护本文件
 
