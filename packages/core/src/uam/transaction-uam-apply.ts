@@ -486,7 +486,7 @@ export function canApplyOperationsInUam(operations: UamTransactionOperation[]): 
 	);
 }
 
-function applyUamNativeOperation(
+export function applyUamNativeOperation(
 	project: UamProject,
 	operation: UamTransactionOperation,
 	options?: { validateAttachedGears?: boolean },

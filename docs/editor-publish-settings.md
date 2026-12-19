@@ -203,9 +203,9 @@ ProjectWriter 会为每个工程分支保留 `assets_<branch>/`，并为包内�
 
 ## 资源引用重指向（重复资源合并）
 
-Core 通过统一的引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）和正式事务 `retargetResourceReferences`（`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`）支持原子重写指向单个资源的工程级入向引用。扫描与重写覆盖工程 `settings.common`、包 `publish.excludedResourceIds`、字体 `metadata.textureId`、骨骼 `metadata.requireIds`、组件属性（含逗号格式的 `hitTest="<imageId>,<x>,<y>"`，不改写单段子节点 ID 形式的 `hitTest`）、显示节点 `resource`/`src`/`url`/`font`/内嵌 UBB `text`/列表项与属性覆盖/组件实例属性/直接 `icon`/`selectedIcon`/`icons`/`sound`、gears 与 transitions；跨包/同包切换时同步规范化 `displayNode.resource` 的 `packageId` 与 `fileName`。
+Core 通过统一的引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）和正式事务 `retargetResourceReferences`（`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`）支持原子重写指向单个资源的工程级入向引用。扫描与重写覆盖工程 `settings.common`（`font`、`fontScheme`、`buttonClickSound`、`tipsRes`、`scrollBars`）、包 `publish.excludedResourceIds`、字体 `metadata.textureId`、骨骼 `metadata.requireIds`、组件属性（含逗号格式的 `hitTest="<imageId>,<x>,<y>"`，不改写单段子节点 ID 形式的 `hitTest`）、显示节点 `resource`/`src`/`url`/`font`/列表项与属性覆盖/组件实例属性/直接 `icon`/`selectedIcon`/`icons`/`sound`、内嵌 UBB 文本字段（`text`、`tooltips`、`title`/`selectedTitle`、`instanceProperties.title`/`selectedTitle` 与 ComboBox 项 `title`、`listItems[].title`/`selectedTitle`、`propertyOverrides[].value`、`gearText`、`gearIcon`）、gears 与 transitions；跨包/同包切换时同步规范化 `displayNode.resource` 的 `packageId` 与 `fileName`。
 
-`retargetResourceReferences` 按顺序参与事务投影，可在同一原子批次内组合 `[retargetResourceReferences, removeResource]` / `[retargetResourceReferences, removeComponent]`（重复资源合并），或组合 `[addResource, retargetResourceReferences(paths)]` / `[addComponent, retargetResourceReferences(paths)]`（当目标资源原本已有其他引用时，通过确定性 `paths` 子集实现精确 Undo）。
+`retargetResourceReferences` 按顺序参与事务投影（包含同批前置的 `setComponentProps`、`setFontResourceProps`、`updateProjectSettings`、`updatePackageSettings` 等引用变更），可在同一原子批次内组合 `[retargetResourceReferences, removeResource]` / `[retargetResourceReferences, removeComponent]`（重复资源合并），或组合 `[addResource, retargetResourceReferences(paths)]` / `[addComponent, retargetResourceReferences(paths)]`（当目标资源原本已有其他引用时，通过确定性 `paths` 子集实现精确 Undo）。若合并前 `publish.excludedResourceIds` 同时包含 `from` 与 `to`（例如 `[dup, keep]`），重指向会将其就地去重为 `[keep]`；此场景下宿主执行 Undo 时应通过 `updatePackageSettings` 恢复原 `publish.excludedResourceIds`，而非仅按位置路径 `excludedResourceIds[i]` 反向重指向。
 
 安全边界如下：
 
@@ -219,7 +219,7 @@ Core 提供纯数据、浏览器安全的自定义组件扩展注册表 `createC
 
 其协议行为与 FairyGUI Editor 的 `customExtention` 一致：组件 XML 保留内建 `extention`（基类为空时省略）与 `customExtention="<id>"`；二进制发布仅编码内建 `extention` 类型码并剥离 `customExtention`；代码生成（`publish` / `buildCodegenClasses`）使用 `customExtensionId` 作为生成类父类，同时继续按内建基类过滤默认成员名。
 
-`componentExtensions` 可选接入 Core 事务（`validateTransactionSupport` / `applyUamTransaction` / `applyUamTransactionAsync`）、Functions（`validateProject` / `applyUamTransactionApp*` / `publish` / `publishBrowser`）与 Backend（`BackendRuntimeOptions.componentExtensions`，在 `capabilities.authoring.componentExtensions` 只读暴露）。配置无效注册表、引用未注册的 `customExtensionId` 或组件/实例属性与 `baseExtensionType` 不匹配时，分别以 `invalid_component_extension_registry`、`unknown_component_extension` 或 `component_extension_base_mismatch` 失败关闭，不修改模型也不写出发布文件；未提供 `componentExtensions` 时保持原有内建行为不变。
+`componentExtensions` 可选接入 Core 事务（`validateTransactionSupport` / `applyUamTransaction` / `applyUamTransactionAsync`，包含混合行为批次）、Functions（`validateProject` / `applyUamTransactionApp*` / `publish` / `publishBrowser`）与 Backend（`BackendRuntimeOptions.componentExtensions`，在 `capabilities.authoring.componentExtensions` 只读暴露）。配置无效注册表、引用未注册的 `customExtensionId` 或组件/实例属性与 `baseExtensionType` 不匹配时，分别以 `invalid_component_extension_registry`、`unknown_component_extension` 或 `component_extension_base_mismatch` 失败关闭，不修改模型也不写出发布文件（`publish` 与 `publishBrowser` 均同时校验选中包及其传递依赖包中的组件根与组件实例）；未提供 `componentExtensions` 时保持原有内建行为不变。
 
 ## 当前发布输出路径解析
 

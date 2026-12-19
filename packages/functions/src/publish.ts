@@ -6,7 +6,6 @@ import {
 	type MovieClipResource,
 	type Package,
 	ProjectType,
-	resolveComponentExtensionRegistry,
 	type Transform,
 } from '@openfairygui/core';
 import { atlas } from './atlas.js';
@@ -21,6 +20,7 @@ import {
 	trimTrailingSlashes,
 } from './path-utils.js';
 import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from './plugins/types.js';
+import { validateDocumentComponentExtensions } from './publish/component-extensions.js';
 import type { PublishFileSystem } from './publish/contracts.js';
 import {
 	preparePackagePublishContext,
@@ -380,33 +380,21 @@ export function publish(options: PublishOptions): Transform {
 			return;
 		}
 
-		let componentExtensions: ReturnType<typeof resolveComponentExtensionRegistry>['registry'];
+		let componentExtensions: ReturnType<typeof validateDocumentComponentExtensions>['registry'];
 		if (options.componentExtensions !== undefined) {
-			const resolvedRegistry = resolveComponentExtensionRegistry(options.componentExtensions);
-			if (resolvedRegistry.issues.length > 0) {
+			const validated = validateDocumentComponentExtensions(doc, allPackages, options.componentExtensions, {
+				includeBranches: resolved.includeBranches,
+				activeBranch: resolved.activeBranch,
+			});
+			if (validated.issues.length > 0) {
+				const first = validated.issues[0]!;
 				throw new Error(
-					`publish: Invalid component extension registry (${resolvedRegistry.issues[0]!.code}): ${resolvedRegistry.issues[0]!.message}`,
+					first.code === 'invalid_component_extension_registry'
+						? `publish: Invalid component extension registry (${first.code}): ${first.message}`
+						: `publish: ${first.message}`,
 				);
 			}
-			componentExtensions = resolvedRegistry.registry!;
-			for (const pkg of allPackages) {
-				for (const component of pkg.listComponents()) {
-					const customExtensionId = component.getCustomExtensionId?.() ?? '';
-					if (!customExtensionId) continue;
-					const registered = componentExtensions.get(customExtensionId);
-					if (!registered) {
-						throw new Error(
-							`publish: Component "${pkg.getName()}/${component.getName()}" references unregistered custom extension "${customExtensionId}".`,
-						);
-					}
-					const extensionType = component.getExtensionType?.() ?? '';
-					if (extensionType !== registered.baseExtensionType) {
-						throw new Error(
-							`publish: Component "${pkg.getName()}/${component.getName()}" with custom extension "${customExtensionId}" must use base extensionType "${registered.baseExtensionType}", found "${extensionType}".`,
-						);
-					}
-				}
-			}
+			componentExtensions = validated.registry!;
 		}
 
 		const allDocPackages = root.listPackages();

@@ -16,6 +16,7 @@ import {
 	type UamTransactionOperation,
 } from '../src/index.js';
 import {
+	createControllerModel,
 	createDisplayNodeBase,
 	createLifecycleComponent,
 	createSupportedProject,
@@ -295,4 +296,108 @@ test('custom component extension preflight fails closed without mutating input o
 	);
 	t.true(invalidRegistryIssues.some((issue) => issue.code === 'invalid_component_extension_registry'));
 	t.deepEqual(project, before);
+});
+
+test('mixed behavior batches (e.g. setComponentProps/attachDisplayNode + addController) still enforce componentExtensions', (t) => {
+	const registry = createComponentExtensionRegistry(CUSTOM_EXTENSIONS);
+	const project = createProjectWithCustomInstance();
+	const before = structuredClone(project);
+
+	// 1. Unregistered customExtensionId combined with addController fails both preflight and apply
+	const mixedUnknownOps: UamTransactionOperation[] = [
+		{
+			kind: 'setComponentProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+			props: {
+				properties: {
+					...createDefaultUamComponentProperties(),
+					extensionType: 'Button',
+					customExtensionId: 'UnregisteredMixed',
+				},
+			},
+		},
+		{
+			kind: 'addController',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'cMixed' },
+			controller: createControllerModel('cMixed'),
+		},
+	];
+	const unknownIssues = validateTransactionSupport(project, mixedUnknownOps, { componentExtensions: registry });
+	t.true(unknownIssues.some((issue) => issue.code === 'unknown_component_extension'));
+	const unknownErr = t.throws(
+		() => applyUamTransaction(project, mixedUnknownOps, { componentExtensions: registry }),
+		{
+			instanceOf: UamTransactionError,
+		},
+	);
+	t.true(unknownErr?.issues?.some((issue) => issue.code === 'unknown_component_extension') ?? false);
+	t.deepEqual(project, before);
+
+	// 2. Mismatched component instanceProperties combined with addController fails both preflight and apply
+	const mixedBadInstanceOps: UamTransactionOperation[] = [
+		{
+			kind: 'attachDisplayNode',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+			atIndex: 0,
+			node: {
+				...createDisplayNodeBase('nMixedBad', 'mixedBad'),
+				kind: 'component',
+				group: '',
+				resource: { resourceId: 'cmpGauge' },
+				instanceProperties: {
+					extensionType: 'Button',
+					title: 'Bad',
+					selectedTitle: '',
+					icon: '',
+					selectedIcon: '',
+					titleColor: '',
+					titleFontSize: 0,
+					controller: '',
+					page: '',
+					checked: false,
+					sound: '',
+					soundVolumeScale: 1,
+				},
+			},
+		},
+		{
+			kind: 'addController',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'cMixed2' },
+			controller: createControllerModel('cMixed2'),
+		},
+	];
+	const mismatchIssues = validateTransactionSupport(project, mixedBadInstanceOps, { componentExtensions: registry });
+	t.true(mismatchIssues.some((issue) => issue.code === 'component_extension_base_mismatch'));
+	t.throws(() => applyUamTransaction(project, mixedBadInstanceOps, { componentExtensions: registry }), {
+		instanceOf: UamTransactionError,
+	});
+	t.deepEqual(project, before);
+
+	// 3. Valid customExtensionId combined with addController succeeds
+	const mixedValidOps: UamTransactionOperation[] = [
+		{
+			kind: 'setComponentProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+			props: {
+				properties: {
+					...createDefaultUamComponentProperties(),
+					extensionType: '',
+					customExtensionId: 'Game.UI.CustomPanel',
+				},
+			},
+		},
+		{
+			kind: 'addController',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'cMixedOk' },
+			controller: createControllerModel('cMixedOk'),
+		},
+	];
+	t.deepEqual(validateTransactionSupport(project, mixedValidOps, { componentExtensions: registry }), []);
+	const committed = applyUamTransaction(project, mixedValidOps, { componentExtensions: registry });
+	const cmp = committed.packages[0]!.resources.find((entry) => entry.id === 'cmp001')!;
+	t.true(cmp.kind === 'component');
+	if (cmp.kind === 'component') {
+		t.is(cmp.component.properties.customExtensionId, 'Game.UI.CustomPanel');
+		t.true(cmp.component.controllers.some((c) => c.name === 'cMixedOk'));
+	}
 });

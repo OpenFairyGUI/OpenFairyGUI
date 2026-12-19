@@ -22,6 +22,7 @@ import {
 import {
 	applyUamDisplayListRewriteOperation,
 	applyUamLifecycleOperation,
+	applyUamNativeOperation,
 	applyUamResourceLifecycleOperation,
 	applyUamResourceFolderLifecycleOperation,
 } from '../transaction-uam-apply.js';
@@ -404,6 +405,7 @@ export function validateLifecycleOperationPayloads(
 	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
 	const referenceChecks: UamLifecycleReferenceCheck[] = [];
 	const initialIssueCount = issues.length;
+	const hasRetarget = operations.some((operation) => operation.kind === 'retargetResourceReferences');
 	for (const [operationIndex, operation] of operations.entries()) {
 		if (
 			!isLifecycleOperation(operation) &&
@@ -414,8 +416,16 @@ export function validateLifecycleOperationPayloads(
 			operation.kind !== 'setResourceFolderFavorite' &&
 			operation.kind !== 'setResourceFolderAtlas' &&
 			operation.kind !== 'retargetResourceReferences'
-		)
+		) {
+			if (hasRetarget) {
+				try {
+					applyUamNativeOperation(projected, operation);
+				} catch {
+					// Domain payload errors are already reported by validateOperationPayloads.
+				}
+			}
 			continue;
+		}
 		const operationPath = `operations[${operationIndex}]`;
 		const issueCount = issues.length;
 		switch (operation.kind) {

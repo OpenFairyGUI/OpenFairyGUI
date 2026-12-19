@@ -6,9 +6,11 @@ import {
 	type UamTransactionOperation,
 	type UamTransactionOptions,
 } from './transaction-contracts.js';
+import { resolveComponentExtensionRegistry } from './component-extensions.js';
 import {
 	assertNormalizedTransactionSupportedAndProject,
 	assertTransactionOperationShapes,
+	collectTransactionComponentExtensionIssues,
 } from './transaction-preflight.js';
 import { asTransactionError, findProjectedResource } from './transaction-shared.js';
 import { applyUamNativeOperations, canApplyOperationsInUam } from './transaction-uam-apply.js';
@@ -104,6 +106,21 @@ function applyCheckedUamTransaction(
 				issues: resultIssues,
 			},
 		);
+	}
+	if (options?.componentExtensions !== undefined) {
+		const resolved = resolveComponentExtensionRegistry(options.componentExtensions);
+		const extensionIssues = resolved.registry
+			? collectTransactionComponentExtensionIssues(baseline, result, operations, resolved.registry)
+			: [];
+		if (extensionIssues.length > 0) {
+			throw new UamTransactionError(
+				`Phase A transaction support check failed:\n${extensionIssues.map((issue) => `- ${issue.path}: ${issue.message}`).join('\n')}`,
+				{
+					code: 'transaction_unsupported',
+					issues: extensionIssues,
+				},
+			);
+		}
 	}
 
 	return result;

@@ -1,5 +1,10 @@
 import type { UamPackageSettings, UamProject } from './model.js';
-import { resolveComponentExtensionRegistry, validateUamComponentExtensions } from './component-extensions.js';
+import {
+	resolveComponentExtensionRegistry,
+	validateUamComponentExtensions,
+	type UamComponentExtensionRegistry,
+} from './component-extensions.js';
+import { applyUamNativeOperations } from './transaction-uam-apply.js';
 import { isValidUamComponentProperties } from './validate.js';
 import {
 	UamTransactionError,
@@ -307,6 +312,9 @@ function collectTouchedComponentExtensionOwners(operations: UamTransactionOperat
 					`${operation.selector.packageId}\u0000${operation.selector.componentResourceId}\u0000${operation.node.id}`,
 				);
 				break;
+			case 'moveComponent':
+				owners.add(`${operation.toPackageId}\u0000${operation.selector.componentResourceId}`);
+				break;
 		}
 	}
 	return owners;
@@ -320,6 +328,27 @@ function componentExtensionIssueKey(issue: {
 	extensionId?: string;
 }): string {
 	return `${issue.code}\0${issue.packageId ?? ''}\0${issue.resourceId ?? ''}\0${issue.nodeId ?? ''}\0${issue.extensionId ?? ''}`;
+}
+
+export function collectTransactionComponentExtensionIssues(
+	baseline: UamProject,
+	result: UamProject,
+	operations: UamTransactionOperation[],
+	registry: UamComponentExtensionRegistry,
+): UamTransactionSupportIssue[] {
+	const issues: UamTransactionSupportIssue[] = [];
+	const baselineIssueKeys = new Set(
+		validateUamComponentExtensions(baseline, registry).map(componentExtensionIssueKey),
+	);
+	const touchedOwners = collectTouchedComponentExtensionOwners(operations);
+	for (const issue of validateUamComponentExtensions(result, registry)) {
+		const ownerKey = issue.nodeId
+			? `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}\u0000${issue.nodeId}`
+			: `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}`;
+		if (baselineIssueKeys.has(componentExtensionIssueKey(issue)) && !touchedOwners.has(ownerKey)) continue;
+		pushSupportIssue(issues, issue.code, issue.path, issue.message);
+	}
+	return issues;
 }
 
 function runTransactionSupportChecks(
@@ -357,17 +386,28 @@ function runTransactionSupportChecks(
 	}
 	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
 	const projected = validateProjectedState(project, operations, issues, { baselineNormalized });
-	if (registry && projected && issues.length === 0) {
-		const baselineIssueKeys = new Set(
-			validateUamComponentExtensions(project, registry).map(componentExtensionIssueKey),
-		);
-		const touchedOwners = collectTouchedComponentExtensionOwners(operations);
-		for (const issue of validateUamComponentExtensions(projected, registry)) {
-			const ownerKey = issue.nodeId
-				? `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}\u0000${issue.nodeId}`
-				: `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}`;
-			if (baselineIssueKeys.has(componentExtensionIssueKey(issue)) && !touchedOwners.has(ownerKey)) continue;
-			pushSupportIssue(issues, issue.code, issue.path, issue.message);
+	if (registry && issues.length === 0) {
+		let extensionTarget = projected;
+		if (!extensionTarget) {
+			try {
+				extensionTarget = applyUamNativeOperations(project, operations, {
+					cloneBytes: false,
+					validateAttachedGears: true,
+				});
+			} catch (error) {
+				pushSupportIssue(
+					issues,
+					'projection_failed',
+					'operations',
+					`Cannot project transaction for component extension validation: ${error instanceof Error ? error.message : String(error)}`,
+					error instanceof UamTransactionError
+						? { operationIndex: error.opIndex, operationId: error.opId, operationKind: error.opKind }
+						: {},
+				);
+			}
+		}
+		if (extensionTarget) {
+			issues.push(...collectTransactionComponentExtensionIssues(project, extensionTarget, operations, registry));
 		}
 	}
 	return { issues, projected };

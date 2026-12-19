@@ -287,3 +287,100 @@ test('publishBrowser validates componentExtensions before writing output and enc
 		else globals.OffscreenCanvas = prevOffscreenCanvas;
 	}
 });
+
+test('publish and publishBrowser reject component instance base mismatches and invalid transitive dependency packages before writing output', async (t) => {
+	const registry = createComponentExtensionRegistry(REGISTRY_DEFINITIONS);
+
+	// 1. Component instance base mismatch (Button instance targeting ProgressBar CustomGauge)
+	const instanceMismatchDoc = createCustomExtensionDocument(ProjectType.LayaBox, 'ProgressBar');
+	instanceMismatchDoc.getRoot().setSettings({ publish: { codeGeneration: { allowGenCode: false } } });
+	const combatPkg = instanceMismatchDoc.getRoot().listPackages()[0]!;
+	const hudComp = instanceMismatchDoc.createComponent('HudPanel').setId('cmpHud').setExported(true);
+	const badChild = instanceMismatchDoc.createGComponent('badGauge').setId('nBad').setSrc('cmpGauge');
+	badChild.setInstanceExtType('Button');
+	hudComp.addChild(badChild);
+	combatPkg.addResource(hudComp);
+
+	const pubFs = new MemoryFs();
+	await t.throwsAsync(
+		() =>
+			instanceMismatchDoc.transform(
+				publish({
+					output: 'dist',
+					fs: pubFs,
+					componentExtensions: registry,
+				}),
+			),
+		{ message: /Component instance "nBad".*base extensionType is "ProgressBar", not "Button"/ },
+	);
+	t.is(pubFs.files.size, 0);
+
+	const browserInstanceOut = new MemoryFs();
+	const browserInstanceRes = await publishBrowser({
+		document: instanceMismatchDoc,
+		sourceFileSystem: new MemoryFs(),
+		outputFileSystem: browserInstanceOut,
+		projectType: 'layabox',
+		output: 'release',
+		componentExtensions: registry,
+	});
+	t.false(browserInstanceRes.success);
+	t.is(browserInstanceOut.files.size, 0);
+	t.true(browserInstanceRes.diagnostics.some((entry) => entry.code === 'component_extension_base_mismatch'));
+
+	// 2. Non-selected transitive dependency package with an unregistered custom extension
+	const crossDoc = new Document();
+	crossDoc
+		.getRoot()
+		.setProjectType(ProjectType.LayaBox)
+		.setSettings({
+			publish: { codeGeneration: { allowGenCode: false } },
+		});
+	const sharedPkg = crossDoc.createPackage('SharedPkg').setId('shrd0001');
+	const badSharedComp = crossDoc
+		.createComponent('BrokenSharedGauge')
+		.setId('cmpSharedBad')
+		.setExported(true)
+		.setExtensionType('ProgressBar')
+		.setCustomExtensionId('MissingDepExtension');
+	sharedPkg.addResource(badSharedComp);
+
+	const mainPkg = crossDoc.createPackage('MainPkg').setId('main0001');
+	const mainView = crossDoc.createComponent('MainView').setId('cmpMain').setExported(true);
+	const crossChild = crossDoc
+		.createGComponent('sharedRef')
+		.setId('nCross')
+		.setPackageId('shrd0001')
+		.setSrc('cmpSharedBad');
+	mainView.addChild(crossChild);
+	mainPkg.addResource(mainView);
+
+	const depPubFs = new MemoryFs();
+	await t.throwsAsync(
+		() =>
+			crossDoc.transform(
+				publish({
+					output: 'dist',
+					packages: ['MainPkg'],
+					fs: depPubFs,
+					componentExtensions: registry,
+				}),
+			),
+		{ message: /unregistered custom extension "MissingDepExtension"/ },
+	);
+	t.is(depPubFs.files.size, 0);
+
+	const depBrowserOut = new MemoryFs();
+	const depBrowserRes = await publishBrowser({
+		document: crossDoc,
+		sourceFileSystem: new MemoryFs(),
+		outputFileSystem: depBrowserOut,
+		projectType: 'layabox',
+		packages: ['MainPkg'],
+		output: 'release',
+		componentExtensions: registry,
+	});
+	t.false(depBrowserRes.success);
+	t.is(depBrowserOut.files.size, 0);
+	t.true(depBrowserRes.diagnostics.some((entry) => entry.code === 'unknown_component_extension'));
+});

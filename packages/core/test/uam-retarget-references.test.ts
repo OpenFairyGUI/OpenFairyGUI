@@ -597,3 +597,260 @@ test('retargetResourceReferences enforces fail-closed guards for .fnt glyphs, un
 	t.true(unhydratedIssues.some((issue) => issue.code === 'unavailable_resource_source_bytes'));
 	t.deepEqual(base, before);
 });
+
+test('retargetResourceReferences projects preceding property/settings updates sequentially in the same batch', (t) => {
+	const project = createRichReferenceProject();
+	// Add a third sound sndThird and a second bitmap font fntKeep so we can test A -> B -> C in one batch.
+	project.packages[0]!.resources.push(
+		{
+			kind: 'sound',
+			id: 'sndThird',
+			name: 'click_third.wav',
+			path: '/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'click_third.wav',
+			sourceBytes: new Uint8Array(TINY_WAV),
+		},
+		{
+			kind: 'font',
+			id: 'fntKeep',
+			name: 'KeepFont.fnt',
+			path: '/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'KeepFont.fnt',
+			metadata: { textureId: 'imgKeep', renderMode: '', samplePointSize: 0 },
+			sourceBytes: new Uint8Array(CLEAN_FNT),
+		},
+		{
+			kind: 'font',
+			id: 'fntThird',
+			name: 'ThirdFont.fnt',
+			path: '/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'ThirdFont.fnt',
+			metadata: { textureId: '', renderMode: '', samplePointSize: 0 },
+			sourceBytes: new Uint8Array(CLEAN_FNT),
+		},
+	);
+	const normalized = normalizeUamProject(project);
+
+	// 1. setComponentProps updates cmpKeep.sound -> sndKeep, then retargetResourceReferences(sndKeep -> sndThird) sees 1 ref
+	const compBatch: UamTransactionOperation[] = [
+		{
+			kind: 'setComponentProps',
+			selector: { packageId: 'pkg001', componentResourceId: 'cmpKeep' },
+			props: {
+				properties: {
+					...createDefaultUamComponentProperties(),
+					sound: 'ui://pkg001sndKeep',
+				},
+			},
+		},
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'sndKeep' },
+			to: { packageId: 'pkg001', resourceId: 'sndThird' },
+			expectedReferenceCount: 1,
+		},
+	];
+	t.deepEqual(validateTransactionSupport(normalized, compBatch), []);
+	const compApplied = applyUamTransaction(normalized, compBatch);
+	const cmpKeepAfter = compApplied.packages[0]!.resources.find((r) => r.id === 'cmpKeep')!;
+	t.true(cmpKeepAfter.kind === 'component' && cmpKeepAfter.component.properties.sound === 'ui://pkg001sndThird');
+
+	// Stale expectedReferenceCount: 0 MUST fail preflight because the preceding setComponentProps added a reference to sndKeep
+	const staleZeroIssues = validateTransactionSupport(normalized, [
+		compBatch[0]!,
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'sndKeep' },
+			to: { packageId: 'pkg001', resourceId: 'sndThird' },
+			expectedReferenceCount: 0,
+		},
+	]);
+	t.true(staleZeroIssues.some((issue) => issue.code === 'invalid_resource_payload'));
+
+	// 2. setFontResourceProps updates fntThird.textureId -> imgKeep, then retargetResourceReferences sees the new ref
+	const fontBeforeCount = collectInboundResourceReferences(normalized, {
+		packageId: 'pkg001',
+		resourceId: 'imgKeep',
+	}).references.length;
+	const fontBatch: UamTransactionOperation[] = [
+		{
+			kind: 'setFontResourceProps',
+			selector: { packageId: 'pkg001', resourceId: 'fntThird' },
+			props: { textureId: 'imgKeep' },
+		},
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'imgKeep' },
+			to: { packageId: 'pkg001', resourceId: 'imgDup' },
+			expectedReferenceCount: fontBeforeCount + 1,
+		},
+	];
+	t.deepEqual(validateTransactionSupport(normalized, fontBatch), []);
+	const fontApplied = applyUamTransaction(normalized, fontBatch);
+	const fntThirdAfter = fontApplied.packages[0]!.resources.find((r) => r.id === 'fntThird')!;
+	t.true(fntThirdAfter.kind === 'font' && fntThirdAfter.metadata?.textureId === 'imgDup');
+
+	// 3. updateProjectSettings updates settings.common.font -> fntKeep, then retargetResourceReferences(fntKeep -> fntThird) sees it
+	const settingsBatch: UamTransactionOperation[] = [
+		{
+			kind: 'updateProjectSettings',
+			settings: {
+				...structuredClone(normalized.settings),
+				common: {
+					...structuredClone(normalized.settings.common),
+					font: 'ui://pkg001fntKeep',
+					fontScheme: ['Default ui://pkg001fntKeep'],
+				},
+			},
+		},
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'fntKeep' },
+			to: { packageId: 'pkg001', resourceId: 'fntThird' },
+			expectedReferenceCount: 2,
+		},
+	];
+	t.deepEqual(validateTransactionSupport(normalized, settingsBatch), []);
+	const settingsApplied = applyUamTransaction(normalized, settingsBatch);
+	t.is(settingsApplied.settings.common?.font, 'ui://pkg001fntThird');
+	t.deepEqual(settingsApplied.settings.common?.fontScheme, ['Default ui://pkg001fntThird']);
+
+	// 4. updatePackageSettings adds imgKeep to excludedResourceIds, then retargetResourceReferences sees the extra ref
+	const pkgPublish = structuredClone(normalized.packages[0]!.publish!);
+	const pkgBatch: UamTransactionOperation[] = [
+		{
+			kind: 'updatePackageSettings',
+			selector: { packageId: 'pkg001' },
+			settings: {
+				compressPNG: normalized.packages[0]!.compressPNG,
+				jpegQuality: normalized.packages[0]!.jpegQuality,
+				publish: { ...pkgPublish, excludedResourceIds: ['imgKeep'] },
+			},
+		},
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'imgKeep' },
+			to: { packageId: 'pkg001', resourceId: 'imgDup' },
+			expectedReferenceCount: fontBeforeCount + 1,
+		},
+	];
+	t.deepEqual(validateTransactionSupport(normalized, pkgBatch), []);
+	const pkgApplied = applyUamTransaction(normalized, pkgBatch);
+	t.deepEqual(pkgApplied.packages[0]!.publish?.excludedResourceIds, ['imgDup']);
+});
+
+test('resource-references covers settings.common.font/fontScheme and embedded UBB in tooltips, titles, and list items', async (t) => {
+	const project = createRichReferenceProject();
+	project.packages[0]!.resources.push({
+		kind: 'font',
+		id: 'fntKeep',
+		name: 'HudFontKeep.fnt',
+		path: '/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'HudFontKeep.fnt',
+		metadata: { textureId: 'imgKeep', renderMode: '', samplePointSize: 0 },
+		sourceBytes: new Uint8Array(CLEAN_FNT),
+	});
+	project.settings.common = {
+		...project.settings.common,
+		font: 'ui://pkg001fntTex',
+		fontScheme: ['MainFont ui://pkg001fntTex', 'SystemArial Arial'],
+	};
+
+	const main = project.packages[0]!.resources.find((r) => r.id === 'cmp001')!;
+	if (main.kind !== 'component') throw new Error('Expected cmp001');
+	// Embedded UBB in tooltips, listItem.title/selectedTitle, and instanceProperties.title/selectedTitle
+	const listNode = main.component.displayList.find((n) => n.id === 'nList')!;
+	if (listNode.kind !== 'list') throw new Error('Expected nList');
+	listNode.tooltips = 'Tip [img]ui://pkg001imgDup[/img]';
+	listNode.listItems[0]!.title = 'Item [img]ui://pkg001imgDup[/img]';
+	listNode.listItems[0]!.selectedTitle = 'Sel [img]ui://pkg001imgDup[/img]';
+
+	const compInst = main.component.displayList.find((n) => n.id === 'nCompInst')!;
+	if (compInst.kind !== 'component' || compInst.instanceProperties?.extensionType !== 'Button') {
+		throw new Error('Expected Button nCompInst');
+	}
+	compInst.instanceProperties.title = 'Click [img]ui://pkg001imgDup[/img]';
+	compInst.instanceProperties.selectedTitle = 'Active [img]ui://pkg001imgDup[/img]';
+
+	const normalized = normalizeUamProject(project);
+
+	// 1. Atomic bitmap-font merge including settings.common.font & fontScheme
+	const fntRefs = collectInboundResourceReferences(normalized, { packageId: 'pkg001', resourceId: 'fntTex' });
+	t.deepEqual(
+		fntRefs.references.map((entry) => entry.path),
+		['settings.common.font', 'settings.common.fontScheme[0][0]'],
+	);
+	const mergedFonts = applyUamTransaction(normalized, [
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'fntTex' },
+			to: { packageId: 'pkg001', resourceId: 'fntKeep' },
+			expectedReferenceCount: 2,
+		},
+		{
+			kind: 'removeResource',
+			selector: { packageId: 'pkg001', resourceId: 'fntTex' },
+		},
+	]);
+	t.is(mergedFonts.settings.common?.font, 'ui://pkg001fntKeep');
+	t.deepEqual(mergedFonts.settings.common?.fontScheme, ['MainFont ui://pkg001fntKeep', 'SystemArial Arial']);
+
+	// 2. Embedded UBB in tooltips, list item titles, and component instance titles are retargeted cleanly
+	const imgRefs = collectInboundResourceReferences(mergedFonts, { packageId: 'pkg001', resourceId: 'imgDup' });
+	const paths = new Set(imgRefs.references.map((entry) => entry.path));
+	t.true(paths.has('packages.pkg001.resources.cmp001.component.displayList.nList.tooltips[0]'));
+	t.true(paths.has('packages.pkg001.resources.cmp001.component.displayList.nList.listItems[0].title[0]'));
+	t.true(paths.has('packages.pkg001.resources.cmp001.component.displayList.nList.listItems[0].selectedTitle[0]'));
+	t.true(paths.has('packages.pkg001.resources.cmp001.component.displayList.nCompInst.instanceProperties.title[0]'));
+	t.true(
+		paths.has(
+			'packages.pkg001.resources.cmp001.component.displayList.nCompInst.instanceProperties.selectedTitle[0]',
+		),
+	);
+
+	const mergedAll = applyUamTransaction(mergedFonts, [
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'imgDup' },
+			to: { packageId: 'pkg001', resourceId: 'imgKeep' },
+			expectedReferenceCount: imgRefs.references.length,
+		},
+		{
+			kind: 'removeResource',
+			selector: { packageId: 'pkg001', resourceId: 'imgDup' },
+		},
+	]);
+	const reloaded = await roundTripCommittedProject(mergedAll);
+	const reloadedMain = reloaded.packages[0]!.resources.find((r) => r.id === 'cmp001')!;
+	t.true(reloadedMain.kind === 'component');
+	if (reloadedMain.kind !== 'component') return;
+	const reloadedList = reloadedMain.component.displayList.find((n) => n.id === 'nList')!;
+	const reloadedInst = reloadedMain.component.displayList.find((n) => n.id === 'nCompInst')!;
+	t.is(reloadedList.tooltips, 'Tip [img]ui://pkg001imgKeep[/img]');
+	t.true(reloadedList.kind === 'list');
+	if (reloadedList.kind === 'list') {
+		t.is(reloadedList.listItems[0]?.title, 'Item [img]ui://pkg001imgKeep[/img]');
+		t.is(reloadedList.listItems[0]?.selectedTitle, 'Sel [img]ui://pkg001imgKeep[/img]');
+	}
+	t.true(reloadedInst.kind === 'component' && reloadedInst.instanceProperties?.extensionType === 'Button');
+	if (reloadedInst.kind === 'component' && reloadedInst.instanceProperties?.extensionType === 'Button') {
+		t.is(reloadedInst.instanceProperties.title, 'Click [img]ui://pkg001imgKeep[/img]');
+		t.is(reloadedInst.instanceProperties.selectedTitle, 'Active [img]ui://pkg001imgKeep[/img]');
+	}
+});

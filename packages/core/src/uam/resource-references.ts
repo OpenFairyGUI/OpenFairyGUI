@@ -263,6 +263,31 @@ function walkInboundReferenceSites(
 	const common = project.settings.common;
 	if (common) {
 		pushExactUiSite(
+			'settings.common.font',
+			'projectCommonSetting',
+			'',
+			FONT_KINDS,
+			() => common.font,
+			(nextUrl) => {
+				common.font = nextUrl;
+			},
+		);
+		if (Array.isArray(common.fontScheme)) {
+			const fontScheme = common.fontScheme;
+			for (const [schemeIndex] of fontScheme.entries()) {
+				pushEmbeddedUiSites(
+					`settings.common.fontScheme[${schemeIndex}]`,
+					'projectCommonSetting',
+					'',
+					FONT_KINDS,
+					() => fontScheme[schemeIndex] ?? '',
+					(nextText) => {
+						fontScheme[schemeIndex] = nextText;
+					},
+				);
+			}
+		}
+		pushExactUiSite(
 			'settings.common.buttonClickSound',
 			'projectCommonSetting',
 			'',
@@ -632,6 +657,20 @@ function walkInboundReferenceSites(
 								nodeOwner,
 							);
 						}
+						for (const field of ['title', 'selectedTitle'] as const) {
+							if (typeof item[field] !== 'string' || !item[field]) continue;
+							pushEmbeddedUiSites(
+								`${nodePath}.listItems[${itemIndex}].${field}`,
+								'displayNodeListItemField',
+								pkg.id,
+								ALL_RESOURCE_KINDS,
+								() => item[field] ?? '',
+								(nextText) => {
+									item[field] = nextText;
+								},
+								nodeOwner,
+							);
+						}
 						for (const [overrideIndex, override] of (item.propertyOverrides ?? []).entries()) {
 							pushEmbeddedUiSites(
 								`${nodePath}.listItems[${itemIndex}].propertyOverrides[${overrideIndex}].value`,
@@ -664,6 +703,19 @@ function walkInboundReferenceSites(
 					}
 					if (node.instanceProperties) {
 						const instance = node.instanceProperties;
+						if ('title' in instance) {
+							pushEmbeddedUiSites(
+								`${nodePath}.instanceProperties.title`,
+								'displayNodeInstanceProperty',
+								pkg.id,
+								ALL_RESOURCE_KINDS,
+								() => instance.title,
+								(nextText) => {
+									instance.title = nextText;
+								},
+								nodeOwner,
+							);
+						}
 						if ('icon' in instance) {
 							pushExactUiSite(
 								`${nodePath}.instanceProperties.icon`,
@@ -678,6 +730,17 @@ function walkInboundReferenceSites(
 							);
 						}
 						if (instance.extensionType === 'Button') {
+							pushEmbeddedUiSites(
+								`${nodePath}.instanceProperties.selectedTitle`,
+								'displayNodeInstanceProperty',
+								pkg.id,
+								ALL_RESOURCE_KINDS,
+								() => instance.selectedTitle,
+								(nextText) => {
+									instance.selectedTitle = nextText;
+								},
+								nodeOwner,
+							);
 							pushExactUiSite(
 								`${nodePath}.instanceProperties.selectedIcon`,
 								'displayNodeInstanceProperty',
@@ -710,6 +773,19 @@ function walkInboundReferenceSites(
 						}
 						if (instance.extensionType === 'ComboBox') {
 							for (const [itemIndex, item] of instance.items.entries()) {
+								if (typeof item.title === 'string' && item.title) {
+									pushEmbeddedUiSites(
+										`${nodePath}.instanceProperties.items[${itemIndex}].title`,
+										'displayNodeInstanceProperty',
+										pkg.id,
+										ALL_RESOURCE_KINDS,
+										() => item.title ?? '',
+										(nextText) => {
+											item.title = nextText;
+										},
+										nodeOwner,
+									);
+								}
 								pushExactUiSite(
 									`${nodePath}.instanceProperties.items[${itemIndex}].icon`,
 									'displayNodeInstanceComboItemIcon',
@@ -724,6 +800,46 @@ function walkInboundReferenceSites(
 							}
 						}
 					}
+				}
+
+				if (node.tooltips) {
+					pushEmbeddedUiSites(
+						`${nodePath}.tooltips`,
+						'displayNodeDirectField',
+						pkg.id,
+						ALL_RESOURCE_KINDS,
+						() => node.tooltips,
+						(nextText) => {
+							node.tooltips = nextText;
+						},
+						nodeOwner,
+					);
+				}
+				if ('title' in node) {
+					pushEmbeddedUiSites(
+						`${nodePath}.title`,
+						'displayNodeDirectField',
+						pkg.id,
+						ALL_RESOURCE_KINDS,
+						() => node.title,
+						(nextText) => {
+							node.title = nextText;
+						},
+						nodeOwner,
+					);
+				}
+				if ('selectedTitle' in node) {
+					pushEmbeddedUiSites(
+						`${nodePath}.selectedTitle`,
+						'displayNodeDirectField',
+						pkg.id,
+						ALL_RESOURCE_KINDS,
+						() => node.selectedTitle,
+						(nextText) => {
+							node.selectedTitle = nextText;
+						},
+						nodeOwner,
+					);
 				}
 
 				if ('icon' in node) {

@@ -273,21 +273,45 @@ export function validateUamComponentExtensions(
 		}
 	}
 
+	const DERIVED_NODE_EXTENSION_TYPE: Partial<Record<string, UamBuiltinComponentExtensionType>> = {
+		button: 'Button',
+		label: 'Label',
+		comboBox: 'ComboBox',
+		progressBar: 'ProgressBar',
+		slider: 'Slider',
+		scrollBar: 'ScrollBar',
+	};
+
 	for (const [packageIndex, pkg] of project.packages.entries()) {
 		for (const [resourceIndex, resource] of pkg.resources.entries()) {
 			if (resource.kind !== 'component') continue;
 			for (const [nodeIndex, node] of resource.component.displayList.entries()) {
-				if (node.kind !== 'component' || !node.instanceProperties) continue;
-				const targetPackageId = node.resource.packageId || pkg.id;
-				const targetMeta = componentMap.get(`${targetPackageId}\u0000${node.resource.resourceId}`);
+				let targetPackageId = '';
+				let targetResourceId = '';
+				let instanceExtensionType = '';
+				let issuePath = '';
+				if (node.kind === 'component' && node.instanceProperties) {
+					targetPackageId = node.resource.packageId || pkg.id;
+					targetResourceId = node.resource.resourceId;
+					instanceExtensionType = node.instanceProperties.extensionType;
+					issuePath = `packages[${packageIndex}].resources[${resourceIndex}].component.displayList[${nodeIndex}].instanceProperties`;
+				} else if (node.kind in DERIVED_NODE_EXTENSION_TYPE && 'src' in node && node.src) {
+					targetPackageId = ('packageId' in node && node.packageId) || pkg.id;
+					targetResourceId = node.src;
+					instanceExtensionType = DERIVED_NODE_EXTENSION_TYPE[node.kind]!;
+					issuePath = `packages[${packageIndex}].resources[${resourceIndex}].component.displayList[${nodeIndex}].kind`;
+				} else {
+					continue;
+				}
+				const targetMeta = componentMap.get(`${targetPackageId}\u0000${targetResourceId}`);
 				if (!targetMeta?.customExtensionId) continue;
 				const registered = registry.get(targetMeta.customExtensionId);
 				if (!registered) continue;
-				if (node.instanceProperties.extensionType !== registered.baseExtensionType) {
+				if (instanceExtensionType !== registered.baseExtensionType) {
 					issues.push({
 						code: 'component_extension_base_mismatch',
-						path: `packages[${packageIndex}].resources[${resourceIndex}].component.displayList[${nodeIndex}].instanceProperties`,
-						message: `Component instance "${node.id}" targets custom extension "${targetMeta.customExtensionId}" whose base extensionType is "${registered.baseExtensionType}", not "${node.instanceProperties.extensionType}".`,
+						path: issuePath,
+						message: `Component instance "${node.id}" targets custom extension "${targetMeta.customExtensionId}" whose base extensionType is "${registered.baseExtensionType}", not "${instanceExtensionType}".`,
 						extensionId: targetMeta.customExtensionId,
 						packageId: pkg.id,
 						resourceId: resource.id,
