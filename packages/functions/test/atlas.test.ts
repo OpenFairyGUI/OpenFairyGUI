@@ -1,10 +1,11 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Document } from '@openfairygui/core';
+import { applyUamTransaction, Document, liftDocumentToUamProject, materializeUamProject } from '@openfairygui/core';
 import test from 'ava';
 import sharpImplementation from 'sharp';
 import { atlas, type AtlasRasterBackend } from '../src/index.js';
+import { createTestJta } from './test-jta.js';
 
 const sharp = sharpImplementation as typeof sharpImplementation & AtlasRasterBackend;
 
@@ -598,5 +599,97 @@ test('atlas: folder atlas inheritance, duplicatePadding pixel extrusion, fixed-p
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
 		await fs.rm(`${tmpDir}_dev`, { recursive: true, force: true });
+	}
+});
+
+test('atlas: setMovieClipResourceProps controls fixed-page, standalone, and default MovieClip atlas packing', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-atlas-movieclip-mode-'));
+	const clipDir = path.join(tmpDir, 'ClipPkg', 'clips');
+	try {
+		await fs.mkdir(clipDir, { recursive: true });
+		const framePng = await sharp({
+			create: { width: 10, height: 6, channels: 4, background: { r: 240, g: 80, b: 20, alpha: 1 } },
+		})
+			.png()
+			.toBuffer();
+		const jtaBytes = createTestJta(
+			[new Uint8Array(framePng)],
+			[{ rectX: 0, rectY: 0, rectWidth: 10, rectHeight: 6, textureIndex: 0 }],
+			{ width: 10, height: 6 },
+		);
+		await fs.writeFile(path.join(clipDir, 'spinner.jta'), jtaBytes);
+
+		const baseDoc = new Document();
+		const basePkg = baseDoc.createPackage('ClipPkg').setId('clippkg1');
+		const baseMc = baseDoc
+			.createMovieClipResource('spinner')
+			.setId('mc001')
+			.setPath('/clips/')
+			.setFileName('spinner.jta')
+			.setExported(true);
+		basePkg.addResource(baseMc);
+		const baseUam = liftDocumentToUamProject(baseDoc);
+
+		const runMode = async (mode: string, outSubdir: string) => {
+			const updated = applyUamTransaction(baseUam, [
+				{
+					kind: 'setMovieClipResourceProps',
+					selector: { packageId: 'clippkg1', resourceId: 'mc001' },
+					props: { textureSetMode: mode, smoothing: mode !== 'alone_npot' },
+				},
+			]);
+			const doc = materializeUamProject(updated);
+			const outDir = path.join(tmpDir, outSubdir);
+			await fs.mkdir(outDir, { recursive: true });
+			await doc.transform(
+				atlas({
+					encoder: sharp,
+					basePath: tmpDir,
+					outputPath: outDir,
+					mkdir: async (dir) => {
+						await fs.mkdir(dir, { recursive: true });
+					},
+					readFileRaw: async (filePath) => new Uint8Array(await fs.readFile(filePath)),
+					padding: 0,
+					powerOfTwo: true,
+					maxSize: 512,
+					maxAtlasIndex: 10,
+					strictOutput: true,
+				}),
+			);
+			return { pkg: doc.getRoot().listPackages()[0]!, outDir };
+		};
+
+		const fixedPage = await runMode('1', 'out-page-1');
+		t.deepEqual(
+			fixedPage.pkg.listAtlases().map((entry) => entry.getFile()),
+			['ClipPkg_atlas1.png'],
+			'fixed page "1" places MovieClip frames onto atlas1.png',
+		);
+
+		const npot = await runMode('alone_npot', 'out-alone-npot');
+		const npotAtlas = npot.pkg.listAtlases()[0]!;
+		t.is(npotAtlas.getName(), 'atlas_mc001');
+		t.is(npotAtlas.getFile(), 'ClipPkg_atlas_mc001.png');
+		t.deepEqual({ w: npotAtlas.getWidth(), h: npotAtlas.getHeight() }, { w: 10, h: 6 });
+
+		const mof = await runMode('alone_mof', 'out-alone-mof');
+		const mofAtlas = mof.pkg.listAtlases()[0]!;
+		t.is(mofAtlas.getFile(), 'ClipPkg_atlas_mc001.png');
+		t.deepEqual({ w: mofAtlas.getWidth(), h: mofAtlas.getHeight() }, { w: 12, h: 8 });
+
+		const alone = await runMode('alone', 'out-alone');
+		const aloneAtlas = alone.pkg.listAtlases()[0]!;
+		t.is(aloneAtlas.getFile(), 'ClipPkg_atlas_mc001.png');
+		t.deepEqual({ w: aloneAtlas.getWidth(), h: aloneAtlas.getHeight() }, { w: 16, h: 8 });
+
+		const restoredDefault = await runMode('', 'out-default');
+		t.deepEqual(
+			restoredDefault.pkg.listAtlases().map((entry) => entry.getFile()),
+			['ClipPkg_atlas0.png'],
+			'clearing textureSetMode returns MovieClip frames to auto atlas0.png',
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 });

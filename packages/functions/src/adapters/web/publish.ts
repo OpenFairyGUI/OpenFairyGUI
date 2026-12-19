@@ -1,4 +1,10 @@
-import { type Document, type ILogger, ProjectType } from '@openfairygui/core';
+import {
+	type Document,
+	type ILogger,
+	ProjectType,
+	resolveComponentExtensionRegistry,
+	type UamComponentExtensionRegistryInput,
+} from '@openfairygui/core';
 import type { AtlasOptions } from '../../atlas.js';
 import { resolveCodeGenerationSettings } from '../../codegen.js';
 import { publish } from '../../publish.js';
@@ -37,12 +43,19 @@ export interface BrowserPublishOptions {
 	packages?: string[];
 	branch?: string;
 	atlas?: BrowserPublishAtlasOptions;
+	/** Optional host-injected custom component extension registry validated before writing output. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 export interface BrowserPublishDiagnostic {
 	level: 'debug' | 'info' | 'warning' | 'error';
 	message: string;
-	code?: 'unsupported_publish_setting' | 'publish_failed';
+	code?:
+		| 'unsupported_publish_setting'
+		| 'invalid_component_extension_registry'
+		| 'unknown_component_extension'
+		| 'component_extension_base_mismatch'
+		| 'publish_failed';
 	setting?: string;
 	path?: string;
 }
@@ -148,6 +161,48 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 		const selectedPackages = root
 			.listPackages()
 			.filter((pkg) => !selectedPackageNames || selectedPackageNames.has(pkg.getName()));
+		if (options.componentExtensions !== undefined) {
+			const resolvedRegistry = resolveComponentExtensionRegistry(options.componentExtensions);
+			if (resolvedRegistry.issues.length > 0) {
+				for (const issue of resolvedRegistry.issues) {
+					diagnostics.push({
+						level: 'error',
+						code: issue.code,
+						path: issue.path,
+						message: issue.message,
+					});
+				}
+				return toResult(false, files, diagnostics);
+			}
+			const registry = resolvedRegistry.registry!;
+			for (const pkg of selectedPackages) {
+				const pkgIndex = root.listPackages().indexOf(pkg);
+				for (const [resIndex, resource] of pkg.listResources().entries()) {
+					if (resource.propertyType !== 'Component') continue;
+					const customExtensionId = resource.getCustomExtensionId?.() ?? '';
+					if (!customExtensionId) continue;
+					const registered = registry.get(customExtensionId);
+					if (!registered) {
+						diagnostics.push({
+							level: 'error',
+							code: 'unknown_component_extension',
+							path: `packages[${pkgIndex}].resources[${resIndex}].component.properties.customExtensionId`,
+							message: `Custom component extension "${customExtensionId}" is not registered.`,
+						});
+					} else if ((resource.getExtensionType?.() ?? '') !== registered.baseExtensionType) {
+						diagnostics.push({
+							level: 'error',
+							code: 'component_extension_base_mismatch',
+							path: `packages[${pkgIndex}].resources[${resIndex}].component.properties.extensionType`,
+							message: `Component "${pkg.getName()}/${resource.getName()}" with custom extension "${customExtensionId}" must use base extensionType "${registered.baseExtensionType}", found "${resource.getExtensionType?.() ?? ''}".`,
+						});
+					}
+				}
+			}
+			if (diagnostics.some((entry) => entry.level === 'error')) {
+				return toResult(false, files, diagnostics);
+			}
+		}
 		if (resolveCodeGenerationSettings(options.document).allowGenCode) {
 			const packageIndex = selectedPackages.findIndex((pkg) => pkg.getGenCode());
 			if (packageIndex >= 0) {
@@ -182,6 +237,9 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 				fs: outputFileSystem,
 				plugins: [],
 				codeGeneration: false,
+				...(options.componentExtensions !== undefined
+					? { componentExtensions: options.componentExtensions }
+					: {}),
 			}),
 		);
 

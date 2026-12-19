@@ -4,7 +4,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
 		"BACKEND_CONTRACT_VERSION": "4.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 18
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 19
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -45,6 +45,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"setImageResourceProps": {
 			"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb_wire"
+		},
+		"setMovieClipResourceProps": {
+			"$ref": "#/$defs/SetMovieClipResourcePropsOperation_ca673b0ec1_wire"
+		},
+		"setFontResourceProps": {
+			"$ref": "#/$defs/SetFontResourcePropsOperation_c92f23a7c5_wire"
+		},
+		"retargetResourceReferences": {
+			"$ref": "#/$defs/RetargetResourceReferencesOperation_6a0d450782_wire"
 		},
 		"addResource": {
 			"$ref": "#/$defs/AddResourceOperation_db35916153_wire"
@@ -849,6 +858,59 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"anyOf": [
 							{
 								"$ref": "#/$defs/BackendResult_597821ff8b_wire"
+							},
+							{
+								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
+							}
+						]
+					}
+				},
+				"required": [
+					"backendResult"
+				],
+				"additionalProperties": false
+			},
+			"bytePaths": [],
+			"outputBytePaths": []
+		},
+		"queryResourceReferences": {
+			"name": "openfairygui_backend_query_resource_references",
+			"backendMethod": "queryResourceReferences",
+			"title": "Query Inbound Resource References",
+			"description": "List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths and an explicit limit (default 500, max 2000). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.",
+			"annotations": {
+				"readOnlyHint": true,
+				"idempotentHint": true,
+				"openWorldHint": false
+			},
+			"input": {
+				"type": "object",
+				"properties": {
+					"sessionId": {
+						"type": "string",
+						"minLength": 1
+					},
+					"selector": {
+						"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+					},
+					"limit": {
+						"type": "integer",
+						"minimum": 0
+					}
+				},
+				"required": [
+					"sessionId",
+					"selector"
+				],
+				"additionalProperties": false
+			},
+			"output": {
+				"type": "object",
+				"properties": {
+					"backendResult": {
+						"anyOf": [
+							{
+								"$ref": "#/$defs/BackendResult_1c50f4423f_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
@@ -2559,6 +2621,159 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"items": {
 				"type": "number"
 			}
+		},
+		"SetMovieClipResourcePropsOperation_ca673b0ec1_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setMovieClipResourceProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/UamMovieClipResourcePropsUpdate_e40a5a38d4_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
+			],
+			"additionalProperties": false
+		},
+		"UamMovieClipResourcePropsUpdate_e40a5a38d4_wire": {
+			"type": "object",
+			"properties": {
+				"textureSetMode": {
+					"type": "string"
+				},
+				"smoothing": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"SetFontResourcePropsOperation_c92f23a7c5_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setFontResourceProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/UamFontResourcePropsUpdate_052b115e39_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
+			],
+			"additionalProperties": false
+		},
+		"UamFontResourcePropsUpdate_052b115e39_wire": {
+			"type": "object",
+			"properties": {
+				"textureId": {
+					"type": "string"
+				},
+				"renderMode": {
+					"enum": [
+						"",
+						"smooth",
+						"smooth_hinted",
+						"raster_hinted",
+						"sdfaa"
+					]
+				},
+				"samplePointSize": {
+					"type": "number"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"RetargetResourceReferencesOperation_6a0d450782_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "retargetResourceReferences"
+				},
+				"from": {
+					"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+				},
+				"to": {
+					"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+				},
+				"paths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"expectedReferenceCount": {
+					"type": "number"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"from",
+				"to"
+			],
+			"additionalProperties": false
 		},
 		"AddResourceOperation_db35916153_wire": {
 			"type": "object",
@@ -10988,7 +11203,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 18
+					"const": 19
 				}
 			},
 			"required": [
@@ -11054,6 +11269,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"corrupt_source",
 						"unsupported_resource_kind",
 						"decode_capability_unavailable",
+						"invalid_component_extension_registry",
+						"unknown_component_extension",
+						"component_extension_base_mismatch",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -11337,7 +11555,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 18
+					"const": 19
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -11352,13 +11570,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "@openfairygui/backend"
 				},
 				"methods": {
-					"$ref": "#/$defs/Shape_8db9662fd4_wire"
+					"$ref": "#/$defs/Shape_58e3718e52_wire"
 				},
 				"read": {
-					"$ref": "#/$defs/__type_2f1fea189b_wire"
+					"$ref": "#/$defs/__type_1fbc4e64fc_wire"
 				},
 				"authoring": {
-					"$ref": "#/$defs/__type_cea960ae37_wire"
+					"$ref": "#/$defs/__type_69f6b4a059_wire"
 				},
 				"artifact": {
 					"$ref": "#/$defs/__type_c24c67cf7f_wire"
@@ -11389,7 +11607,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_8db9662fd4_wire": {
+		"Shape_58e3718e52_wire": {
 			"type": "array",
 			"prefixItems": [
 				{
@@ -11430,6 +11648,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"type": "string",
+					"const": "queryResourceReferences"
+				},
+				{
+					"type": "string",
 					"const": "readSessionState"
 				},
 				{
@@ -11461,11 +11683,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": "closeSession"
 				}
 			],
-			"minItems": 17,
-			"maxItems": 17,
+			"minItems": 18,
+			"maxItems": 18,
 			"items": false
 		},
-		"__type_2f1fea189b_wire": {
+		"__type_1fbc4e64fc_wire": {
 			"type": "object",
 			"properties": {
 				"capabilitySnapshot": {
@@ -11492,6 +11714,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"displayNodeSearch": {
 					"$ref": "#/$defs/__type_c82b7019a2_wire"
 				},
+				"resourceReferences": {
+					"$ref": "#/$defs/__type_e1d68a2dd3_wire"
+				},
 				"sessionState": {
 					"$ref": "#/$defs/__type_21fe9bfc0c_wire"
 				},
@@ -11511,6 +11736,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"batchEntityQuery",
 				"displayNodeQuery",
 				"displayNodeSearch",
+				"resourceReferences",
 				"sessionState",
 				"resourceBytes",
 				"projectValidation"
@@ -11751,6 +11977,61 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"__type_e1d68a2dd3_wire": {
+			"type": "object",
+			"properties": {
+				"scope": {
+					"type": "string",
+					"const": "project"
+				},
+				"sourceBytes": {
+					"type": "boolean",
+					"const": false
+				},
+				"limits": {
+					"$ref": "#/$defs/__object_4a60e59c3d_wire"
+				}
+			},
+			"required": [
+				"scope",
+				"sourceBytes",
+				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__object_4a60e59c3d_wire": {
+			"type": "object",
+			"properties": {
+				"maxBytes": {
+					"type": "number",
+					"const": 262144
+				},
+				"maxDepth": {
+					"type": "number",
+					"const": 32
+				},
+				"maxNodes": {
+					"type": "number",
+					"const": 100000
+				},
+				"defaultLimit": {
+					"type": "number",
+					"const": 500
+				},
+				"maxLimit": {
+					"type": "number",
+					"const": 2000
+				}
+			},
+			"required": [
+				"maxBytes",
+				"maxDepth",
+				"maxNodes",
+				"defaultLimit",
+				"maxLimit"
+			],
+			"additionalProperties": false
+		},
 		"__type_21fe9bfc0c_wire": {
 			"type": "object",
 			"properties": {
@@ -11814,7 +12095,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_cea960ae37_wire": {
+		"__type_69f6b4a059_wire": {
 			"type": "object",
 			"properties": {
 				"preflightTransaction": {
@@ -11840,6 +12121,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"transactionScope": {
 					"$ref": "#/$defs/__type_2ce6bcbb2e_wire"
 				},
+				"componentExtensions": {
+					"$ref": "#/$defs/ReadonlyArray_f1de20820a_wire"
+				},
 				"unsupported": {
 					"$ref": "#/$defs/Shape_88d68b044e_wire"
 				}
@@ -11852,6 +12136,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"nodeKinds",
 				"gearKinds",
 				"transactionScope",
+				"componentExtensions",
 				"unsupported"
 			],
 			"additionalProperties": false
@@ -11924,6 +12209,40 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"resourceKinds",
 				"nodeKinds",
 				"gearKinds"
+			],
+			"additionalProperties": false
+		},
+		"ReadonlyArray_f1de20820a_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamComponentExtensionDefinition_eddf804f4e_wire"
+			}
+		},
+		"UamComponentExtensionDefinition_eddf804f4e_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"displayName": {
+					"type": "string"
+				},
+				"baseExtensionType": {
+					"enum": [
+						"",
+						"Button",
+						"Label",
+						"ComboBox",
+						"ProgressBar",
+						"Slider",
+						"ScrollBar"
+					]
+				}
+			},
+			"required": [
+				"id",
+				"displayName",
+				"baseExtensionType"
 			],
 			"additionalProperties": false
 		},
@@ -13581,18 +13900,150 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"BackendResourceSnapshot_5415398554_wire": {
 			"anyOf": [
 				{
+					"$ref": "#/$defs/BackendFontResourceSnapshot_43f5a45a21_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendOtherAssetResourceSnapshot_01b229c1ee_wire"
+				},
+				{
 					"$ref": "#/$defs/ResourceQueryFields_f6bf29abb3_wire"
 				},
 				{
 					"$ref": "#/$defs/ResourceQueryFields_7f224beacc_wire"
 				},
 				{
-					"$ref": "#/$defs/ResourceQueryFields_d6d58556a9_wire"
-				},
-				{
 					"$ref": "#/$defs/ResourceQueryFields_fd0a9d9aa7_wire"
 				}
 			]
+		},
+		"BackendFontResourceSnapshot_43f5a45a21_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "font"
+				},
+				"font": {
+					"$ref": "#/$defs/BackendFontResourceProperties_728fbba58e_wire"
+				},
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/Shape_348b454846_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"font",
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"BackendFontResourceProperties_728fbba58e_wire": {
+			"type": "object",
+			"properties": {
+				"textureId": {
+					"type": "string"
+				},
+				"renderMode": {
+					"type": "string"
+				},
+				"samplePointSize": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"textureId",
+				"renderMode",
+				"samplePointSize"
+			],
+			"additionalProperties": false
+		},
+		"BackendOtherAssetResourceSnapshot_01b229c1ee_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"enum": [
+						"sound",
+						"misc",
+						"swf",
+						"spine",
+						"dragonBones"
+					]
+				},
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/Shape_348b454846_wire"
+				}
+			},
+			"required": [
+				"kind",
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
 		},
 		"ResourceQueryFields_f6bf29abb3_wire": {
 			"type": "object",
@@ -13694,62 +14145,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite",
 				"branchItemIds",
 				"dimensions"
-			],
-			"additionalProperties": false
-		},
-		"ResourceQueryFields_d6d58556a9_wire": {
-			"type": "object",
-			"properties": {
-				"name": {
-					"type": "string"
-				},
-				"id": {
-					"type": "string"
-				},
-				"file": {
-					"type": "string"
-				},
-				"path": {
-					"type": "string"
-				},
-				"branch": {
-					"type": "string"
-				},
-				"exported": {
-					"type": "boolean"
-				},
-				"fileName": {
-					"type": "string"
-				},
-				"kind": {
-					"enum": [
-						"font",
-						"sound",
-						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
-					]
-				},
-				"favorite": {
-					"type": "boolean"
-				},
-				"branchItemIds": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"dimensions": {
-					"$ref": "#/$defs/Shape_348b454846_wire"
-				}
-			},
-			"required": [
-				"name",
-				"id",
-				"path",
-				"branch",
-				"exported",
-				"kind",
-				"favorite",
-				"branchItemIds"
 			],
 			"additionalProperties": false
 		},
@@ -14521,6 +14916,173 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"BackendResult_1c50f4423f_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
+				},
+				{
+					"$ref": "#/$defs/BackendSuccess_dc15f00eb0_wire"
+				}
+			]
+		},
+		"BackendSuccess_dc15f00eb0_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": true
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"data": {
+					"$ref": "#/$defs/BackendResourceReferencesSnapshot_f55ce3edca_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"data"
+			],
+			"additionalProperties": false
+		},
+		"BackendResourceReferencesSnapshot_f55ce3edca_wire": {
+			"type": "object",
+			"properties": {
+				"sessionId": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"target": {
+					"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+				},
+				"totalMatched": {
+					"type": "number"
+				},
+				"truncated": {
+					"type": "boolean"
+				},
+				"references": {
+					"$ref": "#/$defs/Array_faa0a27a65_wire"
+				},
+				"uninspectedBitmapFonts": {
+					"$ref": "#/$defs/Array_2e851703bf_wire"
+				}
+			},
+			"required": [
+				"sessionId",
+				"revision",
+				"target",
+				"totalMatched",
+				"truncated",
+				"references",
+				"uninspectedBitmapFonts"
+			],
+			"additionalProperties": false
+		},
+		"Array_faa0a27a65_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamResourceReferenceLocation_4956e18135_wire"
+			}
+		},
+		"UamResourceReferenceLocation_4956e18135_wire": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"kind": {
+					"enum": [
+						"gear",
+						"displayNodeResource",
+						"displayNodeSrc",
+						"displayNodeUrl",
+						"displayNodeFont",
+						"displayNodeText",
+						"displayNodeListField",
+						"displayNodeListItemField",
+						"displayNodePropertyOverride",
+						"displayNodeListItemPropertyOverride",
+						"displayNodeInstanceProperty",
+						"displayNodeInstanceComboItemIcon",
+						"displayNodeDirectField",
+						"displayNodeIcons",
+						"transitionItem",
+						"componentProperty",
+						"componentHitTest",
+						"fontTexture",
+						"skeletonRequire",
+						"packageExcludedResource",
+						"projectCommonSetting",
+						"bitmapFontGlyph"
+					]
+				},
+				"ownerPackageId": {
+					"type": "string"
+				},
+				"ownerResourceId": {
+					"type": "string"
+				},
+				"ownerNodeId": {
+					"type": "string"
+				},
+				"target": {
+					"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+				},
+				"samePackageOnly": {
+					"type": "boolean"
+				},
+				"allowedKinds": {
+					"$ref": "#/$defs/ReadonlyArray_de2a87ca1b_wire"
+				},
+				"rawValue": {
+					"type": "string"
+				},
+				"retargetable": {
+					"type": "boolean"
+				},
+				"unsupportedReason": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"path",
+				"kind",
+				"ownerPackageId",
+				"target",
+				"samePackageOnly",
+				"allowedKinds",
+				"rawValue",
+				"retargetable"
+			],
+			"additionalProperties": false
+		},
+		"ReadonlyArray_de2a87ca1b_wire": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"font",
+					"image",
+					"sound",
+					"misc",
+					"swf",
+					"movieClip",
+					"spine",
+					"dragonBones",
+					"component"
+				]
+			}
+		},
+		"Array_2e851703bf_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+			}
+		},
 		"BackendResult_cb2883923d_wire": {
 			"anyOf": [
 				{
@@ -14975,7 +15537,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"unreadable_source",
 						"corrupt_source",
 						"unsupported_resource_kind",
-						"decode_capability_unavailable"
+						"decode_capability_unavailable",
+						"invalid_component_extension_registry",
+						"unknown_component_extension",
+						"component_extension_base_mismatch"
 					]
 				},
 				"path": {
@@ -15161,6 +15726,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"$ref": "#/$defs/SetImageResourcePropsOperation_053b2685eb_wire"
+				},
+				{
+					"$ref": "#/$defs/SetMovieClipResourcePropsOperation_ca673b0ec1_wire"
+				},
+				{
+					"$ref": "#/$defs/SetFontResourcePropsOperation_c92f23a7c5_wire"
+				},
+				{
+					"$ref": "#/$defs/RetargetResourceReferencesOperation_6a0d450782_wire"
 				},
 				{
 					"$ref": "#/$defs/AddResourceOperation_db35916153_wire"
@@ -15513,6 +16087,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"moveResourceFolder",
 						"removeResourceFolder",
 						"setImageResourceProps",
+						"setMovieClipResourceProps",
+						"setFontResourceProps",
+						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
 						"renameBranch",
@@ -15559,6 +16136,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"moveResourceFolder",
 						"removeResourceFolder",
 						"setImageResourceProps",
+						"setMovieClipResourceProps",
+						"setFontResourceProps",
+						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
 						"renameBranch",
@@ -15654,7 +16234,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"unreadable_source",
 						"corrupt_source",
 						"unsupported_resource_kind",
-						"decode_capability_unavailable"
+						"decode_capability_unavailable",
+						"invalid_component_extension_registry",
+						"unknown_component_extension",
+						"component_extension_base_mismatch"
 					]
 				},
 				"path": {
@@ -15699,6 +16282,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"duplicate_package_name",
 						"duplicate_resource_id",
 						"unsupported_resource_kind",
+						"invalid_component_extension_registry",
+						"unknown_component_extension",
+						"component_extension_base_mismatch",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -15791,6 +16377,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"moveResourceFolder",
 						"removeResourceFolder",
 						"setImageResourceProps",
+						"setMovieClipResourceProps",
+						"setFontResourceProps",
+						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
 						"renameBranch",
@@ -15898,6 +16487,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"duplicate_package_name",
 						"duplicate_resource_id",
 						"unsupported_resource_kind",
+						"invalid_component_extension_registry",
+						"unknown_component_extension",
+						"component_extension_base_mismatch",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -16003,6 +16595,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"moveResourceFolder",
 						"removeResourceFolder",
 						"setImageResourceProps",
+						"setMovieClipResourceProps",
+						"setFontResourceProps",
+						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
 						"renameBranch",
@@ -25826,6 +26421,39 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		},
 		{
+			"code": "invalid_component_extension_registry",
+			"owners": [
+				"core.transaction",
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "host-action",
+				"message": "Ask the host to fix the configured componentExtensions registry (unique valid IDs, no built-in extension collisions, valid displayName and baseExtensionType), then revalidate or retry. Never silently drop custom extensions."
+			}
+		},
+		{
+			"code": "unknown_component_extension",
+			"owners": [
+				"core.transaction",
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Inspect capabilities.authoring.componentExtensions and the diagnostic path. Use a registered customExtensionId or ask the host to register the custom extension before editing or validating. Never drop customExtensionId silently."
+			}
+		},
+		{
+			"code": "component_extension_base_mismatch",
+			"owners": [
+				"core.transaction",
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Inspect capabilities.authoring.componentExtensions and align component extensionType and instanceProperties with the registered baseExtensionType before preflighting again."
+			}
+		},
+		{
 			"code": "project_settings_unchanged",
 			"owners": [
 				"core.transaction"
@@ -26239,5 +26867,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84"
+	"digest": "a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d"
 };

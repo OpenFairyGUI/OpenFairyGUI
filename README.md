@@ -86,9 +86,9 @@ pnpm repo:setup
 [MIT](./LICENSE)
 
 <!-- product-facts:start -->
-Package: `0.10.0` · Backend contract: `4.0.0` · Capability schema: `18`
+Package: `0.11.0` · Backend contract: `4.0.0` · Capability schema: `19`
 
-Operations: 42 · Backend methods: 17 · CLI commands: 19 · Diagnostic codes: 103
+Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
 <!-- product-facts:end -->
 
 [贡献](./CONTRIBUTING.md)

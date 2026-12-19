@@ -100,7 +100,30 @@ export {
 } from './normalize.js';
 export { assertValidUamProject, validateUamProject } from './validate.js';
 export { validateUamReferences } from './reference-validation.js';
+export {
+	collectInboundResourceReferences,
+	planResourceReferenceRetarget,
+	type UamInboundResourceReferencesResult,
+	type UamResourceReferenceKind,
+	type UamResourceReferenceLocation,
+	type UamResourceReferenceRetargetPlan,
+} from './resource-references.js';
 export { validateUamSourceBytes, type UamSourceValidationResult } from './source-validation.js';
+export {
+	UAM_BUILTIN_COMPONENT_EXTENSION_TYPES,
+	type UamBuiltinComponentExtensionType,
+	type UamComponentExtensionBaseType,
+	type UamComponentExtensionDefinition,
+	type UamComponentExtensionRegistry,
+	type UamComponentExtensionRegistryInput,
+	type UamComponentExtensionValidationIssue,
+	type UamComponentExtensionValidationIssueCode,
+	createComponentExtensionRegistry,
+	resolveComponentExtension,
+	resolveComponentExtensionRegistry,
+	validateComponentExtensionDefinitions,
+	validateUamComponentExtensions,
+} from './component-extensions.js';
 export {
 	commitUamProjectSourcePaths,
 	liftDocumentToUamProject,
@@ -132,9 +155,13 @@ export {
 	type RenamePackageOperation,
 	type RenameBranchOperation,
 	type RenameResourceFolderOperation,
+	type RetargetResourceReferencesOperation,
 	type SetComponentPropsOperation,
+	type SetFontResourcePropsOperation,
 	type SetImageResourcePropsOperation,
+	type SetMovieClipResourcePropsOperation,
 	type SetResourceFavoriteOperation,
+	type SetResourceFolderAtlasOperation,
 	type SetResourceFolderFavoriteOperation,
 	type SetResourceExportedOperation,
 	type ReplaceResourceBytesOperation,
@@ -144,13 +171,17 @@ export {
 	type UamControllerSelector,
 	type UamDisplayNodePropsUpdate,
 	type UamDisplayNodeSelector,
+	type UamFontRenderMode,
+	type UamFontResourcePropsUpdate,
 	type UamGearSelector,
 	type UamLookGearSelector,
+	type UamMovieClipResourcePropsUpdate,
 	type UamPackageSelector,
 	type UamResourceSelector,
 	type UamResourceFolderSelector,
 	type UamTransactionErrorCode,
 	type UamTransactionOperation,
+	type UamTransactionOptions,
 	type UamTransactionSupportIssueCode,
 	type UamTransactionSupportIssue,
 	type UamTransitionSelector,

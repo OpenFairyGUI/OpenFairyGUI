@@ -4,6 +4,22 @@
 
 ## 未发布
 
+## v0.11.x
+
+### v0.11.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.11.0)）
+
+非破坏性编辑器宿主能力补齐（`BACKEND_CONTRACT_VERSION = 4.0.0`、Capability Schema `19`）：在不破坏公开 API 与既有契约的前提下，新增 MovieClip/Font 类型化资源属性事务与只读字体投影（[#183](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/183)）、宿主安全的纯数据自定义组件扩展注册表（[#81](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/81)），以及工程级资源入向引用查询与原子重指向事务（[#80](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/80)），将正式契约扩展至 45 个 UAM 操作、18 个 Backend 方法、19 个 MCP 工具与 106 条诊断码。
+
+新功能：
+
+- core、backend（[#183](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/183)）：新增 `setMovieClipResourceProps`（仅更新 XML 拥有的 `textureSetMode` / `smoothing`，不改写 `.jta` 源字节，按 `0..maxAtlasIndex` 与规范图集模式校验）与 `setFontResourceProps`（位图字体仅更新同包 `textureId`，外部引擎字体仅更新 `renderMode` / `samplePointSize`）；`queryEntity` / `queryEntities` 为 `font` 资源提供结构化 `font: { textureId, renderMode, samplePointSize }` 只读投影；保留 `setImageResourceProps` 原有校验行为不变。
+- core、functions、backend、mcp（[#81](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/81)）：新增纯数据、浏览器安全的自定义组件扩展注册表 `createComponentExtensionRegistry`（`{ id, displayName, baseExtensionType }`）及三项正式诊断码（`invalid_component_extension_registry`、`unknown_component_extension`、`component_extension_base_mismatch`）；全链路接入 Core 事务、`validateProject`、`applyUamTransactionApp*`、`publish` / `publishBrowser`、`BackendRuntimeOptions.componentExtensions`（只读暴露于 `capabilities.authoring.componentExtensions`）及 `CreateOpenFairyGuiMcpServerOptions.componentExtensions`；代码生成以 `customExtensionId` 作为父类并保持内建基类默认成员过滤，二进制发布仅编码内建 `extention` 并剥离 `customExtention`，未传入注册表时保持既有行为不变。
+- core、backend、mcp（[#80](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/80)）：新增共享入向引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）、顺序投影的 `retargetResourceReferences` 事务（支持同批 `[retargetResourceReferences, removeResource/removeComponent]` 原子去重合并与基于确定性 `paths` 的精确 Undo）以及只读查询 `queryResourceReferences` / `openfairygui_backend_query_resource_references`（默认上限 500、最大 2000，`read.resourceReferences` 预算受控）；覆盖工程/包/字体/骨骼/组件属性（仅逗号模式 `hitTest`）/显示节点/多 URL UBB 文本/属性覆盖/实例属性/结构化 `text` 与 `icon` Gear 及 Transition，并对 `.fnt` 字形 `img=`、未水合 `.fnt` 与仅限同包引用槽位失败关闭。
+
+其他：
+
+- 文档、契约与测试：Capability Schema 版本升至 `19`（`BACKEND_CONTRACT_VERSION` 保持 `4.0.0`，无破坏性变更）；更新双语 `editor-publish-settings.md`、`guide/contracts.md`、离线 `workflow.md` 及 `ROADMAP.md` / `ROADMAP_EN.md`，修复 `scripts/contracts/payload-schema.mjs` 将双 selector 字段（`from` / `to`）归入信封表，重新生成契约快照与诊断表（45 操作 / 18 Backend 方法 / 19 MCP 工具 / 106 诊断码；`tools/list` 总载荷 `312,497 B`），并补充 MovieClip/Font、自定义扩展与引用重指向全链路回归测试。
+
 ## v0.10.x
 
 ### v0.10.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0)）

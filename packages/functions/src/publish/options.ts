@@ -1,4 +1,4 @@
-import { type Document, ProjectType } from '@openfairygui/core';
+import { type Document, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
 import type { AtlasOptions } from '../atlas.js';
 import type { LoadedPlugin } from '../plugins/types.js';
 import type { CliPublishSettings, RootProjectSettings } from '../shared-types.js';
@@ -70,6 +70,11 @@ export interface PublishOptions {
 	 * Run generic code generation after runtime artifacts. Default: true.
 	 */
 	codeGeneration?: boolean;
+
+	/**
+	 * Optional host-injected custom component extension registry validated before emitting artifacts.
+	 */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 export interface ResolvedPublishAtlasOptions

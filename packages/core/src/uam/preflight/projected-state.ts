@@ -321,6 +321,17 @@ function collectTouchedGroupPaths(project: UamProject, operations: UamTransactio
 	return paths;
 }
 
+function collectTouchedFontTextureKeys(operations: UamTransactionOperation[]): Set<string> {
+	const keys = new Set<string>();
+	for (const operation of operations) {
+		if (operation.kind !== 'setFontResourceProps' || operation.props.textureId === undefined) continue;
+		keys.add(
+			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.resourceId)}/metadata.textureId`,
+		);
+	}
+	return keys;
+}
+
 export function validateProjectedState(
 	project: UamProject,
 	operations: UamTransactionOperation[],
@@ -371,13 +382,18 @@ export function validateProjectedState(
 		) ||
 		operations.some(
 			(operation) => operation.kind === 'setComponentProps' && operation.props.properties !== undefined,
-		)
+		) ||
+		operations.some(
+			(operation) => operation.kind === 'setFontResourceProps' && operation.props.textureId !== undefined,
+		) ||
+		operations.some((operation) => operation.kind === 'retargetResourceReferences')
 	) {
 		const baselineReferenceKeys = new Set(
 			collectProjectedResourceReferenceIssues(normalizedBaseline).map((issue) => issue.key),
 		);
+		const touchedFontTextureKeys = collectTouchedFontTextureKeys(operations);
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
-			if (baselineReferenceKeys.has(issue.key)) continue;
+			if (baselineReferenceKeys.has(issue.key) && !touchedFontTextureKeys.has(issue.key)) continue;
 			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
 		}
 	}

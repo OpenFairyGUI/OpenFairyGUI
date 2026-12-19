@@ -101,6 +101,17 @@ export function resourceFolderMaxAtlasIndexAt(
 	return maxAtlasIndex;
 }
 
+export function isCanonicalAtlasAssignment(atlas: unknown, maxAtlasIndex: number): atlas is string {
+	return (
+		typeof atlas === 'string' &&
+		(atlas === '' ||
+			atlas === 'alone' ||
+			atlas === 'alone_npot' ||
+			atlas === 'alone_mof' ||
+			(/^(0|[1-9]\d*)$/.test(atlas) && Number(atlas) <= maxAtlasIndex))
+	);
+}
+
 export function validateResourceFolderAtlas(
 	atlas: unknown,
 	maxAtlasIndex: number,
@@ -108,15 +119,7 @@ export function validateResourceFolderAtlas(
 	issues: UamTransactionSupportIssue[],
 	operationKind: UamTransactionOperation['kind'],
 ): atlas is string {
-	if (
-		typeof atlas === 'string' &&
-		(atlas === '' ||
-			atlas === 'alone' ||
-			atlas === 'alone_npot' ||
-			atlas === 'alone_mof' ||
-			(/^(0|[1-9]\d*)$/.test(atlas) && Number(atlas) <= maxAtlasIndex))
-	)
-		return true;
+	if (isCanonicalAtlasAssignment(atlas, maxAtlasIndex)) return true;
 	pushSupportIssue(
 		issues,
 		'invalid_resource_folder_atlas',

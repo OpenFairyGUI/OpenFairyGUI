@@ -1,4 +1,5 @@
 import { applyDisplayNodePropsUpdate } from './property-updates.js';
+import { applyResourceReferenceRetarget } from './resource-references.js';
 import type { UamAssetResource, UamComponentResource, UamDisplayNode, UamPackage, UamProject } from './model.js';
 import { probeRasterImageDimensions, rasterImageFormatFromFileName } from '../utils/image-info.js';
 import { normalizeResourceFolderPath, resourceFolderName, resourceFolderParentPath } from '../utils/resource-folder.js';
@@ -640,6 +641,47 @@ function applyUamNativeOperation(
 				);
 			}
 			found.resource.image = structuredClone(operation.props);
+			return;
+		}
+		case 'setMovieClipResourceProps': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found || found.resource.kind !== 'movieClip') {
+				throw new Error(
+					`MovieClip resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			if (operation.props.textureSetMode !== undefined) {
+				if (operation.props.textureSetMode) {
+					found.resource.movieClip.textureSetMode = operation.props.textureSetMode;
+				} else {
+					delete found.resource.movieClip.textureSetMode;
+				}
+			}
+			if (operation.props.smoothing !== undefined) {
+				found.resource.movieClip.smoothing = operation.props.smoothing;
+			}
+			return;
+		}
+		case 'setFontResourceProps': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found || found.resource.kind !== 'font') {
+				throw new Error(
+					`Font resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			const metadata: Record<string, unknown> =
+				found.resource.metadata && typeof found.resource.metadata === 'object'
+					? { ...found.resource.metadata }
+					: {};
+			if (operation.props.textureId !== undefined) metadata.textureId = operation.props.textureId;
+			if (operation.props.renderMode !== undefined) metadata.renderMode = operation.props.renderMode;
+			if (operation.props.samplePointSize !== undefined)
+				metadata.samplePointSize = operation.props.samplePointSize;
+			found.resource.metadata = metadata;
+			return;
+		}
+		case 'retargetResourceReferences': {
+			applyResourceReferenceRetarget(project, operation);
 			return;
 		}
 		case 'setDisplayNodeProps': {

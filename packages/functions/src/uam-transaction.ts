@@ -1,6 +1,7 @@
 import {
 	applyUamTransaction,
 	applyUamTransactionAsync,
+	type UamComponentExtensionRegistryInput,
 	type UamProject,
 	UamTransactionError,
 	type UamTransactionErrorCode,
@@ -13,6 +14,8 @@ import {
 export interface ApplyUamTransactionAppInput {
 	project: UamProject;
 	operations: UamTransactionOperation[];
+	/** Optional host-injected custom component extension registry. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 export interface ApplyUamTransactionAppError {
@@ -135,7 +138,13 @@ export function applyUamTransactionApp(input: ApplyUamTransactionAppInput): Appl
 	try {
 		return {
 			ok: true,
-			project: applyUamTransaction(input.project, input.operations),
+			project: applyUamTransaction(
+				input.project,
+				input.operations,
+				input.componentExtensions !== undefined
+					? { componentExtensions: input.componentExtensions }
+					: undefined,
+			),
 		};
 	} catch (error) {
 		if (error instanceof UamTransactionError) return transactionFailure(error);
@@ -149,7 +158,13 @@ export async function applyUamTransactionAppAsync(
 	try {
 		return {
 			ok: true,
-			project: await applyUamTransactionAsync(input.project, input.operations),
+			project: await applyUamTransactionAsync(
+				input.project,
+				input.operations,
+				input.componentExtensions !== undefined
+					? { componentExtensions: input.componentExtensions }
+					: undefined,
+			),
 		};
 	} catch (error) {
 		if (error instanceof UamTransactionError) return transactionFailure(error);

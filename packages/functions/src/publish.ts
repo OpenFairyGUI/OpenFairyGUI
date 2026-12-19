@@ -6,6 +6,7 @@ import {
 	type MovieClipResource,
 	type Package,
 	ProjectType,
+	resolveComponentExtensionRegistry,
 	type Transform,
 } from '@openfairygui/core';
 import { atlas } from './atlas.js';
@@ -379,6 +380,35 @@ export function publish(options: PublishOptions): Transform {
 			return;
 		}
 
+		let componentExtensions: ReturnType<typeof resolveComponentExtensionRegistry>['registry'];
+		if (options.componentExtensions !== undefined) {
+			const resolvedRegistry = resolveComponentExtensionRegistry(options.componentExtensions);
+			if (resolvedRegistry.issues.length > 0) {
+				throw new Error(
+					`publish: Invalid component extension registry (${resolvedRegistry.issues[0]!.code}): ${resolvedRegistry.issues[0]!.message}`,
+				);
+			}
+			componentExtensions = resolvedRegistry.registry!;
+			for (const pkg of allPackages) {
+				for (const component of pkg.listComponents()) {
+					const customExtensionId = component.getCustomExtensionId?.() ?? '';
+					if (!customExtensionId) continue;
+					const registered = componentExtensions.get(customExtensionId);
+					if (!registered) {
+						throw new Error(
+							`publish: Component "${pkg.getName()}/${component.getName()}" references unregistered custom extension "${customExtensionId}".`,
+						);
+					}
+					const extensionType = component.getExtensionType?.() ?? '';
+					if (extensionType !== registered.baseExtensionType) {
+						throw new Error(
+							`publish: Component "${pkg.getName()}/${component.getName()}" with custom extension "${customExtensionId}" must use base extensionType "${registered.baseExtensionType}", found "${extensionType}".`,
+						);
+					}
+				}
+			}
+		}
+
 		const allDocPackages = root.listPackages();
 		// Build a pkgId→name map for dependency resolution
 		const pkgMap = new Map<string, Package>();
@@ -490,6 +520,7 @@ export function publish(options: PublishOptions): Transform {
 				fs: options.fs,
 				packages: allPackages,
 				plugins,
+				...(componentExtensions ? { componentExtensions } : {}),
 			});
 		}
 

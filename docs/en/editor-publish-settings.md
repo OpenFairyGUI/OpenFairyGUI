@@ -189,6 +189,34 @@ When `ProjectReader` hydrates JTA v100-v102, it derives dimensions, playback tim
 
 `addResource`, `addPackage` containing a MovieClip, and `replaceResourceBytes` complete bounded JTA parsing before atomically replacing the bytes and rebuilding the model in the same transaction. Parse failure returns `invalid_movie_clip_jta`; the UAM project, backend revision/dirty state, and storage remain unchanged. MovieClips do not enter the image raster worker, so browser and Node use the same Core parser and derivation rules. Save/reload and inverse/save/reload rebuild the same model from persisted JTA source data.
 
+The public `setMovieClipResourceProps` transaction updates only the XML-owned `textureSetMode` and `smoothing` properties (requiring at least one field) without altering `.jta` source bytes or JTA-derived timing and frame data. `textureSetMode` uses the same canonical validation as `setResourceFolderAtlas`: an empty string clears the override back to default/folder inheritance (omitted from normalized UAM), and non-empty values must be `"alone"`, `"alone_npot"`, `"alone_mof"`, or a canonical decimal slot index in `0..maxAtlasIndex` without leading zeros (`"default"` and out-of-range indices are rejected; widening the limit in the same batch requires submitting `updatePackageSettings` first).
+
+## Project font-resource properties
+
+`<font>` entries in `package.xml` and `package_branch.xml` do not carry an `atlas` attribute: bitmap fonts (`.fnt`) bind a same-package `ImageResource` via `texture` (atlas placement is controlled by that image's or individual glyph images' `textureSetMode` / folder atlas), while external engine fonts (`.ttf` / `.ttc` / `.otf`) carry `renderMode` (`""` / `"smooth"` / `"smooth_hinted"` / `"raster_hinted"` / `"sdfaa"`) and `samplePointSize` (non-negative integer; `0` omitted on write-back) and do not enter FairyGUI texture atlases.
+
+The public `setFontResourceProps` transaction updates only those XML-owned fields (requiring at least one field): bitmap fonts may update only `textureId` (an empty string clears the binding; non-empty values must resolve to an existing same-package `image` resource in projected state, and updating `textureId` does not rewrite `.fnt` source bytes), while external engine fonts may update only `renderMode` and `samplePointSize`. `queryEntity` and `queryEntities` expose a structured `font: { textureId, renderMode, samplePointSize }` projection for `font` resources without exposing arbitrary `metadata`.
+
+## Resource reference retargeting (duplicate merge)
+
+Core provides a single shared reference walker/planner (`collectInboundResourceReferences` / `planResourceReferenceRetarget`) and the formal `retargetResourceReferences` transaction (`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`) to atomically rewrite project-wide inbound references pointing at a resource. Coverage spans project `settings.common`, package `publish.excludedResourceIds`, font `metadata.textureId`, skeleton `metadata.requireIds`, component properties (including comma-form `hitTest="<imageId>,<x>,<y>"`, while leaving single-segment display-child ID `hitTest` untouched), displayList `resource`/`src`/`url`/`font`/embedded UBB `text`/list items & property overrides/component instance properties/direct `icon`/`selectedIcon`/`icons`/`sound` fields, gears, and transitions; switching between same-package and cross-package targets keeps `displayNode.resource.packageId` and `fileName` normalized.
+
+`retargetResourceReferences` projects sequentially inside a transaction batch, enabling atomic `[retargetResourceReferences, removeResource]` / `[retargetResourceReferences, removeComponent]` duplicate merges as well as exact positional Undo via `[addResource, retargetResourceReferences(paths)]` / `[addComponent, retargetResourceReferences(paths)]` without corrupting pre-existing references on the kept target resource.
+
+Safety boundaries:
+
+- `from` and `to` must exist, be distinct, share the same resource `kind`, and belong to the same `branch`; when `expectedReferenceCount` is supplied, it must match the exact number of matched (or `paths`-selected) references.
+- Same-package-only reference slots (`font.metadata.textureId`, comma-mode `hitTest`, skeleton `metadata.requireIds`, `publish.excludedResourceIds`) reject cross-package retargeting with `invalid_resource_reference`.
+- Bitmap-font `.fnt` glyph `img=<id>` references are reported with `retargetable: false` and fail closed with `unsupported_resource_mutation` rather than rewriting `.fnt` bytes; full-retargeting an `image` when a same-package `.fnt` font lacks hydrated `sourceBytes` fails closed with `unavailable_resource_source_bytes` and reports the font under `uninspectedBitmapFonts`.
+
+## Custom component extension registry
+
+Core provides a data-only, browser-safe custom component extension registry via `createComponentExtensionRegistry([{ id, displayName, baseExtensionType }])` (no mutable `Document` handles or plugin callbacks inside Core). Each registration declares a unique identifier `id`, human-readable `displayName`, and resolved built-in `baseExtensionType` (`""` for plain `GComponent`, or `Button` / `Label` / `ComboBox` / `ProgressBar` / `Slider` / `ScrollBar`).
+
+Protocol behavior matches FairyGUI Editor's `customExtention` handling: component XML retains both built-in `extention` (omitted when the base is `""`) and `customExtention="<id>"`; binary publish encodes only the built-in `extention` type code and strips `customExtention`; code generation (`publish` / `buildCodegenClasses`) emits `customExtensionId` as the component superclass while continuing to filter default member names by the built-in base type.
+
+Optional `componentExtensions` is accepted across Core transactions (`validateTransactionSupport`, `applyUamTransaction`, `applyUamTransactionAsync`), Functions (`validateProject`, `applyUamTransactionApp*`, `publish`, `publishBrowser`), and Backend (`BackendRuntimeOptions.componentExtensions`, advertised read-only under `capabilities.authoring.componentExtensions`). Invalid registrations, unregistered `customExtensionId` values, or base-type/instance-property mismatches fail closed with `invalid_component_extension_registry`, `unknown_component_extension`, or `component_extension_base_mismatch` without mutating state or emitting publish outputs. Omitting `componentExtensions` preserves existing built-in behavior unchanged.
+
 ## Current publish output-path resolution
 
 An explicitly supplied output directory takes priority over settings. Without one, the current selection order is:

@@ -1,5 +1,12 @@
 import pinyin from 'tiny-pinyin';
-import type { Component, Document, GComponent, GObject, Package } from '@openfairygui/core';
+import type {
+	Component,
+	Document,
+	GComponent,
+	GObject,
+	Package,
+	UamComponentExtensionRegistry,
+} from '@openfairygui/core';
 import type { ResolvedPackageCodegenPlan } from './codegen-settings.js';
 
 export interface CodegenMember {
@@ -28,7 +35,12 @@ export interface CodegenClass {
 	members: CodegenMember[];
 }
 
-export function buildCodegenClasses(doc: Document, pkg: Package, plan: ResolvedPackageCodegenPlan): CodegenClass[] {
+export function buildCodegenClasses(
+	doc: Document,
+	pkg: Package,
+	plan: ResolvedPackageCodegenPlan,
+	componentExtensions?: UamComponentExtensionRegistry,
+): CodegenClass[] {
 	const codegenComponents = pkg
 		.listComponents()
 		.filter((component) => !component.getBranch())
@@ -47,7 +59,7 @@ export function buildCodegenClasses(doc: Document, pkg: Package, plan: ResolvedP
 			classId: component.getId(),
 			className: component.getName(),
 			encodedClassName,
-			componentType: resolveComponentBaseType(component),
+			componentType: resolveComponentSuperClass(component, componentExtensions),
 			componentName: component.getName(),
 			packageName: pkg.getName(),
 			url: `ui://${pkg.getId()}${component.getId()}`,
@@ -213,6 +225,16 @@ function resolveChildType(
 function resolveComponentBaseType(component: Component): string {
 	const extensionType = component.getExtensionType();
 	return extensionType ? `G${extensionType}` : 'GComponent';
+}
+
+function resolveComponentSuperClass(component: Component, componentExtensions?: UamComponentExtensionRegistry): string {
+	const customExtensionId = component.getCustomExtensionId?.() ?? '';
+	if (customExtensionId) {
+		const registered = componentExtensions?.get(customExtensionId);
+		if (registered) return registered.id;
+		return customExtensionId;
+	}
+	return resolveComponentBaseType(component);
 }
 
 function isDefaultMemberName(ownerType: string, kind: CodegenMember['kind'], name: string): boolean {

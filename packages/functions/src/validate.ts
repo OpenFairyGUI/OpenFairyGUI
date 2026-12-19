@@ -1,8 +1,11 @@
 import {
 	createProjectValidationReport,
+	resolveComponentExtensionRegistry,
 	type ProjectDiagnostic,
 	type ProjectValidationReport,
+	type UamComponentExtensionRegistryInput,
 	type UamProject,
+	validateUamComponentExtensions,
 	validateUamReferences,
 	validateUamProject,
 	validateUamSourceBytes,
@@ -15,6 +18,8 @@ export interface ValidateProjectOptions {
 	complete?: boolean;
 	/** Validate hydrated resource bytes in addition to the UAM graph. */
 	validateSources?: boolean;
+	/** Optional host-injected custom component extension registry. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 /** Validate one authoritative UAM snapshot without mutating it. */
@@ -24,6 +29,26 @@ export function validateProject(project: UamProject, options: ValidateProjectOpt
 		...validateUamProject(project),
 		...validateUamReferences(project),
 	];
+	if (options.componentExtensions !== undefined) {
+		const resolved = resolveComponentExtensionRegistry(options.componentExtensions);
+		const extensionIssues =
+			resolved.issues.length > 0
+				? resolved.issues
+				: resolved.registry
+					? validateUamComponentExtensions(project, resolved.registry)
+					: [];
+		for (const issue of extensionIssues) {
+			diagnostics.push({
+				severity: 'error',
+				code: issue.code,
+				path: issue.path,
+				message: issue.message,
+				...(issue.packageId ? { packageId: issue.packageId } : {}),
+				...(issue.resourceId ? { resourceId: issue.resourceId } : {}),
+				...(issue.nodeId ? { nodeId: issue.nodeId } : {}),
+			});
+		}
+	}
 	let complete = options.complete ?? true;
 	if (options.validateSources) {
 		const source = validateUamSourceBytes(project);

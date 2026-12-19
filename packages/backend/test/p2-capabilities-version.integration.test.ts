@@ -17,7 +17,7 @@ test('capabilities and version fields drop retired events/cache services in cont
 	if (!result.ok) return;
 
 	t.is(BACKEND_CONTRACT_VERSION, '4.0.0');
-	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 18);
+	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 19);
 	for (const method of ['getJob', 'listJobs', 'cancelJob', 'getEvents', 'getCacheSnapshot', 'refreshCache']) {
 		t.false(method in runtime);
 		t.false(result.data.methods.includes(method as never));

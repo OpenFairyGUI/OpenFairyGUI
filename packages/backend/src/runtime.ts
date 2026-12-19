@@ -1,5 +1,6 @@
 import type { ApplyUamTransactionAppError } from '@openfairygui/functions/uam';
 import type { ProjectValidationReport } from '@openfairygui/core';
+import { resolveComponentExtensionRegistry } from '@openfairygui/core/uam';
 import { classifyProjectOpenFailure, type PathPolicyViolationError } from './path-policy.js';
 import { AuthoringService } from './services/authoring-service.js';
 import { PersistenceService } from './services/persistence-service.js';
@@ -26,6 +27,8 @@ import type {
 	BackendDisplayNodeQueryResult,
 	SearchDisplayNodesInput,
 	BackendDisplayNodeSearchResult,
+	QueryResourceReferencesInput,
+	BackendResourceReferencesSnapshot,
 	QueryEntityInput,
 	BackendEntitySnapshot,
 	QueryEntitiesInput,
@@ -93,21 +96,34 @@ export class BackendRuntime {
 		this.sessions = new SessionRegistry(maxSessions, idleTimeout, (sessionId, activity) =>
 			this.runtimeService.expireIdleSession(sessionId, activity),
 		);
+		const resolvedComponentExtensions =
+			options.componentExtensions !== undefined
+				? resolveComponentExtensionRegistry(options.componentExtensions)
+				: undefined;
+		const registeredComponentExtensions = resolvedComponentExtensions?.registry
+			? resolvedComponentExtensions.registry.list()
+			: [];
 		this.capabilities = createCapabilities(
 			Boolean(options.fileSystem?.runProjectWriteTransaction),
 			options.fileSystem?.caseSensitivePaths ?? false,
 			maxSessions,
 			idleTimeout,
+			registeredComponentExtensions,
 		);
 		this.context = {
 			fileSystem: this.fileSystem,
 			host: options.host,
 			allowedProjectRoots: options.allowedProjectRoots,
+			componentExtensions: resolvedComponentExtensions?.registry ?? options.componentExtensions,
 			capabilities: this.capabilities,
 			sessions: this.sessions,
 		};
 		const getSession = (sessionId: string) => this.sessions.get(sessionId);
-		this.readService = new ReadService((sessionId) => readView(getSession(sessionId)), this.capabilities);
+		this.readService = new ReadService(
+			(sessionId) => readView(getSession(sessionId)),
+			this.capabilities,
+			this.context.componentExtensions,
+		);
 		this.runtimeService = new RuntimeService(this.context, this.sessionOperations);
 		this.authoringService = new AuthoringService(this.context, this.sessionOperations);
 		this.persistenceService = new PersistenceService(this.context, this.sessionOperations);
@@ -187,6 +203,12 @@ export class BackendRuntime {
 		input: SearchDisplayNodesInput,
 	): BackendResult<BackendDisplayNodeSearchResult, SessionNotFoundError | EntityQueryError> {
 		return this.readService.searchDisplayNodes(input);
+	}
+
+	public queryResourceReferences(
+		input: QueryResourceReferencesInput,
+	): BackendResult<BackendResourceReferencesSnapshot, SessionNotFoundError | EntityQueryError> {
+		return this.readService.queryResourceReferences(input);
 	}
 
 	public readSessionState(

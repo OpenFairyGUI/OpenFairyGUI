@@ -23,8 +23,10 @@ import type {
 	QueryDisplayNodesInput,
 	QueryEntitiesInput,
 	QueryEntityInput,
+	QueryResourceReferencesInput,
 	SearchDisplayNodesInput,
 	BackendEntitySnapshot,
+	BackendResourceReferencesSnapshot,
 	BackendResourceSnapshot,
 	EntityQueryError,
 	SessionNotFoundError,
@@ -38,13 +40,20 @@ import type {
 import { createSessionNotFoundError, toSessionSnapshot } from './session-utils.js';
 import { validateProject } from '@openfairygui/functions';
 import type { ProjectValidationReport } from '@openfairygui/core';
-import type { UamDisplayNode, UamDisplayNodeKind } from '@openfairygui/core/uam';
+import {
+	collectInboundResourceReferences,
+	type UamComponentExtensionRegistryInput,
+	type UamDisplayNode,
+	type UamDisplayNodeKind,
+	type UamProject,
+} from '@openfairygui/core/uam';
 import {
 	BACKEND_BATCH_ENTITY_QUERY_LIMITS,
 	BACKEND_DISPLAY_NODE_FILTER_FIELDS,
 	BACKEND_DISPLAY_NODE_QUERY_LIMITS,
 	BACKEND_ENTITY_QUERY_LIMITS,
 	BACKEND_RESOURCE_QUERY_FIELDS,
+	BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS,
 	BACKEND_SESSION_READ_LIMITS,
 } from '../runtime/contracts.js';
 
@@ -74,6 +83,7 @@ const DISPLAY_NODE_FILTER_CONTAINS_STRINGS = ['nameContains', 'textContains', 't
 const DISPLAY_NODE_FILTER_BOOLEANS = ['visible', 'locked', 'touchable', 'hasGears', 'hasRelations'] as const;
 const DISPLAY_NODE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'filter', 'limit']);
 const DISPLAY_NODE_SEARCH_INPUT_KEYS = new Set(['sessionId', 'packageId', 'filter', 'limit']);
+const RESOURCE_REFERENCE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'limit']);
 const BATCH_ENTITY_QUERY_INPUT_KEYS = new Set(['sessionId', 'targets']);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -334,6 +344,7 @@ export class ReadService {
 	public constructor(
 		private readonly getSessionState: SessionLookup,
 		private readonly capabilities: ReadonlyData<BackendCapabilities>,
+		private readonly componentExtensions?: UamComponentExtensionRegistryInput,
 	) {}
 
 	public getCapabilities(): BackendResult<BackendCapabilities> {
@@ -434,16 +445,28 @@ export class ReadService {
 		const resource = resources[0];
 		if (target.kind === 'resource') {
 			const record = resource as unknown as Record<string, unknown>;
+			const properties = Object.fromEntries(
+				BACKEND_RESOURCE_QUERY_FIELDS.filter((key) => Object.hasOwn(record, key)).map((key) => [
+					key,
+					record[key],
+				]),
+			) as Record<string, unknown>;
+			if (resource.kind === 'font') {
+				const metadata = resource.metadata;
+				properties.font = {
+					textureId: typeof metadata?.textureId === 'string' ? metadata.textureId : '',
+					renderMode: typeof metadata?.renderMode === 'string' ? metadata.renderMode : '',
+					samplePointSize:
+						typeof metadata?.samplePointSize === 'number' && Number.isFinite(metadata.samplePointSize)
+							? metadata.samplePointSize
+							: 0,
+				};
+			}
 			return {
 				ok: true,
 				entity: {
 					kind: 'resource',
-					properties: Object.fromEntries(
-						BACKEND_RESOURCE_QUERY_FIELDS.filter((key) => Object.hasOwn(record, key)).map((key) => [
-							key,
-							record[key],
-						]),
-					) as BackendResourceSnapshot,
+					properties: properties as BackendResourceSnapshot,
 				},
 			};
 		}
@@ -707,6 +730,76 @@ export class ReadService {
 		return problem ? reject(problem) : success('read', startedAt, structuredClone(data), meta);
 	}
 
+	public queryResourceReferences(
+		input: QueryResourceReferencesInput,
+	): BackendResult<BackendResourceReferencesSnapshot, SessionNotFoundError | EntityQueryError> {
+		const startedAt = Date.now();
+		const sessionId = typeof input?.sessionId === 'string' ? input.sessionId : '';
+		const session = this.getSessionState(sessionId);
+		if (!session || session.closed) return failure('read', startedAt, createSessionNotFoundError(sessionId));
+		const meta = { sessionId: session.sessionId, revision: session.revision };
+		const reject = (reason: EntityQueryError['reason']) =>
+			failure(
+				'read',
+				startedAt,
+				{
+					code: 'entity_query_failed' as const,
+					sessionId: session.sessionId,
+					reason,
+					message: `Resource reference query failed: ${reason}.`,
+				},
+				undefined,
+				meta,
+			);
+		if (!isPlainRecord(input) || Object.keys(input).some((key) => !RESOURCE_REFERENCE_QUERY_INPUT_KEYS.has(key))) {
+			return reject('invalid_query');
+		}
+		const selector = input.selector as unknown as Record<string, unknown>;
+		if (
+			!isPlainRecord(selector) ||
+			Object.keys(selector).length !== 2 ||
+			['packageId', 'resourceId'].some(
+				(key) =>
+					!Object.hasOwn(selector, key) ||
+					typeof selector[key] !== 'string' ||
+					!(selector[key] as string).length ||
+					(selector[key] as string).length > 256,
+			)
+		) {
+			return reject('invalid_query');
+		}
+		const limit = input.limit ?? BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS.defaultLimit;
+		if (
+			typeof limit !== 'number' ||
+			!Number.isInteger(limit) ||
+			limit < 1 ||
+			limit > BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS.maxLimit
+		) {
+			return reject('invalid_query');
+		}
+		const packages = session.project.packages.filter((pkg) => pkg.id === selector.packageId);
+		if (packages.length !== 1) return reject(packages.length ? 'ambiguous' : 'not_found');
+		const resources = packages[0].resources.filter((resource) => resource.id === selector.resourceId);
+		if (resources.length !== 1) return reject(resources.length ? 'ambiguous' : 'not_found');
+
+		const target = {
+			packageId: selector.packageId as string,
+			resourceId: selector.resourceId as string,
+		};
+		const collected = collectInboundResourceReferences(session.project as unknown as UamProject, target);
+		const references = collected.references.slice(0, limit);
+		const data: BackendResourceReferencesSnapshot = {
+			...meta,
+			target,
+			totalMatched: collected.references.length,
+			truncated: collected.references.length > references.length,
+			references,
+			uninspectedBitmapFonts: collected.uninspectedBitmapFonts,
+		};
+		const problem = queryResponseProblem(data, BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS);
+		return problem ? reject(problem) : success('read', startedAt, structuredClone(data), meta);
+	}
+
 	private resolveReadSession(
 		input: ReadSessionStateInput,
 		startedAt: number,
@@ -825,10 +918,11 @@ export class ReadService {
 			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
 		}
 		// validateProject is non-mutating, so avoid deep-cloning all binary sourceBytes on every validation call.
-		const report = validateProject(session.project as unknown as import('@openfairygui/core/uam').UamProject, {
+		const report = validateProject(session.project as unknown as UamProject, {
 			readDiagnostics: session.readDiagnostics as unknown as import('@openfairygui/core').ProjectDiagnostic[],
 			complete: session.readComplete,
 			validateSources: true,
+			...(this.componentExtensions !== undefined ? { componentExtensions: this.componentExtensions } : {}),
 		});
 		return success('read', startedAt, report, {
 			sessionId: session.sessionId,

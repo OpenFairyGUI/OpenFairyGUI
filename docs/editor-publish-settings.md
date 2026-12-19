@@ -193,6 +193,34 @@ ProjectWriter 会为每个工程分支保留 `assets_<branch>/`，并为包内�
 
 `addResource`、包含 MovieClip 的 `addPackage` 与 `replaceResourceBytes` 会先完成有边界的 JTA 解析，再在同一个原子 transaction 中替换 bytes 和重建模型。解析失败统一返回 `invalid_movie_clip_jta`；UAM project、backend revision/dirty 与 storage 均保持不变。MovieClip 不经过图片 raster worker，所以 Browser 与 Node 使用相同的 Core parser 和派生规则。Save/reload 与 inverse/save/reload 都从持久化的 JTA source 重建同一模型。
 
+公开事务 `setMovieClipResourceProps` 仅更新 `package.xml` / `package_branch.xml` 拥有的 `textureSetMode` 与 `smoothing`（至少提供一个字段），不修改 `.jta` 源字节或由 JTA 派生的帧/播放参数。`textureSetMode` 采用与 `setResourceFolderAtlas` 相同的规范校验：空字符串恢复默认/目录继承（归一化后在 UAM 中省略），非空值仅接受 `"alone"`、`"alone_npot"`、`"alone_mof"` 或 `0..maxAtlasIndex` 范围内无前导零的十进制槽位索引（拒绝 `"default"` 与越界索引；同批扩大上限时须先提交 `updatePackageSettings`）。
+
+## 工程字体资源属性
+
+`package.xml` 与 `package_branch.xml` 中的 `<font>` 节点不具有 `atlas` 属性：位图字体（`.fnt`）通过 `texture` 绑定同包 `ImageResource`（图集归属由关联图片或独立字形图片的 `textureSetMode` / 目录图集决定），外部引擎字体（`.ttf` / `.ttc` / `.otf`）仅承载 `renderMode`（`""` / `"smooth"` / `"smooth_hinted"` / `"raster_hinted"` / `"sdfaa"`）与 `samplePointSize`（非负整数，0 省略写回），不进入 FairyGUI 图集装箱。
+
+公开事务 `setFontResourceProps` 仅更新上述 XML 拥有字段（至少提供一个字段）：位图字体仅允许更新 `textureId`（空字符串清除绑定；非空值在投影状态中必须指向同包有效 `image` 资源，修改不改写 `.fnt` 源字节），外部引擎字体仅允许更新 `renderMode` 与 `samplePointSize`。`queryEntity` / `queryEntities` 对 `font` 资源返回结构化的 `font: { textureId, renderMode, samplePointSize }` 投影，不暴露任意 `metadata`。
+
+## 资源引用重指向（重复资源合并）
+
+Core 通过统一的引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）和正式事务 `retargetResourceReferences`（`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`）支持原子重写指向单个资源的工程级入向引用。扫描与重写覆盖工程 `settings.common`、包 `publish.excludedResourceIds`、字体 `metadata.textureId`、骨骼 `metadata.requireIds`、组件属性（含逗号格式的 `hitTest="<imageId>,<x>,<y>"`，不改写单段子节点 ID 形式的 `hitTest`）、显示节点 `resource`/`src`/`url`/`font`/内嵌 UBB `text`/列表项与属性覆盖/组件实例属性/直接 `icon`/`selectedIcon`/`icons`/`sound`、gears 与 transitions；跨包/同包切换时同步规范化 `displayNode.resource` 的 `packageId` 与 `fileName`。
+
+`retargetResourceReferences` 按顺序参与事务投影，可在同一原子批次内组合 `[retargetResourceReferences, removeResource]` / `[retargetResourceReferences, removeComponent]`（重复资源合并），或组合 `[addResource, retargetResourceReferences(paths)]` / `[addComponent, retargetResourceReferences(paths)]`（当目标资源原本已有其他引用时，通过确定性 `paths` 子集实现精确 Undo）。
+
+安全边界如下：
+
+- `from` 与 `to` 必须存在、不相同、资源 `kind` 相同且所属 `branch` 相同；若提供 `expectedReferenceCount`，必须与本次匹配（或 `paths` 选中）的引用数完全一致。
+- 仅限同包的引用槽位（`font.metadata.textureId`、逗号模式 `hitTest`、骨骼 `metadata.requireIds`、`publish.excludedResourceIds`）拒绝跨包重指向，返回 `invalid_resource_reference`。
+- 位图字体 `.fnt` 中的字形 `img=<id>` 引用会以 `retargetable: false` 报告并在重指向时以 `unsupported_resource_mutation` 失败关闭，不改写 `.fnt` 源字节；若对 `image` 执行全量重指向时同包存在未水合 `sourceBytes` 的 `.fnt` 字体，会以 `unavailable_resource_source_bytes` 失败关闭并在 `uninspectedBitmapFonts` 中列出。
+
+## 自定义组件扩展注册表
+
+Core 提供纯数据、浏览器安全的自定义组件扩展注册表 `createComponentExtensionRegistry([{ id, displayName, baseExtensionType }])`（不暴露可变 `Document`、不执行插件回调代码）。每条注册声明唯一标识符 `id`、展示名 `displayName` 及内建基类 `baseExtensionType`（`""` 表示普通 `GComponent`，或为 `Button` / `Label` / `ComboBox` / `ProgressBar` / `Slider` / `ScrollBar`）。
+
+其协议行为与 FairyGUI Editor 的 `customExtention` 一致：组件 XML 保留内建 `extention`（基类为空时省略）与 `customExtention="<id>"`；二进制发布仅编码内建 `extention` 类型码并剥离 `customExtention`；代码生成（`publish` / `buildCodegenClasses`）使用 `customExtensionId` 作为生成类父类，同时继续按内建基类过滤默认成员名。
+
+`componentExtensions` 可选接入 Core 事务（`validateTransactionSupport` / `applyUamTransaction` / `applyUamTransactionAsync`）、Functions（`validateProject` / `applyUamTransactionApp*` / `publish` / `publishBrowser`）与 Backend（`BackendRuntimeOptions.componentExtensions`，在 `capabilities.authoring.componentExtensions` 只读暴露）。配置无效注册表、引用未注册的 `customExtensionId` 或组件/实例属性与 `baseExtensionType` 不匹配时，分别以 `invalid_component_extension_registry`、`unknown_component_extension` 或 `component_extension_base_mismatch` 失败关闭，不修改模型也不写出发布文件；未提供 `componentExtensions` 时保持原有内建行为不变。
+
 ## 当前发布输出路径解析
 
 发布时显式传入的输出目录优先于设置文件。未传入时，当前选择顺序如下：

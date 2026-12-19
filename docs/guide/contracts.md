@@ -80,7 +80,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 |---|---|---|
 | `project` | 不传 selector，target 仅为 `{ "kind": "project" }` | `projectId` 和完整工程 `settings` |
 | `package` | `packageId` | 包 `id`、`name` 和完整 `settings`（`compressPNG`、`jpegQuality`、`publish`） |
-| `resource` | `packageId`、`resourceId` | 资源身份、名称、路径、导出/收藏/分支，以及存在的文件名、尺寸、image/movieClip 属性；不含 source bytes、sourcePath、任意 metadata 或组件内容 |
+| `resource` | `packageId`、`resourceId` | 资源身份、名称、路径、导出/收藏/分支，以及存在的文件名、尺寸、image/movieClip/font（`textureId`、`renderMode`、`samplePointSize`）属性；不含 source bytes、sourcePath、任意 metadata 或组件内容 |
 | `component` | `packageId`、`componentResourceId` | 组件 `size`、`properties`、`customData`；不展开 displayList、controllers、transitions |
 | `displayNode` | `packageId`、`componentResourceId`、`displayNodeId` | 正式 UAM 节点属性（含已建模的引用、relations、gears） |
 | `controller` | `packageId`、`componentResourceId`、`controllerName` | 完整 `UamControllerModel`，含当前选择、初始页设置、pages（ID/名称/备注）和 actions |
@@ -102,6 +102,12 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 返回结果绑定当前 `revision`，包含 `totalMatched`、`truncated` 以及按 `displayList` 顺序排列的候选摘要 `nodes`（精确 `id`、`name`、`kind`、`index`、`position`、`size`、`visible`、`locked`、`touchable`、`gearCount`、`relationCount`，以及适用的 `group`/`text`/`title`/`resource`/`url`）。默认 `limit` 为 50，上限 200；超过 `limit` 时 `truncated` 为 `true`，但仍不静默截断字段内容。响应数据受 `read.displayNodeQuery.limits`（262144 UTF-8 字节、深度 32、节点 100000）约束，无效查询、目标组件不存在/冲突或超预算复用 `entity_query_failed`；匹配 0 项返回 `ok: true` 与空数组。后续预演与事务提交仍必须使用精确的 `displayNodeId` selector，需要完整 gears/relations 或扩展字段时继续调用 `queryEntity`。
 
+### 查询资源入向引用
+
+需要列出工程内所有指向某个资源的引用位置（例如在重复资源合并前预览影响面，或为精确 Undo 记录受影响路径）时，调用 `queryResourceReferences` / `openfairygui_backend_query_resource_references`，传入 `{ sessionId, selector: { packageId, resourceId }, limit? }`。默认 `limit` 为 500，上限 2000，响应受 `read.resourceReferences.limits`（262144 UTF-8 字节、深度 32、节点 100000）约束，无效查询、目标资源不存在/冲突或超预算返回 `entity_query_failed`。
+
+返回结果绑定当前 `revision`，包含 `target`、`totalMatched`、`truncated`、有序 `references`（每项含确定性 `path`、`kind`、所属包/资源/节点 ID、`samePackageOnly`、`allowedKinds`、`rawValue`、`retargetable` 及可选 `unsupportedReason`）以及 `uninspectedBitmapFonts`（同包内缺少已水合 `.fnt` 源字节、无法检查字形 `img=` 的位图字体列表）。`references[].path` 可直接传入 `retargetResourceReferences.paths` 做精确子集重指向或无损 Undo。
+
 ## 预演一次事务
 
 `preflightTransaction` / `openfairygui_backend_preflight_transaction` 接受与 `applyTransaction` 相同的 `{ sessionId, expectedRevision, operations }`。它不是仅查询支持范围：Backend 的 `AuthoringService` 在现有会话排他队列中检查 revision，深度复制工程和源字节，再调用正式的 `applyUamTransactionAppAsync`，执行后丢弃新工程。
@@ -122,7 +128,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 预演不预留 revision，不证明后续 apply/save 或发布一定成功。正式 apply 必须再次提交 `expectedRevision`；期间若有编辑，应重新查询并规划，不能把旧预演当作授权凭证。预演复用当前事务执行路径，不额外执行工程保存、文件权限/目标校验或发布检查；缺少文件系统的内存会话也可以预演。
 
-能力通过 `authoring.preflightTransaction` 声明为 `mode: 'execute-and-discard'`、`reservesRevision: false`、`impact: 'model-diff'` 和摘要 `limits`。`read.entityQuery.kinds` 声明七类实体查询，并包含完整正式[诊断恢复指引](./diagnostics.md)；当前契约与能力 schema 版本以 `getCapabilities` 返回值为准。
+能力通过 `authoring.preflightTransaction` 声明为 `mode: 'execute-and-discard'`、`reservesRevision: false`、`impact: 'model-diff'` 和摘要 `limits`；宿主通过 `BackendRuntimeOptions.componentExtensions` 注册的自定义组件扩展在 `authoring.componentExtensions` 只读暴露。`read.entityQuery.kinds` 声明七类实体查询，`read.resourceReferences` 声明资源入向引用查询限额，并包含完整正式[诊断恢复指引](./diagnostics.md)；当前契约与能力 schema 版本以 `getCapabilities` 返回值为准。
 
 ## 传输与语义边界
 
@@ -141,7 +147,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
+SHA-256: `a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -158,6 +164,9 @@ SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 | `moveResourceFolder` | `selector`, `toPath`, `opId?` |
 | `removeResourceFolder` | `selector`, `opId?` |
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
+| `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
+| `setFontResourceProps` | `selector`, `props`, `opId?` |
+| `retargetResourceReferences` | `from`, `to`, `paths?`, `expectedReferenceCount?`, `opId?` |
 | `addResource` | `selector`, `resource`, `atIndex?`, `opId?` |
 | `addBranch` | `branch`, `opId?` |
 | `renameBranch` | `selector`, `newName`, `opId?` |
@@ -199,6 +208,7 @@ SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 | `queryEntities` | `openfairygui_backend_query_entities` | `sessionId`, `targets` | `true` |
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
+| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |

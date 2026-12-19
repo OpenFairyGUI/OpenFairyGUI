@@ -1,5 +1,11 @@
 import test from 'ava';
-import { Document, ProjectType } from '@openfairygui/core';
+import {
+	applyUamTransaction,
+	Document,
+	liftDocumentToUamProject,
+	materializeUamProject,
+	ProjectType,
+} from '@openfairygui/core';
 import type { RootProjectSettings } from '../src/index.js';
 import { publishBrowser } from '../src/web.js';
 import { createTestJta, TEST_JPEG as JPEG, TEST_PNG as PNG } from './test-jta.js';
@@ -700,6 +706,57 @@ test.serial('publishBrowser rejects truncated and unsupported JTA textures befor
 			t.is(output.files.size, 0, `${name}: no built-in output files`);
 		}
 		t.is(decoderCalls, 0, 'shared validation rejects invalid data before the browser host decoder');
+	} finally {
+		if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+		else globals.OffscreenCanvas = previousCanvas;
+		if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+		else globals.createImageBitmap = previousCreateImageBitmap;
+	}
+});
+
+test.serial('publishBrowser respects MovieClip textureSetMode updated via setMovieClipResourceProps', async (t) => {
+	const globals = globalThis as Record<string, unknown>;
+	const previousCanvas = globals.OffscreenCanvas;
+	const previousCreateImageBitmap = globals.createImageBitmap;
+	globals.OffscreenCanvas = BrowserCanvasStub;
+	globals.createImageBitmap = async () => ({ width: 1, height: 1, close() {} });
+
+	try {
+		const source = new MemoryFileSystem();
+		const baseDoc = new Document();
+		addMovieClipPackage(
+			baseDoc,
+			source,
+			'ClipBrowser',
+			'clipbr01',
+			createTestJta([PNG], [{ textureIndex: 0 }]),
+			'mc001',
+		);
+		const baseUam = liftDocumentToUamProject(baseDoc);
+
+		for (const [mode, expectedAtlasFile] of [
+			['1', '.fairygui-runtime/ClipBrowser_atlas1.png'],
+			['alone_npot', '.fairygui-runtime/ClipBrowser_atlas_mc001.png'],
+			['', '.fairygui-runtime/ClipBrowser_atlas0.png'],
+		] as const) {
+			const updated = applyUamTransaction(baseUam, [
+				{
+					kind: 'setMovieClipResourceProps',
+					selector: { packageId: 'clipbr01', resourceId: 'mc001' },
+					props: { textureSetMode: mode },
+				},
+			]);
+			const output = new MemoryFileSystem();
+			const result = await publishBrowser({
+				document: materializeUamProject(updated),
+				sourceFileSystem: source,
+				outputFileSystem: output,
+				projectType: 'layabox',
+				output: '.fairygui-runtime',
+			});
+			t.true(result.success, `${mode}: ${result.diagnostics.map((entry) => entry.message).join('\n')}`);
+			t.true(output.files.has(expectedAtlasFile), `${mode} writes ${expectedAtlasFile}`);
+		}
 	} finally {
 		if (previousCanvas === undefined) delete globals.OffscreenCanvas;
 		else globals.OffscreenCanvas = previousCanvas;

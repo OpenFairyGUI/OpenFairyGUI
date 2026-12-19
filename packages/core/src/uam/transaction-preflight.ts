@@ -1,8 +1,10 @@
 import type { UamPackageSettings, UamProject } from './model.js';
+import { resolveComponentExtensionRegistry, validateUamComponentExtensions } from './component-extensions.js';
 import { isValidUamComponentProperties } from './validate.js';
 import {
 	UamTransactionError,
 	type UamTransactionOperation,
+	type UamTransactionOptions,
 	type UamTransactionSupportIssue,
 } from './transaction-contracts.js';
 import { findComponentSpec } from './transaction-shared.js';
@@ -100,6 +102,8 @@ function validateOperationPayloads(
 			case 'setResourceFavorite':
 			case 'setResourceExported':
 			case 'setImageResourceProps':
+			case 'setMovieClipResourceProps':
+			case 'setFontResourceProps':
 			case 'addResource':
 			case 'replaceResourceBytes':
 			case 'removeResource':
@@ -117,6 +121,7 @@ function validateOperationPayloads(
 				}
 				break;
 			case 'setResourceFolderAtlas':
+			case 'retargetResourceReferences':
 				break;
 			case 'addResourceFolder':
 			case 'renameResourceFolder':
@@ -275,14 +280,73 @@ function validateOperationPayloads(
 	}
 }
 
+function collectTouchedComponentExtensionOwners(operations: UamTransactionOperation[]): Set<string> {
+	const owners = new Set<string>();
+	for (const operation of operations) {
+		switch (operation.kind) {
+			case 'setComponentProps':
+				owners.add(`${operation.selector.packageId}\u0000${operation.selector.componentResourceId}`);
+				break;
+			case 'addComponent':
+				owners.add(`${operation.selector.packageId}\u0000${operation.component.id}`);
+				break;
+			case 'addPackage':
+				for (const resource of operation.package.resources) {
+					if (resource.kind === 'component') owners.add(`${operation.package.id}\u0000${resource.id}`);
+				}
+				break;
+			case 'setDisplayNodeProps':
+				if (operation.props.componentInstanceProperties !== undefined) {
+					owners.add(
+						`${operation.selector.packageId}\u0000${operation.selector.componentResourceId}\u0000${operation.selector.displayNodeId}`,
+					);
+				}
+				break;
+			case 'attachDisplayNode':
+				owners.add(
+					`${operation.selector.packageId}\u0000${operation.selector.componentResourceId}\u0000${operation.node.id}`,
+				);
+				break;
+		}
+	}
+	return owners;
+}
+
+function componentExtensionIssueKey(issue: {
+	code: string;
+	packageId?: string;
+	resourceId?: string;
+	nodeId?: string;
+	extensionId?: string;
+}): string {
+	return `${issue.code}\0${issue.packageId ?? ''}\0${issue.resourceId ?? ''}\0${issue.nodeId ?? ''}\0${issue.extensionId ?? ''}`;
+}
+
 function runTransactionSupportChecks(
 	project: UamProject,
 	operations: UamTransactionOperation[] | undefined,
 	baselineNormalized: boolean,
+	options?: UamTransactionOptions,
 ): { issues: UamTransactionSupportIssue[]; projected?: UamProject } {
 	const issues: UamTransactionSupportIssue[] = [];
+	let registry: ReturnType<typeof resolveComponentExtensionRegistry>['registry'];
+	if (options?.componentExtensions !== undefined) {
+		const resolved = resolveComponentExtensionRegistry(options.componentExtensions);
+		if (resolved.issues.length > 0) {
+			for (const issue of resolved.issues) {
+				pushSupportIssue(issues, issue.code, issue.path, issue.message);
+			}
+			return { issues };
+		}
+		registry = resolved.registry;
+	}
 	if (operations === undefined) {
 		validateBaselineSupport(project, issues);
+		if (registry) {
+			for (const issue of validateUamComponentExtensions(project, registry)) {
+				pushSupportIssue(issues, issue.code, issue.path, issue.message);
+			}
+		}
 		return { issues };
 	}
 	if (!validateOperationShapes(operations, issues)) return { issues };
@@ -293,14 +357,28 @@ function runTransactionSupportChecks(
 	}
 	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
 	const projected = validateProjectedState(project, operations, issues, { baselineNormalized });
+	if (registry && projected && issues.length === 0) {
+		const baselineIssueKeys = new Set(
+			validateUamComponentExtensions(project, registry).map(componentExtensionIssueKey),
+		);
+		const touchedOwners = collectTouchedComponentExtensionOwners(operations);
+		for (const issue of validateUamComponentExtensions(projected, registry)) {
+			const ownerKey = issue.nodeId
+				? `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}\u0000${issue.nodeId}`
+				: `${issue.packageId ?? ''}\u0000${issue.resourceId ?? ''}`;
+			if (baselineIssueKeys.has(componentExtensionIssueKey(issue)) && !touchedOwners.has(ownerKey)) continue;
+			pushSupportIssue(issues, issue.code, issue.path, issue.message);
+		}
+	}
 	return { issues, projected };
 }
 
 export function validateTransactionSupport(
 	project: UamProject,
 	operations?: UamTransactionOperation[],
+	options?: UamTransactionOptions,
 ): UamTransactionSupportIssue[] {
-	return runTransactionSupportChecks(project, operations, false).issues;
+	return runTransactionSupportChecks(project, operations, false, options).issues;
 }
 
 function transactionUnsupportedError(issues: UamTransactionSupportIssue[]): UamTransactionError {
@@ -321,16 +399,21 @@ export function assertTransactionOperationShapes(operations: unknown): asserts o
 	if (!validateOperationShapes(operations, issues)) throw transactionUnsupportedError(issues);
 }
 
-export function assertTransactionSupported(project: UamProject, operations?: UamTransactionOperation[]): void {
-	const issues = validateTransactionSupport(project, operations);
+export function assertTransactionSupported(
+	project: UamProject,
+	operations?: UamTransactionOperation[],
+	options?: UamTransactionOptions,
+): void {
+	const issues = validateTransactionSupport(project, operations, options);
 	if (issues.length > 0) throw transactionUnsupportedError(issues);
 }
 
 export function assertNormalizedTransactionSupportedAndProject(
 	baseline: UamProject,
 	operations: UamTransactionOperation[],
+	options?: UamTransactionOptions,
 ): UamProject | undefined {
-	const { issues, projected } = runTransactionSupportChecks(baseline, operations, true);
+	const { issues, projected } = runTransactionSupportChecks(baseline, operations, true, options);
 	if (issues.length > 0) throw transactionUnsupportedError(issues);
 	return projected;
 }

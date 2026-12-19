@@ -4,6 +4,8 @@ import { dereference } from './schema.mjs';
 // MCP transport limits stay at the transport; Core checks the structure of the canonical types.
 const TRANSPORT_KEYWORDS = new Set(['minLength', 'maxLength', 'minimum', 'maximum', 'minItems', 'maxItems']);
 const ENVELOPE_FIELDS = new Set(['kind', 'opId', 'selector']);
+const isSelectorRef = (schema) =>
+	typeof schema?.$ref === 'string' && /^#\/\$defs\/Uam[A-Za-z]+Selector(?:_[0-9a-f]+_wire)?$/.test(schema.$ref);
 
 /** Operation fields that carry structured snapshots; scalars and selectors belong to Core's envelope table. */
 export function payloadFields(contract) {
@@ -14,7 +16,8 @@ export function payloadFields(contract) {
 	const fields = [];
 	for (const [kind, operation] of Object.entries(contract.operations)) {
 		for (const [name, field] of Object.entries(dereference(operation, contract.$defs).properties)) {
-			if (!ENVELOPE_FIELDS.has(name) && structured(field)) fields.push([kind, name, field]);
+			if (!ENVELOPE_FIELDS.has(name) && !isSelectorRef(field) && structured(field))
+				fields.push([kind, name, field]);
 		}
 	}
 	return fields;

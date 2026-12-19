@@ -23,7 +23,7 @@ import { createMcpFixtureProject, createTempMcpProject } from './helpers.js';
 
 test('operation discovery returns precise, isolated schemas including nested properties and byte arrays', (t) => {
 	const catalog = getOpenFairyGuiOperationCatalog();
-	t.is(catalog.operations.length, 42);
+	t.is(catalog.operations.length, 45);
 	for (const { kind, schemaUri } of catalog.operations) {
 		t.is(schemaUri, `${OPENFAIRYGUI_OPERATION_CATALOG_URI}/${kind}`);
 		const schema = getOpenFairyGuiOperationSchema(kind);
@@ -79,7 +79,7 @@ test('wire schemas use uniform items for fixed numeric tuples without weakening 
 	await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
 	try {
 		const { tools } = await client.listTools();
-		t.is(tools.length, 18);
+		t.is(tools.length, 19);
 		t.deepEqual(
 			tools.map((tool) => tool.name),
 			[...OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.map((tool) => tool.name), 'openfairygui_docs_read'],
@@ -165,8 +165,46 @@ test('wire schemas use uniform items for fixed numeric tuples without weakening 
 						},
 					],
 				},
+				{
+					...rename,
+					operations: [
+						{
+							kind: 'setMovieClipResourceProps',
+							selector: { packageId: 'p', resourceId: 'mc1' },
+							props: { interval: 40 },
+						},
+					],
+				},
+				{
+					...rename,
+					operations: [
+						{
+							kind: 'setFontResourceProps',
+							selector: { packageId: 'p', resourceId: 'fnt1' },
+							props: { renderMode: 'unsupported' },
+						},
+					],
+				},
 			])
 				t.false(schema.safeParse(invalid).success);
+			for (const validOp of [
+				{
+					kind: 'setMovieClipResourceProps',
+					selector: { packageId: 'p', resourceId: 'mc1' },
+					props: { textureSetMode: 'alone_npot', smoothing: false },
+				},
+				{
+					kind: 'setFontResourceProps',
+					selector: { packageId: 'p', resourceId: 'fnt1' },
+					props: { textureId: 'img1' },
+				},
+				{
+					kind: 'setFontResourceProps',
+					selector: { packageId: 'p', resourceId: 'ttf1' },
+					props: { renderMode: 'sdfaa', samplePointSize: 60 },
+				},
+			])
+				t.true(schema.safeParse({ ...rename, operations: [validOp] }).success);
 			for (const operation of [
 				{ kind: 'setImageResourceProps', selector: { packageId: 'p', resourceId: 'r' } },
 				{

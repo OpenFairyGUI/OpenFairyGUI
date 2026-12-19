@@ -49,6 +49,7 @@ export interface BackendContext {
 	fileSystem?: BackendFileSystem;
 	host?: BackendHostAdapter;
 	allowedProjectRoots?: readonly string[];
+	componentExtensions?: import('@openfairygui/core/uam').UamComponentExtensionRegistryInput;
 	capabilities: BackendCapabilities;
 	sessions: SessionRegistry;
 }

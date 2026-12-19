@@ -19,7 +19,11 @@ import {
 	renamedResourceFileName,
 } from '../transaction-shared.js';
 import { pushSupportIssue, validateTouchedResourceKind } from './support.js';
+import { isCanonicalAtlasAssignment, resourceFolderMaxAtlasIndexAt } from './resource-folders.js';
 import { isSafeResourceFileName, isSafeResourcePath, describeValue } from './values.js';
+
+const FONT_RENDER_MODES = new Set<string>(['', 'smooth', 'smooth_hinted', 'raster_hinted', 'sdfaa']);
+const EXTERNAL_FONT_FILE_PATTERN = /\.(?:ttf|ttc|otf)$/i;
 
 export function primaryResourceFileName(resource: UamAssetResource): string {
 	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? '';
@@ -245,6 +249,8 @@ export function validateResourceOperation(
 				| 'setResourceFavorite'
 				| 'setResourceExported'
 				| 'setImageResourceProps'
+				| 'setMovieClipResourceProps'
+				| 'setFontResourceProps'
 				| 'addResource'
 				| 'replaceResourceBytes'
 				| 'removeResource';
@@ -361,6 +367,161 @@ export function validateResourceOperation(
 					'setImageResourceProps.props must be a complete valid image property snapshot.',
 					{ operationKind: operation.kind },
 				);
+			}
+			break;
+		}
+		case 'setMovieClipResourceProps': {
+			validateTouchedResourceKind(
+				project,
+				operations,
+				operationIndex,
+				operation.selector,
+				`${operationPath}.selector.resourceId`,
+				issues,
+				operation.kind,
+			);
+			const resource = findProjectedResource(project, operations, operationIndex, operation.selector);
+			if (resource && resource.kind !== 'movieClip') {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_selector',
+					`${operationPath}.selector.resourceId`,
+					'setMovieClipResourceProps requires a movieClip resource selector.',
+					{ operationKind: operation.kind, resourceKind: resource.kind },
+				);
+				break;
+			}
+			if (Object.keys(operation.props).length === 0) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props`,
+					'setMovieClipResourceProps.props must specify at least one property.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+				break;
+			}
+			if (operation.props.textureSetMode !== undefined) {
+				const pkg = findPackageSpec(project, operation.selector.packageId);
+				const maxAtlasIndex = pkg ? resourceFolderMaxAtlasIndexAt(pkg, operations, operationIndex) : 10;
+				if (!isCanonicalAtlasAssignment(operation.props.textureSetMode, maxAtlasIndex)) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.textureSetMode`,
+						`MovieClip textureSetMode must be empty, "alone", "alone_npot", "alone_mof", or a canonical slot index from 0 to ${maxAtlasIndex}.`,
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				}
+			}
+			if (operation.props.smoothing !== undefined && typeof operation.props.smoothing !== 'boolean') {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props.smoothing`,
+					'MovieClip smoothing must be boolean.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+			}
+			break;
+		}
+		case 'setFontResourceProps': {
+			validateTouchedResourceKind(
+				project,
+				operations,
+				operationIndex,
+				operation.selector,
+				`${operationPath}.selector.resourceId`,
+				issues,
+				operation.kind,
+			);
+			const resource = findProjectedResource(project, operations, operationIndex, operation.selector);
+			if (resource && resource.kind !== 'font') {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_selector',
+					`${operationPath}.selector.resourceId`,
+					'setFontResourceProps requires a font resource selector.',
+					{ operationKind: operation.kind, resourceKind: resource.kind },
+				);
+				break;
+			}
+			if (Object.keys(operation.props).length === 0) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props`,
+					'setFontResourceProps.props must specify at least one property.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+				break;
+			}
+			const effectiveFileName =
+				projectedAssetFileName(project, operations, operationIndex, operation.selector) || resource?.name || '';
+			const isExternalFont = EXTERNAL_FONT_FILE_PATTERN.test(effectiveFileName);
+			if (operation.props.textureId !== undefined) {
+				if (resource && isExternalFont) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.textureId`,
+						'Font textureId is only supported on bitmap fonts, not external TTF/TTC/OTF fonts.',
+						{ operationKind: operation.kind, resourceKind: resource.kind },
+					);
+				} else if (typeof operation.props.textureId !== 'string') {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.textureId`,
+						'Font textureId must be a string.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				}
+			}
+			if (operation.props.renderMode !== undefined) {
+				if (resource && !isExternalFont) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.renderMode`,
+						'Font renderMode is only supported on external TTF/TTC/OTF fonts.',
+						{ operationKind: operation.kind, resourceKind: resource.kind },
+					);
+				} else if (
+					typeof operation.props.renderMode !== 'string' ||
+					!FONT_RENDER_MODES.has(operation.props.renderMode)
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.renderMode`,
+						'Font renderMode must be empty, "smooth", "smooth_hinted", "raster_hinted", or "sdfaa".',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				}
+			}
+			if (operation.props.samplePointSize !== undefined) {
+				if (resource && !isExternalFont) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.samplePointSize`,
+						'Font samplePointSize is only supported on external TTF/TTC/OTF fonts.',
+						{ operationKind: operation.kind, resourceKind: resource.kind },
+					);
+				} else if (
+					typeof operation.props.samplePointSize !== 'number' ||
+					!Number.isInteger(operation.props.samplePointSize) ||
+					operation.props.samplePointSize < 0
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.samplePointSize`,
+						'Font samplePointSize must be a non-negative integer.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				}
 			}
 			break;
 		}

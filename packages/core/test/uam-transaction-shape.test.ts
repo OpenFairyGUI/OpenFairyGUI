@@ -49,6 +49,31 @@ function createShapeProject(): UamProject {
 		fileName: 'notes.txt',
 		sourceBytes: new Uint8Array([1]),
 	});
+	pkg.resources.push({
+		kind: 'movieClip',
+		id: 'mc001',
+		name: 'spinner',
+		path: '/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'spinner.jta',
+		dimensions: { width: 16, height: 16 },
+		movieClip: { interval: 41, repeatDelay: 0, swing: false, smoothing: true, frames: [] },
+	});
+	pkg.resources.push({
+		kind: 'font',
+		id: 'fnt001',
+		name: 'ScoreFont',
+		path: '/font/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'ScoreFont.fnt',
+		metadata: { textureId: '', renderMode: '', samplePointSize: 0 },
+	});
 	const component = pkg.resources.find((resource) => resource.id === 'cmp001');
 	if (component?.kind !== 'component') throw new Error('Expected cmp001.');
 	component.component.controllers.push(createControllerModel('state'));
@@ -117,6 +142,16 @@ const VALID_OPERATIONS = {
 		selector: image,
 		props: { ...structuredClone(imageResource.image), smoothing: !imageResource.image.smoothing },
 	},
+	setMovieClipResourceProps: {
+		kind: 'setMovieClipResourceProps',
+		selector: { packageId: 'pkg001', resourceId: 'mc001' },
+		props: { textureSetMode: '1', smoothing: false },
+	},
+	setFontResourceProps: {
+		kind: 'setFontResourceProps',
+		selector: { packageId: 'pkg001', resourceId: 'fnt001' },
+		props: { textureId: 'img001' },
+	},
 	addResource: {
 		kind: 'addResource',
 		selector: { packageId: 'pkg001' },
@@ -150,6 +185,12 @@ const VALID_OPERATIONS = {
 		toIndex: 0,
 	},
 	replaceResourceBytes: { kind: 'replaceResourceBytes', selector: image, sourceBytes: PNG },
+	retargetResourceReferences: {
+		kind: 'retargetResourceReferences',
+		from: { packageId: 'pkg001', resourceId: 'cmp002' },
+		to: { packageId: 'pkg001', resourceId: 'cmp001' },
+		expectedReferenceCount: 0,
+	},
 	removeResource: { kind: 'removeResource', selector: { packageId: 'pkg001', resourceId: 'misc001' } },
 	setComponentProps: { kind: 'setComponentProps', selector: component, props: { size: { width: 10, height: 10 } } },
 	setDisplayNodeProps: {
@@ -661,6 +702,18 @@ test('snapshot payloads follow the generated contract structure with the owning 
 			'invalid_resource_payload',
 			'props.scale9Grid',
 			/an array of 4 items/,
+		],
+		[
+			'undeclared MovieClip props field',
+			{ ...VALID_OPERATIONS.setMovieClipResourceProps, props: { interval: 100 } },
+			'invalid_resource_payload',
+			'props.interval',
+		],
+		[
+			'invalid Font renderMode literal',
+			{ ...VALID_OPERATIONS.setFontResourceProps, props: { renderMode: 'msdf' } },
+			'invalid_resource_payload',
+			'props.renderMode',
 		],
 		[
 			'plain array where bytes are declared',
