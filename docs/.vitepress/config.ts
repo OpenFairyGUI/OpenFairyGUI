@@ -12,7 +12,7 @@ export default withMermaid(
 			root: {
 				label: '简体中文',
 				lang: 'zh-CN',
-				description: '面向 Node.js 与自动化工作流的 FairyGUI 工程 SDK。',
+				description: '面向 AI Agent 与自动化工作流的 FairyGUI 工程工具链。',
 				themeConfig: {
 					nav: [
 						{ text: '指南', link: '/guide/getting-started' },
@@ -44,7 +44,7 @@ export default withMermaid(
 									{ text: '工程验证', link: '/project-validation' },
 									{ text: '编辑器发布设置', link: '/editor-publish-settings' },
 									{ text: 'Publish 插件', link: '/publish-plugins' },
-									{ text: '发布产物还原限制', link: '/published-project-restore-limitations' },
+									{ text: '发布产物恢复边界', link: '/published-project-restore-limitations' },
 									{ text: 'Project XML 属性协议', link: '/project-xml-attribute-reference' },
 									{
 										text: 'Project XML DisplayList Tag 对齐',
@@ -61,7 +61,7 @@ export default withMermaid(
 				label: 'English',
 				lang: 'en-US',
 				link: '/en/',
-				description: 'A FairyGUI project SDK for Node.js and automation workflows.',
+				description: 'A FairyGUI project toolchain for AI agents and automation workflows.',
 				themeConfig: {
 					nav: [
 						{ text: 'Guide', link: '/en/guide/getting-started' },

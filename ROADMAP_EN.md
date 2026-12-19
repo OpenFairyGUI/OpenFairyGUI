@@ -8,7 +8,7 @@
 
 | Type | Rule |
 |---|---|
-| patch (0.8.x) | Bug fixes, security updates, and dependency range fixes only. No new features and no public API or contract changes. Released as needed. |
+| patch (0.x.y) | Bug fixes, security updates, and dependency range fixes only. No new features and no public API or contract changes. Released as needed. |
 | minor (0.x.0) | One theme per release, listed under its entry in this file. Breaking changes land only in minor releases and must be recorded under that release's "Planned breaking changes" before merging. |
 | Cadence | One minor release every 4 weeks. Ship what has merged by the cutoff and defer unfinished work to the next train; never merge half-finished work to hit a date, and never slip a release to wait for one item. |
 | Prereleases | Off by default. Publish `-rc.N` (npm `next` dist-tag, GitHub prerelease) only when external consumers need early verification of breaking changes. After a stable release, the release workflow automatically advances the npm `next` dist-tag to that release if `next` is older. |

@@ -18,6 +18,8 @@ MCP 是 Backend 会话能力的适配层；发布与恢复使用显式授权的 
 
 ## 公开入口
 
+根入口完整重导出 `/uam` API；`BinaryReader` 与 `BinaryWriter` 同时从 `@openfairygui/core/project-io` 导出，`ReaderContext` 为内部类型。
+
 | 入口 | 使用边界 |
 |---|---|
 | `@openfairygui/core` | 运行时无关的属性模型、`Document`、UAM、二进制协议与可注入文件系统的工程读写。 |

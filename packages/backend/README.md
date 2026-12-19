@@ -26,33 +26,19 @@ It also provides:
 - backend contract versioning surface
 - compatibility policy
 - revision-bound project identity outlines for transaction planning
-- revision-bound in-component display-node filtering with explicit candidate limits and byte budgets
+- revision-bound single/batch entity queries, in-component display-node filtering, cross-component display-node search, and project-wide inbound resource-reference queries with explicit candidate limits and byte budgets
 - bounded, detached public UAM model and primary resource-byte reads with edit-revision checks
-- revision-bound read-only project validation reports
+- revision-bound read-only project validation reports and optional host-registered custom component extensions
+- standalone browser-safe installed documentation and generated contract queries via `@openfairygui/backend/docs`
 - explicit Node bridge boundaries for publish/restore
 
-It does **not** redefine transaction grammar or expose `Document`.
-It also does **not** implement MCP or any transport-specific wire protocol.
-The root `@openfairygui/backend` entrypoint is browser-safe: pure authoring sessions can run in memory,
-and browser editors can inject an async storage adapter for OPFS, IndexedDB, ZIP-backed virtual filesystems,
-or File System Access API bridges. Storage adapters must implement `unlink()` so resource rename/move/remove
-can clean up stale source files. Existing browser projects use a session-lifetime Web Lock: a live peer tab
-receives `lock_conflict`, while reload or abrupt document termination releases ownership without leaving a
-persistent `.openfairygui.backend.lock` marker. The Node adapter instead keeps a token-protected lock beside
-the project directory, recovers only valid same-host stale ownership, and rejects project-directory symbolic
-links. When Web Locks are unavailable, the storage adapter must
-provide `acquireSessionLock()` with the same atomic cross-context and owner-termination semantics. The default
-Node filesystem/runtime lives under `@openfairygui/backend/node` and retains its advisory lock file behavior.
-Adapter-backed `openSession` hydrates primary resource bytes so browser-safe transactions can rename/move
-assets or add/replace/remove binary resources. `saveSession` writes replacement bytes before it removes
-stale source files, preserving the prior file when a write fails.
-It also compares the source project with a UAM round trip through `ProjectWriter`; sessions with
-unrepresented persisted properties expose `uamFidelity: 'unsupported'` together with a bounded
-`uamFidelityReport`, and write attempts fail with `uam_fidelity_unsupported` carrying `error.fidelityReport`
-and matching `meta.diagnostics`. Existing projects in browser storage must be opened through this path by
-injecting `createBackendStorageFileSystem(storage)` into `BackendRuntime`; `openProjectSession` is only
-for sessions whose supplied UAM project is authoritative. Transactions, saves, and materialization are
-serialized per session together with close. Opening and storage rebinding reserve the canonical target before asynchronous I/O; failed rebinding retains the original session binding.
+It does **not** redefine transaction grammar or expose `Document`, and does **not** implement MCP or any transport-specific wire protocol.
+
+### Browser-safe storage, locking, and fidelity
+
+- **Browser-safe root & storage**: `@openfairygui/backend` is browser-safe. Pure authoring sessions run in memory, while browser editors inject an async storage adapter (OPFS, IndexedDB, ZIP-backed virtual filesystems, or File System Access API bridges) through `createBackendStorageFileSystem(storage)`. Adapters must implement `unlink()` and `rmdir()` so resource/folder mutations can clean up stale files. Adapter-backed `openSession` hydrates primary resource bytes, and `saveSession` writes replacement bytes before removing stale source files.
+- **Session locking & serialization**: Browser projects use session-lifetime Web Locks (live peer tabs receive `lock_conflict`, while reload or abrupt termination releases ownership without leaving a `.openfairygui.backend.lock` file; environments without Web Locks must provide `acquireSessionLock()`). The default Node adapter (`@openfairygui/backend/node`) uses a token-protected exclusive lock file beside the project directory, recovers only valid same-host stale ownership, and rejects project-directory symlinks. Transactions, saves, materialization, and close are serialized per session, and opens/rebindings reserve canonical targets before async I/O.
+- **Source fidelity**: Opening an existing project compares it against a UAM round trip through `ProjectWriter`. Projects with unrepresented persisted properties report `uamFidelity: 'unsupported'` with a bounded `uamFidelityReport`, and write attempts fail with `uam_fidelity_unsupported`. `openProjectSession` is only for sessions whose supplied UAM project is authoritative.
 
 ## Relationship to other packages
 
@@ -143,4 +129,13 @@ console.log(capabilities.data.artifact.publishBridge.executionBoundary);
 console.log(capabilities.data.compatibilityPolicy.incompatibleChange);
 
 await runtime.closeSession({ sessionId: opened.data.sessionId });
+```
+
+Installed offline documentation and generated contract queries (browser-safe, independent of the runtime root):
+
+```ts
+import { getInstalledDocumentationIndex, getOpenFairyGuiOperationSchema } from '@openfairygui/backend/docs';
+
+const index = getInstalledDocumentationIndex();
+const schema = getOpenFairyGuiOperationSchema('setDisplayNodeProps');
 ```

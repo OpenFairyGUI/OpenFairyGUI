@@ -15,18 +15,18 @@ This directory contains the English documentation used by the static website. It
 | [Diagnostics and Recovery](./guide/diagnostics.md) | Diagnostic ownership, per-code guides and read-only recovery starting points; no automatic repair. |
 | [Installed Documentation and Product Diagnosis](./guide/installed-docs.md) | CLI/MCP shared offline corpus, thin skill and read-only product doctor. |
 | [Real Agent Task Evaluations](./guide/agent-evaluations.md) | Eleven real-tarball tasks, deterministic oracles, manual model observations and failure reproduction. |
-| [Project Validation](./project-validation.md) | Shared project validation reports and API/CLI/Backend/MCP behavior. |
+| [Getting Started](./guide/getting-started.md) | Local MCP setup, installed-version checks, a first verifiable edit, and CLI / SDK entrypoints. |
+| [Packages and Tools](./guide/packages.md) | Choose the right package and runtime entrypoint. |
 | [Changelog](https://github.com/OpenFairyGUI/OpenFairyGUI/blob/main/CHANGELOG.md) | Public features, fixes, breaking changes, and maintenance work by release. |
 | [Roadmap](https://github.com/OpenFairyGUI/OpenFairyGUI/blob/main/ROADMAP_EN.md) | Upcoming release priorities and proposals (not a release commitment; plans live outside `docs/`). |
 | [Architecture Overview](./architecture-overview.md) | Package responsibilities, UAM and backend boundaries, host adapters, and primary data flows. |
+| [Project Validation](./project-validation.md) | Shared project validation reports and API/CLI/Backend/MCP behavior. |
 | [Editor Publish Settings](./editor-publish-settings.md) | Actual editor setting files, properties, defaults, output resolution, and current publish behavior. |
 | [Publish Plugins](./publish-plugins.md) | Plugin directories, manifests, lifecycle hooks, fallback behavior, and the boundary with FairyGUI Editor plugins. |
 | [Published Project Recovery Limits](./published-project-restore-limitations.md) | Supported recovery scope, safety constraints, and information that cannot be reconstructed reliably from published artifacts. |
 | [Project XML Attribute Protocol](./project-xml-attribute-reference.md) | Canonical Project XML attributes, aliases, and node-level semantics. |
 | [Project XML DisplayList Tag Alignment](./project-xml-displaylist-variants.md) | Alignment among raw XML tags, protocol variants, and editor `DisplayListItem.type` values. |
 | [FairyGUI Binary Package Format](./fairygui-binary-package-format.md) | V7 package blocks, component decoding, child records, and runtime-phase mapping. |
-| [Getting Started](./guide/getting-started.md) | Local MCP setup, installed-version checks, a first verifiable edit, and CLI / SDK entrypoints. |
-| [Packages and Tools](./guide/packages.md) | Choose the right package and runtime entrypoint. |
 | [Website Home](./index.md) | Entry points for guides, translated references, and the API. |
 
 ## Conventions

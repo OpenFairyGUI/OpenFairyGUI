@@ -34,7 +34,7 @@
 - **如实报告失败**：缺少源字节、保真写回受限、路径拒绝或验证不完整都有明确结果，宿主可保留会话并处理原因。
 - **消费未保存状态**：`readSessionState` 与 `readResourceBytes` 提供有界、独立的模型和主资源字节副本，按编辑 revision 校验；读取不会触发保存或补读磁盘。
 
-完整状态读取从 `0.5.0-alpha.1` 起提供。稳定版与预发布版的安装见[接入指南](./docs/guide/getting-started.md#安装与核对版本)，能力以当前安装文档为准，响应与版本边界见[契约指南](./docs/guide/contracts.md)。
+稳定版与预发布版的安装和版本核对见[接入指南](./docs/guide/getting-started.md#安装与核对版本)，能力以当前安装文档为准，响应与版本边界见[契约指南](./docs/guide/contracts.md)。
 
 [任务评测](./docs/guide/agent-evaluations.md)检查真实编辑、冲突处理与安全停止。CI 中的 reference 运行验证工具链和判定器；真实模型评测单独执行，不以确定性检查代替模型成功率。
 
