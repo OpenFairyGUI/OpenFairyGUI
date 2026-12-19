@@ -95,6 +95,6 @@
 	"toolchain": {
 		"typecheck": "@typescript/native (TypeScript 7), invoked by explicit path to avoid the shared tsc binary.",
 		"compilerApi": "typescript (TypeScript 6 alias), used by TypeDoc and contract generation; TS7 does not provide the stable compiler API.",
-		"consumerTypes": "TypeScript 6, strict NodeNext ESM/CJS; TypeScript 5 is not a claimed consumer target."
+		"consumerTypes": "TypeScript 6, strict NodeNext ESM (.mts); TypeScript 5 is not a claimed consumer target."
 	}
 }

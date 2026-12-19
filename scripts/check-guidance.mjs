@@ -23,9 +23,100 @@ export function withoutFences(markdown) {
 		.join('\n');
 }
 
+const VITEPRESS_SPECIAL = /[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g;
+const COMBINING_MARKS = /[\u0300-\u036f]/g;
+
+export function slugifyHeading(heading) {
+	const plain = heading
+		.trim()
+		.replace(/`([^`]+)`/g, '$1')
+		.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+		.replace(/<[^>]+>/g, '');
+	let cleaned = '';
+	for (const ch of plain.normalize('NFKD').replace(COMBINING_MARKS, '')) {
+		if (ch.charCodeAt(0) > 0x1f) cleaned += ch;
+	}
+	return cleaned
+		.replace(VITEPRESS_SPECIAL, '-')
+		.replace(/-{2,}/g, '-')
+		.replace(/^-+|-+$/g, '')
+		.replace(/^(\d)/, '_$1')
+		.toLowerCase();
+}
+
+export function headingSlugs(markdown) {
+	const counts = new Map();
+	const slugs = new Set();
+	for (const line of withoutFences(markdown).split(/\r?\n/)) {
+		const match = /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(line);
+		if (!match) continue;
+		let raw = match[1];
+		const custom = /\s*\{#([^}]+)\}\s*$/.exec(raw);
+		if (custom) {
+			slugs.add(custom[1].toLowerCase());
+			raw = raw.slice(0, custom.index);
+		}
+		const base = slugifyHeading(raw);
+		if (!base) continue;
+		const count = counts.get(base) ?? 0;
+		counts.set(base, count + 1);
+		slugs.add(count === 0 ? base : `${base}-${count}`);
+	}
+	return slugs;
+}
+
+export function headingLevels(markdown) {
+	const levels = [];
+	for (const line of withoutFences(markdown).split(/\r?\n/)) {
+		const match = /^(#{1,6})\s+\S/.exec(line);
+		if (match) levels.push(match[1].length);
+	}
+	return levels;
+}
+
+export function checkLinkAnchor(root, source, target, resolvedTarget, slugCache = new Map()) {
+	if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(target)) return;
+	const hashIndex = target.indexOf('#');
+	if (hashIndex === -1) return;
+	const rawFragment = target.slice(hashIndex + 1);
+	if (!rawFragment) return;
+	const destination = target.startsWith('#') ? source : resolvedTarget;
+	if (!destination || !destination.endsWith('.md')) return;
+	let fragment;
+	try {
+		fragment = decodeURIComponent(rawFragment).toLowerCase();
+	} catch {
+		throw new Error(`Malformed anchor encoding: ${source} -> ${target}`);
+	}
+	let slugs = slugCache.get(destination);
+	if (!slugs) {
+		slugs = headingSlugs(readFileSync(path.join(root, destination), 'utf8'));
+		slugCache.set(destination, slugs);
+	}
+	if (!slugs.has(fragment)) {
+		throw new Error(`Broken anchor: ${source} -> ${target}`);
+	}
+}
+
+export function checkSourceReferences(markdown, files) {
+	const fileSet = new Set(files);
+	const basenames = new Set(files.map((file) => path.basename(file)));
+	for (const [, token] of withoutFences(markdown).matchAll(/`([^`\n]+)`/g)) {
+		if (!/^(?:[a-zA-Z0-9_.-]+\/)*[a-zA-Z0-9_-]+\.(?:ts|mts|mjs|cjs)$/.test(token)) continue;
+		if (/(?:^|\/)dist\//.test(token)) continue;
+		const found =
+			fileSet.has(token) ||
+			(!token.includes('/') && basenames.has(token)) ||
+			(token.includes('/') && files.some((file) => file.endsWith(`/${token}`)));
+		if (!found) {
+			throw new Error(`Stale source file reference: ${token}`);
+		}
+	}
+}
+
 export function markdownLinks(markdown) {
 	const text = withoutFences(markdown);
-	// Repository links use inline/reference Markdown or HTML src/href. Remote URLs and heading anchors are not crawled.
+	// Repository links use inline/reference Markdown or HTML src/href. Remote URLs are not crawled.
 	return [
 		...text.matchAll(/\]\(\s*(?:<([^>\n]+)>|([^\s)]+))/g),
 		...text.matchAll(/^\s*\[[^\]\n]+\]:\s*(?:<([^>\n]+)>|(\S+))/gm),
@@ -153,6 +244,10 @@ export function checkGuidance(root) {
 				throw new Error(`Stale public source mapping: ${name} -> ${target}`);
 	}
 	const documents = files.filter((file) => file.endsWith('.md') && !file.includes('/fixtures/'));
+	const bilingualPairs = [
+		['README.md', 'README_EN.md'],
+		['ROADMAP.md', 'ROADMAP_EN.md'],
+	];
 	for (const file of documents.filter(
 		(file) =>
 			file.startsWith('docs/') &&
@@ -160,14 +255,25 @@ export function checkGuidance(root) {
 			!file.startsWith('docs/api/') &&
 			!file.startsWith('docs/.'),
 	)) {
-		if (!existsSync(path.join(root, 'docs/en', file.slice(5))))
-			throw new Error(`Missing English counterpart: ${file}`);
+		const counterpart = `docs/en/${file.slice(5)}`;
+		if (!existsSync(path.join(root, counterpart))) throw new Error(`Missing English counterpart: ${file}`);
+		bilingualPairs.push([file, counterpart]);
 	}
 	for (const file of documents.filter(
 		(file) => file.startsWith('docs/en/') && !file.startsWith('docs/en/api/') && !file.startsWith('docs/en/.'),
 	)) {
 		if (!existsSync(path.join(root, 'docs', file.slice(8))))
 			throw new Error(`Missing Chinese counterpart: ${file}`);
+	}
+	for (const [cnFile, enFile] of bilingualPairs) {
+		if (!existsSync(path.join(root, cnFile)) || !existsSync(path.join(root, enFile))) continue;
+		const cnLevels = headingLevels(readFileSync(path.join(root, cnFile), 'utf8'));
+		const enLevels = headingLevels(readFileSync(path.join(root, enFile), 'utf8'));
+		if (!isDeepStrictEqual(cnLevels, enLevels)) {
+			throw new Error(
+				`Bilingual heading structure drift: ${cnFile} (${cnLevels.length} headings) / ${enFile} (${enLevels.length} headings)`,
+			);
+		}
 	}
 	const examples = readJson(path.join(root, 'examples/package.json'));
 	for (const [name, version] of Object.entries(examples.dependencies)) {
@@ -178,6 +284,7 @@ export function checkGuidance(root) {
 			throw new Error(`Example dependency must use the exact package version: ${name}`);
 	}
 	const links = new Map();
+	const slugCache = new Map();
 	for (const file of documents) {
 		const text = readFileSync(path.join(root, file), 'utf8');
 		try {
@@ -187,12 +294,14 @@ export function checkGuidance(root) {
 			)
 				checkProductFacts(text);
 			checkCommands(markdownCode(text), scripts);
-			links.set(
-				file,
-				markdownLinks(text)
-					.map((target) => resolveLink(root, file, target))
-					.filter(Boolean),
-			);
+			if (file !== 'CHANGELOG.md' && file !== 'CHANGELOG_CN.md') checkSourceReferences(text, files);
+			const resolvedLinks = [];
+			for (const target of markdownLinks(text)) {
+				const resolved = resolveLink(root, file, target);
+				checkLinkAnchor(root, file, target, resolved, slugCache);
+				if (resolved) resolvedLinks.push(resolved);
+			}
+			links.set(file, resolvedLinks);
 		} catch (error) {
 			throw new Error(`${file}: ${error.message}`);
 		}

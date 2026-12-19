@@ -2,11 +2,9 @@
 
 Shared test helpers and fixtures for OpenFairyGUI packages.
 
-## Install
+## Workspace-only package
 
-```bash
-npm install --save-dev @openfairygui/test-utils
-```
+`@openfairygui/test-utils` is marked `"private": true` and is not published to npm. Packages inside this monorepo depend on it via workspace links (`"@openfairygui/test-utils": "workspace:*"`).
 
 ## Exports
 

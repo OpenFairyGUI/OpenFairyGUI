@@ -118,9 +118,9 @@ See [Development Task Recipes](./task-recipes.md) for concrete entrypoints, evid
 
 ## Formatting, compilers and coverage
 
-`pnpm format` formats maintained sources; `pnpm lint:ci` runs biome ci for formatting and lint. Generated contracts, fixtures, dist and site output are excluded from manual formatting. Node built-ins require the node: prefix; explicit any in src produces warnings.
+`pnpm format` formats maintained sources; `pnpm lint:ci` runs biome ci for formatting and lint. Generated contracts, fixtures, dist and site output are excluded from manual formatting. Node built-ins require the node: prefix; explicit any in src is an error.
 
-The package.json toolchain field explains the compiler split: typecheck invokes @typescript/native/bin/tsc (TS7) explicitly, while TypeDoc and contract generation use the stable TS6 Compiler API through the typescript alias. Do not rely on the shared bare tsc shim. Tarball type consumers verify TS6 NodeNext ESM/CJS; TS5 is not a current compatibility commitment.
+The package.json toolchain field explains the compiler split: typecheck invokes @typescript/native/bin/tsc (TS7) explicitly, while TypeDoc and contract generation use the stable TS6 Compiler API through the typescript alias. Do not rely on the shared bare tsc shim. Tarball type consumers verify TS6 NodeNext ESM (`.mts`); TS5 is not a current compatibility commitment.
 
 `pnpm coverage` runs the full `pnpm check` under c8. Maintained source thresholds are 90% lines/statements/functions and 75% branches, excluding generated code. It emits coverage/lcov.info and a terminal summary. Ubuntu / Node 22 CI enforces these limits and uploads the report. AVA workerThreads: false is declared only in root configuration; at most four test files run concurrently to avoid Windows process-start contention, and the 60s inactivity timeout keeps tests that read and write real fixtures from timing out spuriously on slower Windows disks.
 

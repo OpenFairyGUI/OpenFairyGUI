@@ -11,17 +11,17 @@
 | 压缩策略 | [查看](#压缩策略) |
 | 索引表 | [查看](#索引表) |
 | 字符串表 | [查看](#字符串表) |
-| Block 0：Dependencies | [查看](#block-0dependencies) |
-| Block 1：Package Items | [查看](#block-1package-items) |
-| Block 2：Sprites | [查看](#block-2sprites) |
-| Block 3：Pixel Hit Test | [查看](#block-3pixel-hit-test) |
+| Block 0：Dependencies | [查看](#block-0-dependencies) |
+| Block 1：Package Items | [查看](#block-1-package-items) |
+| Block 2：Sprites | [查看](#block-2-sprites) |
+| Block 3：Pixel Hit Test | [查看](#block-3-pixel-hit-test) |
 | Component 解码 | [查看](#component-解码) |
 | Component / 解码目标 | [查看](#解码目标) |
 | Component / 解码入口 | [查看](#解码入口) |
 | Component / 顶层 block 布局 | [查看](#顶层-block-布局) |
 | Component / 顶层 block 详细内容 | [查看](#顶层-block-详细内容) |
 | Component / Child 解码 | [查看](#child-解码) |
-| Component / Child Block 8 | [查看](#child-block-8静态-list-items) |
+| Component / Child Block 8 | [查看](#child-block-8-静态-list-items) |
 | Component / 扩展类型与 afterAdd 数据 | [查看](#扩展类型与-afteradd-数据) |
 | Component / 结构化对象解码边界 | [查看](#结构化对象解码边界) |
 | Component / 运行时阶段映射 | [查看](#运行时阶段映射) |

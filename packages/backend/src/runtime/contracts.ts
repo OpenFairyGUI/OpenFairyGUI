@@ -343,7 +343,7 @@ export interface ProjectWriteTransactionResult {
 export class ProjectWriteTransactionError extends Error {
 	public readonly code = 'project_write_transaction_failed';
 
-	/** Recognizes the same contract across separately bundled Node/root or ESM/CJS entries. */
+	/** Recognizes the same contract across separately bundled Node/root or ESM/require(esm) entries. */
 	public static is(error: unknown): error is ProjectWriteTransactionError {
 		if (typeof error !== 'object' || error === null) return false;
 		const value = error as Partial<ProjectWriteTransactionError>;

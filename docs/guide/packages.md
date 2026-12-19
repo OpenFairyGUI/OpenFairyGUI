@@ -39,4 +39,4 @@ MCP 是 Backend 会话能力的适配层；发布与恢复使用显式授权的 
 
 浏览器代码应使用运行时无关入口或明确的 `/web` 入口，不要从 `/node`、`/stdio` 或 CLI 入口引入 Node.js 能力。
 
-[打开自动生成的 API Reference](/api/)
+<a href="/api/" target="_self">打开自动生成的 API Reference</a>
