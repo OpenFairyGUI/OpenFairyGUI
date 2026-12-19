@@ -1,3 +1,8 @@
+export type {
+	UamComponentExtensionDefinition,
+	UamComponentExtensionRegistry,
+	UamComponentExtensionRegistryInput,
+} from '@openfairygui/core/uam';
 export {
 	BACKEND_CAPABILITY_SCHEMA_VERSION,
 	BACKEND_COMPATIBILITY_POLICY,

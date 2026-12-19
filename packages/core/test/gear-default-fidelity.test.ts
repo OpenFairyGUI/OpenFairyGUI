@@ -7,7 +7,7 @@ import {
 	materializeUamProject,
 	normalizeUamProject,
 } from '../src/index.js';
-import { _writeGear } from '../src/io/component-encoder-transition-gear.js';
+import { writeGear } from '../src/io/component-encoder-transition-gear.js';
 import { WriteBuffer } from '../src/io/write-buffer.js';
 
 test('all value gears retain an absent default through normalization, transactions and binary encoding', (t) => {
@@ -55,8 +55,8 @@ test('all value gears retain an absent default through normalization, transactio
 		t.is(after.getDefaultValue(), null, `gear ${type} inherits the owner on uncovered page 0`);
 		const sourceBytes = new WriteBuffer(),
 			resultBytes = new WriteBuffer();
-		_writeGear(sourceBytes, before, type, component, 1);
-		_writeGear(resultBytes, after, type, result, 1);
+		writeGear(sourceBytes, before, type, component, 1);
+		writeGear(resultBytes, after, type, result, 1);
 		t.deepEqual(resultBytes.toUint8Array(), sourceBytes.toUint8Array());
 		t.deepEqual(resultBytes.getStringTable(), sourceBytes.getStringTable());
 	}

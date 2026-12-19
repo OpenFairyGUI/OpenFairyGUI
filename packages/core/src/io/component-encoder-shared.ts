@@ -286,13 +286,13 @@ export function remapLocalUiRefsInText(
 }
 
 /** Safely extract a string value — handles arrays returned by property-graph getters. */
-export function _strVal(v: unknown): string | null {
+export function strVal(v: unknown): string | null {
 	if (v === null || v === undefined) return null;
 	if (Array.isArray(v)) return v[0] ?? null;
 	return String(v);
 }
 
-export function _numVal(v: unknown, fallback = 0): number {
+export function numVal(v: unknown, fallback = 0): number {
 	if (typeof v === 'number') return Number.isFinite(v) ? v : fallback;
 	if (typeof v === 'boolean') return v ? 1 : 0;
 	if (typeof v === 'string') {
@@ -302,13 +302,13 @@ export function _numVal(v: unknown, fallback = 0): number {
 	return fallback;
 }
 
-export function _numberToken(value: string | undefined, fallback: number): number {
+export function numberToken(value: string | undefined, fallback: number): number {
 	if (value === undefined || value.trim() === '') return fallback;
 	const parsed = Number(value);
 	return Number.isFinite(parsed) ? parsed : fallback;
 }
 
-export function _boolVal(v: unknown, fallback = false): boolean {
+export function boolVal(v: unknown, fallback = false): boolean {
 	if (typeof v === 'boolean') return v;
 	if (typeof v === 'number') return v !== 0;
 	if (typeof v === 'string') {

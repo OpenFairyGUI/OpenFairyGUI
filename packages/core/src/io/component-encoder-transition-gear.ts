@@ -1,16 +1,16 @@
 import type { Component } from '../properties/component.js';
 import type { GearNode, ResourceReferenceEncodingContext, TransitionItemNode } from './component-encoder-shared.js';
 import {
-	_numVal,
-	_numberToken,
-	_strVal,
+	numVal,
+	numberToken,
+	strVal,
 	getRuntimeChildren,
 	remapLocalUiRefsInText,
 	remapLocalUiUrl,
 } from './component-encoder-shared.js';
 import type { WriteBuffer } from './write-buffer.js';
 
-function _writeGearAnimationExtStatus(buf: WriteBuffer, valueStr: string): void {
+function writeGearAnimationExtStatus(buf: WriteBuffer, valueStr: string): void {
 	const parts = valueStr.split(',');
 	buf.writeS(parts[2] || null);
 	buf.writeS(parts[3] || null);
@@ -22,7 +22,7 @@ function _hasGearAnimationExtStatus(valueStr: string | null | undefined): boolea
 	return parts.length > 2 && (!!parts[2] || !!parts[3]);
 }
 
-export function _writeTransitions(
+export function writeTransitions(
 	buf: WriteBuffer,
 	comp: Component,
 	context: ResourceReferenceEncodingContext,
@@ -265,8 +265,8 @@ function _writeTransitionValue(
 			break;
 		}
 		case 'Scale': {
-			buf.writeFloat32(_numberToken(parts[0], 1));
-			buf.writeFloat32(_numberToken(parts[1], 1));
+			buf.writeFloat32(numberToken(parts[0], 1));
+			buf.writeFloat32(numberToken(parts[1], 1));
 			break;
 		}
 		case 'Alpha':
@@ -296,17 +296,17 @@ function _writeTransitionValue(
 		}
 		case 'Sound': {
 			buf.writeSEx(remapLocalUiUrl(context, parts[0] || null), false, false);
-			buf.writeFloat32(Math.trunc(_numberToken(parts[1], 100)) / 100);
+			buf.writeFloat32(Math.trunc(numberToken(parts[1], 100)) / 100);
 			break;
 		}
 		case 'Transition': {
 			buf.writeSEx(parts[0] || null, false, false);
-			buf.writeInt32(Math.trunc(_numberToken(parts[1], 1)));
+			buf.writeInt32(Math.trunc(numberToken(parts[1], 1)));
 			break;
 		}
 		case 'Shake': {
-			buf.writeFloat32(_numberToken(parts[0], 0));
-			buf.writeFloat32(_numberToken(parts[1], 0.3));
+			buf.writeFloat32(numberToken(parts[0], 0));
+			buf.writeFloat32(numberToken(parts[1], 0.3));
 			break;
 		}
 		case 'ColorFilter': {
@@ -331,7 +331,7 @@ function _writeTransitionValue(
 
 // ─── Gear encoding ───────────────────────────────────────────────────────
 
-export function _writeGear(
+export function writeGear(
 	buf: WriteBuffer,
 	gear: GearNode,
 	gearType: number,
@@ -346,16 +346,16 @@ export function _writeGear(
 	buf.writeInt16(ctrlIndex >= 0 ? ctrlIndex : 0);
 
 	// Parse page values from formal gear fields.
-	const pagesStr = _strVal(gear.getPages?.()) ?? '';
+	const pagesStr = strVal(gear.getPages?.()) ?? '';
 	const stringValues = gearType === 6 || gearType === 7;
 	const defaultValue = gear.getDefaultValue?.();
-	const defaultStr = _strVal(defaultValue) ?? '';
+	const defaultStr = strVal(defaultValue) ?? '';
 
 	const pages = pagesStr ? pagesStr.split(',') : [];
 	const pageValues = gear.getPageValues();
 	const values = stringValues
 		? pages.map((page) => pageValues[page] ?? null)
-		: (_strVal(gear.getValues?.()) ?? '').split('|');
+		: (strVal(gear.getValues?.()) ?? '').split('|');
 	const pageCount = pages.length;
 
 	if (gearType === 0 || gearType === 8) {
@@ -377,13 +377,13 @@ export function _writeGear(
 			}
 
 			buf.writeS(pages[i] ?? null);
-			_writeGearStatus(buf, gearType, value, version, context);
+			writeGearStatus(buf, gearType, value, version, context);
 		}
 		// Default value
 		const hasDefault = stringValues ? defaultValue !== null && defaultValue !== undefined : defaultStr !== '';
 		buf.writeBool(hasDefault);
 		if (hasDefault) {
-			_writeGearStatus(buf, gearType, defaultStr, version, context);
+			writeGearStatus(buf, gearType, defaultStr, version, context);
 		}
 	}
 
@@ -414,17 +414,17 @@ export function _writeGear(
 					}
 
 					buf.writeS(pages[i] ?? null);
-					_writeGearXYExtStatus(buf, value);
+					writeGearXYExtStatus(buf, value);
 				}
 				const hasDefault = defaultStr !== '';
 				buf.writeBool(hasDefault);
 				if (hasDefault) {
-					_writeGearXYExtStatus(buf, defaultStr);
+					writeGearXYExtStatus(buf, defaultStr);
 				}
 			}
 		} else if (gearType === 8) {
 			const condition = gear.getCondition?.() ?? 0;
-			buf.writeUint8(_numVal(condition, 0));
+			buf.writeUint8(numVal(condition, 0));
 		}
 	}
 
@@ -441,12 +441,12 @@ export function _writeGear(
 			}
 
 			buf.writeS(pages[i] ?? null);
-			_writeGearAnimationExtStatus(buf, value);
+			writeGearAnimationExtStatus(buf, value);
 		}
 		const hasDefaultExt = _hasGearAnimationExtStatus(defaultStr);
 		buf.writeBool(hasDefaultExt);
 		if (hasDefaultExt) {
-			_writeGearAnimationExtStatus(buf, defaultStr);
+			writeGearAnimationExtStatus(buf, defaultStr);
 		}
 	}
 }
@@ -455,7 +455,7 @@ function _shouldWriteNullGearPage(gearType: number, valueStr: string): boolean {
 	return gearType !== 6 && gearType !== 7 && (!valueStr || valueStr === '-');
 }
 
-function _writeGearStatus(
+function writeGearStatus(
 	buf: WriteBuffer,
 	gearType: number,
 	valueStr: string,
@@ -471,11 +471,11 @@ function _writeGearStatus(
 		case 2: // GearSize: w,h,sx,sy
 			buf.writeInt32(parseInt(parts[0], 10) || 0);
 			buf.writeInt32(parseInt(parts[1], 10) || 0);
-			buf.writeFloat32(_numberToken(parts[2], 1));
-			buf.writeFloat32(_numberToken(parts[3], 1));
+			buf.writeFloat32(numberToken(parts[2], 1));
+			buf.writeFloat32(numberToken(parts[3], 1));
 			break;
 		case 3: // GearLook: alpha,rotation,grayed,touchable
-			buf.writeFloat32(_numberToken(parts[0], 1));
+			buf.writeFloat32(numberToken(parts[0], 1));
 			buf.writeFloat32(parseFloat(parts[1]) || 0);
 			buf.writeBool(parts[2] === 'true' || parts[2] === '1');
 			buf.writeBool(parts.length < 4 || parts[3] === 'true' || parts[3] === '1');
@@ -502,7 +502,7 @@ function _writeGearStatus(
 	}
 }
 
-function _writeGearXYExtStatus(buf: WriteBuffer, valueStr: string): void {
+function writeGearXYExtStatus(buf: WriteBuffer, valueStr: string): void {
 	const parts = valueStr.split(',');
 	buf.writeFloat32(parseFloat(parts[2]) || 0);
 	buf.writeFloat32(parseFloat(parts[3]) || 0);

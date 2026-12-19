@@ -371,16 +371,296 @@ async function sessionReadSmoke() {
 	}
 }
 
+async function openRewardPanelRuntime(mode, allowedProjectRoots) {
+	const { createNodeBackendRuntime } = await import('@openfairygui/backend/node');
+	const { OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS } = await import('@openfairygui/mcp');
+	const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
+	const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
+	const client = mode === 'mcp' ? new Client({ name: 'reward-panel-consumer', version: '1.0.0' }) : null;
+	if (client) {
+		await client.connect(
+			new StdioClientTransport({
+				command: process.execPath,
+				args: [
+					'--input-type=module',
+					'--eval',
+					'const m = await import(process.argv[1]); await m.connectOpenFairyGuiMcpStdio();',
+					import.meta.resolve('@openfairygui/mcp/stdio'),
+				],
+				env: { OPENFAIRYGUI_ALLOWED_PROJECT_ROOTS: allowedProjectRoots.join(path.delimiter) },
+				stderr: 'inherit',
+			}),
+		);
+		await client.listTools();
+	}
+	const runtime = client
+		? Object.fromEntries(
+				OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.map((tool) => [
+					tool.backendMethod,
+					async (input) => {
+						const result = await client.callTool({ name: tool.name, arguments: input });
+						const backend = result.structuredContent?.backendResult;
+						assert(backend, JSON.stringify(result));
+						assert.equal(Boolean(result.isError), !backend.ok);
+						return backend;
+					},
+				]),
+			)
+		: createNodeBackendRuntime({ allowedProjectRoots });
+	return { client, runtime };
+}
+
+async function verifyRewardPanelStates(projectPath, directory, before, beforeFiles, runtime, editRewardPanel) {
+	const { readProjectAsUam } = await import('@openfairygui/core');
+	const { NodeIO } = await import('@openfairygui/core/node');
+	const preflight = runtime.preflightTransaction.bind(runtime);
+	runtime.preflightTransaction = async (input) => {
+		const result = await preflight(input);
+		assert.deepEqual(snapshot(directory), beforeFiles, 'Preview must not write the project');
+		return result;
+	};
+	const result = await editRewardPanel(projectPath, runtime);
+	assert.equal(result.revision, 1);
+	assert.equal(result.dirty, false);
+	assert.equal(result.validation.status, 'valid');
+	assert.equal(result.validation.complete, true);
+	assert.deepEqual(result.preview.impact.files, [
+		{ path: 'assets/Main/RewardPanel.xml', kind: 'file', change: 'updated' },
+	]);
+	const after = await readProjectAsUam(new NodeIO(), projectPath);
+	assert.deepEqual(result.project, after);
+	const expected = structuredClone(before);
+	const panel = expected.packages
+		.find((pkg) => pkg.name === 'Main')
+		.resources.find((resource) => resource.name === 'RewardPanel').component;
+	panel.controllers.push({
+		name: 'rewardState',
+		selectedIndex: 0,
+		autoRadioGroupDepth: false,
+		alias: '',
+		exported: true,
+		homePageType: 'default',
+		homePage: '',
+		pages: [
+			{ id: 'locked', name: 'Locked', remark: '' },
+			{ id: 'claimable', name: 'Claimable', remark: '' },
+			{ id: 'claimed', name: 'Claimed', remark: '' },
+		],
+		actions: [],
+	});
+	// Independent expected state; do not use the production transaction to generate the answer.
+	const gearDefaults = {
+		name: '',
+		controllerName: 'rewardState',
+		condition: '',
+		positionsInPercent: false,
+		tween: false,
+		tweenDuration: 0.3,
+		tweenDelay: 0,
+		easeType: 5,
+		customEasePath: '',
+	};
+	panel.displayList
+		.find((node) => node.name === 'claimButton')
+		.gears.push(
+			{
+				...gearDefaults,
+				kind: 'look',
+				defaultValue: { alpha: 1, rotation: 0, grayed: true, touchable: false },
+				states: [
+					{ pageId: 'locked', value: { alpha: 1, rotation: 0, grayed: true, touchable: false } },
+					{ pageId: 'claimable', value: { alpha: 1, rotation: 0, grayed: false, touchable: true } },
+					{ pageId: 'claimed', value: { alpha: 1, rotation: 0, grayed: true, touchable: false } },
+				],
+			},
+			{
+				...gearDefaults,
+				kind: 'text',
+				defaultValue: { text: '未达成' },
+				states: [
+					{ pageId: 'locked', value: { text: '未达成' } },
+					{ pageId: 'claimable', value: { text: '领取奖励' } },
+					{ pageId: 'claimed', value: { text: '已领取' } },
+				],
+			},
+		);
+	panel.displayList
+		.find((node) => node.name === 'claimedMark')
+		.gears.push({
+			kind: 'display',
+			name: '',
+			controllerName: 'rewardState',
+			visibleOnPageIds: ['claimed'],
+		});
+	assert.deepEqual(
+		after,
+		expected,
+		'Only the controller and three gears may change; preserve all other semantics and bytes',
+	);
+	const afterFiles = snapshot(directory);
+	assert.deepEqual(Object.keys(afterFiles).sort(), Object.keys(beforeFiles).sort());
+	assert.deepEqual(
+		Object.keys(afterFiles).filter((file) => afterFiles[file] !== beforeFiles[file]),
+		['assets/Main/RewardPanel.xml'],
+	);
+	// A second application must fail without changing the saved project or retaining a clean-session lock.
+	runtime.preflightTransaction = preflight;
+	await assert.rejects(() => editRewardPanel(projectPath, runtime));
+	assert.deepEqual(snapshot(directory), afterFiles);
+	const reopened = await runtime.openSession({ projectPath });
+	assert(reopened.ok);
+	const target = await runtime.queryEntity({
+		sessionId: reopened.data.sessionId,
+		target: { kind: 'controller', selector: { ...result.selector, controllerName: 'rewardState' } },
+	});
+	assert(target.ok);
+	assert.deepEqual(target.data.entity.properties, panel.controllers.at(-1));
+	assert((await runtime.closeSession({ sessionId: reopened.data.sessionId })).ok);
+	return { after, afterFiles, preflight };
+}
+
+async function verifyRewardPanelLayoutAndPublish(
+	projectPath,
+	directory,
+	after,
+	afterFiles,
+	runtime,
+	preflight,
+	mode,
+	redesignRewardPanel,
+	publishRewardPreview,
+) {
+	const { NodeIO } = await import('@openfairygui/core/node');
+	// Task B starts from the saved result of A; its layout/transition must preserve every controller and gear.
+	runtime.preflightTransaction = async (input) => {
+		const preview = await preflight(input);
+		assert.deepEqual(snapshot(directory), afterFiles, 'Layout preview must not write the project');
+		return preview;
+	};
+	const redesigned = await redesignRewardPanel(projectPath, runtime);
+	assert.equal(redesigned.revision, 1);
+	assert.equal(redesigned.dirty, false);
+	assert.equal(redesigned.validation.status, 'valid');
+	assert.equal(redesigned.validation.complete, true);
+	assert.deepEqual(redesigned.preview.impact.files, [
+		{ path: 'assets/Main/RewardPanel.xml', kind: 'file', change: 'updated' },
+	]);
+	const layoutExpected = structuredClone(after);
+	const layoutPanel = layoutExpected.packages
+		.find((pkg) => pkg.name === 'Main')
+		.resources.find((resource) => resource.name === 'RewardPanel').component;
+	layoutPanel.size = { width: 420, height: 320 };
+	const expectedLayout = {
+		background: { size: { width: 420, height: 320 } },
+		title: { position: { x: 32, y: 28 }, size: { width: 356, height: 36 } },
+		rewardIcon: { position: { x: 178, y: 104 }, size: { width: 64, height: 64 } },
+		claimButton: { position: { x: 110, y: 204 } },
+		claimedMark: { position: { x: 32, y: 272 }, size: { width: 356, height: 28 } },
+	};
+	for (const [name, props] of Object.entries(expectedLayout))
+		Object.assign(
+			layoutPanel.displayList.find((node) => node.name === name),
+			props,
+		);
+	const transitionItem = {
+		name: '',
+		time: 0,
+		targetNodeId: '',
+		tween: true,
+		duration: 12,
+		easeType: 5,
+		repeat: 0,
+		yoyo: false,
+		endLabel: '',
+		path: '',
+		customEasePath: '',
+	};
+	// The public XML reader retains transition values as tokens, including Alpha's two decimal places.
+	layoutPanel.transitions.push({
+		name: 'intro',
+		autoPlay: true,
+		autoPlayTimes: 1,
+		autoPlayDelay: 0,
+		options: 0,
+		fps: 30,
+		items: [
+			{ ...transitionItem, actionType: 4, startValue: ['0.00'], endValue: ['1.00'], label: 'fade-in' },
+			{
+				...transitionItem,
+				actionType: 0,
+				startValue: ['0', '24'],
+				endValue: ['0', '0'],
+				label: 'slide-up',
+			},
+		],
+	});
+	assert.deepEqual(
+		redesigned.project,
+		layoutExpected,
+		'Only B layout and intro may change; all A controller/gear semantics remain',
+	);
+	const redesignedFiles = snapshot(directory);
+	assert.deepEqual(Object.keys(redesignedFiles).sort(), Object.keys(afterFiles).sort());
+	assert.deepEqual(
+		Object.keys(redesignedFiles).filter((file) => redesignedFiles[file] !== afterFiles[file]),
+		['assets/Main/RewardPanel.xml'],
+	);
+	runtime.preflightTransaction = preflight;
+	await assert.rejects(() => redesignRewardPanel(projectPath, runtime), /An intro transition already exists/);
+	assert.deepEqual(snapshot(directory), redesignedFiles);
+	const layoutReopened = await runtime.openSession({ projectPath });
+	assert(layoutReopened.ok);
+	const transition = await runtime.queryEntity({
+		sessionId: layoutReopened.data.sessionId,
+		target: { kind: 'transition', selector: { ...redesigned.selector, transitionName: 'intro' } },
+	});
+	assert(transition.ok);
+	assert.deepEqual(transition.data.entity.properties, layoutPanel.transitions.at(-1));
+	assert((await runtime.closeSession({ sessionId: layoutReopened.data.sessionId })).ok);
+	const published = await publishRewardPreview(projectPath, path.join(root, `reward-layout-${mode}-published`));
+	const binary = await new NodeIO().readBinary(
+		published.files.find((file) => path.basename(file.path) === 'Main.fui').path,
+	);
+	const publishedPanel = binary
+		.getRoot()
+		.listPackages()
+		.find((pkg) => pkg.getName() === 'Main')
+		.listComponents()
+		.find((component) => component.getName() === 'RewardPanel');
+	assert.deepEqual([publishedPanel.getWidth(), publishedPanel.getHeight()], [420, 320]);
+	for (const node of publishedPanel.listChildren()) {
+		const expectedNode = layoutPanel.displayList.find((entry) => entry.name === node.getName());
+		assert.deepEqual(
+			[node.getX(), node.getY(), node.getWidth(), node.getHeight()],
+			[expectedNode.position.x, expectedNode.position.y, expectedNode.size.width, expectedNode.size.height],
+		);
+		if (node.getAutoSize)
+			assert.equal(node.getAutoSize(), 0, 'Fixed text boxes must retain their width and center alignment');
+	}
+	const intro = publishedPanel.listTransitions().find((item) => item.getName() === 'intro');
+	assert(intro.getAutoPlay());
+	assert.equal(intro.getAutoPlayTimes(), 1);
+	assert.equal(intro.listItems().length, 2);
+	for (const [index, item] of intro.listItems().entries()) {
+		assert.equal(item.getTargetId(), '');
+		assert.equal(item.getActionType(), index === 0 ? 4 : 0);
+		assert.equal(item.getTime(), 0);
+		assert(
+			Math.abs(item.getDuration() / intro.getFps() - 0.4) < 0.000001,
+			'Published timing must be seconds, not UAM frames',
+		);
+		assert.deepEqual(item.getStartValue(), index === 0 ? ['0'] : ['0', '24']);
+		assert.deepEqual(item.getEndValue(), index === 0 ? ['1'] : ['0', '0']);
+	}
+	assert.deepEqual(snapshot(directory), redesignedFiles, 'Publishing outside the project must preserve source files');
+}
+
 async function rewardPanelSmoke() {
 	const { createRewardPanelProject, editRewardPanel } = await import('./examples/reward-panel-states/index.mjs');
 	const { redesignRewardPanel, publishRewardPreview } = await import('./examples/reward-panel-layout/index.mjs');
 	const { createRewardCardProject } = await import('./examples/reward-card-generation/index.mjs');
 	const { readProjectAsUam } = await import('@openfairygui/core');
 	const { NodeIO } = await import('@openfairygui/core/node');
-	const { createNodeBackendRuntime } = await import('@openfairygui/backend/node');
-	const { OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS } = await import('@openfairygui/mcp');
-	const { Client } = await import('@modelcontextprotocol/sdk/client/index.js');
-	const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js');
 	for (const mode of ['sdk', 'mcp']) {
 		const projectPath = await createRewardPanelProject(root);
 		const directory = path.dirname(projectPath);
@@ -388,279 +668,26 @@ async function rewardPanelSmoke() {
 		const allowedProjectRoots = [directory, path.dirname(cardProjectPath)];
 		const beforeFiles = snapshot(directory);
 		const before = await readProjectAsUam(new NodeIO(), projectPath);
-		const client = mode === 'mcp' ? new Client({ name: 'reward-panel-consumer', version: '1.0.0' }) : null;
+		const { client, runtime } = await openRewardPanelRuntime(mode, allowedProjectRoots);
 		try {
-			if (client) {
-				await client.connect(
-					new StdioClientTransport({
-						command: process.execPath,
-						args: [
-							'--input-type=module',
-							'--eval',
-							'const m = await import(process.argv[1]); await m.connectOpenFairyGuiMcpStdio();',
-							import.meta.resolve('@openfairygui/mcp/stdio'),
-						],
-						env: { OPENFAIRYGUI_ALLOWED_PROJECT_ROOTS: allowedProjectRoots.join(path.delimiter) },
-						stderr: 'inherit',
-					}),
-				);
-				await client.listTools();
-			}
-			const runtime = client
-				? Object.fromEntries(
-						OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.map((tool) => [
-							tool.backendMethod,
-							async (input) => {
-								const result = await client.callTool({ name: tool.name, arguments: input });
-								const backend = result.structuredContent?.backendResult;
-								assert(backend, JSON.stringify(result));
-								assert.equal(Boolean(result.isError), !backend.ok);
-								return backend;
-							},
-						]),
-					)
-				: createNodeBackendRuntime({ allowedProjectRoots });
-			const preflight = runtime.preflightTransaction.bind(runtime);
-			runtime.preflightTransaction = async (input) => {
-				const result = await preflight(input);
-				assert.deepEqual(snapshot(directory), beforeFiles, 'Preview must not write the project');
-				return result;
-			};
-			const result = await editRewardPanel(projectPath, runtime);
-			assert.equal(result.revision, 1);
-			assert.equal(result.dirty, false);
-			assert.equal(result.validation.status, 'valid');
-			assert.equal(result.validation.complete, true);
-			assert.deepEqual(result.preview.impact.files, [
-				{ path: 'assets/Main/RewardPanel.xml', kind: 'file', change: 'updated' },
-			]);
-			const after = await readProjectAsUam(new NodeIO(), projectPath);
-			assert.deepEqual(result.project, after);
-			const expected = structuredClone(before);
-			const panel = expected.packages
-				.find((pkg) => pkg.name === 'Main')
-				.resources.find((resource) => resource.name === 'RewardPanel').component;
-			panel.controllers.push({
-				name: 'rewardState',
-				selectedIndex: 0,
-				autoRadioGroupDepth: false,
-				alias: '',
-				exported: true,
-				homePageType: 'default',
-				homePage: '',
-				pages: [
-					{ id: 'locked', name: 'Locked', remark: '' },
-					{ id: 'claimable', name: 'Claimable', remark: '' },
-					{ id: 'claimed', name: 'Claimed', remark: '' },
-				],
-				actions: [],
-			});
-			// Independent expected state; do not use the production transaction to generate the answer.
-			const gearDefaults = {
-				name: '',
-				controllerName: 'rewardState',
-				condition: '',
-				positionsInPercent: false,
-				tween: false,
-				tweenDuration: 0.3,
-				tweenDelay: 0,
-				easeType: 5,
-				customEasePath: '',
-			};
-			panel.displayList
-				.find((node) => node.name === 'claimButton')
-				.gears.push(
-					{
-						...gearDefaults,
-						kind: 'look',
-						defaultValue: { alpha: 1, rotation: 0, grayed: true, touchable: false },
-						states: [
-							{ pageId: 'locked', value: { alpha: 1, rotation: 0, grayed: true, touchable: false } },
-							{ pageId: 'claimable', value: { alpha: 1, rotation: 0, grayed: false, touchable: true } },
-							{ pageId: 'claimed', value: { alpha: 1, rotation: 0, grayed: true, touchable: false } },
-						],
-					},
-					{
-						...gearDefaults,
-						kind: 'text',
-						defaultValue: { text: '未达成' },
-						states: [
-							{ pageId: 'locked', value: { text: '未达成' } },
-							{ pageId: 'claimable', value: { text: '领取奖励' } },
-							{ pageId: 'claimed', value: { text: '已领取' } },
-						],
-					},
-				);
-			panel.displayList
-				.find((node) => node.name === 'claimedMark')
-				.gears.push({
-					kind: 'display',
-					name: '',
-					controllerName: 'rewardState',
-					visibleOnPageIds: ['claimed'],
-				});
-			assert.deepEqual(
-				after,
-				expected,
-				'Only the controller and three gears may change; preserve all other semantics and bytes',
-			);
-			const afterFiles = snapshot(directory);
-			assert.deepEqual(Object.keys(afterFiles).sort(), Object.keys(beforeFiles).sort());
-			assert.deepEqual(
-				Object.keys(afterFiles).filter((file) => afterFiles[file] !== beforeFiles[file]),
-				['assets/Main/RewardPanel.xml'],
-			);
-			// A second application must fail without changing the saved project or retaining a clean-session lock.
-			runtime.preflightTransaction = preflight;
-			await assert.rejects(() => editRewardPanel(projectPath, runtime));
-			assert.deepEqual(snapshot(directory), afterFiles);
-			const reopened = await runtime.openSession({ projectPath });
-			assert(reopened.ok);
-			const target = await runtime.queryEntity({
-				sessionId: reopened.data.sessionId,
-				target: { kind: 'controller', selector: { ...result.selector, controllerName: 'rewardState' } },
-			});
-			assert(target.ok);
-			assert.deepEqual(target.data.entity.properties, panel.controllers.at(-1));
-			assert((await runtime.closeSession({ sessionId: reopened.data.sessionId })).ok);
-
-			// Task B starts from the saved result of A; its layout/transition must preserve every controller and gear.
-			runtime.preflightTransaction = async (input) => {
-				const preview = await preflight(input);
-				assert.deepEqual(snapshot(directory), afterFiles, 'Layout preview must not write the project');
-				return preview;
-			};
-			const redesigned = await redesignRewardPanel(projectPath, runtime);
-			assert.equal(redesigned.revision, 1);
-			assert.equal(redesigned.dirty, false);
-			assert.equal(redesigned.validation.status, 'valid');
-			assert.equal(redesigned.validation.complete, true);
-			assert.deepEqual(redesigned.preview.impact.files, [
-				{ path: 'assets/Main/RewardPanel.xml', kind: 'file', change: 'updated' },
-			]);
-			const layoutExpected = structuredClone(after);
-			const layoutPanel = layoutExpected.packages
-				.find((pkg) => pkg.name === 'Main')
-				.resources.find((resource) => resource.name === 'RewardPanel').component;
-			layoutPanel.size = { width: 420, height: 320 };
-			const expectedLayout = {
-				background: { size: { width: 420, height: 320 } },
-				title: { position: { x: 32, y: 28 }, size: { width: 356, height: 36 } },
-				rewardIcon: { position: { x: 178, y: 104 }, size: { width: 64, height: 64 } },
-				claimButton: { position: { x: 110, y: 204 } },
-				claimedMark: { position: { x: 32, y: 272 }, size: { width: 356, height: 28 } },
-			};
-			for (const [name, props] of Object.entries(expectedLayout))
-				Object.assign(
-					layoutPanel.displayList.find((node) => node.name === name),
-					props,
-				);
-			const transitionItem = {
-				name: '',
-				time: 0,
-				targetNodeId: '',
-				tween: true,
-				duration: 12,
-				easeType: 5,
-				repeat: 0,
-				yoyo: false,
-				endLabel: '',
-				path: '',
-				customEasePath: '',
-			};
-			// The public XML reader retains transition values as tokens, including Alpha's two decimal places.
-			layoutPanel.transitions.push({
-				name: 'intro',
-				autoPlay: true,
-				autoPlayTimes: 1,
-				autoPlayDelay: 0,
-				options: 0,
-				fps: 30,
-				items: [
-					{ ...transitionItem, actionType: 4, startValue: ['0.00'], endValue: ['1.00'], label: 'fade-in' },
-					{
-						...transitionItem,
-						actionType: 0,
-						startValue: ['0', '24'],
-						endValue: ['0', '0'],
-						label: 'slide-up',
-					},
-				],
-			});
-			assert.deepEqual(
-				redesigned.project,
-				layoutExpected,
-				'Only B layout and intro may change; all A controller/gear semantics remain',
-			);
-			const redesignedFiles = snapshot(directory);
-			assert.deepEqual(Object.keys(redesignedFiles).sort(), Object.keys(afterFiles).sort());
-			assert.deepEqual(
-				Object.keys(redesignedFiles).filter((file) => redesignedFiles[file] !== afterFiles[file]),
-				['assets/Main/RewardPanel.xml'],
-			);
-			runtime.preflightTransaction = preflight;
-			await assert.rejects(() => redesignRewardPanel(projectPath, runtime), /An intro transition already exists/);
-			assert.deepEqual(snapshot(directory), redesignedFiles);
-			const layoutReopened = await runtime.openSession({ projectPath });
-			assert(layoutReopened.ok);
-			const transition = await runtime.queryEntity({
-				sessionId: layoutReopened.data.sessionId,
-				target: { kind: 'transition', selector: { ...redesigned.selector, transitionName: 'intro' } },
-			});
-			assert(transition.ok);
-			assert.deepEqual(transition.data.entity.properties, layoutPanel.transitions.at(-1));
-			assert((await runtime.closeSession({ sessionId: layoutReopened.data.sessionId })).ok);
-			const published = await publishRewardPreview(
+			const { after, afterFiles, preflight } = await verifyRewardPanelStates(
 				projectPath,
-				path.join(root, `reward-layout-${mode}-published`),
+				directory,
+				before,
+				beforeFiles,
+				runtime,
+				editRewardPanel,
 			);
-			const binary = await new NodeIO().readBinary(
-				published.files.find((file) => path.basename(file.path) === 'Main.fui').path,
-			);
-			const publishedPanel = binary
-				.getRoot()
-				.listPackages()
-				.find((pkg) => pkg.getName() === 'Main')
-				.listComponents()
-				.find((component) => component.getName() === 'RewardPanel');
-			assert.deepEqual([publishedPanel.getWidth(), publishedPanel.getHeight()], [420, 320]);
-			for (const node of publishedPanel.listChildren()) {
-				const expectedNode = layoutPanel.displayList.find((entry) => entry.name === node.getName());
-				assert.deepEqual(
-					[node.getX(), node.getY(), node.getWidth(), node.getHeight()],
-					[
-						expectedNode.position.x,
-						expectedNode.position.y,
-						expectedNode.size.width,
-						expectedNode.size.height,
-					],
-				);
-				if (node.getAutoSize)
-					assert.equal(
-						node.getAutoSize(),
-						0,
-						'Fixed text boxes must retain their width and center alignment',
-					);
-			}
-			const intro = publishedPanel.listTransitions().find((item) => item.getName() === 'intro');
-			assert(intro.getAutoPlay());
-			assert.equal(intro.getAutoPlayTimes(), 1);
-			assert.equal(intro.listItems().length, 2);
-			for (const [index, item] of intro.listItems().entries()) {
-				assert.equal(item.getTargetId(), '');
-				assert.equal(item.getActionType(), index === 0 ? 4 : 0);
-				assert.equal(item.getTime(), 0);
-				assert(
-					Math.abs(item.getDuration() / intro.getFps() - 0.4) < 0.000001,
-					'Published timing must be seconds, not UAM frames',
-				);
-				assert.deepEqual(item.getStartValue(), index === 0 ? ['0'] : ['0', '24']);
-				assert.deepEqual(item.getEndValue(), index === 0 ? ['1'] : ['0', '0']);
-			}
-			assert.deepEqual(
-				snapshot(directory),
-				redesignedFiles,
-				'Publishing outside the project must preserve source files',
+			await verifyRewardPanelLayoutAndPublish(
+				projectPath,
+				directory,
+				after,
+				afterFiles,
+				runtime,
+				preflight,
+				mode,
+				redesignRewardPanel,
+				publishRewardPreview,
 			);
 			await rewardCardSmoke(cardProjectPath, runtime, mode);
 		} finally {
@@ -823,11 +850,7 @@ async function rewardCardSmoke(projectPath, runtime, mode) {
 	);
 }
 
-export async function runtimeSmoke() {
-	assert(!process.env.NODE_PATH && !process.env.NODE_OPTIONS, 'Ambient Node resolution must be disabled');
-	for (const name of ['@openfairygui/test-utils', 'tsx', 'typescript'])
-		assert.throws(() => require.resolve(name), `Unexpected development dependency: ${name}`);
-	const expected = json(path.join(root, 'expected.json'));
+function verifyBackendEntryIdentityAndCliExternals() {
 	// Check the installed artifacts, including both dynamic import() and Node 22+ native require(esm).
 	for (const mode of ['esm', 'require-esm']) {
 		for (const order of [
@@ -879,6 +902,9 @@ export async function runtimeSmoke() {
 	}
 	assert(Buffer.byteLength(cliBundle) < 100_000, 'CLI unexpectedly contains a private runtime bundle');
 	console.log('[consumer] CLI external dependencies and Backend ESM/require(esm) entry identity PASS');
+}
+
+async function verifyInstalledPackageExports(expected) {
 	let esmCount = 0;
 	for (const source of expected) {
 		const directory = path.join(root, 'node_modules', source.name);
@@ -909,31 +935,10 @@ export async function runtimeSmoke() {
 			esmCount++;
 		}
 	}
-	const { createDemoProject } = await import('./examples/create-demo-project.mjs');
-	const { inspectAndValidate } = await import('./examples/node-inspect-validate/index.mjs');
-	const { editAndSave } = await import('./examples/revision-checked-edit-save/index.mjs');
-	const { inspectThroughMcp } = await import('./examples/mcp-stdio-client/index.mjs');
-	const { artifactSmoke } = await import('./artifact-eval.mjs');
-	await artifactSmoke();
-	await sessionReadSmoke();
-	const projectPath = await createDemoProject(root);
-	const projectRoot = path.dirname(projectPath);
-	const beforeFiles = snapshot(projectRoot);
-	const mcpExample = await inspectThroughMcp(projectPath);
-	assert.equal(mcpExample.session.dirty, false);
-	assert.equal(mcpExample.current.revision, 0);
-	assert.equal(mcpExample.preview.projectedRevision, 1);
-	assert.deepEqual(mcpExample.preview.impact.files, [
-		{ path: 'assets/Main/MainView.xml', kind: 'file', change: 'updated' },
-	]);
-	assert.deepEqual(snapshot(projectRoot), beforeFiles, 'The public MCP example must not apply or save its preview');
-	const report = await inspectAndValidate(projectPath);
-	assert.equal(report.validation.status, 'valid');
-	assert.equal(report.validation.complete, true);
-	assert.equal(report.inspection.totals.packages, 1);
-	assert.equal(report.inspection.totals.components, 1);
-	assert.equal(report.inspection.totals.displayObjects, 1);
-	assert.deepEqual(snapshot(projectRoot), beforeFiles, 'Inspection must not write to the project');
+	return esmCount;
+}
+
+async function verifyCliDocsAndDoctorSmoke(expected, projectPath, projectRoot, report) {
 	assert(cli(['--help']).includes('inspect'));
 	assert(cli(['inspect', '--help']).includes('--json'));
 	assert.equal(cli(['--version']).trim(), expected.find((entry) => entry.name === '@openfairygui/cli').version);
@@ -1028,6 +1033,16 @@ export async function runtimeSmoke() {
 	const badTempEnvelope = JSON.parse(badTemp.stdout);
 	assertCliEnvelope(badTempEnvelope, badTemp.status);
 	assert.equal(badTempEnvelope.result.checks.find((check) => check.id === 'temp-directory').status, 'error');
+	return expectedDocs;
+}
+
+async function verifyUnsupportedAndMissingDecoderSmoke(
+	projectRoot,
+	beforeFiles,
+	createDemoProject,
+	inspectThroughMcp,
+	editAndSave,
+) {
 	const { NodeIO } = await import('@openfairygui/core/node');
 	const { readProjectAsUam, liftDocumentToUamProject, writeProjectFromUam } = await import('@openfairygui/core');
 	const unsupportedPath = await createDemoProject(root);
@@ -1102,6 +1117,20 @@ export async function runtimeSmoke() {
 		beforeFiles,
 		'Product diagnosis and documentation must not change project files',
 	);
+	return unsupportedPath;
+}
+
+async function verifyEditSaveAndLockSmoke(
+	expected,
+	projectPath,
+	projectRoot,
+	beforeFiles,
+	unsupportedPath,
+	editAndSave,
+) {
+	const { NodeIO } = await import('@openfairygui/core/node');
+	const { readProjectAsUam } = await import('@openfairygui/core');
+	const { createNodeBackendRuntime } = await import('@openfairygui/backend/node');
 	assert.equal(
 		execFileSync(...bin('openfairygui', '@openfairygui/cli', ['--version']), { encoding: 'utf8' }).trim(),
 		expected[0].version,
@@ -1121,8 +1150,6 @@ export async function runtimeSmoke() {
 		['assets/Main/MainView.xml'],
 	);
 	assert.equal(JSON.parse(cli(['validate', projectRoot, '--json'])).result.status, 'valid');
-	const { createNodeBackendFileSystem, createNodeBackendRuntime } = await import('@openfairygui/backend/node');
-	const { BackendRuntime } = await import('@openfairygui/backend');
 	const runtime = createNodeBackendRuntime({ allowedProjectRoots: [projectRoot] });
 	const failureRuntime = createNodeBackendRuntime({ allowedProjectRoots: [path.dirname(unsupportedPath)] });
 	const afterFailure = await failureRuntime.openSession({ projectPath: unsupportedPath });
@@ -1162,6 +1189,13 @@ export async function runtimeSmoke() {
 	} finally {
 		assert((await runtime.closeSession({ sessionId: reopened.data.sessionId })).ok);
 	}
+}
+
+async function verifyEditRecoverySmoke(createDemoProject, editAndSave) {
+	const { NodeIO } = await import('@openfairygui/core/node');
+	const { readProjectAsUam } = await import('@openfairygui/core');
+	const { createNodeBackendFileSystem, createNodeBackendRuntime } = await import('@openfairygui/backend/node');
+	const { BackendRuntime } = await import('@openfairygui/backend');
 	for (const failureKind of ['invalid', 'incomplete', 'valid-but-incomplete', 'save']) {
 		const recoveryPath = await createDemoProject(root);
 		const recoveryRoot = path.dirname(recoveryPath);
@@ -1261,6 +1295,50 @@ export async function runtimeSmoke() {
 	console.log(
 		'[consumer] Edit recovery PASS: failed validation/write retain revision, dirty state, diagnostics and lock; explicit recovery saves the same session',
 	);
+}
+
+export async function runtimeSmoke() {
+	assert(!process.env.NODE_PATH && !process.env.NODE_OPTIONS, 'Ambient Node resolution must be disabled');
+	for (const name of ['@openfairygui/test-utils', 'tsx', 'typescript'])
+		assert.throws(() => require.resolve(name), `Unexpected development dependency: ${name}`);
+	const expected = json(path.join(root, 'expected.json'));
+	verifyBackendEntryIdentityAndCliExternals();
+	const esmCount = await verifyInstalledPackageExports(expected);
+	const { createDemoProject } = await import('./examples/create-demo-project.mjs');
+	const { inspectAndValidate } = await import('./examples/node-inspect-validate/index.mjs');
+	const { editAndSave } = await import('./examples/revision-checked-edit-save/index.mjs');
+	const { inspectThroughMcp } = await import('./examples/mcp-stdio-client/index.mjs');
+	const { artifactSmoke } = await import('./artifact-eval.mjs');
+	await artifactSmoke();
+	await sessionReadSmoke();
+	const projectPath = await createDemoProject(root);
+	const projectRoot = path.dirname(projectPath);
+	const beforeFiles = snapshot(projectRoot);
+	const mcpExample = await inspectThroughMcp(projectPath);
+	assert.equal(mcpExample.session.dirty, false);
+	assert.equal(mcpExample.current.revision, 0);
+	assert.equal(mcpExample.preview.projectedRevision, 1);
+	assert.deepEqual(mcpExample.preview.impact.files, [
+		{ path: 'assets/Main/MainView.xml', kind: 'file', change: 'updated' },
+	]);
+	assert.deepEqual(snapshot(projectRoot), beforeFiles, 'The public MCP example must not apply or save its preview');
+	const report = await inspectAndValidate(projectPath);
+	assert.equal(report.validation.status, 'valid');
+	assert.equal(report.validation.complete, true);
+	assert.equal(report.inspection.totals.packages, 1);
+	assert.equal(report.inspection.totals.components, 1);
+	assert.equal(report.inspection.totals.displayObjects, 1);
+	assert.deepEqual(snapshot(projectRoot), beforeFiles, 'Inspection must not write to the project');
+	const expectedDocs = await verifyCliDocsAndDoctorSmoke(expected, projectPath, projectRoot, report);
+	const unsupportedPath = await verifyUnsupportedAndMissingDecoderSmoke(
+		projectRoot,
+		beforeFiles,
+		createDemoProject,
+		inspectThroughMcp,
+		editAndSave,
+	);
+	await verifyEditSaveAndLockSmoke(expected, projectPath, projectRoot, beforeFiles, unsupportedPath, editAndSave);
+	await verifyEditRecoverySmoke(createDemoProject, editAndSave);
 	const mcp = await import('@openfairygui/mcp');
 	await mcpSmoke(
 		expected.find((entry) => entry.name === '@openfairygui/mcp').version,

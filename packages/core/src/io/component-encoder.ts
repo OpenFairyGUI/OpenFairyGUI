@@ -7,15 +7,15 @@ import type { Document } from '../document.js';
 import type { Component } from '../properties/component.js';
 import type { Package } from '../properties/package.js';
 import {
-	_writeAdvancedProps,
-	_writeComponentHeader,
-	_writeComponentRelations,
-	_writeComponentScrollPane,
-	_writeControllers,
-	_writeExtensionDef,
+	writeAdvancedProps,
+	writeComponentHeader,
+	writeComponentRelations,
+	writeComponentScrollPane,
+	writeControllers,
+	writeExtensionDef,
 } from './component-encoder-behavior.js';
-import { _writeDisplayList } from './component-encoder-child.js';
-import { _writeTransitions } from './component-encoder-transition-gear.js';
+import { writeDisplayList } from './component-encoder-child.js';
+import { writeTransitions } from './component-encoder-transition-gear.js';
 import { WriteBuffer } from './write-buffer.js';
 
 const BLOCK_COUNT = 8;
@@ -42,31 +42,31 @@ export function encodeComponent(
 
 	// --- Block 0: Component header ---
 	const block0Offset = buf.pos - indexTablePos;
-	_writeComponentHeader(buf, comp);
+	writeComponentHeader(buf, comp);
 
 	// --- Block 1: Controllers ---
 	const block1Offset = buf.pos - indexTablePos;
-	_writeControllers(buf, comp, version);
+	writeControllers(buf, comp, version);
 
 	// --- Block 2: Display list ---
 	const block2Offset = buf.pos - indexTablePos;
-	_writeDisplayList(buf, comp, doc, context, version);
+	writeDisplayList(buf, comp, doc, context, version);
 
 	// --- Block 3: Component-level relations ---
 	const block3Offset = buf.pos - indexTablePos;
-	_writeComponentRelations(buf, comp);
+	writeComponentRelations(buf, comp);
 
 	// --- Block 4: Advanced properties ---
 	const block4Offset = buf.pos - indexTablePos;
-	_writeAdvancedProps(buf, comp, context, version);
+	writeAdvancedProps(buf, comp, context, version);
 
 	// --- Block 5: Transitions ---
 	const block5Offset = buf.pos - indexTablePos;
-	_writeTransitions(buf, comp, context, version);
+	writeTransitions(buf, comp, context, version);
 
 	// --- Block 6: Extension definition (Button/Label/ComboBox/etc.) ---
 	const block6Start = buf.pos;
-	_writeExtensionDef(buf, comp, context, version);
+	writeExtensionDef(buf, comp, context, version);
 	const block6Offset = buf.pos > block6Start ? block6Start - indexTablePos : 0;
 
 	// Block 7: ScrollPane (when component has overflow=scroll)
@@ -75,7 +75,7 @@ export function encodeComponent(
 	if (compOverflow === 2) {
 		// scroll
 		block7Offset = buf.pos - indexTablePos;
-		_writeComponentScrollPane(buf, comp, context);
+		writeComponentScrollPane(buf, comp, context);
 	}
 
 	// Patch offsets (uint32)
