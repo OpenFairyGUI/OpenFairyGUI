@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { createNodeBackendRuntime, disposeBackendRuntime } from '@openfairygui/backend/node';
+import type { UamComponentExtensionRegistryInput } from '@openfairygui/core/uam';
 import { createRequire } from 'node:module';
 import { z } from 'zod';
 import { getInstalledDocumentationIndex, readInstalledDocumentation } from '@openfairygui/backend/docs';
@@ -60,6 +61,8 @@ export interface CreateOpenFairyGuiMcpServerOptions {
 	runtime?: OpenFairyGuiBackendRuntime;
 	/** Filesystem roots exposed by the default Node backend runtime. Defaults to process.cwd(). */
 	allowedProjectRoots?: readonly string[];
+	/** Host-supplied data-only custom component extension registrations for the default Node backend runtime. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 	name?: string;
 	version?: string;
 	/** Host guidance returned by the SDK initialize handshake. */
@@ -78,6 +81,9 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 		? null
 		: createNodeBackendRuntime({
 				allowedProjectRoots: options.allowedProjectRoots ?? [process.cwd()],
+				...(options.componentExtensions !== undefined
+					? { componentExtensions: options.componentExtensions }
+					: {}),
 			});
 	const runtime: OpenFairyGuiBackendRuntime = options.runtime ?? ownedRuntime!;
 	const trackedSessions = new Set<string>();

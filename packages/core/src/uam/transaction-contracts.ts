@@ -27,6 +27,12 @@ import type {
 } from './model.js';
 import type { ProjectSettings } from '../types/settings.js';
 import type { UAM_SUPPORTED_TRANSACTION_SCOPE } from './model.js';
+import type { UamComponentExtensionRegistryInput } from './component-extensions.js';
+
+export interface UamTransactionOptions {
+	/** Optional host-injected registry validating custom component extension IDs and built-in base types. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
+}
 
 export interface UamResourceSelector {
 	packageId: string;
@@ -194,6 +200,45 @@ export interface SetImageResourcePropsOperation extends UamTransactionOperationB
 	kind: 'setImageResourceProps';
 	selector: UamResourceSelector;
 	props: UamImageResourceProperties;
+}
+
+export interface UamMovieClipResourcePropsUpdate {
+	/** Canonical atlas slot index, "alone", "alone_npot", "alone_mof", or empty string for default inheritance. */
+	textureSetMode?: string;
+	smoothing?: boolean;
+}
+
+export interface SetMovieClipResourcePropsOperation extends UamTransactionOperationBase {
+	kind: 'setMovieClipResourceProps';
+	selector: UamResourceSelector;
+	props: UamMovieClipResourcePropsUpdate;
+}
+
+export type UamFontRenderMode = '' | 'smooth' | 'smooth_hinted' | 'raster_hinted' | 'sdfaa';
+
+export interface UamFontResourcePropsUpdate {
+	/** Same-package ImageResource ID for bitmap fonts (.fnt); empty string clears the texture binding. */
+	textureId?: string;
+	/** Engine font render mode for external TTF/TTC/OTF fonts; empty string clears the override. */
+	renderMode?: UamFontRenderMode;
+	/** Sample point size for external TTF/TTC/OTF fonts (non-negative integer; 0 clears the override). */
+	samplePointSize?: number;
+}
+
+export interface SetFontResourcePropsOperation extends UamTransactionOperationBase {
+	kind: 'setFontResourceProps';
+	selector: UamResourceSelector;
+	props: UamFontResourcePropsUpdate;
+}
+
+export interface RetargetResourceReferencesOperation extends UamTransactionOperationBase {
+	kind: 'retargetResourceReferences';
+	from: UamResourceSelector;
+	to: UamResourceSelector;
+	/** Optional exact reference paths restricting retargeting to a deterministic subset (enables exact Undo inversion). */
+	paths?: string[];
+	/** Optional guard rejecting stale scans when the matched retargetable reference count differs. */
+	expectedReferenceCount?: number;
 }
 
 export interface AddResourceOperation extends UamTransactionOperationBase {
@@ -384,6 +429,9 @@ export type UamTransactionOperation =
 	| MoveResourceFolderOperation
 	| RemoveResourceFolderOperation
 	| SetImageResourcePropsOperation
+	| SetMovieClipResourcePropsOperation
+	| SetFontResourcePropsOperation
+	| RetargetResourceReferencesOperation
 	| AddResourceOperation
 	| AddBranchOperation
 	| RenameBranchOperation
@@ -481,6 +529,9 @@ export type UamTransactionSupportIssueCode =
 	| 'package_referenced'
 	| 'component_referenced'
 	| 'component_has_package_dependencies'
+	| 'invalid_component_extension_registry'
+	| 'unknown_component_extension'
+	| 'component_extension_base_mismatch'
 	| 'unsupported_operation_batch';
 
 export interface UamTransactionSupportIssue {

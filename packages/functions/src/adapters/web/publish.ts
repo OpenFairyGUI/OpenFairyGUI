@@ -1,7 +1,8 @@
-import { type Document, type ILogger, ProjectType } from '@openfairygui/core';
+import { type Document, type ILogger, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
 import type { AtlasOptions } from '../../atlas.js';
 import { resolveCodeGenerationSettings } from '../../codegen.js';
 import { publish } from '../../publish.js';
+import { validateDocumentComponentExtensions } from '../../publish/component-extensions.js';
 import type { PublishFileSystem, PublishOutputFileSystem, PublishSourceFileSystem } from '../../publish/contracts.js';
 import { resolvePublishOptions } from '../../publish/options.js';
 import { assertBrowserImageSupport, createBrowserImageEncoder } from './raster.js';
@@ -37,12 +38,19 @@ export interface BrowserPublishOptions {
 	packages?: string[];
 	branch?: string;
 	atlas?: BrowserPublishAtlasOptions;
+	/** Optional host-injected custom component extension registry validated before writing output. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 export interface BrowserPublishDiagnostic {
 	level: 'debug' | 'info' | 'warning' | 'error';
 	message: string;
-	code?: 'unsupported_publish_setting' | 'publish_failed';
+	code?:
+		| 'unsupported_publish_setting'
+		| 'invalid_component_extension_registry'
+		| 'unknown_component_extension'
+		| 'component_extension_base_mismatch'
+		| 'publish_failed';
 	setting?: string;
 	path?: string;
 }
@@ -148,6 +156,30 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 		const selectedPackages = root
 			.listPackages()
 			.filter((pkg) => !selectedPackageNames || selectedPackageNames.has(pkg.getName()));
+		if (options.componentExtensions !== undefined) {
+			const publishSettings = root.getSettings?.().publish;
+			const includeBranches = ((publishSettings?.branchProcessing as number | undefined) ?? 0) === 0;
+			const validated = validateDocumentComponentExtensions(
+				options.document,
+				selectedPackages,
+				options.componentExtensions,
+				{
+					includeBranches,
+					activeBranch: includeBranches ? '' : (options.branch ?? ''),
+				},
+			);
+			if (validated.issues.length > 0) {
+				for (const issue of validated.issues) {
+					diagnostics.push({
+						level: 'error',
+						code: issue.code,
+						path: issue.path,
+						message: issue.message,
+					});
+				}
+				return toResult(false, files, diagnostics);
+			}
+		}
 		if (resolveCodeGenerationSettings(options.document).allowGenCode) {
 			const packageIndex = selectedPackages.findIndex((pkg) => pkg.getGenCode());
 			if (packageIndex >= 0) {
@@ -182,6 +214,9 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 				fs: outputFileSystem,
 				plugins: [],
 				codeGeneration: false,
+				...(options.componentExtensions !== undefined
+					? { componentExtensions: options.componentExtensions }
+					: {}),
 			}),
 		);
 

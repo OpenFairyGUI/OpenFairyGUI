@@ -1,10 +1,16 @@
 import { clearBrowserRasterValidation, prepareBrowserRasterValidation } from '../utils/image-info.js';
 import type { UamProject } from './model.js';
 import { normalizeUamProject } from './normalize.js';
-import { UamTransactionError, type UamTransactionOperation } from './transaction-contracts.js';
+import {
+	UamTransactionError,
+	type UamTransactionOperation,
+	type UamTransactionOptions,
+} from './transaction-contracts.js';
+import { resolveComponentExtensionRegistry } from './component-extensions.js';
 import {
 	assertNormalizedTransactionSupportedAndProject,
 	assertTransactionOperationShapes,
+	collectTransactionComponentExtensionIssues,
 } from './transaction-preflight.js';
 import { asTransactionError, findProjectedResource } from './transaction-shared.js';
 import { applyUamNativeOperations, canApplyOperationsInUam } from './transaction-uam-apply.js';
@@ -18,10 +24,12 @@ export {
 
 export class UamTransaction {
 	private readonly baseline: UamProject;
+	private readonly options?: UamTransactionOptions;
 	private readonly operations: UamTransactionOperation[] = [];
 
-	public constructor(project: UamProject) {
+	public constructor(project: UamProject, options?: UamTransactionOptions) {
 		this.baseline = normalizeUamProject(project);
+		this.options = options;
 	}
 
 	public add(operation: UamTransactionOperation): this {
@@ -39,12 +47,12 @@ export class UamTransaction {
 	}
 
 	public commit(): UamProject {
-		return applyUamTransaction(this.baseline, this.operations);
+		return applyUamTransaction(this.baseline, this.operations, this.options);
 	}
 }
 
-export function createUamTransaction(project: UamProject): UamTransaction {
-	return new UamTransaction(project);
+export function createUamTransaction(project: UamProject, options?: UamTransactionOptions): UamTransaction {
+	return new UamTransaction(project, options);
 }
 
 /** Transactions only fail with UamTransactionError; an unexpected exception is an execution failure, not a crash. */
@@ -52,16 +60,24 @@ function asExecutionFailure(error: unknown): UamTransactionError {
 	return error instanceof UamTransactionError ? error : asTransactionError(error, { code: 'execution_failure' });
 }
 
-function applyNormalizedUamTransaction(baseline: UamProject, operations: UamTransactionOperation[]): UamProject {
+function applyNormalizedUamTransaction(
+	baseline: UamProject,
+	operations: UamTransactionOperation[],
+	options?: UamTransactionOptions,
+): UamProject {
 	try {
-		return applyCheckedUamTransaction(baseline, operations);
+		return applyCheckedUamTransaction(baseline, operations, options);
 	} catch (error) {
 		throw asExecutionFailure(error);
 	}
 }
 
-function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransactionOperation[]): UamProject {
-	const projected = assertNormalizedTransactionSupportedAndProject(baseline, operations);
+function applyCheckedUamTransaction(
+	baseline: UamProject,
+	operations: UamTransactionOperation[],
+	options?: UamTransactionOptions,
+): UamProject {
+	const projected = assertNormalizedTransactionSupportedAndProject(baseline, operations, options);
 	if (canApplyOperationsInUam(operations)) {
 		return projected ?? applyUamNativeOperations(baseline, operations, { cloneBytes: false });
 	}
@@ -91,23 +107,43 @@ function applyCheckedUamTransaction(baseline: UamProject, operations: UamTransac
 			},
 		);
 	}
+	if (options?.componentExtensions !== undefined) {
+		const resolved = resolveComponentExtensionRegistry(options.componentExtensions);
+		const extensionIssues = resolved.registry
+			? collectTransactionComponentExtensionIssues(baseline, result, operations, resolved.registry)
+			: [];
+		if (extensionIssues.length > 0) {
+			throw new UamTransactionError(
+				`Phase A transaction support check failed:\n${extensionIssues.map((issue) => `- ${issue.path}: ${issue.message}`).join('\n')}`,
+				{
+					code: 'transaction_unsupported',
+					issues: extensionIssues,
+				},
+			);
+		}
+	}
 
 	return result;
 }
 
-export function applyUamTransaction(project: UamProject, operations: UamTransactionOperation[]): UamProject {
+export function applyUamTransaction(
+	project: UamProject,
+	operations: UamTransactionOperation[],
+	options?: UamTransactionOptions,
+): UamProject {
 	let baseline: UamProject;
 	try {
 		baseline = normalizeUamProject(project);
 	} catch (error) {
 		throw asExecutionFailure(error);
 	}
-	return applyNormalizedUamTransaction(baseline, operations);
+	return applyNormalizedUamTransaction(baseline, operations, options);
 }
 
 export async function applyUamTransactionAsync(
 	project: UamProject,
 	operations: UamTransactionOperation[],
+	options?: UamTransactionOptions,
 ): Promise<UamProject> {
 	// Byte preparation reads operations before Phase A, so it needs the contract envelope first.
 	try {
@@ -116,7 +152,7 @@ export async function applyUamTransactionAsync(
 		throw asExecutionFailure(error);
 	}
 	if (typeof Worker !== 'function' || !operations.some((operation) => operation.kind === 'replaceResourceBytes'))
-		return applyUamTransaction(project, operations);
+		return applyUamTransaction(project, operations, options);
 	let safeProject: UamProject;
 	try {
 		safeProject = normalizeUamProject(project);
@@ -143,7 +179,7 @@ export async function applyUamTransactionAsync(
 	}
 	for (const bytes of imageBytes) await prepareBrowserRasterValidation(bytes);
 	try {
-		return applyNormalizedUamTransaction(safeProject, safeOperations);
+		return applyNormalizedUamTransaction(safeProject, safeOperations, options);
 	} finally {
 		for (const bytes of imageBytes) clearBrowserRasterValidation(bytes);
 	}

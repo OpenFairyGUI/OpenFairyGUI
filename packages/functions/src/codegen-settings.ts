@@ -1,4 +1,4 @@
-import { type Document, type Package, ProjectType } from '@openfairygui/core';
+import { type Document, type Package, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
 import type { LoadedPlugin } from './plugins/types.js';
 import { dirname, expandPathVariables, isAbsolutePathLike, trimTrailingSlashes } from './path-utils.js';
 import type { PublishFileSystem } from './publish/contracts.js';
@@ -13,6 +13,8 @@ export interface PublishCodeGenerationOptions {
 	fs: PublishFileSystem;
 	packages: Package[];
 	plugins?: LoadedPlugin[];
+	/** Optional host-injected custom component extension registry. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }
 
 export interface ResolvedPackageCodegenPlan {

@@ -234,6 +234,33 @@ export const BACKEND_DIAGNOSTIC_GUIDES = [
 	{ code: 'invalid_component_index', owners: ['core.transaction'], remediation: payload },
 	{ code: 'invalid_component_move', owners: ['core.transaction'], remediation: payload },
 	{ code: 'invalid_uam', owners: ['core.transaction', 'core.validation'], remediation: payload },
+	{
+		code: 'invalid_component_extension_registry',
+		owners: ['core.transaction', 'core.validation'],
+		remediation: {
+			kind: 'host-action',
+			message:
+				'Ask the host to fix the configured componentExtensions registry (unique valid IDs, no built-in extension collisions, valid displayName and baseExtensionType), then revalidate or retry. Never silently drop custom extensions.',
+		},
+	},
+	{
+		code: 'unknown_component_extension',
+		owners: ['core.transaction', 'core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Inspect capabilities.authoring.componentExtensions and the diagnostic path. Use a registered customExtensionId or ask the host to register the custom extension before editing or validating. Never drop customExtensionId silently.',
+		},
+	},
+	{
+		code: 'component_extension_base_mismatch',
+		owners: ['core.transaction', 'core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Inspect capabilities.authoring.componentExtensions and align component extensionType and instanceProperties with the registered baseExtensionType before preflighting again.',
+		},
+	},
 	{ code: 'project_settings_unchanged', owners: ['core.transaction'], remediation: unchanged },
 	{ code: 'package_settings_unchanged', owners: ['core.transaction'], remediation: unchanged },
 	{ code: 'display_node_props_unchanged', owners: ['core.transaction'], remediation: unchanged },

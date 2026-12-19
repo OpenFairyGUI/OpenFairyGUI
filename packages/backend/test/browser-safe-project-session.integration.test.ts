@@ -4345,3 +4345,229 @@ for (const method of ['applyTransaction', 'preflightTransaction'] as const) {
 		}
 	});
 }
+
+test('browser-safe MovieClip and Font property transactions support queryEntity font projection, save/reload, inverse, and preflight rejection', async (t) => {
+	const storage = new MemoryBrowserStorage();
+	const fileSystem = createBackendStorageFileSystem(storage);
+	const project = createBackendFixtureProject();
+	const jtaBytes = createTestMovieClipJta(102, { width: 24, height: 18 });
+	const img001 = project.packages[0]!.resources.find((resource) => resource.id === 'img001');
+	if (img001?.kind !== 'image') {
+		t.fail('expected fixture image');
+		return;
+	}
+	project.packages[0]!.resources.push(
+		{
+			...structuredClone(img001),
+			id: 'img002',
+			name: 'font-sheet',
+			fileName: 'font-sheet.png',
+		},
+		createMovieClipResource('mc001', 'spinner.jta', jtaBytes, true),
+		{
+			kind: 'font',
+			id: 'bmf001',
+			name: 'ScoreFont',
+			path: '/font/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'ScoreFont.fnt',
+			metadata: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
+			sourceBytes: new TextEncoder().encode('info face="Score" size=24\ncommon lineHeight=24\nchars count=0\n'),
+		},
+		{
+			kind: 'font',
+			id: 'ttf001',
+			name: 'LiberationSans',
+			path: '/font/',
+			exported: false,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'LiberationSans.ttf',
+			metadata: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
+			sourceBytes: new Uint8Array([0, 1, 0, 0]),
+		},
+	);
+
+	const runtime = new BackendRuntime();
+	const opened = runtime.openProjectSession({
+		project,
+		storage: { fileSystem, fairyPath: 'ResourceProps/Project.fairy' },
+	});
+	t.true(opened.ok);
+	if (!opened.ok) return;
+	const sessionId = opened.data.sessionId;
+
+	// queryEntity & queryEntities expose typed font properties without leaking raw metadata.
+	const queriedBm = runtime.queryEntity({
+		sessionId,
+		target: { kind: 'resource', selector: { packageId: 'pkg001', resourceId: 'bmf001' } },
+	});
+	t.true(queriedBm.ok);
+	if (!queriedBm.ok || queriedBm.data.entity.kind !== 'resource') return;
+	t.is(queriedBm.data.entity.properties.kind, 'font');
+	if (queriedBm.data.entity.properties.kind !== 'font') return;
+	t.deepEqual(queriedBm.data.entity.properties.font, { textureId: '', renderMode: '', samplePointSize: 0 });
+	t.false(Object.hasOwn(queriedBm.data.entity.properties, 'metadata'));
+
+	// Invalid preflight/apply leaves revision, dirty state, and storage unchanged.
+	for (const [operation, expectedCode] of [
+		[
+			{
+				kind: 'setMovieClipResourceProps' as const,
+				selector: { packageId: 'pkg001', resourceId: 'mc001' },
+				props: { textureSetMode: 'default' },
+			},
+			'invalid_resource_payload',
+		],
+		[
+			{
+				kind: 'setFontResourceProps' as const,
+				selector: { packageId: 'pkg001', resourceId: 'bmf001' },
+				props: { textureId: 'missingImg' },
+			},
+			'invalid_resource_reference',
+		],
+		[
+			{
+				kind: 'setFontResourceProps' as const,
+				selector: { packageId: 'pkg001', resourceId: 'ttf001' },
+				props: { textureId: 'img002' },
+			},
+			'invalid_resource_payload',
+		],
+	] as const) {
+		const rejected = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: 0,
+			operations: [operation],
+		});
+		t.false(rejected.ok);
+		if (rejected.ok) return;
+		t.is(rejected.meta.diagnostics[0]?.code, expectedCode);
+		const failure = backendFailure(rejected);
+		t.is(failure.session?.revision, 0);
+		t.false(failure.session?.dirty ?? true);
+	}
+
+	const forwardOps = [
+		{
+			kind: 'setMovieClipResourceProps' as const,
+			selector: { packageId: 'pkg001', resourceId: 'mc001' },
+			props: { textureSetMode: 'alone_npot', smoothing: false },
+		},
+		{
+			kind: 'setFontResourceProps' as const,
+			selector: { packageId: 'pkg001', resourceId: 'bmf001' },
+			props: { textureId: 'img002' },
+		},
+		{
+			kind: 'setFontResourceProps' as const,
+			selector: { packageId: 'pkg001', resourceId: 'ttf001' },
+			props: { renderMode: 'sdfaa' as const, samplePointSize: 60 },
+		},
+	];
+	const preview = await runtime.preflightTransaction({ sessionId, expectedRevision: 0, operations: forwardOps });
+	t.true(preview.ok);
+	const applied = await runtime.applyTransaction({ sessionId, expectedRevision: 0, operations: forwardOps });
+	t.true(applied.ok);
+	if (!applied.ok) return;
+	t.is(applied.data.revision, 1);
+	t.true((await runtime.saveSession({ sessionId, expectedRevision: 1 })).ok);
+
+	// Batch query reflects updated MovieClip and Font properties.
+	const batch = runtime.queryEntities({
+		sessionId,
+		targets: [
+			{ kind: 'resource', selector: { packageId: 'pkg001', resourceId: 'mc001' } },
+			{ kind: 'resource', selector: { packageId: 'pkg001', resourceId: 'bmf001' } },
+			{ kind: 'resource', selector: { packageId: 'pkg001', resourceId: 'ttf001' } },
+		],
+	});
+	t.true(batch.ok);
+	if (!batch.ok) return;
+	const [mcEntry, bmEntry, ttfEntry] = batch.data.results;
+	t.true(mcEntry?.ok && mcEntry.entity.kind === 'resource' && mcEntry.entity.properties.kind === 'movieClip');
+	if (mcEntry?.ok && mcEntry.entity.kind === 'resource' && mcEntry.entity.properties.kind === 'movieClip') {
+		t.is(mcEntry.entity.properties.movieClip.textureSetMode, 'alone_npot');
+		t.false(mcEntry.entity.properties.movieClip.smoothing);
+	}
+	t.true(bmEntry?.ok && bmEntry.entity.kind === 'resource' && bmEntry.entity.properties.kind === 'font');
+	if (bmEntry?.ok && bmEntry.entity.kind === 'resource' && bmEntry.entity.properties.kind === 'font') {
+		t.deepEqual(bmEntry.entity.properties.font, { textureId: 'img002', renderMode: '', samplePointSize: 0 });
+	}
+	t.true(ttfEntry?.ok && ttfEntry.entity.kind === 'resource' && ttfEntry.entity.properties.kind === 'font');
+	if (ttfEntry?.ok && ttfEntry.entity.kind === 'resource' && ttfEntry.entity.properties.kind === 'font') {
+		t.deepEqual(ttfEntry.entity.properties.font, { textureId: '', renderMode: 'sdfaa', samplePointSize: 60 });
+	}
+
+	// Reopening from storage preserves full UAM fidelity.
+	const pkgXml = await storage.readFile('ResourceProps/assets/Main/package.xml');
+	t.regex(pkgXml, /<movieclip[^>]*id="mc001"[^>]*atlas="alone_npot"[^>]*smoothing="false"/);
+	t.regex(pkgXml, /<font[^>]*id="bmf001"[^>]*texture="img002"/);
+	t.regex(pkgXml, /<font[^>]*id="ttf001"[^>]*renderMode="sdfaa"[^>]*samplePointSize="60"/);
+
+	// Inverse restores original state across save/reload.
+	const inverse = await runtime.applyTransaction({
+		sessionId,
+		expectedRevision: 1,
+		operations: [
+			{
+				kind: 'setMovieClipResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'mc001' },
+				props: { textureSetMode: '', smoothing: true },
+			},
+			{
+				kind: 'setFontResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'bmf001' },
+				props: { textureId: '' },
+			},
+			{
+				kind: 'setFontResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'ttf001' },
+				props: { renderMode: '', samplePointSize: 0 },
+			},
+		],
+	});
+	t.true(inverse.ok);
+	t.true((await runtime.saveSession({ sessionId, expectedRevision: 2 })).ok);
+	const restoredXml = await storage.readFile('ResourceProps/assets/Main/package.xml');
+	t.notRegex(restoredXml, /<movieclip[^>]*id="mc001"[^>]*atlas=/);
+	t.notRegex(restoredXml, /<movieclip[^>]*id="mc001"[^>]*smoothing=/);
+	t.notRegex(restoredXml, /<font[^>]*id="bmf001"[^>]*texture=/);
+	t.notRegex(restoredXml, /<font[^>]*id="ttf001"[^>]*renderMode=/);
+	t.notRegex(restoredXml, /<font[^>]*id="ttf001"[^>]*samplePointSize=/);
+
+	const reopenedRuntime = new BackendRuntime({ fileSystem });
+	const reopened = await reopenedRuntime.openSession({ projectPath: 'ResourceProps/Project.fairy' });
+	t.true(reopened.ok);
+	if (reopened.ok) {
+		t.is(reopened.data.uamFidelity, 'full');
+		await reopenedRuntime.closeSession({ sessionId: reopened.data.sessionId });
+	}
+});

@@ -1,4 +1,4 @@
-import type { Document } from '@openfairygui/core';
+import { resolveComponentExtensionRegistry, type Document } from '@openfairygui/core';
 import { formatPluginError, shouldAbortPluginFailure } from './plugins/types.js';
 import { generatePackageCode } from './codegen-output.js';
 import {
@@ -50,6 +50,15 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 		}
 	}
 
+	let componentExtensions: ReturnType<typeof resolveComponentExtensionRegistry>['registry'];
+	if (options.componentExtensions !== undefined) {
+		const resolvedRegistry = resolveComponentExtensionRegistry(options.componentExtensions);
+		if (resolvedRegistry.issues.length > 0) {
+			throw new Error(`publish: Invalid component extension registry: ${resolvedRegistry.issues[0]!.message}`);
+		}
+		componentExtensions = resolvedRegistry.registry;
+	}
+
 	for (const pkg of options.packages) {
 		if (!pkg.getGenCode()) continue;
 
@@ -68,7 +77,7 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 			continue;
 		}
 
-		await generatePackageCode(doc, pkg, plan, options.fs);
+		await generatePackageCode(doc, pkg, plan, options.fs, componentExtensions);
 		logger.info(`publish: Generated code for package "${pkg.getName()}" into ${plan.outputDir}`);
 	}
 }

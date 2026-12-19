@@ -92,6 +92,9 @@ export function isUamNativeOperation(operation: UamTransactionOperation): boolea
 		operation.kind === 'setResourceFolderAtlas' ||
 		operation.kind === 'setResourceExported' ||
 		operation.kind === 'setImageResourceProps' ||
+		operation.kind === 'setMovieClipResourceProps' ||
+		operation.kind === 'setFontResourceProps' ||
+		operation.kind === 'retargetResourceReferences' ||
 		isResourceFolderLifecycleOperation(operation) ||
 		isResourceLifecycleOperation(operation) ||
 		isLifecycleOperation(operation) ||
@@ -240,6 +243,24 @@ export function findProjectedResource(
 			}
 			if (operation.kind === 'setImageResourceProps' && resource?.kind === 'image') {
 				resource = { ...resource, image: structuredClone(operation.props) };
+			}
+			if (operation.kind === 'setMovieClipResourceProps' && resource?.kind === 'movieClip') {
+				const movieClip = { ...resource.movieClip };
+				if (operation.props.textureSetMode !== undefined) {
+					if (operation.props.textureSetMode) movieClip.textureSetMode = operation.props.textureSetMode;
+					else delete movieClip.textureSetMode;
+				}
+				if (operation.props.smoothing !== undefined) movieClip.smoothing = operation.props.smoothing;
+				resource = { ...resource, movieClip };
+			}
+			if (operation.kind === 'setFontResourceProps' && resource?.kind === 'font') {
+				const metadata: Record<string, unknown> =
+					resource.metadata && typeof resource.metadata === 'object' ? { ...resource.metadata } : {};
+				if (operation.props.textureId !== undefined) metadata.textureId = operation.props.textureId;
+				if (operation.props.renderMode !== undefined) metadata.renderMode = operation.props.renderMode;
+				if (operation.props.samplePointSize !== undefined)
+					metadata.samplePointSize = operation.props.samplePointSize;
+				resource = { ...resource, metadata };
 			}
 		}
 	}

@@ -91,7 +91,7 @@ function detachSharedByteViews(value: unknown, seen = new WeakSet<object>()): vo
 
 export class AuthoringService {
 	public constructor(
-		private readonly context: Pick<BackendContext, 'capabilities'> & {
+		private readonly context: Pick<BackendContext, 'capabilities' | 'componentExtensions'> & {
 			sessions: Pick<BackendContext['sessions'], 'get'>;
 		},
 		private readonly sessionOperations: SessionOperationQueue,
@@ -126,6 +126,9 @@ export class AuthoringService {
 			const result = await applyUamTransactionAppAsync({
 				project: session.project,
 				operations: queuedInput.operations,
+				...(this.context.componentExtensions !== undefined
+					? { componentExtensions: this.context.componentExtensions }
+					: {}),
 			});
 			if (this.context.sessions.get(queuedInput.sessionId) !== session || session.closed) {
 				return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
@@ -204,6 +207,9 @@ export class AuthoringService {
 		const result = await applyUamTransactionAppAsync({
 			project: session.project,
 			operations: input.operations,
+			...(this.context.componentExtensions !== undefined
+				? { componentExtensions: this.context.componentExtensions }
+				: {}),
 		});
 		if (this.context.sessions.get(input.sessionId) !== session || session.closed) {
 			return failure('authoring', startedAt, createSessionNotFoundError(input.sessionId));

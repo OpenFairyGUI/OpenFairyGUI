@@ -108,6 +108,14 @@ export const OPENFAIRYGUI_BACKEND_TOOL_METADATA = [
 		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 	},
 	{
+		name: 'openfairygui_backend_query_resource_references',
+		backendMethod: 'queryResourceReferences',
+		title: 'Query Inbound Resource References',
+		description:
+			'List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths and an explicit limit (default 500, max 2000). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.',
+		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+	},
+	{
 		name: 'openfairygui_backend_read_session_state',
 		backendMethod: 'readSessionState',
 		title: 'Read Session State',

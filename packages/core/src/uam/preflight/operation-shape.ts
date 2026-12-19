@@ -18,7 +18,7 @@ import { validatePayloadSchema } from './payload-schema.js';
 import { pushSupportIssue } from './support.js';
 import { isPlainRecord } from './values.js';
 
-type ShapeCheck = 'string' | 'boolean' | 'number' | 'bytes' | 'object';
+type ShapeCheck = 'string' | 'boolean' | 'number' | 'bytes' | 'object' | 'stringArray';
 
 const EXPECTED: Record<ShapeCheck, string> = {
 	string: 'a string',
@@ -26,6 +26,7 @@ const EXPECTED: Record<ShapeCheck, string> = {
 	number: 'a number',
 	bytes: 'a Uint8Array',
 	object: 'an object',
+	stringArray: 'an array of strings',
 };
 
 interface FieldRule<T> {
@@ -91,6 +92,7 @@ function shape<T>(fields: FieldRules<T>): Rule<T> {
 }
 
 const text = rule<string>('string');
+const textList = rule<string[]>('stringArray');
 const flag = rule<boolean>('boolean');
 const count = rule<number>('number');
 const bytes = rule<Uint8Array>('bytes');
@@ -170,6 +172,14 @@ const OPERATION_FIELDS: OperationFields = {
 	moveResourceFolder: { selector: folderSelector, toPath: text },
 	removeResourceFolder: { selector: folderSelector },
 	setImageResourceProps: { selector: resourceSelector, props: resourceProps },
+	setMovieClipResourceProps: { selector: resourceSelector, props: resourceProps },
+	setFontResourceProps: { selector: resourceSelector, props: resourceProps },
+	retargetResourceReferences: {
+		from: resourceSelector,
+		to: resourceSelector,
+		paths: optional(textList),
+		expectedReferenceCount: optional(count),
+	},
 	addResource: { selector: packageSelector, resource: assetResource, atIndex: optional(count) },
 	addBranch: { branch: text },
 	renameBranch: { selector: branchSelector, newName: text },
@@ -218,6 +228,8 @@ function matches(value: unknown, field: FieldRule<never>): boolean {
 			return value instanceof Uint8Array;
 		case 'object':
 			return isPlainRecord(value);
+		case 'stringArray':
+			return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 	}
 }
 

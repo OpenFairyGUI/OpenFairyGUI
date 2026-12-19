@@ -1,4 +1,4 @@
-import type { Document, Package } from '@openfairygui/core';
+import type { Document, Package, UamComponentExtensionRegistry } from '@openfairygui/core';
 import { AUTO_GENERATED_CODE_MARK } from './codegen-templates.js';
 import { buildCodegenClasses } from './codegen-model.js';
 import { renderCodegenFiles, resolveFguiTypescriptVariant } from './codegen-render.js';
@@ -11,6 +11,7 @@ export async function generatePackageCode(
 	pkg: Package,
 	plan: ResolvedPackageCodegenPlan,
 	fs: PublishFileSystem,
+	componentExtensions?: UamComponentExtensionRegistry,
 ): Promise<void> {
 	const variant = resolveFguiTypescriptVariant(doc);
 	const packageDir = fs.join(
@@ -20,7 +21,7 @@ export async function generatePackageCode(
 	await fs.mkdir(plan.outputDir);
 	await fs.mkdir(packageDir);
 	await cleanupGeneratedFiles(packageDir, fs, variant ? '.ts' : '.cs');
-	const classes = buildCodegenClasses(doc, pkg, plan);
+	const classes = buildCodegenClasses(doc, pkg, plan, componentExtensions);
 	for (const file of renderCodegenFiles(classes, plan, variant)) {
 		const safeName = assertSafeOutputFileName(file.name, 'generated code file');
 		await fs.writeFileRaw(fs.join(packageDir, safeName), encodeText(file.content));

@@ -50,3 +50,33 @@ test('createOpenFairyGuiMcpServer exposes backend P2 tools over MCP transport', 
 		await server.close();
 	}
 });
+
+test('createOpenFairyGuiMcpServer forwards componentExtensions into default runtime capabilities', async (t) => {
+	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+	const componentExtensions = [
+		{ id: 'CustomGauge', displayName: 'Custom Gauge', baseExtensionType: 'ProgressBar' as const },
+	];
+	const server = createOpenFairyGuiMcpServer({
+		componentExtensions,
+		version: 'test',
+	});
+	const client = new Client({ name: 'openfairygui-mcp-ext-test', version: 'test' });
+	await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+	try {
+		const capabilities = await client.callTool(
+			{ name: 'openfairygui_backend_get_capabilities', arguments: {} },
+			CallToolResultSchema,
+		);
+		t.false(capabilities.isError ?? false);
+		const backendResult = (
+			capabilities.structuredContent as {
+				backendResult?: { ok: boolean; data?: { authoring?: { componentExtensions?: unknown } } };
+			}
+		)?.backendResult;
+		t.true(backendResult?.ok);
+		t.deepEqual(backendResult?.data?.authoring?.componentExtensions, componentExtensions);
+	} finally {
+		await client.close();
+		await server.close();
+	}
+});

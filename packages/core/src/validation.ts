@@ -19,7 +19,10 @@ export type ProjectDiagnosticCode =
 	| 'unreadable_source'
 	| 'corrupt_source'
 	| 'unsupported_resource_kind'
-	| 'decode_capability_unavailable';
+	| 'decode_capability_unavailable'
+	| 'invalid_component_extension_registry'
+	| 'unknown_component_extension'
+	| 'component_extension_base_mismatch';
 
 /** One stable, transport-neutral project diagnostic. */
 export interface ProjectDiagnostic {

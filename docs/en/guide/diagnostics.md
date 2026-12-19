@@ -517,6 +517,30 @@ URI: `openfairygui://docs/diagnostics/invalid_uam`
 
 Inspect the diagnostic path and current operation schema or UAM issues. Correct values, required fields and indices against exact queried entities, then preflight. Do not invent defaults or coerce away invalid data.
 
+### invalid_component_extension_registry
+
+Owners: `core.transaction`, `core.validation` · Recovery: `host-action`
+
+URI: `openfairygui://docs/diagnostics/invalid_component_extension_registry`
+
+Ask the host to fix the configured componentExtensions registry (unique valid IDs, no built-in extension collisions, valid displayName and baseExtensionType), then revalidate or retry. Never silently drop custom extensions.
+
+### unknown_component_extension
+
+Owners: `core.transaction`, `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/unknown_component_extension`
+
+Inspect capabilities.authoring.componentExtensions and the diagnostic path. Use a registered customExtensionId or ask the host to register the custom extension before editing or validating. Never drop customExtensionId silently.
+
+### component_extension_base_mismatch
+
+Owners: `core.transaction`, `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/component_extension_base_mismatch`
+
+Inspect capabilities.authoring.componentExtensions and align component extensionType and instanceProperties with the registered baseExtensionType before preflighting again.
+
 ### project_settings_unchanged
 
 Owners: `core.transaction` · Recovery: `refresh-and-replan`
@@ -847,7 +871,7 @@ Inspect the execution/cache failure and current session/revision. Preserve sourc
 <!-- diagnostics:end -->
 
 <!-- product-facts:start -->
-Package: `0.10.0` · Backend contract: `4.0.0` · Capability schema: `18`
+Package: `0.11.0` · Backend contract: `4.0.0` · Capability schema: `19`
 
-Operations: 42 · Backend methods: 17 · CLI commands: 19 · Diagnostic codes: 103
+Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
 <!-- product-facts:end -->

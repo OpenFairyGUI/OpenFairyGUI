@@ -4,6 +4,22 @@
 
 ## Unreleased
 
+## v0.11.x
+
+### v0.11.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.11.0))
+
+Non-breaking editor-host authoring capabilities (`BACKEND_CONTRACT_VERSION = 4.0.0`, Capability Schema `19`): without breaking public APIs or existing contracts, adds typed MovieClip/Font resource-property transactions and a structured read-only font projection ([#183](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/183)), a host-safe data-only custom component extension registry ([#81](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/81)), and project-wide inbound resource reference queries with atomic retarget transactions ([#80](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/80)), expanding the formal contract to 45 UAM operations, 18 Backend methods, 19 MCP tools, and 106 diagnostic codes.
+
+Features:
+
+- core, backend ([#183](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/183)): Add `setMovieClipResourceProps` (updating only XML-owned `textureSetMode` and `smoothing` without rewriting `.jta` bytes, validated against `0..maxAtlasIndex` and canonical atlas modes) and `setFontResourceProps` (same-package `textureId` for bitmap fonts; `renderMode` and `samplePointSize` for external engine fonts); project structured `font: { textureId, renderMode, samplePointSize }` on `queryEntity` / `queryEntities` while keeping existing `setImageResourceProps` validation unchanged.
+- core, functions, backend, mcp ([#81](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/81)): Add the browser-safe, data-only `createComponentExtensionRegistry` (`{ id, displayName, baseExtensionType }`) and three formal diagnostic codes (`invalid_component_extension_registry`, `unknown_component_extension`, `component_extension_base_mismatch`), wired through Core transactions, `validateProject`, `applyUamTransactionApp*`, `publish` / `publishBrowser`, `BackendRuntimeOptions.componentExtensions` (advertised read-only under `capabilities.authoring.componentExtensions`), and `CreateOpenFairyGuiMcpServerOptions.componentExtensions`; code generation emits `customExtensionId` as the component superclass while preserving built-in base default-member filtering, binary publish encodes only the built-in `extention` code and strips `customExtention`, and omitting the registry preserves existing behavior.
+- core, backend, mcp ([#80](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/80)): Add shared inbound reference walking/planning (`collectInboundResourceReferences` / `planResourceReferenceRetarget`), sequentially projected `retargetResourceReferences` transactions (supporting atomic `[retargetResourceReferences, removeResource/removeComponent]` duplicate merges and exact positional Undo via deterministic `paths`), and read-only `queryResourceReferences` / `openfairygui_backend_query_resource_references` (default limit 500, max 2000, bounded by `read.resourceReferences`); covers project/package/font/skeleton/component properties (comma-mode `hitTest` only), displayList fields, multi-URL UBB text, property overrides, instance properties, structured `text`/`icon` gears, and transitions while failing closed on `.fnt` glyph `img=`, unhydrated `.fnt`, and cross-package retargets of same-package-only slots.
+
+Other:
+
+- Docs, contracts, and tests: Bump Capability Schema to `19` (`BACKEND_CONTRACT_VERSION` stays `4.0.0`, non-breaking); update bilingual `editor-publish-settings.md`, `guide/contracts.md`, bundled `workflow.md`, and `ROADMAP.md` / `ROADMAP_EN.md`; keep dual selector fields (`from` / `to`) in Core's envelope table in `scripts/contracts/payload-schema.mjs`; regenerate contract snapshots and diagnostic tables (45 operations / 18 Backend methods / 19 MCP tools / 106 diagnostic codes; `tools/list` payload `312,497 B`); and add end-to-end regression tests for MovieClip/Font properties, custom component extensions, and reference retargeting.
+
 ## v0.10.x
 
 ### v0.10.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.10.0))

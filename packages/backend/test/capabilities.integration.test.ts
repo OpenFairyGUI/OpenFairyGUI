@@ -19,7 +19,7 @@ test('getCapabilities reports derived ownership and runtime capabilities', (t) =
 	t.is(result.data.appSeamOwner, '@openfairygui/functions');
 	t.is(result.data.runtimeOwner, '@openfairygui/backend');
 	t.is(result.data.contractVersion, '4.0.0');
-	t.is(result.data.capabilitySchemaVersion, 18);
+	t.is(result.data.capabilitySchemaVersion, 19);
 	t.is(result.data.manifest.diagnostics.recoveryGuides, 'all-formal-codes');
 	t.false(result.data.manifest.diagnostics.automaticRepair);
 	t.true(result.data.read.capabilitySnapshot);
@@ -35,7 +35,11 @@ test('getCapabilities reports derived ownership and runtime capabilities', (t) =
 	t.true(result.data.methods.includes('queryEntities'));
 	t.true(result.data.methods.includes('queryDisplayNodes'));
 	t.true(result.data.methods.includes('searchDisplayNodes'));
+	t.true(result.data.methods.includes('queryResourceReferences'));
 	t.true(result.data.methods.includes('validateSession'));
+	t.is(result.data.read.resourceReferences.scope, 'project');
+	t.false(result.data.read.resourceReferences.sourceBytes);
+	t.deepEqual(result.data.authoring.componentExtensions, []);
 	t.true(result.data.authoring.applyTransaction);
 	t.true(result.data.authoring.saveSession);
 	t.false(result.data.artifact.publish);

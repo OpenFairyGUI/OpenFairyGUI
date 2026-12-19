@@ -274,6 +274,16 @@ test('MCP P0 direct tool handler can call every backend P2 method without redefi
 		});
 		t.true(filtered.ok);
 		t.is((filtered.data as { nodes: Array<{ id: string }> }).nodes[0]?.id, 'n1');
+		const references = await callTool(runtime, 'openfairygui_backend_query_resource_references', {
+			sessionId,
+			selector: { packageId: 'pkg001', resourceId: 'img001' },
+		});
+		t.true(references.ok);
+		t.is((references.data as { totalMatched: number }).totalMatched, 1);
+		t.is(
+			(references.data as { references: Array<{ path: string }> }).references[0]?.path,
+			'packages.pkg001.resources.cmp001.component.displayList.n0.resource',
+		);
 		const validation = await callTool(runtime, 'openfairygui_backend_validate_session', { sessionId });
 		t.true(validation.ok);
 

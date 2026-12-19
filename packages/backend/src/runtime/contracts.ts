@@ -1,4 +1,6 @@
 import type {
+	UamComponentExtensionDefinition,
+	UamComponentExtensionRegistryInput,
 	UamDisplayNodeKind,
 	UamDisplayNode,
 	UamDisplayNodeSelector,
@@ -8,6 +10,7 @@ import type {
 	UamControllerSelector,
 	UamTransitionModel,
 	UamTransitionSelector,
+	UamResourceReferenceLocation,
 	UamResourceSelector,
 	UamImageResource,
 	UamMovieClipResource,
@@ -47,6 +50,13 @@ export const BACKEND_DISPLAY_NODE_QUERY_LIMITS = {
 	maxNodes: 100000,
 	defaultLimit: 50,
 	maxLimit: 200,
+} as const;
+export const BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS = {
+	maxBytes: 262144,
+	maxDepth: 32,
+	maxNodes: 100000,
+	defaultLimit: 500,
+	maxLimit: 2000,
 } as const;
 export const BACKEND_DISPLAY_NODE_FILTER_FIELDS = [
 	'kind',
@@ -146,10 +156,24 @@ export const BACKEND_RESOURCE_QUERY_FIELDS = [
 	'movieClip',
 ] as const;
 type ResourceQueryFields<T> = Pick<T, Extract<keyof T, (typeof BACKEND_RESOURCE_QUERY_FIELDS)[number]>>;
+type GenericAssetQueryFields = Omit<ResourceQueryFields<UamGenericAssetResource>, 'kind'>;
+export interface BackendFontResourceProperties {
+	textureId: string;
+	renderMode: string;
+	samplePointSize: number;
+}
+export interface BackendFontResourceSnapshot extends GenericAssetQueryFields {
+	kind: 'font';
+	font: BackendFontResourceProperties;
+}
+export interface BackendOtherAssetResourceSnapshot extends GenericAssetQueryFields {
+	kind: Exclude<UamGenericAssetResource['kind'], 'font'>;
+}
 export type BackendResourceSnapshot =
 	| ResourceQueryFields<UamImageResource>
 	| ResourceQueryFields<UamMovieClipResource>
-	| ResourceQueryFields<UamGenericAssetResource>
+	| BackendFontResourceSnapshot
+	| BackendOtherAssetResourceSnapshot
 	| ResourceQueryFields<UamComponentResource>;
 export type BackendComponentSnapshot = Pick<UamComponentModel, 'size' | 'properties' | 'customData'>;
 export type BackendProjectSnapshot = Pick<UamProject, 'projectId' | 'settings'>;
@@ -278,6 +302,22 @@ export interface BackendDisplayNodeSearchResult {
 	totalMatched: number;
 	truncated: boolean;
 	nodes: BackendCrossComponentDisplayNodeCandidate[];
+}
+export interface QueryResourceReferencesInput {
+	sessionId: string;
+	selector: UamResourceSelector;
+	/** Maximum reference locations to return (default 500, max 2000). */
+	limit?: number;
+}
+export interface BackendResourceReferencesSnapshot {
+	sessionId: string;
+	revision: number;
+	target: UamResourceSelector;
+	totalMatched: number;
+	truncated: boolean;
+	references: UamResourceReferenceLocation[];
+	/** Same-package bitmap fonts whose `.fnt` sourceBytes were not hydrated, preventing glyph `img=` inspection. */
+	uninspectedBitmapFonts: UamResourceSelector[];
 }
 
 /** An exclusive lock owned for the lifetime of one backend session. */
@@ -437,6 +477,11 @@ export interface BackendCapabilities {
 			sourceBytes: false;
 			limits: typeof BACKEND_DISPLAY_NODE_QUERY_LIMITS;
 		};
+		resourceReferences: {
+			scope: 'project';
+			sourceBytes: false;
+			limits: typeof BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS;
+		};
 		sessionState: { sourceBytes: false; limits: typeof BACKEND_SESSION_READ_LIMITS.model };
 		resourceBytes: {
 			expectedRevisionRequired: true;
@@ -462,6 +507,8 @@ export interface BackendCapabilities {
 			nodeKinds: readonly string[];
 			gearKinds: readonly string[];
 		};
+		/** Host-registered data-only custom component extensions exposed to clients. */
+		componentExtensions: readonly UamComponentExtensionDefinition[];
 		unsupported: readonly ['artifact.publish', 'artifact.restore'];
 	};
 	artifact: {
@@ -838,4 +885,6 @@ export interface BackendRuntimeOptions {
 	maxSessions?: number;
 	/** Close clean idle sessions after this interval. Defaults to 30 minutes; zero disables expiry. */
 	idleSessionTimeoutMs?: number;
+	/** Host-supplied data-only custom component extension registrations. */
+	componentExtensions?: UamComponentExtensionRegistryInput;
 }

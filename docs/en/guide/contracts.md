@@ -80,7 +80,7 @@ Projections are fixed, without arbitrary field expressions. Supported kinds are 
 |---|---|---|
 | `project` | No selector; target is only `{ "kind": "project" }` | `projectId` and complete project `settings` |
 | `package` | `packageId` | Package `id`, `name` and complete `settings` (`compressPNG`, `jpegQuality`, `publish`) |
-| `resource` | `packageId`, `resourceId` | Identity, name, path, export/favorite/branch fields, plus existing filenames, dimensions and image/movieClip properties; no source bytes, sourcePath, arbitrary metadata or component contents |
+| `resource` | `packageId`, `resourceId` | Identity, name, path, export/favorite/branch fields, plus existing filenames, dimensions and image/movieClip/font (`textureId`, `renderMode`, `samplePointSize`) properties; no source bytes, sourcePath, arbitrary metadata or component contents |
 | `component` | `packageId`, `componentResourceId` | Component `size`, `properties`, `customData`; excludes displayList, controllers and transitions |
 | `displayNode` | `packageId`, `componentResourceId`, `displayNodeId` | Formal UAM node properties, including modeled references, relations and gears |
 | `controller` | `packageId`, `componentResourceId`, `controllerName` | Complete `UamControllerModel`, including selection, home-page settings, pages (IDs/names/remarks) and actions |
@@ -102,6 +102,12 @@ When locating candidate display nodes inside a component by modeled properties (
 
 Results are bound to the current `revision` and return `totalMatched`, `truncated`, and `displayList`-ordered candidate summaries in `nodes` (exact `id`, `name`, `kind`, `index`, `position`, `size`, `visible`, `locked`, `touchable`, `gearCount`, `relationCount`, plus applicable `group`/`text`/`title`/`resource`/`url`). The default `limit` is 50 and the maximum is 200; matches beyond `limit` set `truncated: true` without silently truncating candidate fields. Response data is bounded by `read.displayNodeQuery.limits` (262144 UTF-8 bytes, depth 32, 100000 nodes), reusing `entity_query_failed` for invalid queries, missing/ambiguous components, or budget/non-JSON failures; zero matches return `ok: true` with an empty array. Preflight and transaction commits still require exact `displayNodeId` selectors; call `queryEntity` whenever complete gears, relations, or extended node properties are needed.
 
+### Query inbound resource references
+
+To list project-wide inbound references pointing at a single resource (such as previewing duplicate-merge impact or capturing exact paths for Undo), call `queryResourceReferences` / `openfairygui_backend_query_resource_references` with `{ sessionId, selector: { packageId, resourceId }, limit? }`. The default `limit` is 500 and the maximum is 2000; response data is bounded by `read.resourceReferences.limits` (262144 UTF-8 bytes, depth 32, 100000 nodes), reusing `entity_query_failed` for invalid queries, missing/ambiguous targets, or budget/non-JSON failures.
+
+Results are bound to the current `revision` and return `target`, `totalMatched`, `truncated`, ordered `references` (each carrying a deterministic `path`, `kind`, owner package/resource/node IDs, `samePackageOnly`, `allowedKinds`, `rawValue`, `retargetable`, and optional `unsupportedReason`), and `uninspectedBitmapFonts` (same-package bitmap fonts whose `.fnt` bytes are not hydrated so glyph `img=` references could not be inspected). Values from `references[].path` can be passed directly to `retargetResourceReferences.paths` for exact subset retargeting or lossless Undo.
+
 ## Preview a transaction
 
 `preflightTransaction` / `openfairygui_backend_preflight_transaction` accepts the same `{ sessionId, expectedRevision, operations }` as `applyTransaction`. This is not merely a support check: Backend's `AuthoringService` checks the revision in its existing per-session exclusive queue, deeply copies the project and source bytes, calls the authoritative `applyUamTransactionAppAsync`, then discards the resulting project.
@@ -122,7 +128,7 @@ Recommended flow: discover IDs with the outline → queryEntity for current prop
 
 A preview reserves no revision and does not guarantee later apply/save or publication. Apply must check `expectedRevision` again; if edits intervened, query and re-plan instead of treating an old preview as an authorization token. Preview reuses the current transaction execution path without adding project saves, file permission/target checks or publishing checks. In-memory sessions without a filesystem can preview too.
 
-`authoring.preflightTransaction` advertises `mode: 'execute-and-discard'` `reservesRevision: false`, `impact: 'model-diff'` and summary `limits`. `read.entityQuery.kinds` advertises seven entity-query kinds, alongside complete formal [diagnostic recovery guides](./diagnostics.md). Read the current contract and capability schema versions from `getCapabilities`.
+`authoring.preflightTransaction` advertises `mode: 'execute-and-discard'` `reservesRevision: false`, `impact: 'model-diff'` and summary `limits`; host-registered custom component extensions configured via `BackendRuntimeOptions.componentExtensions` are advertised read-only under `authoring.componentExtensions`. `read.entityQuery.kinds` advertises seven entity-query kinds and `read.resourceReferences` advertises inbound reference query limits, alongside complete formal [diagnostic recovery guides](./diagnostics.md). Read the current contract and capability schema versions from `getCapabilities`.
 
 ## Transport and semantic boundaries
 
@@ -141,7 +147,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
+SHA-256: `a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -158,6 +164,9 @@ SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 | `moveResourceFolder` | `selector`, `toPath`, `opId?` |
 | `removeResourceFolder` | `selector`, `opId?` |
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
+| `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
+| `setFontResourceProps` | `selector`, `props`, `opId?` |
+| `retargetResourceReferences` | `from`, `to`, `paths?`, `expectedReferenceCount?`, `opId?` |
 | `addResource` | `selector`, `resource`, `atIndex?`, `opId?` |
 | `addBranch` | `branch`, `opId?` |
 | `renameBranch` | `selector`, `newName`, `opId?` |
@@ -199,6 +208,7 @@ SHA-256: `93a56b1c2d06ae099c18c6b3e82613204e6392cdbf9f339ea98179eb219ffd84`
 | `queryEntities` | `openfairygui_backend_query_entities` | `sessionId`, `targets` | `true` |
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
+| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |

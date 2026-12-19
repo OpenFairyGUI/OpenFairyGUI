@@ -1542,3 +1542,342 @@ test('ProjectReader and MovieClip replacement hydrate the complete typed JTA mod
 	]);
 	t.deepEqual(asyncReplaced, replaced);
 });
+
+test('setMovieClipResourceProps updates XML-owned atlas/smoothing, supports inverse, maxAtlasIndex, and save/reload round-trip', async (t) => {
+	const project = createSupportedProject();
+	const jtaBytes = createMovieClipJta(102, 24, 18);
+	const derived = deriveMovieClipModelFromJta(jtaBytes);
+	const movieClip: UamMovieClipResource = {
+		kind: 'movieClip',
+		id: 'mc001',
+		name: 'spinner',
+		path: '/clips/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'spinner.jta',
+		dimensions: derived.dimensions,
+		movieClip: {
+			interval: derived.interval,
+			repeatDelay: derived.repeatDelay,
+			swing: derived.swing,
+			smoothing: true,
+			frames: derived.frames.map(({ textureIndex: _textureIndex, ...frame }) => ({ ...frame, spriteId: '' })),
+		},
+		sourceBytes: jtaBytes,
+	};
+	project.packages[0]!.resources.push(movieClip);
+	const original = structuredClone(project);
+	const selector = { packageId: 'pkg001', resourceId: 'mc001' };
+
+	// Transition through fixed page -> standalone modes -> smoothing toggle and verify save/reload fidelity.
+	const page1 = applyUamTransaction(project, [
+		{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: '1' } },
+	]);
+	const page1Movie = page1.packages[0]!.resources.find((resource) => resource.id === 'mc001');
+	t.is(page1Movie?.kind, 'movieClip');
+	if (page1Movie?.kind !== 'movieClip') return;
+	t.is(page1Movie.movieClip.textureSetMode, '1');
+	t.true(page1Movie.movieClip.smoothing);
+	t.is(page1Movie.movieClip.interval, derived.interval);
+	t.deepEqual(page1Movie.sourceBytes, jtaBytes);
+	t.deepEqual(project, original, 'failed/applied transactions do not mutate caller baseline');
+
+	const standalone = applyUamTransaction(page1, [
+		{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: 'alone_npot', smoothing: false } },
+	]);
+	const reloadedStandalone = await roundTripCommittedProject(standalone);
+	const reloadedMovie = reloadedStandalone.packages[0]!.resources.find((resource) => resource.id === 'mc001');
+	t.is(reloadedMovie?.kind, 'movieClip');
+	if (reloadedMovie?.kind !== 'movieClip') return;
+	t.is(reloadedMovie.movieClip.textureSetMode, 'alone_npot');
+	t.false(reloadedMovie.movieClip.smoothing);
+	t.is(reloadedMovie.movieClip.interval, derived.interval);
+	t.deepEqual(reloadedMovie.dimensions, derived.dimensions);
+
+	// Exact inverse restores default textureSetMode (omitted) and smoothing=true across save/reload.
+	const restored = applyUamTransaction(reloadedStandalone, [
+		{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: '', smoothing: true } },
+	]);
+	const reloadedRestored = await roundTripCommittedProject(restored);
+	const restoredMovie = reloadedRestored.packages[0]!.resources.find((resource) => resource.id === 'mc001');
+	t.is(restoredMovie?.kind, 'movieClip');
+	if (restoredMovie?.kind !== 'movieClip') return;
+	t.false(Object.hasOwn(restoredMovie.movieClip, 'textureSetMode'));
+	t.true(restoredMovie.movieClip.smoothing);
+
+	// Supports all standalone modes and same-batch maxAtlasIndex expansion.
+	for (const mode of ['', '0', '10', 'alone', 'alone_npot', 'alone_mof']) {
+		t.deepEqual(
+			validateTransactionSupport(project, [
+				{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: mode } },
+			]),
+			[],
+			`accepts canonical mode "${mode}"`,
+		);
+	}
+	const expandedPackage = createLifecyclePackage('pkg001', 'Main');
+	const expandedSettings = {
+		compressPNG: expandedPackage.compressPNG,
+		jpegQuality: expandedPackage.jpegQuality,
+		publish: {
+			...expandedPackage.publish!,
+			maxAtlasIndex: 12,
+			atlases: [{ index: 12, name: 'Effects', compression: false }],
+		},
+	};
+	const expanded = applyUamTransaction(project, [
+		{ kind: 'updatePackageSettings', selector: { packageId: 'pkg001' }, settings: expandedSettings },
+		{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: '12' } },
+	]);
+	const expandedMovie = expanded.packages[0]!.resources.find((resource) => resource.id === 'mc001');
+	t.is(expandedMovie?.kind === 'movieClip' ? expandedMovie.movieClip.textureSetMode : '', '12');
+
+	// Rejects invalid modes ("default", leading zeros, out-of-range), empty props, wrong kind, missing resource, wrong batch order.
+	for (const badMode of ['default', 'atlas0', '01', '-1', '11']) {
+		const issues = validateTransactionSupport(project, [
+			{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: badMode } },
+		]);
+		t.is(issues[0]?.code, 'invalid_resource_payload', `rejects "${badMode}"`);
+		t.is(issues[0]?.path, 'operations[0].props.textureSetMode');
+	}
+	t.is(
+		validateTransactionSupport(project, [{ kind: 'setMovieClipResourceProps', selector, props: {} }])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{
+				kind: 'setMovieClipResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'img001' },
+				props: { smoothing: false },
+			},
+		])[0]?.code,
+		'invalid_resource_selector',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{
+				kind: 'setMovieClipResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'missing' },
+				props: { smoothing: false },
+			},
+		])[0]?.code,
+		'invalid_resource_selector',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: '12' } },
+			{ kind: 'updatePackageSettings', selector: { packageId: 'pkg001' }, settings: expandedSettings },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.throws(
+		() =>
+			applyUamTransaction(project, [
+				{ kind: 'setMovieClipResourceProps', selector, props: { textureSetMode: 'default' } },
+			]),
+		{ instanceOf: UamTransactionError },
+	);
+	t.deepEqual(project, original);
+});
+
+test('setFontResourceProps updates bitmap textureId and external TTF settings with reference validation, inverse, and round-trip', async (t) => {
+	const project = createSupportedProject();
+	const img001 = project.packages[0]!.resources.find((resource) => resource.id === 'img001');
+	if (img001?.kind !== 'image') throw new Error('expected img001');
+	project.packages[0]!.resources.push(
+		{
+			...structuredClone(img001),
+			id: 'img002',
+			name: 'font-sheet',
+			fileName: 'font-sheet.png',
+		},
+		{
+			kind: 'font',
+			id: 'bmf001',
+			name: 'ScoreFont',
+			path: '/font/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'ScoreFont.fnt',
+			metadata: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
+			sourceBytes: new TextEncoder().encode('info face="Score" size=24\ncommon lineHeight=24\nchars count=0\n'),
+		},
+		{
+			kind: 'font',
+			id: 'ttf001',
+			name: 'LiberationSans',
+			path: '/font/',
+			exported: false,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			fileName: 'LiberationSans.ttf',
+			metadata: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
+			sourceBytes: new Uint8Array([0, 1, 0, 0]),
+		},
+	);
+	const original = structuredClone(project);
+	const bmSelector = { packageId: 'pkg001', resourceId: 'bmf001' };
+	const ttfSelector = { packageId: 'pkg001', resourceId: 'ttf001' };
+
+	// Bitmap font textureId forward + save/reload + inverse + save/reload.
+	const updated = applyUamTransaction(project, [
+		{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'img002' } },
+		{
+			kind: 'setFontResourceProps',
+			selector: ttfSelector,
+			props: { renderMode: 'sdfaa', samplePointSize: 60 },
+		},
+	]);
+	const reloaded = await roundTripCommittedProject(updated);
+	const reloadedBm = reloaded.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
+	const reloadedTtf = reloaded.packages[0]!.resources.find((resource) => resource.id === 'ttf001');
+	t.is(reloadedBm?.kind === 'font' ? reloadedBm.metadata?.textureId : '', 'img002');
+	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.metadata?.renderMode : '', 'sdfaa');
+	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.metadata?.samplePointSize : -1, 60);
+
+	// Inverse restores empty/zero defaults and omits attributes from package.xml.
+	const restored = applyUamTransaction(reloaded, [
+		{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: '' } },
+		{
+			kind: 'setFontResourceProps',
+			selector: ttfSelector,
+			props: { renderMode: '', samplePointSize: 0 },
+		},
+	]);
+	const reloadedRestored = await roundTripCommittedProject(restored);
+	const restoredBm = reloadedRestored.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
+	const restoredTtf = reloadedRestored.packages[0]!.resources.find((resource) => resource.id === 'ttf001');
+	t.is(restoredBm?.kind === 'font' ? restoredBm.metadata?.textureId : 'x', '');
+	t.is(restoredTtf?.kind === 'font' ? restoredTtf.metadata?.renderMode : 'x', '');
+	t.is(restoredTtf?.kind === 'font' ? restoredTtf.metadata?.samplePointSize : -1, 0);
+
+	// Same-batch addResource(image) + setFontResourceProps(textureId) succeeds.
+	const sameBatchAdded = applyUamTransaction(project, [
+		{
+			kind: 'addResource',
+			selector: { packageId: 'pkg001' },
+			resource: {
+				...structuredClone(img001),
+				id: 'img003',
+				name: 'added-sheet',
+				fileName: 'added-sheet.png',
+				sourcePath: undefined,
+			},
+		},
+		{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'img003' } },
+	]);
+	const sameBatchFont = sameBatchAdded.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
+	t.is(sameBatchFont?.kind === 'font' ? sameBatchFont.metadata?.textureId : '', 'img003');
+
+	// Dangling textureId, non-image target, and same-batch removeResource fail preflight.
+	for (const badTarget of ['missingImg', 'cmp001', 'ttf001']) {
+		const issues = validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: badTarget } },
+		]);
+		t.is(issues[0]?.code, 'invalid_resource_reference', `rejects textureId "${badTarget}"`);
+	}
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'img002' } },
+			{ kind: 'removeResource', selector: { packageId: 'pkg001', resourceId: 'img002' } },
+		])[0]?.code,
+		'invalid_resource_reference',
+	);
+
+	// Even if baseline already has a broken textureId, setting another broken textureId is rejected.
+	const brokenBaseline = structuredClone(project);
+	const brokenFont = brokenBaseline.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
+	if (brokenFont?.kind === 'font' && brokenFont.metadata) brokenFont.metadata.textureId = 'oldMissing';
+	t.is(
+		validateTransactionSupport(brokenBaseline, [
+			{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'newMissing' } },
+		])[0]?.code,
+		'invalid_resource_reference',
+	);
+
+	// Cross-type and payload validations.
+	t.is(
+		validateTransactionSupport(project, [{ kind: 'setFontResourceProps', selector: bmSelector, props: {} }])[0]
+			?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: ttfSelector, props: { textureId: 'img001' } },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: bmSelector, props: { renderMode: 'sdfaa' } },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: bmSelector, props: { samplePointSize: 32 } },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: ttfSelector, props: { samplePointSize: -1 } },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{ kind: 'setFontResourceProps', selector: ttfSelector, props: { samplePointSize: 12.5 } },
+		])[0]?.code,
+		'invalid_resource_payload',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{
+				kind: 'setFontResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'img001' },
+				props: { textureId: '' },
+			},
+		])[0]?.code,
+		'invalid_resource_selector',
+	);
+	t.is(
+		validateTransactionSupport(project, [
+			{
+				kind: 'setFontResourceProps',
+				selector: { packageId: 'pkg001', resourceId: 'missing' },
+				props: { textureId: '' },
+			},
+		])[0]?.code,
+		'invalid_resource_selector',
+	);
+	t.deepEqual(project, original);
+});

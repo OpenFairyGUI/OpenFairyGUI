@@ -20,6 +20,7 @@ import {
 	trimTrailingSlashes,
 } from './path-utils.js';
 import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from './plugins/types.js';
+import { validateDocumentComponentExtensions } from './publish/component-extensions.js';
 import type { PublishFileSystem } from './publish/contracts.js';
 import {
 	preparePackagePublishContext,
@@ -379,6 +380,23 @@ export function publish(options: PublishOptions): Transform {
 			return;
 		}
 
+		let componentExtensions: ReturnType<typeof validateDocumentComponentExtensions>['registry'];
+		if (options.componentExtensions !== undefined) {
+			const validated = validateDocumentComponentExtensions(doc, allPackages, options.componentExtensions, {
+				includeBranches: resolved.includeBranches,
+				activeBranch: resolved.activeBranch,
+			});
+			if (validated.issues.length > 0) {
+				const first = validated.issues[0]!;
+				throw new Error(
+					first.code === 'invalid_component_extension_registry'
+						? `publish: Invalid component extension registry (${first.code}): ${first.message}`
+						: `publish: ${first.message}`,
+				);
+			}
+			componentExtensions = validated.registry!;
+		}
+
 		const allDocPackages = root.listPackages();
 		// Build a pkgId→name map for dependency resolution
 		const pkgMap = new Map<string, Package>();
@@ -490,6 +508,7 @@ export function publish(options: PublishOptions): Transform {
 				fs: options.fs,
 				packages: allPackages,
 				plugins,
+				...(componentExtensions ? { componentExtensions } : {}),
 			});
 		}
 

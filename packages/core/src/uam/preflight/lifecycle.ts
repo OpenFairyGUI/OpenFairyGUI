@@ -22,9 +22,11 @@ import {
 import {
 	applyUamDisplayListRewriteOperation,
 	applyUamLifecycleOperation,
+	applyUamNativeOperation,
 	applyUamResourceLifecycleOperation,
 	applyUamResourceFolderLifecycleOperation,
 } from '../transaction-uam-apply.js';
+import { applyResourceReferenceRetarget, planResourceReferenceRetarget } from '../resource-references.js';
 import {
 	pushSupportIssue,
 	validateDisplayNodePayload,
@@ -403,6 +405,7 @@ export function validateLifecycleOperationPayloads(
 	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
 	const referenceChecks: UamLifecycleReferenceCheck[] = [];
 	const initialIssueCount = issues.length;
+	const hasRetarget = operations.some((operation) => operation.kind === 'retargetResourceReferences');
 	for (const [operationIndex, operation] of operations.entries()) {
 		if (
 			!isLifecycleOperation(operation) &&
@@ -411,9 +414,18 @@ export function validateLifecycleOperationPayloads(
 			!isDisplayListRewriteOperation(operation) &&
 			operation.kind !== 'setDisplayNodeProps' &&
 			operation.kind !== 'setResourceFolderFavorite' &&
-			operation.kind !== 'setResourceFolderAtlas'
-		)
+			operation.kind !== 'setResourceFolderAtlas' &&
+			operation.kind !== 'retargetResourceReferences'
+		) {
+			if (hasRetarget) {
+				try {
+					applyUamNativeOperation(projected, operation);
+				} catch {
+					// Domain payload errors are already reported by validateOperationPayloads.
+				}
+			}
 			continue;
+		}
 		const operationPath = `operations[${operationIndex}]`;
 		const issueCount = issues.length;
 		switch (operation.kind) {
@@ -1056,6 +1068,168 @@ export function validateLifecycleOperationPayloads(
 				}
 				break;
 			}
+			case 'retargetResourceReferences': {
+				const fromResource = findProjectedResource(projected, [], 0, operation.from);
+				const toResource = findProjectedResource(projected, [], 0, operation.to);
+				if (!fromResource) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_selector',
+						`${operationPath}.from.resourceId`,
+						`Source resource "${describeValue(operation.from.packageId)}/${describeValue(operation.from.resourceId)}" was not found.`,
+						{ operationKind: operation.kind },
+					);
+				}
+				if (!toResource) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_selector',
+						`${operationPath}.to.resourceId`,
+						`Target resource "${describeValue(operation.to.packageId)}/${describeValue(operation.to.resourceId)}" was not found.`,
+						{ operationKind: operation.kind },
+					);
+				}
+				if (
+					operation.from.packageId === operation.to.packageId &&
+					operation.from.resourceId === operation.to.resourceId
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_selector',
+						`${operationPath}.to.resourceId`,
+						'retargetResourceReferences requires distinct source and target resources.',
+						{ operationKind: operation.kind },
+					);
+				}
+				if (fromResource && toResource) {
+					if (fromResource.kind !== toResource.kind) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_payload',
+							`${operationPath}.to`,
+							`retargetResourceReferences requires matching resource kinds ("${fromResource.kind}" vs "${toResource.kind}").`,
+							{ operationKind: operation.kind, resourceKind: fromResource.kind },
+						);
+					}
+					if (fromResource.branch !== toResource.branch) {
+						pushSupportIssue(
+							issues,
+							'unsupported_resource_mutation',
+							`${operationPath}.to`,
+							`retargetResourceReferences does not support retargeting across resource branches ("${fromResource.branch}" vs "${toResource.branch}").`,
+							{ operationKind: operation.kind, resourceKind: fromResource.kind },
+						);
+					}
+				}
+				if (operation.paths !== undefined) {
+					if (operation.paths.length === 0) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_payload',
+							`${operationPath}.paths`,
+							'retargetResourceReferences.paths must not be empty when provided.',
+							{ operationKind: operation.kind },
+						);
+					} else {
+						const seen = new Set<string>();
+						for (const [pathIndex, entry] of operation.paths.entries()) {
+							if (!entry || seen.has(entry)) {
+								pushSupportIssue(
+									issues,
+									'invalid_resource_payload',
+									`${operationPath}.paths[${pathIndex}]`,
+									entry
+										? `Duplicate retarget reference path "${describeValue(entry)}".`
+										: 'Retarget reference path must be a non-empty string.',
+									{ operationKind: operation.kind },
+								);
+							}
+							seen.add(entry);
+						}
+					}
+				}
+				if (
+					operation.expectedReferenceCount !== undefined &&
+					(!Number.isInteger(operation.expectedReferenceCount) || operation.expectedReferenceCount < 0)
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.expectedReferenceCount`,
+						'retargetResourceReferences.expectedReferenceCount must be a non-negative integer.',
+						{ operationKind: operation.kind },
+					);
+				}
+				if (issues.length !== issueCount || !fromResource || !toResource) break;
+
+				const plan = planResourceReferenceRetarget(projected, {
+					from: operation.from,
+					to: operation.to,
+					paths: operation.paths,
+				});
+				if (!operation.paths && fromResource.kind === 'image' && plan.uninspectedBitmapFonts.length > 0) {
+					const firstFont = plan.uninspectedBitmapFonts[0]!;
+					pushSupportIssue(
+						issues,
+						'unavailable_resource_source_bytes',
+						`${operationPath}.from`,
+						`Cannot safely retarget image "${operation.from.packageId}/${operation.from.resourceId}" because bitmap font "${firstFont.packageId}/${firstFont.resourceId}" has no hydrated .fnt sourceBytes to check glyph references.`,
+						{ operationKind: operation.kind, resourceKind: fromResource.kind },
+					);
+				}
+				for (const missingPath of plan.missingPaths) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_reference',
+						`${operationPath}.paths`,
+						`Reference path "${describeValue(missingPath)}" does not match an inbound reference to "${operation.from.packageId}/${operation.from.resourceId}".`,
+						{ operationKind: operation.kind, resourceKind: fromResource.kind },
+					);
+				}
+				for (const reference of plan.references) {
+					if (!reference.retargetable) {
+						pushSupportIssue(
+							issues,
+							'unsupported_resource_mutation',
+							reference.path,
+							reference.unsupportedReason ?? `Reference at "${reference.path}" cannot be retargeted.`,
+							{ operationKind: operation.kind, resourceKind: fromResource.kind },
+						);
+						continue;
+					}
+					if (!reference.allowedKinds.includes(toResource.kind)) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_reference',
+							reference.path,
+							`Reference at "${reference.path}" does not accept target resource kind "${toResource.kind}".`,
+							{ operationKind: operation.kind, resourceKind: toResource.kind },
+						);
+					}
+					if (reference.samePackageOnly && operation.to.packageId !== reference.ownerPackageId) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_reference',
+							reference.path,
+							`Reference at "${reference.path}" requires a same-package resource in "${reference.ownerPackageId}", not "${operation.to.packageId}".`,
+							{ operationKind: operation.kind, resourceKind: toResource.kind },
+						);
+					}
+				}
+				if (
+					operation.expectedReferenceCount !== undefined &&
+					plan.references.length !== operation.expectedReferenceCount
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.expectedReferenceCount`,
+						`Expected ${operation.expectedReferenceCount} inbound reference(s) to "${operation.from.packageId}/${operation.from.resourceId}", found ${plan.references.length}.`,
+						{ operationKind: operation.kind, resourceKind: fromResource.kind },
+					);
+				}
+				break;
+			}
 		}
 		if (issues.length !== issueCount) continue;
 		if (isLifecycleOperation(operation)) {
@@ -1070,6 +1244,8 @@ export function validateLifecycleOperationPayloads(
 			findResourceFolder(projected, operation.selector)!.folder.favorite = operation.favorite;
 		} else if (operation.kind === 'setResourceFolderAtlas') {
 			findResourceFolder(projected, operation.selector)!.folder.atlas = operation.atlas;
+		} else if (operation.kind === 'retargetResourceReferences') {
+			applyResourceReferenceRetarget(projected, operation);
 		} else {
 			applyUamDisplayListRewriteOperation(projected, operation);
 		}
@@ -1139,7 +1315,8 @@ export function validateLifecycleBatchCompatibility(
 			!isResourceLifecycleOperation(operation) &&
 			!isResourceFolderLifecycleOperation(operation) &&
 			!isDisplayListRewriteOperation(operation) &&
-			operation.kind !== 'setDisplayNodeProps',
+			operation.kind !== 'setDisplayNodeProps' &&
+			operation.kind !== 'retargetResourceReferences',
 	);
 	if (nonLifecycleIndex < 0) return true;
 	const operation = operations[nonLifecycleIndex]!;
@@ -1161,6 +1338,7 @@ export function requiresSequentialDisplayProjection(operations: UamTransactionOp
 		operations.some(isResourceLifecycleOperation) ||
 		operations.some(isResourceFolderLifecycleOperation) ||
 		operations.some((operation) => operation.kind === 'setResourceFolderAtlas') ||
+		operations.some((operation) => operation.kind === 'retargetResourceReferences') ||
 		(hasDisplayListRewrite &&
 			(operations.some(isResourceLifecycleOperation) ||
 				operations.some((operation) => operation.kind === 'setDisplayNodeProps')))
