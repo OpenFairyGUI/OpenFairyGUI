@@ -596,9 +596,85 @@ test('atlas: folder atlas inheritance, duplicatePadding pixel extrusion, fixed-p
 		t.deepEqual(pixelAt(x + w, y), [255, 10, 20, 255], 'right edge pixel duplicated');
 		t.deepEqual(pixelAt(x, y - 1), [255, 10, 20, 255], 'top edge pixel duplicated');
 		t.deepEqual(pixelAt(x, y + h), [255, 10, 20, 255], 'bottom edge pixel duplicated');
+		t.deepEqual(pixelAt(x - 1, y - 1), [255, 10, 20, 255], 'top-left corner pixel duplicated');
+		t.deepEqual(pixelAt(x + w, y - 1), [255, 10, 20, 255], 'top-right corner pixel duplicated');
+		t.deepEqual(pixelAt(x - 1, y + h), [255, 10, 20, 255], 'bottom-left corner pixel duplicated');
+		t.deepEqual(pixelAt(x + w, y + h), [255, 10, 20, 255], 'bottom-right corner pixel duplicated');
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
 		await fs.rm(`${tmpDir}_dev`, { recursive: true, force: true });
+	}
+});
+
+test('atlas: duplicatePadding copies exact matching corner pixels to all four corners', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-atlas-corners-'));
+	const pkgDir = path.join(tmpDir, 'CornerPkg');
+	try {
+		await fs.mkdir(pkgDir, { recursive: true });
+		const tl = [255, 0, 0, 255];
+		const tr = [0, 255, 0, 255];
+		const bl = [0, 0, 255, 255];
+		const br = [255, 255, 0, 255];
+		const raw2x2 = Buffer.from([...tl, ...tr, ...bl, ...br]);
+		await sharp(raw2x2, { raw: { width: 2, height: 2, channels: 4 } })
+			.png()
+			.toFile(path.join(pkgDir, 'corners.png'));
+
+		const doc = new Document();
+		const pkg = doc.createPackage('CornerPkg').setId('crnpkg01');
+		pkg.addResource(
+			doc
+				.createImageResource('corners.png')
+				.setId('crn01')
+				.setPath('/')
+				.setFileName('corners.png')
+				.setDuplicatePadding(true)
+				.setExported(true),
+		);
+
+		await doc.transform(
+			atlas({
+				encoder: sharp,
+				basePath: tmpDir,
+				outputPath: tmpDir,
+				maxSize: 64,
+				padding: 2,
+				powerOfTwo: false,
+				multiPage: false,
+			}),
+		);
+
+		const atlasNode = pkg.listAtlases()[0]!;
+		const sprite = atlasNode.listSprites().find((sp) => sp.getItemId() === 'crn01')!;
+		const { data, info } = await sharp(path.join(tmpDir, atlasNode.getFile()))
+			.ensureAlpha()
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		const pixelAt = (px: number, py: number) => {
+			const offset = (py * info.width + px) * info.channels;
+			return [data[offset], data[offset + 1], data[offset + 2], data[offset + 3]];
+		};
+		const x = sprite.getRectX();
+		const y = sprite.getRectY();
+		const w = sprite.getRectWidth();
+		const h = sprite.getRectHeight();
+		t.is(w, 2);
+		t.is(h, 2);
+		t.true(x >= 1 && y >= 1);
+		t.deepEqual(pixelAt(x - 1, y - 1), tl, 'top-left corner matches (0,0)');
+		t.deepEqual(pixelAt(x + w, y - 1), tr, 'top-right corner matches (w-1,0)');
+		t.deepEqual(pixelAt(x - 1, y + h), bl, 'bottom-left corner matches (0,h-1)');
+		t.deepEqual(pixelAt(x + w, y + h), br, 'bottom-right corner matches (w-1,h-1)');
+		t.deepEqual(pixelAt(x, y - 1), tl, 'top edge left pixel matches (0,0)');
+		t.deepEqual(pixelAt(x + 1, y - 1), tr, 'top edge right pixel matches (w-1,0)');
+		t.deepEqual(pixelAt(x, y + h), bl, 'bottom edge left pixel matches (0,h-1)');
+		t.deepEqual(pixelAt(x + 1, y + h), br, 'bottom edge right pixel matches (w-1,h-1)');
+		t.deepEqual(pixelAt(x - 1, y), tl, 'left edge top pixel matches (0,0)');
+		t.deepEqual(pixelAt(x - 1, y + 1), bl, 'left edge bottom pixel matches (0,h-1)');
+		t.deepEqual(pixelAt(x + w, y), tr, 'right edge top pixel matches (w-1,0)');
+		t.deepEqual(pixelAt(x + w, y + 1), br, 'right edge bottom pixel matches (w-1,h-1)');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 });
 

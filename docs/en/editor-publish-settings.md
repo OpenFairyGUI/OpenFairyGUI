@@ -346,7 +346,7 @@ The current OpenFairyGUI implementation of `fileExtension` does not reproduce th
 - the descriptor extension is `fui`
 - atlas rotation is disabled so the output remains consumable by the current FairyGUI-Layabox runtime
 
-Layabox-supported settings such as `includeHighResolution`, compression, atlas size, paging, and trimming remain project-configured. Without `--project-type`, the project-setting rules in the table above remain unchanged.
+Layabox-supported settings such as `includeHighResolution`, compression, atlas size, paging, and trimming continue to default to project configuration. To override the high-resolution bitmask at publish time without modifying `Publish.json`, pass `--include-high-resolution <0..7>` or `--no-high-resolution` (equivalent to `0`; mutually exclusive) on the CLI, or pass `includeHighResolution` (`0..7`) to `resolvePublishOptions()`, `publish()`, `publishNode()`, or `publishBrowser()`. Without `--project-type`, the project-setting rules in the table above remain unchanged.
 
 The Unity and Cocos Creator runtimes do not inflate binary descriptors, so those targets always emit uncompressed data. An explicit API or CLI request for `compressed=true` / `--compressed` fails publishing, and persisted `compressDesc` cannot override this target constraint. Layabox continues to use the project's compression setting.
 
@@ -379,7 +379,7 @@ This table preserves FairyGUI Editor's project-type rules as an index for future
 | `branchPath` | Branch output path |
 | `seperatedAtlasForBranch` | Whether branch atlases are output separately |
 
-`includeHighResolution` is the bitmask for `2x`, `3x`, and `4x` resource switches: `@2x=1`, `@3x=2`, and `@4x=4`. The editor's `include2x`, `include3x`, and `include4x` are boolean accessors for those three bits.
+`includeHighResolution` is the bitmask for `2x`, `3x`, and `4x` resource switches: `@2x=1`, `@3x=2`, and `@4x=4` (valid integer range `0..7`). The editor's `include2x`, `include3x`, and `include4x` are boolean accessors for those three bits. Callers can override this bitmask at publish time without editing `Publish.json` via `includeHighResolution` on `resolvePublishOptions()`, `publish()`, `publishNode()`, or `publishBrowser()`, or via CLI `--include-high-resolution <0..7>` / `--no-high-resolution`.
 
 Publishing only discovers and links existing `@2x` / `@3x` / `@4x` resources with the same path, branch, and type, such as `icon@2x.png` corresponding to `icon.png`. They are emitted as independent `image` or `movieclip` package items and referenced by the base item's high-resolution list. Publishing does not scale or enlarge the source bitmap to generate high-resolution resources.
 

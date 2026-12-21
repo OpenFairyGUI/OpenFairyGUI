@@ -521,34 +521,62 @@ async function writeAtlasPageImage(
 			if (duplicatePaddingEnabled && packedRect.width > 0 && packedRect.height > 0) {
 				const w = packedRect.width;
 				const h = packedRect.height;
-				if (packedRect.y > 0) {
-					const topEdge = await encoder(imageBuffer)
-						.extract({ left: 0, top: 0, width: w, height: 1 })
+				const hasTop = packedRect.y > 0;
+				const hasBottom = packedRect.y + h < page.height;
+				const hasLeft = packedRect.x > 0;
+				const hasRight = packedRect.x + w < page.width;
+				const padTasks: Array<Promise<{ input: Uint8Array; left: number; top: number }>> = [];
+				const extractPad = (
+					region: { left: number; top: number; width: number; height: number },
+					left: number,
+					top: number,
+				) =>
+					encoder(imageBuffer)
+						.extract(region)
 						.png()
-						.toBuffer();
-					compositeInputs.push({ input: topEdge, left: packedRect.x, top: packedRect.y - 1 });
+						.toBuffer()
+						.then((buf) => ({ input: buf, left, top }));
+				if (hasTop) {
+					padTasks.push(extractPad({ left: 0, top: 0, width: w, height: 1 }, packedRect.x, packedRect.y - 1));
 				}
-				if (packedRect.y + h < page.height) {
-					const bottomEdge = await encoder(imageBuffer)
-						.extract({ left: 0, top: h - 1, width: w, height: 1 })
-						.png()
-						.toBuffer();
-					compositeInputs.push({ input: bottomEdge, left: packedRect.x, top: packedRect.y + h });
+				if (hasBottom) {
+					padTasks.push(
+						extractPad({ left: 0, top: h - 1, width: w, height: 1 }, packedRect.x, packedRect.y + h),
+					);
 				}
-				if (packedRect.x > 0) {
-					const leftEdge = await encoder(imageBuffer)
-						.extract({ left: 0, top: 0, width: 1, height: h })
-						.png()
-						.toBuffer();
-					compositeInputs.push({ input: leftEdge, left: packedRect.x - 1, top: packedRect.y });
+				if (hasLeft) {
+					padTasks.push(extractPad({ left: 0, top: 0, width: 1, height: h }, packedRect.x - 1, packedRect.y));
 				}
-				if (packedRect.x + w < page.width) {
-					const rightEdge = await encoder(imageBuffer)
-						.extract({ left: w - 1, top: 0, width: 1, height: h })
-						.png()
-						.toBuffer();
-					compositeInputs.push({ input: rightEdge, left: packedRect.x + w, top: packedRect.y });
+				if (hasRight) {
+					padTasks.push(
+						extractPad({ left: w - 1, top: 0, width: 1, height: h }, packedRect.x + w, packedRect.y),
+					);
 				}
+				if (hasTop && hasLeft) {
+					padTasks.push(
+						extractPad({ left: 0, top: 0, width: 1, height: 1 }, packedRect.x - 1, packedRect.y - 1),
+					);
+				}
+				if (hasTop && hasRight) {
+					padTasks.push(
+						extractPad({ left: w - 1, top: 0, width: 1, height: 1 }, packedRect.x + w, packedRect.y - 1),
+					);
+				}
+				if (hasBottom && hasLeft) {
+					padTasks.push(
+						extractPad({ left: 0, top: h - 1, width: 1, height: 1 }, packedRect.x - 1, packedRect.y + h),
+					);
+				}
+				if (hasBottom && hasRight) {
+					padTasks.push(
+						extractPad(
+							{ left: w - 1, top: h - 1, width: 1, height: 1 },
+							packedRect.x + w,
+							packedRect.y + h,
+						),
+					);
+				}
+				compositeInputs.push(...(await Promise.all(padTasks)));
 			}
 		} catch (error) {
 			const detail = error instanceof Error ? error.message : String(error);

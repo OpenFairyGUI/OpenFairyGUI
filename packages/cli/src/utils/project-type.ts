@@ -24,6 +24,16 @@ export function parsePackageFilterOption(value: string | undefined): string[] | 
 	return packages;
 }
 
+export function parseIncludeHighResolutionOption(value: string): number {
+	const trimmed = value.trim();
+	if (!/^[0-7]$/u.test(trimmed)) {
+		throw new InvalidArgumentError(
+			`Invalid --include-high-resolution mask: "${value}". Expected an integer bitmask between 0 and 7 (1=2x, 2=3x, 4=4x).`,
+		);
+	}
+	return Number(trimmed);
+}
+
 export function parseProjectType(value: string | undefined): number | undefined {
 	if (value === undefined) return undefined;
 	const trimmed = value.trim();

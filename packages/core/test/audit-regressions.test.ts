@@ -37,6 +37,67 @@ test('validateSafeSvgSource blocks XML numeric entities, unknown entities, and C
 	}
 });
 
+test('validateSafeSvgSource allows safe static inline style declarations, strips benign W3C DOCTYPE/empty style, and rejects unsafe CSS', async (t) => {
+	for (const validSvg of [
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M0 0h32v32H0z" style="fill:#c09553"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="a"/></defs><path d="M0 0h32v32H0z" style="fill:url(#a)"/><path d="M0 0h16v16H0z" style="fill:#fff;fill-rule:evenodd"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M0 0h32v32H0z" style="fill:url(&quot;#grad_1&quot;) #000; stroke:rgba(10, 20, 30, 0.5); stroke-width:1.5px; stroke-opacity:0.75; stroke-linecap:round; stroke-linejoin:miter; stroke-miterlimit:4; stroke-dasharray:4 2; stroke-dashoffset:-1; opacity:0.8; fill-opacity:50%; stop-color:hsl(120, 50%, 50%); stop-opacity:1; color:currentColor; display:inline; visibility:visible; mix-blend-mode:multiply; clip-rule:evenodd; vector-effect:non-scaling-stroke;"/></svg>',
+	]) {
+		t.notThrows(() => validateSafeSvgSource(utf8(validSvg)), validSvg);
+	}
+
+	const sanitizedIconfont = validateSafeSvgSource(
+		utf8(
+			'<?xml version="1.0" standalone="no"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><style type="text/css"></style></defs><path d="M0 0h10v10H0z" fill="#bdbdbd"/></svg>',
+		),
+	);
+	t.false(sanitizedIconfont.includes('<!DOCTYPE'), 'benign W3C SVG DOCTYPE is stripped from sanitized output');
+	t.false(sanitizedIconfont.includes('<style'), 'empty <style> element is stripped from sanitized output');
+
+	for (const unsafeSvg of [
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(https://evil.example/a.svg#x)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(javascript:alert(1))"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(data:image/svg+xml;base64,PHN2Zz4=)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="background-image:url(data:image/png;base64,iVBOR)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:\\75rl(https://evil.example/a.svg#x)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="f\\69ll:#fff"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:u/**/rl(#a)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:expression(alert(1))"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:var(--accent)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:url(#a"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:#fff !important"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="@import url(https://evil.example/a.css); fill:#fff"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="behavior:url(#default#VML)"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="unknown-prop:1"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="fill:"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><rect style="stroke-dasharray:4,,2"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><style type="text/css">rect{fill:red}</style><rect width="1" height="1"/></svg>',
+		'<svg xmlns="http://www.w3.org/2000/svg"><style onload="alert(1)"></style><rect width="1" height="1"/></svg>',
+		'<!DOCTYPE svg SYSTEM "https://evil.example/svg.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+		'<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd" [<!ENTITY xxe "boom">]><svg xmlns="http://www.w3.org/2000/svg"><text>&xxe;</text></svg>',
+	]) {
+		t.throws(() => validateSafeSvgSource(utf8(unsafeSvg)), { message: /Invalid or unsafe SVG source/ }, unsafeSvg);
+	}
+
+	// Verify every SVG shipped in the pinned FairyGUI-Editor/ui fixture validates cleanly.
+	const fixtureAssetsDir = path.resolve('packages/test-utils/test/fixtures/FairyGUI-Editor/ui/assets');
+	const svgFiles: string[] = [];
+	const collectSvgs = async (dir: string): Promise<void> => {
+		for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+			const full = path.join(dir, entry.name);
+			if (entry.isDirectory()) await collectSvgs(full);
+			else if (entry.name.toLowerCase().endsWith('.svg')) svgFiles.push(full);
+		}
+	};
+	await collectSvgs(fixtureAssetsDir);
+	t.true(svgFiles.length >= 120, `expected FairyGUI-Editor fixture SVGs, found ${svgFiles.length}`);
+	for (const svgFile of svgFiles) {
+		const bytes = new Uint8Array(await fs.readFile(svgFile));
+		t.notThrows(() => validateSafeSvgSource(bytes), path.relative(fixtureAssetsDir, svgFile));
+	}
+});
+
 test('ProjectReader emits unsafe_path diagnostic for component path traversal and does not read outside package', async (t) => {
 	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-core-unsafe-comp-'));
 	t.teardown(() => fs.rm(root, { recursive: true, force: true }));

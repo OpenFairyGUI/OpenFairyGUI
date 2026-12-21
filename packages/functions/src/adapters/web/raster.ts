@@ -75,10 +75,11 @@ function parseSvgLength(value: unknown, name: string): number | undefined {
 	return parsed;
 }
 
-function validateSvg(bytes: Uint8Array): void {
+function validateSvg(bytes: Uint8Array): string {
 	try {
 		const source = validateSafeSvgSource(bytes);
 		validateSvgDimensions(source);
+		return source;
 	} catch (error) {
 		unsafeSvg(error instanceof Error ? error.message : String(error));
 	}
@@ -222,9 +223,12 @@ async function decodeRaster(bytes: Uint8Array, mimeType: string): Promise<Browse
 			'publishBrowser: createImageBitmap is required for atlas PNG generation.',
 		);
 	}
-	const copy = bytes.slice();
-	if (mimeType === 'image/svg+xml') validateSvg(copy);
-	const blob = new Blob([copy.buffer as ArrayBuffer], { type: mimeType });
+	let payloadBytes = bytes.slice();
+	if (mimeType === 'image/svg+xml') {
+		const sanitizedSource = validateSvg(payloadBytes);
+		payloadBytes = new TextEncoder().encode(sanitizedSource);
+	}
+	const blob = new Blob([payloadBytes.buffer as ArrayBuffer], { type: mimeType });
 	let bitmap: ImageBitmap;
 	try {
 		bitmap = await createImageBitmap(blob);

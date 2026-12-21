@@ -7,7 +7,7 @@ import { NodeIO } from '@openfairygui/core/node';
 import { getFixturePath, getFixtureProjectPath } from '@openfairygui/test-utils';
 import sharpImplementation from 'sharp';
 import { publish, resolvePublishOptions, type AtlasRasterBackend, type RootProjectSettings } from '../src/index.js';
-import { restoreNode } from '../src/node.js';
+import { publishNode, restoreNode } from '../src/node.js';
 import { resolvePublishAtlasRuntimeOptions } from '../src/publish.js';
 import { preparePackagePublishContext } from '../src/publish/package-context.js';
 import { createTestJta } from './test-jta.js';
@@ -3066,5 +3066,149 @@ test('publish: merged active branch exports branch-overridden skeleton texture a
 		t.false(byId.has('imgDev'), 'overridden skeleton-only image dependency stays sidecar-only');
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('resolvePublishOptions and publishNode support includeHighResolution overrides and publish FairyGUI-Editor Basic+Builder cleanly', async (t) => {
+	const fairyPath = getFixtureProjectPath('FairyGUI-Editor', 'ui/FairyGUI-Editor.fairy');
+	const publishJsonPath = path.join(path.dirname(fairyPath), 'settings', 'Publish.json');
+	const publishJsonBefore = await fs.readFile(publishJsonPath, 'utf8');
+	const io = new NodeIO();
+	const probeDoc = await io.readProject(fairyPath);
+
+	t.is(resolvePublishOptions(probeDoc).includeHighResolution, 5);
+	t.is(resolvePublishOptions(probeDoc, { includeHighResolution: 0 }).includeHighResolution, 0);
+	t.is(resolvePublishOptions(probeDoc, { includeHighResolution: 1 }).includeHighResolution, 1);
+	t.is(resolvePublishOptions(probeDoc, { includeHighResolution: 7 }).includeHighResolution, 7);
+	for (const bad of [-1, 8, 1.5, Number.NaN]) {
+		t.throws(() => resolvePublishOptions(probeDoc, { includeHighResolution: bad }), {
+			message: /includeHighResolution/,
+		});
+	}
+
+	const outZero = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-hires-zero-'));
+	const outTwoX = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-hires-2x-'));
+	try {
+		const docZero = await io.readProject(fairyPath);
+		docZero.getRoot().setProjectType(ProjectType.LayaBox);
+		const resolvedZero = resolvePublishOptions(docZero, {
+			targetProjectType: ProjectType.LayaBox,
+			packages: ['Basic', 'Builder'],
+			includeHighResolution: 0,
+		});
+		await publishNode({
+			document: docZero,
+			output: outZero,
+			compressed: resolvedZero.compressed,
+			fileExtension: resolvedZero.fileExtension,
+			includeHighResolution: resolvedZero.includeHighResolution,
+			packages: resolvedZero.packages,
+			atlas: resolvedZero.atlas,
+			allowProjectPlugins: false,
+		});
+
+		const builderBinZero = await io.readBinary(path.join(outZero, 'Builder.fui'));
+		const builderPkgZero = builderBinZero.getRoot().getPackage('Builder')!;
+		t.truthy(builderPkgZero);
+		const builderSpriteIdsZero = new Set(
+			builderPkgZero.listAtlases().flatMap((atlasNode) => atlasNode.listSprites().map((sp) => sp.getItemId())),
+		);
+		for (const svgId of ['n8o8a7iug2', 'n8o8a7iug3', 'mmf5a7iuj0', 'g5gnixics7']) {
+			t.true(builderSpriteIdsZero.has(svgId), `Builder atlas includes rasterized 1x inline-style SVG ${svgId}`);
+		}
+		for (const highResSvgId of ['n8o8a7iug4', 'n8o8a7iug5', 'o17vixicwe']) {
+			t.false(builderSpriteIdsZero.has(highResSvgId), `includeHighResolution: 0 omits ${highResSvgId}`);
+		}
+		t.false(
+			builderPkgZero.listResources().some((res) => {
+				const getter = (res as { getHighResolutionItemIds?: () => Array<string | null> })
+					.getHighResolutionItemIds;
+				return getter?.call(res).some(Boolean) ?? false;
+			}),
+			'includeHighResolution: 0 omits @2x/@4x references from Builder.fui',
+		);
+
+		const basicBinZero = await io.readBinary(path.join(outZero, 'Basic.fui'));
+		const basicPkgZero = basicBinZero.getRoot().getPackage('Basic')!;
+		t.false(
+			basicPkgZero.listResources().some((res) => {
+				const getter = (res as { getHighResolutionItemIds?: () => Array<string | null> })
+					.getHighResolutionItemIds;
+				return getter?.call(res).some(Boolean) ?? false;
+			}),
+			'includeHighResolution: 0 omits @2x/@4x references from Basic.fui',
+		);
+
+		// Verify menubar_bg.png (au3nf) has 1px duplicatePadding on all 4 edges and all 4 corners.
+		const menubarAtlas = builderPkgZero
+			.listAtlases()
+			.find((entry) => entry.listSprites().some((sp) => sp.getItemId() === 'au3nf'))!;
+		t.truthy(menubarAtlas, 'menubar_bg.png (au3nf) is packed in a Builder atlas');
+		const menubarSprite = menubarAtlas.listSprites().find((sp) => sp.getItemId() === 'au3nf')!;
+		const menubarAtlasFile = menubarAtlas.getFile().startsWith('Builder_')
+			? menubarAtlas.getFile()
+			: `Builder_${menubarAtlas.getFile()}`;
+		const { data, info } = await sharp(path.join(outZero, menubarAtlasFile))
+			.ensureAlpha()
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		const px = (x: number, y: number) => {
+			const offset = (y * info.width + x) * info.channels;
+			return [data[offset], data[offset + 1], data[offset + 2], data[offset + 3]];
+		};
+		const mx = menubarSprite.getRectX();
+		const my = menubarSprite.getRectY();
+		const mw = menubarSprite.getRectWidth();
+		const mh = menubarSprite.getRectHeight();
+		t.true(mx >= 1 && my >= 1 && mx + mw < info.width && my + mh < info.height);
+		t.deepEqual(px(mx, my - 1), px(mx, my), 'menubar_bg top edge duplicated');
+		t.deepEqual(px(mx, my + mh), px(mx, my + mh - 1), 'menubar_bg bottom edge duplicated');
+		t.deepEqual(px(mx - 1, my), px(mx, my), 'menubar_bg left edge duplicated');
+		t.deepEqual(px(mx + mw, my), px(mx + mw - 1, my), 'menubar_bg right edge duplicated');
+		t.deepEqual(px(mx - 1, my - 1), px(mx, my), 'menubar_bg top-left corner duplicated');
+		t.deepEqual(px(mx + mw, my - 1), px(mx + mw - 1, my), 'menubar_bg top-right corner duplicated');
+		t.deepEqual(px(mx - 1, my + mh), px(mx, my + mh - 1), 'menubar_bg bottom-left corner duplicated');
+		t.deepEqual(px(mx + mw, my + mh), px(mx + mw - 1, my + mh - 1), 'menubar_bg bottom-right corner duplicated');
+
+		// Override with bitmask 1 (2x only): keeps @2x slot 0 and omits @4x slot 2.
+		const docTwoX = await io.readProject(fairyPath);
+		docTwoX.getRoot().setProjectType(ProjectType.LayaBox);
+		const resolvedTwoX = resolvePublishOptions(docTwoX, {
+			targetProjectType: ProjectType.LayaBox,
+			packages: ['Builder'],
+			includeHighResolution: 1,
+		});
+		await publishNode({
+			document: docTwoX,
+			output: outTwoX,
+			compressed: resolvedTwoX.compressed,
+			fileExtension: resolvedTwoX.fileExtension,
+			includeHighResolution: resolvedTwoX.includeHighResolution,
+			packages: resolvedTwoX.packages,
+			atlas: resolvedTwoX.atlas,
+			allowProjectPlugins: false,
+		});
+		const builderBinTwoX = await io.readBinary(path.join(outTwoX, 'Builder.fui'));
+		const builderPkgTwoX = builderBinTwoX.getRoot().getPackage('Builder')!;
+		const highResSlots = builderPkgTwoX
+			.listResources()
+			.map(
+				(res) =>
+					(res as { getHighResolutionItemIds?: () => Array<string | null> }).getHighResolutionItemIds?.() ??
+					[],
+			)
+			.filter((slots) => slots.length > 0);
+		t.true(
+			highResSlots.some((slots) => Boolean(slots[0])),
+			'includeHighResolution: 1 keeps @2x variants',
+		);
+		t.true(
+			highResSlots.every((slots) => !slots[1] && !slots[2]),
+			'includeHighResolution: 1 omits @3x/@4x variants',
+		);
+		t.is(await fs.readFile(publishJsonPath, 'utf8'), publishJsonBefore, 'Publish.json on disk is untouched');
+	} finally {
+		await fs.rm(outZero, { recursive: true, force: true });
+		await fs.rm(outTwoX, { recursive: true, force: true });
 	}
 });

@@ -764,3 +764,162 @@ test.serial('publishBrowser respects MovieClip textureSetMode updated via setMov
 		else globals.createImageBitmap = previousCreateImageBitmap;
 	}
 });
+
+test.serial(
+	'publishBrowser sanitizes benign W3C DOCTYPE, empty <style>, and safe inline style attributes before decoding',
+	async (t) => {
+		const globals = globalThis as Record<string, unknown>;
+		const previousCanvas = globals.OffscreenCanvas;
+		const previousCreateImageBitmap = globals.createImageBitmap;
+		const decodedBlobs: string[] = [];
+		globals.OffscreenCanvas = BrowserCanvasStub;
+		globals.createImageBitmap = async (blob: Blob) => {
+			if (blob.type === 'image/svg+xml') {
+				decodedBlobs.push(await blob.text());
+			}
+			return { width: 32, height: 32, close() {} };
+		};
+
+		try {
+			const source = new MemoryFileSystem();
+			const output = new MemoryFileSystem();
+			const document = new Document();
+			addSvgPackage(
+				document,
+				source,
+				'<?xml version="1.0" standalone="no"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><style type="text/css"></style><linearGradient id="a"/></defs><path d="M0 0h32v32H0z" style="fill:url(#a)"/><path d="M0 0h16v16H0z" style="fill:#fff;fill-rule:evenodd"/></svg>',
+			);
+
+			const result = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: output,
+				projectType: 'layabox',
+				output: '.fairygui-runtime',
+			});
+
+			t.true(result.success, result.diagnostics.map((entry) => entry.message).join('\n'));
+			t.true(decodedBlobs.length > 0);
+			for (const svgText of decodedBlobs) {
+				t.false(svgText.includes('<!DOCTYPE'), 'sanitized browser SVG blob omits DOCTYPE');
+				t.false(svgText.includes('<style'), 'sanitized browser SVG blob omits empty <style>');
+			}
+
+			const badBeforeCount = decodedBlobs.length;
+			for (const unsafeSvg of [
+				'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect style="fill:url(https://evil.example/x.svg#a)"/></svg>',
+				'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><style type="text/css">rect{fill:red}</style><rect width="32" height="32"/></svg>',
+			]) {
+				const badSource = new MemoryFileSystem();
+				const badOutput = new MemoryFileSystem();
+				const badDoc = new Document();
+				addSvgPackage(badDoc, badSource, unsafeSvg);
+				const badResult = await publishBrowser({
+					document: badDoc,
+					sourceFileSystem: badSource,
+					outputFileSystem: badOutput,
+					projectType: 'layabox',
+					output: '.fairygui-runtime',
+				});
+				t.false(badResult.success, unsafeSvg);
+				t.is(badOutput.files.size, 0, unsafeSvg);
+			}
+			t.is(decodedBlobs.length, badBeforeCount, 'unsafe SVGs are blocked before browser decoding');
+		} finally {
+			if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+			else globals.OffscreenCanvas = previousCanvas;
+			if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+			else globals.createImageBitmap = previousCreateImageBitmap;
+		}
+	},
+);
+
+test.serial('publishBrowser honors includeHighResolution overrides and rejects invalid masks', async (t) => {
+	const globals = globalThis as Record<string, unknown>;
+	const previousCanvas = globals.OffscreenCanvas;
+	const previousCreateImageBitmap = globals.createImageBitmap;
+	globals.OffscreenCanvas = BrowserCanvasStub;
+	globals.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
+
+	try {
+		const buildDoc = () => {
+			const source = new MemoryFileSystem();
+			const document = new Document();
+			document
+				.getRoot()
+				.setProjectType(ProjectType.LayaBox)
+				.setSettings({
+					publish: {
+						includeHighResolution: 5,
+					},
+				});
+			const pkg = document.createPackage('HiRes').setId('hiresbr1');
+			pkg.addResource(
+				document
+					.createImageResource('icon.png')
+					.setId('img1x')
+					.setPath('/')
+					.setFileName('icon.png')
+					.setExported(true),
+			);
+			pkg.addResource(
+				document
+					.createImageResource('icon@2x.png')
+					.setId('img2x')
+					.setPath('/')
+					.setFileName('icon@2x.png')
+					.setExported(false),
+			);
+			source.files.set('assets/HiRes/icon.png', PNG);
+			source.files.set('assets/HiRes/icon@2x.png', PNG);
+			return { document, source };
+		};
+
+		const omitted = buildDoc();
+		const omittedOutput = new MemoryFileSystem();
+		const omittedResult = await publishBrowser({
+			document: omitted.document,
+			sourceFileSystem: omitted.source,
+			outputFileSystem: omittedOutput,
+			projectType: 'layabox',
+			output: '.fairygui-runtime',
+			includeHighResolution: 0,
+		});
+		t.true(omittedResult.success, omittedResult.diagnostics.map((entry) => entry.message).join('\n'));
+		t.false(omitted.source.readCalls.has('assets/HiRes/icon@2x.png'), 'override 0 skips @2x image');
+
+		const kept = buildDoc();
+		const keptOutput = new MemoryFileSystem();
+		const keptResult = await publishBrowser({
+			document: kept.document,
+			sourceFileSystem: kept.source,
+			outputFileSystem: keptOutput,
+			projectType: 'layabox',
+			output: '.fairygui-runtime',
+			includeHighResolution: 1,
+		});
+		t.true(keptResult.success, keptResult.diagnostics.map((entry) => entry.message).join('\n'));
+		t.true(kept.source.readCalls.has('assets/HiRes/icon@2x.png'), 'override 1 includes @2x image');
+
+		for (const invalidMask of [-1, 8, 1.5, Number.NaN]) {
+			const invalid = buildDoc();
+			const invalidOutput = new MemoryFileSystem();
+			const invalidResult = await publishBrowser({
+				document: invalid.document,
+				sourceFileSystem: invalid.source,
+				outputFileSystem: invalidOutput,
+				projectType: 'layabox',
+				output: '.fairygui-runtime',
+				includeHighResolution: invalidMask,
+			});
+			t.false(invalidResult.success, `invalid mask ${String(invalidMask)} fails`);
+			t.is(invalidOutput.files.size, 0, `invalid mask ${String(invalidMask)} writes nothing`);
+			t.regex(invalidResult.diagnostics.at(-1)?.message ?? '', /includeHighResolution/);
+		}
+	} finally {
+		if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+		else globals.OffscreenCanvas = previousCanvas;
+		if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+		else globals.createImageBitmap = previousCreateImageBitmap;
+	}
+});

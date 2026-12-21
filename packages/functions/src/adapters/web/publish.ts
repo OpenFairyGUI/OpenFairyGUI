@@ -35,6 +35,11 @@ export interface BrowserPublishOptions {
 	projectType: BrowserPublishProjectType;
 	output: string;
 	compressed?: boolean;
+	/**
+	 * Override the `Publish.json` `includeHighResolution` bitmask (`0..7`: 1=2x, 2=3x, 4=4x).
+	 * When omitted, publish uses `Publish.json`'s `includeHighResolution` (default `0`).
+	 */
+	includeHighResolution?: number;
 	packages?: string[];
 	branch?: string;
 	atlas?: BrowserPublishAtlasOptions;
@@ -139,6 +144,7 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 		root.setProjectType(ProjectType.LayaBox);
 		const resolved = resolvePublishOptions(options.document, {
 			compressed: options.compressed,
+			includeHighResolution: options.includeHighResolution,
 			packages: options.packages,
 			atlas: options.atlas,
 		});
@@ -203,6 +209,7 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 				output: options.output,
 				compressed: resolved.compressed,
 				fileExtension: resolved.fileExtension,
+				includeHighResolution: resolved.includeHighResolution,
 				packages: options.packages,
 				branch: options.branch,
 				basePath: sourceAssetsPath,

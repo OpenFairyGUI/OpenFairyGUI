@@ -2,14 +2,21 @@ import path from 'node:path';
 import { NodeIO } from '@openfairygui/core/node';
 import { resolvePublishOptions } from '@openfairygui/functions';
 import { publishNode } from '@openfairygui/functions/node';
-import type { Command } from 'commander';
+import { type Command, Option } from 'commander';
 import { resolveFairyPath } from '../utils/project-input.js';
-import { parseNonEmptyPathOption, parsePackageFilterOption, parseProjectType } from '../utils/project-type.js';
+import {
+	parseIncludeHighResolutionOption,
+	parseNonEmptyPathOption,
+	parsePackageFilterOption,
+	parseProjectType,
+} from '../utils/project-type.js';
 import { printJson } from '../utils/json-output.js';
 
 type PublishCommandOptions = {
 	output?: string;
 	compressed?: boolean;
+	includeHighResolution?: number;
+	highResolution?: boolean;
 	packages?: string[];
 	branch?: string;
 	projectType?: number;
@@ -30,6 +37,20 @@ export function registerPublishCommand(program: Command): void {
 		)
 		.option('-c, --compressed', 'Compress binary data (overrides project setting)')
 		.option('--no-compressed', 'Disable binary compression (overrides project setting)')
+		.addOption(
+			new Option(
+				'--include-high-resolution <mask>',
+				'Override high-resolution asset bitmask (0..7: 1=2x, 2=3x, 4=4x)',
+			)
+				.argParser((value: string) => parseIncludeHighResolutionOption(value))
+				.conflicts('highResolution'),
+		)
+		.addOption(
+			new Option(
+				'--no-high-resolution',
+				'Omit high-resolution (@2x/@3x/@4x) variants (equivalent to --include-high-resolution 0)',
+			).conflicts('includeHighResolution'),
+		)
 		.option('-p, --packages <a,b,c>', 'Only publish specific packages (comma-separated)', (value: string) =>
 			parsePackageFilterOption(value),
 		)
@@ -44,6 +65,7 @@ export function registerPublishCommand(program: Command): void {
 			const fairyPath = await resolveFairyPath(projectDir);
 			const projectRootDir = path.dirname(fairyPath);
 			const outputDir = options.output !== undefined ? path.resolve(options.output) : undefined;
+			const includeHighResolution = options.highResolution === false ? 0 : options.includeHighResolution;
 
 			if (!options.json) {
 				console.log(`Reading project: ${fairyPath}`);
@@ -56,12 +78,15 @@ export function registerPublishCommand(program: Command): void {
 
 			const resolved = resolvePublishOptions(doc, {
 				compressed: options.compressed,
+				includeHighResolution,
 				packages: options.packages,
 				targetProjectType: options.projectType,
 			});
 
 			if (!options.json) {
-				console.log(`Settings: ext=${resolved.fileExtension}, compressed=${resolved.compressed}`);
+				console.log(
+					`Settings: ext=${resolved.fileExtension}, compressed=${resolved.compressed}, includeHighResolution=${resolved.includeHighResolution}`,
+				);
 				if (options.branch) {
 					console.log(`Active branch: ${options.branch}`);
 				}
@@ -72,6 +97,7 @@ export function registerPublishCommand(program: Command): void {
 				output: outputDir,
 				compressed: resolved.compressed,
 				fileExtension: resolved.fileExtension,
+				includeHighResolution: resolved.includeHighResolution,
 				packages: resolved.packages,
 				assetsPath: path.join(projectRootDir, 'assets'),
 				atlas: resolved.atlas,
