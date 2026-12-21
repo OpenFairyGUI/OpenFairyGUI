@@ -3,8 +3,8 @@ import type { ContractSnapshot } from '../docs.js';
 export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
-		"BACKEND_CONTRACT_VERSION": "4.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 19
+		"BACKEND_CONTRACT_VERSION": "5.0.0",
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 20
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -11261,11 +11261,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"contractVersion": {
 					"type": "string",
-					"const": "4.0.0"
+					"const": "5.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 19
+					"const": 20
 				}
 			},
 			"required": [
@@ -11613,11 +11613,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"contractVersion": {
 					"type": "string",
-					"const": "4.0.0"
+					"const": "5.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 19
+					"const": 20
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -26940,5 +26940,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "57bd35cfdcdecd0647cbb9ae29f7c7145d1fd8aaeed870fc7d415bbdbd806720"
+	"digest": "e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26"
 };

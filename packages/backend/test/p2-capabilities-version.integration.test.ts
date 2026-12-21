@@ -10,14 +10,14 @@ interface MutableCapabilitiesProbe {
 	};
 }
 
-test('capabilities and version fields drop retired events/cache services in contract 4.0.0', (t) => {
+test('capabilities and version fields drop retired events/cache services in contract 5.0.0', (t) => {
 	const runtime = createBackendRuntime();
 	const result = runtime.getCapabilities();
 	t.true(result.ok);
 	if (!result.ok) return;
 
-	t.is(BACKEND_CONTRACT_VERSION, '4.0.0');
-	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 19);
+	t.is(BACKEND_CONTRACT_VERSION, '5.0.0');
+	t.is(BACKEND_CAPABILITY_SCHEMA_VERSION, 20);
 	for (const method of ['getJob', 'listJobs', 'cancelJob', 'getEvents', 'getCacheSnapshot', 'refreshCache']) {
 		t.false(method in runtime);
 		t.false(result.data.methods.includes(method as never));

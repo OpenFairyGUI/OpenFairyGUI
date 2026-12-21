@@ -136,7 +136,7 @@ When running from a workspace checkout before publishing, point the command at t
 The default handshake explains docs → outline → query → preflight → apply → validate → save → close. `openfairygui_docs_read` exposes installed documentation to tool-only clients. Backend binary input and output fields use base64 strings; successful text content is a short pointer, and failed calls include bounded primary and nested diagnostic codes plus the error message for text-only error clients. `createOpenFairyGuiMcpServer({ publish })` explicitly adds `openfairygui_host_publish`; the injected host owns authorization, output confinement and plugin policy. Default stdio does not enable publishing.
 
 <!-- product-facts:start -->
-Package: `0.11.0` · Backend contract: `4.0.0` · Capability schema: `19`
+Package: `0.12.0` · Backend contract: `5.0.0` · Capability schema: `20`
 
 Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
 <!-- product-facts:end -->

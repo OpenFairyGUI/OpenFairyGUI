@@ -4,6 +4,33 @@
 
 ## 未发布
 
+## v0.12.x
+
+### v0.12.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.12.0)）
+
+Inspector 事务契约补齐与发布保真度更新（`BACKEND_CONTRACT_VERSION = 5.0.0`、Capability Schema `20`）：补齐 TextInput、组件覆写与 `pageController`、组件根 `relations` 及 RichText `vars`/`faceDilate` 的类型化 UAM 事务契约（[#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187)、[#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)），统一 Node/Browser/Core 的安全 SVG 内联 `style` 清洗、新增发布期 `includeHighResolution` 覆盖与图集 `duplicatePadding` 四角像素补齐（[#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188)、[#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)），修复二进制发布时嵌套普通 Group 子节点归属问题（[#186](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/186)），并完成仓库代码/文档重构清理及 `fairygui.dev` 构建期技术 SEO 与 `llms.txt` 支持（[#185](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/185)、[#191](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/191)）。
+
+破坏性变更：
+
+- core、backend、mcp（[#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187)、[#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)）：将 `templateVarsEnabled` 与 `faceDilate` 上移至 `UamTextProperties`（供 `UamRichTextNode` 使用并纳入 `isValidUamTextProperties` 精确键校验），同步将 `BACKEND_CONTRACT_VERSION` 从 `4.0.0` 升至 `5.0.0`、`BACKEND_CAPABILITY_SCHEMA_VERSION` 从 `19` 升至 `20`。迁移说明：按 `0.11.0` 契约手写构造或校验 `UamRichTextNode.textProperties` 的调用方需补充 `templateVarsEnabled` 与 `faceDilate`（或通过 `setDisplayNodeProps` 读写），并将锁定的契约/能力版本断言更新至 `5.0.0` / `20`。
+
+新功能：
+
+- core、backend（[#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187)、[#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)）：新增 `UamTextInputProperties` 与 `setDisplayNodeProps.props.textInputProperties`（`maxLength`/`keyboardType` `int32` 边界校验）、`setDisplayNodeProps.props.propertyOverrides`（校验 `(target, propertyId)` 唯一性及 `propertyId === 1` 的精确可视资源 URL）、`controllerOverrides`（严格 CSV token 语法并在 `setDisplayNodeProps`/`attachDisplayNode`/`addComponent`/`addPackage` 投影校验目标控制器与页 ID）、组件与衍生控件的 `pageController`、`setComponentProps.props.relations` / `customData`、`queryEntity({ kind: 'component' })` 的 `BackendComponentSnapshot.relations` 字段，以及 `PROJECT_XML_PROTOCOL.richText.attrs` 中的 `<richtext>` `vars`/`faceDilate` XML 往返。
+- functions、cli（[#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188)、[#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)）：在 `PublishOptions`、`resolvePublishOptions()`、`publish()`、`publishNode()` 与 `publishBrowser()` 中新增发布期 `includeHighResolution` 整数位掩码覆盖（`0..7`：`1=2x`、`2=3x`、`4=4x`），并在 `ofgui publish` 提供互斥参数 `--include-high-resolution <mask>` 与 `--no-high-resolution`（冲突或越界时以退出码 `2` 拒绝）。
+
+修复：
+
+- core、functions（[#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188)、[#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)）：在 `validateSafeSvgSource()` 中统一 Node、Browser 与 Core 的 SVG 清洗路径，剔除标准 W3C SVG 1.0/1.1 公共 DOCTYPE 与空 `<style type="text/css"></style>`，并以失败关闭的 20 项静态呈现属性白名单替代对内联 `style` 的一刀切拒绝（允许本地 `url(#id)`，继续拒绝脚本、注释、转义、`@` 规则、`!important`、外部 URL 与非空 `<style>`）。
+- functions（[#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188)、[#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)）：扩展 `writeAtlasPageImage()` 在启用 `duplicatePadding` 时补齐全部四个角像素，保持 Sharp 与浏览器 Canvas 图集合成一致。
+- core（[#186](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/186)）：通过 `createRuntimeGroupIndexResolver()` 在二进制发布剥离普通 Group（`advanced !== true`）时，将其子节点与嵌套 Group 递归重挂至最近的 `advanced="true"` 祖先 Group。
+
+其他：
+
+- 文档站与 SEO（[#191](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/191)）：在不修改仓库 Markdown 正文的前提下，通过 `docs/.vitepress/seo.ts` 集中维护全部 38 篇中英文页面的构建期技术 SEO 元数据，支持 `VITEPRESS_BASE` 感知的 `canonical`、`zh-CN`/`en`/`x-default` `hreflang`、OpenGraph/Twitter、JSON-LD 结构化数据、`lastUpdated` + `sitemap.xml`（`deploy-docs.yml` 补 `fetch-depth: 0`）、屏蔽 `/api/` 的 `docs/public/robots.txt`、自动生成 `llms.txt` 与页面覆盖率防漂移校验。
+- 仓库清理、重构与文档守卫（[#185](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/185)）：由 `@openfairygui/backend` 重导出 `UamComponentExtension*` 类型，拆分 Core 生命周期预校验与资源引用扫描器（`lifecycle-checks.ts`、`lifecycle-validators.ts`、`resource-reference-walkers.ts`）及浏览器安全集成测试，将 `packages/*/src/**` 的 `noExplicitAny` 提升为错误，在 `.gitignore` 锚定 `/release/` 与 `/restore/`，完善各包 README 与纯 ESM 文档口径，并扩展 `scripts/check-guidance.mjs` 标题/锚点/源码路径校验。
+- 发布、契约与路线图：将五个发布包及 `examples/package.json` 统一升至 `0.12.0`，按 `BACKEND_CONTRACT_VERSION = 5.0.0` / Capability Schema `20` 重新生成 Core/Backend 契约快照与随包离线文档，并同步更新 `ROADMAP.md` / `ROADMAP_EN.md` 将未完计划顺延至 `v0.13.0`。
+
 ## v0.11.x
 
 ### v0.11.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.11.0)）

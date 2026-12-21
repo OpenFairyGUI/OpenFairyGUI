@@ -17,8 +17,8 @@ test('backend responses carry unified diagnostics metadata', async (t) => {
 		t.true(opened.meta.durationMs >= 0);
 		t.deepEqual(opened.meta.warnings, []);
 		t.deepEqual(opened.meta.diagnostics, []);
-		t.is(opened.meta.contractVersion, '4.0.0');
-		t.is(opened.meta.capabilitySchemaVersion, 19);
+		t.is(opened.meta.contractVersion, '5.0.0');
+		t.is(opened.meta.capabilitySchemaVersion, 20);
 
 		const stale = await runtime.applyTransaction({
 			sessionId: opened.data.sessionId,
