@@ -4,6 +4,33 @@
 
 ## Unreleased
 
+## v0.12.x
+
+### v0.12.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.12.0))
+
+Inspector transaction contract completion and publish fidelity release (`BACKEND_CONTRACT_VERSION = 5.0.0`, Capability Schema `20`): completes typed UAM Inspector authoring for TextInput, component overrides/pageController, root relations, and RichText `vars`/`faceDilate` ([#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187), [#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)), adds unified fail-closed SVG inline `style` sanitization, publish-time `includeHighResolution` overrides, and 4-corner `duplicatePadding` ([#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188), [#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)), fixes nested ordinary group reparenting on binary publish ([#186](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/186)), and lands repository hygiene refactoring plus build-time technical SEO and `llms.txt` for `fairygui.dev` ([#185](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/185), [#191](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/191)).
+
+Breaking changes:
+
+- core, backend, mcp ([#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187), [#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)): Promote `templateVarsEnabled` and `faceDilate` onto `UamTextProperties` (used by `UamRichTextNode`, enforced by `isValidUamTextProperties` exact-key checks) and bump `BACKEND_CONTRACT_VERSION` from `4.0.0` to `5.0.0` alongside `BACKEND_CAPABILITY_SCHEMA_VERSION` from `19` to `20`. Migration: callers constructing or validating `UamRichTextNode.textProperties` against the `0.11.0` contract shape must supply `templateVarsEnabled` and `faceDilate` (or read/update via `setDisplayNodeProps`) and update pinned contract/capability version checks to `5.0.0` / `20`.
+
+Features:
+
+- core, backend ([#187](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/187), [#189](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/189)): Add `UamTextInputProperties` and `setDisplayNodeProps.props.textInputProperties` (`maxLength`/`keyboardType` `int32` bounds), `setDisplayNodeProps.props.propertyOverrides` (with `(target, propertyId)` uniqueness and exact visual-kind URL checks for `propertyId === 1`), `controllerOverrides` (strict CSV token validation plus projected target controller/page checks across `setDisplayNodeProps`, `attachDisplayNode`, `addComponent`, and `addPackage`), `pageController` across component and derived controls, `setComponentProps.props.relations` / `customData`, `BackendComponentSnapshot.relations` on `queryEntity({ kind: 'component' })`, and `<richtext>` `vars`/`faceDilate` XML round-tripping in `PROJECT_XML_PROTOCOL.richText.attrs`.
+- functions, cli ([#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188), [#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)): Add publish-time `includeHighResolution` integer bitmask overrides (`0..7`: `1=2x`, `2=3x`, `4=4x`) on `PublishOptions`, `resolvePublishOptions()`, `publish()`, `publishNode()`, and `publishBrowser()`, plus mutually exclusive CLI flags `--include-high-resolution <mask>` and `--no-high-resolution` on `ofgui publish` (exiting with code `2` on conflicts or out-of-range masks).
+
+Fixes:
+
+- core, functions ([#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188), [#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)): Unify Node, Browser, and Core SVG sanitization in `validateSafeSvgSource()`, stripping standard W3C SVG 1.0/1.1 public DOCTYPEs and empty `<style type="text/css"></style>` blocks and replacing unconditional inline `style` rejection with a fail-closed 20-property static SVG presentation allowlist (allowing local `url(#id)` while continuing to block scripts, comments, escapes, `@` rules, `!important`, external URLs, and non-empty `<style>` elements).
+- functions ([#188](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/188), [#190](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/190)): Extend `writeAtlasPageImage()` to replicate all four corner pixels when `duplicatePadding` is enabled, keeping Sharp and browser Canvas atlas compositing consistent.
+- core ([#186](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/186)): Reparent children and nested groups referencing stripped ordinary (`advanced !== true`) groups recursively to the nearest `advanced="true"` ancestor group during binary publish via `createRuntimeGroupIndexResolver()`.
+
+Other:
+
+- Docs & website SEO ([#191](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/191)): Centralize bilingual VitePress technical SEO metadata in `docs/.vitepress/seo.ts` without modifying repository Markdown prose, adding base-aware `canonical`, `zh-CN`/`en`/`x-default` `hreflang`, OpenGraph/Twitter tags, JSON-LD structured data, `lastUpdated` + `sitemap.xml` (`fetch-depth: 0` in `deploy-docs.yml`), `docs/public/robots.txt` (excluding `/api/`), build-time `llms.txt` generation, and coverage drift guards.
+- Workspace, refactoring & docs hygiene ([#185](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/185)): Re-export `UamComponentExtension*` types from `@openfairygui/backend`, decompose Core lifecycle preflight and resource-reference walkers into focused modules (`lifecycle-checks.ts`, `lifecycle-validators.ts`, `resource-reference-walkers.ts`), split browser-safe integration tests, promote `noExplicitAny` to error in `packages/*/src/**`, anchor `/release/` and `/restore/` in `.gitignore`, polish package READMEs and pure-ESM documentation, and extend `scripts/check-guidance.mjs` heading/anchor/liveness checks.
+- Release, contracts & roadmap: Bump all five published packages and `examples/package.json` to `0.12.0`, regenerate Core/Backend contract snapshots and bundled offline documentation for `BACKEND_CONTRACT_VERSION = 5.0.0` / Capability Schema `20`, and carry deferred roadmap items forward to `v0.13.0` in `ROADMAP.md` / `ROADMAP_EN.md`.
+
 ## v0.11.x
 
 ### v0.11.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.11.0))
