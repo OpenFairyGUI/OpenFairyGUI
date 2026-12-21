@@ -449,7 +449,7 @@ child 自身带独立 index table，不同对象类型的 block 数量不同：
 | Block | 内容 |
 |---|---|
 | 0 | beforeAdd：object type、src、pkgId、id、name、xy、size、restrict size、scale、skew、pivot、alpha、rotation、visible、touchable、grayed、blend（`0..12`）、color filter、customData |
-| 1 | afterAdd 公共段：tooltips、group |
+| 1 | afterAdd 公共段：tooltips、group（发布时会裁掉普通 `advanced=false` 分组，指向普通分组的子节点或嵌套组会逐级向上归属到最近的 `advanced=true` 祖先组索引；无高级祖先时写 `-1`） |
 | 2 | gears（每项以 `uint16` 长度前缀分块） |
 | 3 | relations |
 | 4 | `GComponent` / `GList` / `GTree` page controller 或 `GTextInput` 特定段 |

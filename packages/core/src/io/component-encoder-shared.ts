@@ -185,6 +185,56 @@ export function getRuntimeChildIndexMap(comp: Component): Map<string, number> {
 	return map;
 }
 
+/**
+ * Resolves a child's `group` reference to its runtime `GGroup` index after
+ * ordinary (`advanced !== true`) groups are stripped during publishing.
+ *
+ * Matches the official FairyGUI Editor publisher: when an ordinary group is
+ * omitted, any display object or nested group referencing it inherits that
+ * ordinary group's parent group recursively until the nearest `advanced="true"`
+ * ancestor group is reached (or `-1` if none exists).
+ */
+export function createRuntimeGroupIndexResolver(
+	comp: Component,
+	runtimeIndexById: ReadonlyMap<string, number> = getRuntimeChildIndexMap(comp),
+): (groupId: string | undefined) => number {
+	const rawById = new Map<string, EncoderChildLike>();
+	for (const rawChild of comp.listChildren() as EncoderChildLike[]) {
+		const id = rawChild.getId?.();
+		if (id) rawById.set(id, rawChild);
+	}
+
+	const cache = new Map<string, number>();
+	return (groupId: string | undefined): number => {
+		if (!groupId) return -1;
+		const cached = cache.get(groupId);
+		if (cached !== undefined) return cached;
+
+		const visited = new Set<string>();
+		let currentId = groupId;
+		let resolved = -1;
+		while (currentId) {
+			if (visited.has(currentId)) break;
+			visited.add(currentId);
+
+			const rawGroup = rawById.get(currentId);
+			const runtimeIndex = runtimeIndexById.get(currentId);
+			if (runtimeIndex !== undefined) {
+				resolved = rawGroup?.propertyType === 'GGroup' ? runtimeIndex : -1;
+				break;
+			}
+			if (rawGroup?.propertyType === 'GGroup' && rawGroup.getAdvanced?.() !== true) {
+				currentId = rawGroup.getGroup?.() ?? '';
+				continue;
+			}
+			break;
+		}
+
+		cache.set(groupId, resolved);
+		return resolved;
+	};
+}
+
 export interface XYLike {
 	x?: number;
 	y?: number;
