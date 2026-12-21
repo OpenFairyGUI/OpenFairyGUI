@@ -1,8 +1,8 @@
 node_modules/
 /reference/
-release/
+/release/
 .release/
-restore/
+/restore/
 **/dist/
 
 # Local AI/tooling config

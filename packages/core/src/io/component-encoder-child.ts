@@ -8,8 +8,8 @@ import { parseURL } from '../utils/id-utils.js';
 import { resolveTreeItemIsFolder } from './tree-item-hierarchy.js';
 import type { ComboItemLike, EncoderChildLike, ListItemLike } from './component-encoder-shared.js';
 import {
-	_boolVal,
-	_numVal,
+	boolVal,
+	numVal,
 	getRuntimeChildIndexMap,
 	getRuntimeChildren,
 	remapLocalUiRefsInText,
@@ -49,8 +49,8 @@ function colorFilterValues(child: EncoderChildLike): number[] | null {
 	}
 	return values;
 }
-import { _writeRelations } from './component-encoder-behavior.js';
-import { _writeGear } from './component-encoder-transition-gear.js';
+import { writeRelations } from './component-encoder-behavior.js';
+import { writeGear } from './component-encoder-transition-gear.js';
 import type { WriteBuffer } from './write-buffer.js';
 
 const OBJECT_TYPE_MAP: Record<string, number> = {
@@ -78,7 +78,7 @@ function _resolveChildObjectType(child: EncoderChildLike): number {
 	return OBJECT_TYPE_MAP[child.propertyType as string] ?? 2;
 }
 
-export function _writeDisplayList(
+export function writeDisplayList(
 	buf: WriteBuffer,
 	comp: Component,
 	doc: Document,
@@ -223,7 +223,7 @@ export function _writeDisplayList(
 
 			const gearType = gear.getGearType?.() ?? 0;
 			buf.writeUint8(gearType);
-			_writeGear(buf, gear, gearType, comp, version, context);
+			writeGear(buf, gear, gearType, comp, version, context);
 
 			const gearEnd = buf.pos;
 			const saved = buf.pos;
@@ -234,7 +234,7 @@ export function _writeDisplayList(
 
 		// --- Child Block 3: relations ---
 		const cb3 = buf.pos - childIndexPos;
-		_writeRelations(buf, child, childIndexMap);
+		writeRelations(buf, child, childIndexMap);
 
 		// --- Child Block 4: page controller (for GComponent/GList children only) ---
 		let cb4 = 0;
@@ -362,7 +362,7 @@ function _writeChildSpecific(
 			buf.writeInt16(child.getLeading?.() ?? 3);
 			buf.writeInt16(child.getLetterSpacing?.() ?? 0);
 			buf.writeBool(child.getUbbEnabled?.() ?? false);
-			buf.writeUint8(_numVal(child.getAutoSize?.(), 1));
+			buf.writeUint8(numVal(child.getAutoSize?.(), 1));
 			buf.writeBool(child.getUnderline?.() ?? false);
 			buf.writeBool(child.getItalic?.() ?? false);
 			buf.writeBool(child.getBold?.() ?? false);
@@ -467,7 +467,7 @@ function _writeChildSpecific(
 			buf.writeUint8(child.getVAlign?.() ?? 0);
 			buf.writeUint8(child.getFill?.() ?? 0);
 			buf.writeBool(child.getShrinkOnly?.() ?? false);
-			buf.writeBool(_boolVal(child.getAutoSize?.(), false));
+			buf.writeBool(boolVal(child.getAutoSize?.(), false));
 			buf.writeBool(child.getShowErrorSign?.() ?? false);
 			buf.writeBool(child.getPlaying?.() ?? true);
 			buf.writeInt32(child.getFrame?.() ?? 0);
@@ -495,7 +495,7 @@ function _writeChildSpecific(
 			buf.writeUint8(child.getVAlign?.() ?? 0);
 			buf.writeUint8(child.getFill?.() ?? 0);
 			buf.writeBool(child.getShrinkOnly?.() ?? false);
-			buf.writeBool(_boolVal(child.getAutoSize?.(), false));
+			buf.writeBool(boolVal(child.getAutoSize?.(), false));
 			buf.writeS(child.getAnimationName?.() ?? null);
 			buf.writeS(child.getSkinName?.() ?? null);
 			buf.writeBool(child.getPlaying?.() ?? true);

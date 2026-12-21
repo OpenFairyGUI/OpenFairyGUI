@@ -17,6 +17,7 @@ It maps the backend runtime surface into MCP tools:
 - `queryEntities`
 - `queryDisplayNodes`
 - `searchDisplayNodes`
+- `queryResourceReferences`
 - `readSessionState`
 - `readResourceBytes`
 - `validateSession`

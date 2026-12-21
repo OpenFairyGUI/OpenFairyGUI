@@ -29,7 +29,7 @@ await restoreNode({
 });
 ```
 
-`validateProjectNode` combines detailed project reads, UAM integrity checks, source checks, and Sharp image decoding without writing files. `publishNode` owns the standard Node filesystem, Sharp raster backend, and project plugin discovery. `restoreNode` owns the Node filesystem and Sharp image extraction required by trusted-local artifact recovery. The root `validateProject()`, `publish()`, and `restore()` exports remain lower-level workflows for custom hosts.
+`validateProjectNode` combines detailed project reads, UAM integrity checks, source checks, and Sharp image decoding without writing files. `publishNode` owns the standard Node filesystem, Sharp raster backend, and project plugin discovery. `restoreNode` owns the Node filesystem and Sharp image extraction required by trusted-local artifact recovery. The root package also exports runtime-neutral transforms and workflow helpers including `inspect()`, `prune()`, `rename()`, `validateProject()`, `publish()`, `publishCodeGeneration()`, and `restore()` for custom hosts.
 
 ## Browser LayaBox publish
 
@@ -74,22 +74,14 @@ This seam:
 - does not define a second selector / operation grammar
 - does not wrap `publish` or `restore`
 
-The transaction surface includes component size/root properties, component-instance
-extension overlays, resource rename/move, complete image-resource property snapshots,
-byte-backed binary resource add/replace/remove,
-and add/update/remove for `display`, `display2`, `look`, `xy`, `size`, `color`,
-`animation`, `text`, `icon`, and `fontSize` gears. Resource
-rename/move/replace/remove requires `sourceBytes`; opt in with
-`ProjectReader.read(path, { hydrateResourceBytes: true })` before lifting a project to
-UAM. Source bytes are written back with the project, and stale source files are removed
-only after all replacement content succeeds.
+The canonical operation catalog is defined by `@openfairygui/core` and documented in the repository contract guide (or via installed `ofgui docs cat contracts`). Operations that rename, move, replace, or remove binary resources require `sourceBytes`; opt in with `ProjectReader.read(path, { hydrateResourceBytes: true })` before lifting a project to UAM. Source bytes are written back with the project, and stale source files are removed only after all replacement content succeeds.
 
 ```ts
 import {
 	type UamProject,
 	type UamTransactionOperation,
-} from '@openfairygui/core';
-import { applyUamTransactionApp } from '@openfairygui/functions';
+} from '@openfairygui/core/uam';
+import { applyUamTransactionApp } from '@openfairygui/functions/uam';
 
 const project: UamProject = /* project read and lifted with hydrateResourceBytes */;
 const operations: UamTransactionOperation[] = [
@@ -105,6 +97,8 @@ if (!result.ok) {
 	console.error(result.error.code, result.error.stage, result.error.message);
 }
 ```
+
+(`applyUamTransactionApp` is also re-exported from the root `@openfairygui/functions` entrypoint.)
 
 Repository:
 

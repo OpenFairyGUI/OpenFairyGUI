@@ -17,6 +17,9 @@ ofgui docs ls --json
 ofgui inspect ./MyProject
 ofgui validate ./MyProject
 ofgui validate ./MyProject --json
+ofgui prune ./MyProject --dry-run --json
+ofgui rename ./MyProject --package Main --resource OldName --to NewName --dry-run --json
+ofgui codegen ./MyProject --output ./generated --json
 ofgui tx ./MyProject --ops ./ops.json --json
 ofgui backend-capabilities --json
 ofgui publish ./MyProject --output ./release

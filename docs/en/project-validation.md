@@ -23,24 +23,46 @@ Desktop integer geometry (size, position, restrictions, margins, clip softness, 
 
 Directory enumeration failures produce `unreadable_source` and an incomplete read. Only an explicitly missing optional assets directory is treated as empty. Adapters can use stat to distinguish files/directories; without stat, ENOTDIR/TypeMismatchError during directory probing means a file, while access failures remain errors. Backend prevents full write-back from incomplete reads.
 
-## API and CLI
+## API
+
+For a Node project directory, use the full entrypoint:
 
 ```ts
 import { validateProjectNode } from '@openfairygui/functions/node';
+
 const report = await validateProjectNode('./MyProject/MyProject.fairy');
 ```
 
-For custom hosts, combine detailed read diagnostics and completeness with `validateProject(project, { readDiagnostics, complete, validateSources: true })`. Use `validateProjectWeb(project)` for hydrated browser image checks, or `validateProject(project)` for UAM structure/references alone.
+Custom read/write hosts can retain read diagnostics and combine them with UAM validation:
+
+```ts
+import { liftDocumentToUamProject } from '@openfairygui/core';
+import { validateProject } from '@openfairygui/functions';
+
+const read = await io.readProjectDetailed('Project.fairy', { hydrateResourceBytes: true });
+const report = read.document
+  ? validateProject(liftDocumentToUamProject(read.document), {
+      readDiagnostics: read.diagnostics,
+      complete: read.complete,
+      validateSources: true,
+    })
+  : { status: 'invalid', complete: false, diagnostics: read.diagnostics };
+```
+
+Use `validateProjectWeb(project)` for hydrated browser image checks, or `validateProject(project)` for UAM structure and references alone.
+
+## CLI, Backend and MCP
 
 ```bash
+ofgui validate ./MyProject
 ofgui validate ./MyProject --json
 ```
 
-Exit codes: 0 valid, 1 invalid/read failure, 2 invalid arguments, 3 incomplete. JSON stdout contains one envelope; `result` carries the report, with `success:false` and `error` for invalid/incomplete outcomes. See [contracts](./guide/contracts.md).
+Exit codes: `0` valid, `1` invalid/read failure, `2` invalid arguments, `3` incomplete. JSON stdout contains one envelope; `result` carries the report, with `success:false` and `error` for invalid/incomplete outcomes. See [CLI machine output](./guide/contracts.md#cli-machine-output).
 
 Backend `validateSession({ sessionId })` checks the current authoritative session revision. MCP maps that method directly. Backend metadata mirrors diagnostics with ownership, documentation URIs and recovery guidance without altering the underlying report. Unknown codes do not imply a guessed repair; see [diagnostics](./guide/diagnostics.md).
 
-`ofgui doctor [project] --json` checks installed versions/capabilities, native in-memory image encoding/decoding and optionally the disk project. It does not inspect unsaved session state, acquire a session lock or write probe files. See [installed documentation](./guide/installed-docs.md).
+`ofgui doctor [project] --json` checks installed versions/capabilities, native in-memory PNG/JPEG encoding and pixel decoding, and optionally the disk project (it does not inspect unsaved session state, acquire a session lock, or write probe files). Exit codes are `0` when the requested checks pass, `1` for errors, `2` for invalid arguments, and `3` when native image capability is unavailable/failed or project validation is incomplete; see [installed documentation](./guide/installed-docs.md).
 
 ## Support, preflight and validation
 
@@ -50,7 +72,9 @@ Backend `validateSession({ sessionId })` checks the current authoritative sessio
 | Backend `preflightTransaction` | Executes on an isolated snapshot at the requested revision and discards it; no revision reservation, file write or guarantee that later apply/save will succeed. |
 | Backend `validateSession` | Validates committed session state and available source checks; does not preview pending operations, save or publish. |
 
-Query properties and revision, preflight, apply, validate, then save. Apply and save each check revision. Neither support checks nor successful preflight replace project validation.
+Query properties and revision, preflight, apply, validate, then save. Apply and save each check revision. Neither support checks nor successful preflight replace project validation; see [preview a transaction](./guide/contracts.md#preview-a-transaction).
+
+## Session boundaries and locks
 
 Node sessions normalize real file identity; browser storage declares case sensitivity. Project path checks cover the project file, settings and resources without scanning unrelated root contents. Session limits include pending opens; idle expiry only closes clean, inactive sessions. Dirty sessions require explicit save or close. On save failure inspect `diskMayBePartiallyUpdated` and `recoveryPaths`; successful writes with cleanup failures report `save_backup_retained`.
 

@@ -34,7 +34,7 @@ The [setup guide](./docs/en/guide/getting-started.md#complete-your-first-edit) p
 - **Report failures faithfully**: missing source bytes, unsupported faithful writeback, rejected paths, and incomplete validation produce explicit results so the host can preserve the session and address the cause.
 - **Consume unsaved state**: `readSessionState` and `readResourceBytes` return bounded, detached model and primary resource-byte copies with edit-revision checks. Reading does not save or hydrate files from disk.
 
-Full state reads are available from `0.5.0-alpha.1`. See the [setup guide](./docs/en/guide/getting-started.md#install-and-check-versions) for stable and prerelease installation. Use the installed documentation to discover supported capabilities and the [contract guide](./docs/en/guide/contracts.md) for response and version boundaries.
+See the [setup guide](./docs/en/guide/getting-started.md#install-and-check-versions) for stable and prerelease installation and version checks. Use the installed documentation to discover supported capabilities and the [contract guide](./docs/en/guide/contracts.md) for response and version boundaries.
 
 [Task evaluations](./docs/en/guide/agent-evaluations.md) check real edits, conflict handling, and safe stopping. CI runs the reference host and oracles; real model evaluations run separately, and deterministic checks are not model success rates.
 

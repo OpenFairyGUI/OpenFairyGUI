@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { UamComponentExtensionRegistryInput } from '@openfairygui/backend';
 import { createNodeBackendRuntime, disposeBackendRuntime } from '@openfairygui/backend/node';
-import type { UamComponentExtensionRegistryInput } from '@openfairygui/core/uam';
 import { createRequire } from 'node:module';
 import { z } from 'zod';
 import { getInstalledDocumentationIndex, readInstalledDocumentation } from '@openfairygui/backend/docs';

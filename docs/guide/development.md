@@ -118,9 +118,9 @@ Agent 评测共用 tarball 安装流程。`pnpm eval:agent --runner reference` �
 
 ## 格式、编译器与覆盖率
 
-`pnpm format` 格式化维护源码；`pnpm lint:ci` 使用 `biome ci` 同时检查格式和规则。生成契约、fixture、dist 与站点产物不参与手工格式化。Node 内置模块导入强制使用 `node:`，src 的显式 any 报 warning。
+`pnpm format` 格式化维护源码；`pnpm lint:ci` 使用 `biome ci` 同时检查格式和规则。生成契约、fixture、dist 与站点产物不参与手工格式化。Node 内置模块导入强制使用 `node:`，src 的显式 any 报 error。
 
-根 package.json 的 toolchain 字段说明双编译器分工：`typecheck` 显式调用 `@typescript/native/bin/tsc`（TS7），TypeDoc 和契约生成使用 `typescript` 别名提供的 TS6 Compiler API。禁止依赖两个包争用的裸 tsc shim。tarball 类型消费者验证 TS6 的 NodeNext ESM/CJS；TS5 不在当前承诺范围。
+根 package.json 的 toolchain 字段说明双编译器分工：`typecheck` 显式调用 `@typescript/native/bin/tsc`（TS7），TypeDoc 和契约生成使用 `typescript` 别名提供的 TS6 Compiler API。禁止依赖两个包争用的裸 tsc shim。tarball 类型消费者验证 TS6 的 NodeNext ESM（`.mts`）；TS5 不在当前承诺范围。
 
 `pnpm coverage` 在 c8 下执行完整 `pnpm check`，检查维护源码：lines/statements/functions 至少 90%，branches 至少 75%，生成代码不计入分母。输出 coverage/lcov.info 和终端摘要；Ubuntu / Node 22 CI 执行并上传报告，未达到门槛直接失败。AVA 的 workerThreads: false 只在根配置声明，并将并行测试文件上限设为 4，避免 Windows 上大量进程启动导致超时；无响应超时设为 60s，读写真实 fixture 的测试在较慢的 Windows 磁盘上不会误报超时。
 

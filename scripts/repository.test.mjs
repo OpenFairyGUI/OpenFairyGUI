@@ -10,9 +10,13 @@ import test from 'node:test';
 import { changedFiles, impactTable, runSelectedTests, selectTests, documentationReview } from './test-changed.mjs';
 import {
 	checkCommands,
-	checkProductFacts,
 	checkGuidance,
+	checkLinkAnchor,
+	checkProductFacts,
+	checkSourceReferences,
 	changelogStructure,
+	headingLevels,
+	headingSlugs,
 	markdownCode,
 	markdownLinks,
 	resolveLink,
@@ -337,6 +341,43 @@ test('local links cover Markdown and HTML, ignore code examples and reject broke
 	assert.throws(
 		() => resolveLink(root, 'docs/guide/examples.md', markdownLinks('<<< ../../examples/missing.mjs')[0]),
 		/Broken link/,
+	);
+});
+
+test('guidance guards validate heading anchors, bilingual heading sequences and inline source references', (t) => {
+	const root = temporaryRepository(t);
+	write(
+		root,
+		'docs/guide/target.md',
+		'# Guide\n\n## 带 revision 的修改、保存与回读\n\n## API\n\n## API\n\n## Custom {#custom-id}\n',
+	);
+	write(root, 'docs/guide/source.md', '# Source\n\n## Intro\n');
+	const slugs = headingSlugs(readFileSync(path.join(root, 'docs/guide/target.md'), 'utf8'));
+	assert(slugs.has('带-revision-的修改、保存与回读'));
+	assert(slugs.has('api'));
+	assert(slugs.has('api-1'));
+	assert(slugs.has('custom-id'));
+	checkLinkAnchor(root, 'docs/guide/source.md', './target.md#带-revision-的修改、保存与回读', 'docs/guide/target.md');
+	checkLinkAnchor(root, 'docs/guide/source.md', '#intro', null);
+	checkLinkAnchor(root, 'docs/guide/source.md', 'https://example.com#ignored', null);
+	assert.throws(
+		() => checkLinkAnchor(root, 'docs/guide/source.md', './target.md#missing-section', 'docs/guide/target.md'),
+		/Broken anchor/,
+	);
+	assert.throws(() => checkLinkAnchor(root, 'docs/guide/source.md', '#no-such-heading', null), /Broken anchor/);
+	assert.deepEqual(headingLevels('# A\n## B\n```md\n### Ignored\n```\n### C\n'), [1, 2, 3]);
+	const repoFiles = ['packages/core/src/uam/transaction-uam-apply.ts', 'packages/cli/bin/cli.cjs'];
+	checkSourceReferences(
+		'Trace `transaction-uam-apply.ts`, `uam/transaction-uam-apply.ts` and `dist/cli.mjs`.\n```ts\n// `missing-in-fence.ts`\n```',
+		repoFiles,
+	);
+	assert.throws(
+		() => checkSourceReferences('Legacy path `transaction-document-apply.ts`.', repoFiles),
+		/Stale source file reference/,
+	);
+	assert.throws(
+		() => checkSourceReferences('Wrong subdir `wrong/transaction-uam-apply.ts`.', repoFiles),
+		/Stale source file reference/,
 	);
 });
 

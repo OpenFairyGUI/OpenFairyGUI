@@ -42,6 +42,18 @@ Shared project I/O types without platform adapters:
 import { ProjectReader, ProjectWriter, type FileSystem } from '@openfairygui/core/project-io';
 ```
 
+Focused UAM model, normalization, validation, and transaction entrypoint (also re-exported from the root entry):
+
+```ts
+import { applyUamTransaction, liftDocumentToUamProject, validateUamProject } from '@openfairygui/core/uam';
+```
+
+Browser image-validation Worker bundler entry (standalone Worker module, not imported as a regular library module):
+
+```ts
+// Pass to your bundler's Worker entry, e.g. new Worker(new URL('@openfairygui/core/image-validation-worker', import.meta.url), { type: 'module' })
+```
+
 `@openfairygui/core/web` only reads and writes FairyGUI project trees. Publishing, restoring, and Node filesystem defaults stay outside the browser entrypoint.
 
 See the repository README for broader examples and workflow guidance:

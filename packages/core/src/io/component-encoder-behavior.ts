@@ -11,7 +11,7 @@ import {
 } from './component-encoder-shared.js';
 import type { WriteBuffer } from './write-buffer.js';
 
-export function _writeComponentHeader(buf: WriteBuffer, comp: Component): void {
+export function writeComponentHeader(buf: WriteBuffer, comp: Component): void {
 	const w = comp.getWidth?.() ?? 0;
 	const h = comp.getHeight?.() ?? 0;
 	buf.writeInt32(w); // sourceWidth
@@ -88,7 +88,7 @@ export function _writeComponentHeader(buf: WriteBuffer, comp: Component): void {
 
 // ─── Block 1: Controllers ────────────────────────────────────────────────
 
-export function _writeControllers(buf: WriteBuffer, comp: Component, version = 2): void {
+export function writeControllers(buf: WriteBuffer, comp: Component, version = 2): void {
 	const controllers = comp.listControllers();
 	buf.writeInt16(controllers.length);
 
@@ -211,11 +211,11 @@ export function _writeControllers(buf: WriteBuffer, comp: Component, version = 2
 
 /** Map property type to GObject type index used in binary format. */
 
-export function _writeComponentRelations(buf: WriteBuffer, comp: Component): void {
-	_writeRelations(buf, comp as RelationOwner, getRuntimeChildIndexMap(comp));
+export function writeComponentRelations(buf: WriteBuffer, comp: Component): void {
+	writeRelations(buf, comp as RelationOwner, getRuntimeChildIndexMap(comp));
 }
 
-export function _writeRelations(
+export function writeRelations(
 	buf: WriteBuffer,
 	obj: RelationOwner,
 	childIndexById?: ReadonlyMap<string, number>,
@@ -252,7 +252,7 @@ function _resolveRelationTargetIndex(target: string, childIndexById?: ReadonlyMa
 
 // ─── Block 4: Advanced properties ────────────────────────────────────────
 
-export function _writeAdvancedProps(
+export function writeAdvancedProps(
 	buf: WriteBuffer,
 	comp: Component,
 	context: ResourceReferenceEncodingContext,
@@ -304,7 +304,7 @@ export function _writeAdvancedProps(
 
 // ─── Block 6: Extension definition ───────────────────────────────────────
 
-export function _writeExtensionDef(
+export function writeExtensionDef(
 	buf: WriteBuffer,
 	comp: Component,
 	context: ResourceReferenceEncodingContext,
@@ -354,7 +354,7 @@ export function _writeExtensionDef(
 
 // ─── Block 5: Transitions ───────────────────────────────────────────────
 
-export function _writeComponentScrollPane(
+export function writeComponentScrollPane(
 	buf: WriteBuffer,
 	comp: Component,
 	context: ResourceReferenceEncodingContext,
