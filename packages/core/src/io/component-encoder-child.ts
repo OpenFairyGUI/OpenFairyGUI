@@ -9,9 +9,10 @@ import { resolveTreeItemIsFolder } from './tree-item-hierarchy.js';
 import type { ComboItemLike, EncoderChildLike, ListItemLike } from './component-encoder-shared.js';
 import {
 	boolVal,
-	numVal,
+	createRuntimeGroupIndexResolver,
 	getRuntimeChildIndexMap,
 	getRuntimeChildren,
+	numVal,
 	remapLocalUiRefsInText,
 	remapLocalUiUrl,
 	resolveChildResourceRef,
@@ -87,6 +88,7 @@ export function writeDisplayList(
 ): void {
 	const children = getRuntimeChildren(comp);
 	const childIndexMap = getRuntimeChildIndexMap(comp);
+	const resolveGroupIndex = createRuntimeGroupIndexResolver(comp, childIndexMap);
 	buf.writeInt16(children.length);
 
 	for (const rawChild of children) {
@@ -206,7 +208,7 @@ export function writeDisplayList(
 		// --- Child Block 1: afterAdd ---
 		const cb1 = buf.pos - childIndexPos;
 		buf.writeSEx(child.getTooltips?.() ?? null, true); // tooltips — noCache
-		const groupId = child.getGroup?.() ? (childIndexMap.get(child.getGroup?.() ?? '') ?? -1) : -1;
+		const groupId = resolveGroupIndex(child.getGroup?.());
 		buf.writeInt16(groupId);
 
 		// --- Child Block 2: gears ---

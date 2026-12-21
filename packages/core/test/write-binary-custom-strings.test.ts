@@ -778,6 +778,139 @@ test('binary writer: exports only advanced groups and preserves child group ids'
 	}
 });
 
+test('binary writer: reparents children of nested ordinary groups to nearest advanced ancestor', async (t) => {
+	const doc = new Document();
+	doc.getRoot().setProjectId('proj-nested-groups').setProjectType(0).setVersion('3.0');
+
+	const pkg = doc.createPackage('NestedGroupPkg');
+	pkg.setId('pkgnest1');
+
+	const comp = doc.createComponent('Host');
+	comp.setId('comp001');
+	comp.setPath('/');
+	comp.setSize(400, 300);
+
+	// Order mirrors FairyGUI-Editor dialogs: children appear before their enclosing groups.
+	const singleHopText = doc.createGTextField('singleHop').setId('n0').setText('one').setGroup('ord1');
+	const ord1 = doc.createGGroup('ord1').setId('ord1').setGroup('advOuter');
+
+	const multiHopText = doc.createGTextField('multiHop').setId('n1').setText('two').setGroup('ordInner');
+	const ordInner = doc.createGGroup('ordInner').setId('ordInner').setGroup('ordMid');
+	const ordMid = doc.createGGroup('ordMid').setId('ordMid').setGroup('advOuter');
+
+	const advInner = doc.createGGroup('advInner').setId('advInner').setAdvanced(true).setGroup('ordMid');
+	const advOuter = doc.createGGroup('advOuter').setId('advOuter').setAdvanced(true);
+
+	const orphanText = doc.createGTextField('orphan').setId('n2').setText('orphan').setGroup('ordOrphan1');
+	const ordOrphan1 = doc.createGGroup('ordOrphan1').setId('ordOrphan1').setGroup('ordOrphan2');
+	const ordOrphan2 = doc.createGGroup('ordOrphan2').setId('ordOrphan2');
+
+	const cyclicText = doc.createGTextField('cyclic').setId('n3').setText('cyclic').setGroup('cycA');
+	const cycA = doc.createGGroup('cycA').setId('cycA').setGroup('cycB');
+	const cycB = doc.createGGroup('cycB').setId('cycB').setGroup('cycA');
+
+	for (const node of [
+		singleHopText,
+		ord1,
+		multiHopText,
+		ordInner,
+		ordMid,
+		advInner,
+		advOuter,
+		orphanText,
+		ordOrphan1,
+		ordOrphan2,
+		cyclicText,
+		cycA,
+		cycB,
+	]) {
+		comp.addChild(node);
+	}
+	pkg.addResource(comp);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-nested-groups-'));
+	const outPath = path.join(tmpDir, 'out.fui');
+
+	try {
+		const io = new NodeIO();
+		await io.writeBinary(doc, outPath, { compressed: false, version: 7 });
+
+		// Runtime display list order: [n0, n1, advInner, advOuter, n2, n3] -> advOuter is index 3.
+		const summaries = readChildSummaries(
+			getComponentRawBinary(await fs.readFile(outPath), 'NestedGroupPkg', 'Host'),
+		);
+		t.deepEqual(
+			summaries.map((item) => ({ type: item.type, groupId: item.groupId })),
+			[
+				{ type: 6, groupId: 3 },
+				{ type: 6, groupId: 3 },
+				{ type: 5, groupId: 3 },
+				{ type: 5, groupId: -1 },
+				{ type: 6, groupId: -1 },
+				{ type: 6, groupId: -1 },
+			],
+		);
+
+		const decoded = (await io.readBinary(outPath)).getRoot().getPackage('NestedGroupPkg')!.getComponent('Host')!;
+		const decodedById = new Map(decoded.listChildren().map((child) => [child.getId(), child]));
+		const getGroup = (id: string): string => (decodedById.get(id) as unknown as { getGroup(): string }).getGroup();
+		t.deepEqual([...decodedById.keys()], ['n0', 'n1', 'advInner', 'advOuter', 'n2', 'n3']);
+		t.is(getGroup('n0'), 'advOuter');
+		t.is(getGroup('n1'), 'advOuter');
+		t.is(getGroup('advInner'), 'advOuter');
+		t.is(getGroup('advOuter'), '');
+		t.is(getGroup('n2'), '');
+		t.is(getGroup('n3'), '');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('binary writer: reparents nested ordinary groups in official FairyGUI-Editor dialogs', async (t) => {
+	const editorProjectPath = getFixtureProjectPath('FairyGUI-Editor', 'ui/FairyGUI-Editor.fairy');
+	const io = new NodeIO();
+	const doc = await io.readProject(editorProjectPath);
+	const builderIndex = doc
+		.getRoot()
+		.listPackages()
+		.findIndex((pkg) => pkg.getName() === 'Builder');
+	t.true(builderIndex >= 0, 'Expected Builder package in FairyGUI-Editor fixture');
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-editor-nested-groups-'));
+	const outPath = path.join(tmpDir, 'Builder.fui');
+
+	try {
+		await io.writeBinary(doc, outPath, { packageIndex: builderIndex, compressed: false, version: 7 });
+		const decodedPkg = (await io.readBinary(outPath)).getRoot().getPackage('Builder')!;
+
+		const groupOf = (compName: string, childId: string): string => {
+			const comp = decodedPkg.listComponents().find((c) => c.getName() === compName);
+			t.truthy(comp, `Missing component ${compName}`);
+			const child = comp!.listChildren().find((c) => c.getId() === childId) as unknown as
+				| { getGroup(): string }
+				| undefined;
+			t.truthy(child, `Missing child ${childId} in ${compName}`);
+			return child!.getGroup();
+		};
+
+		// CreateComboBoxDialog: n23 -> n62 (ordinary) -> n35 (advanced); n53 -> n59 -> n61 (ordinary) -> n44 (advanced)
+		t.is(groupOf('CreateComboBoxDialog', 'n23'), 'n35');
+		t.is(groupOf('CreateComboBoxDialog', 'n30'), 'n35');
+		t.is(groupOf('CreateComboBoxDialog', 'n53'), 'n44');
+		t.is(groupOf('CreateComboBoxDialog', 'n60'), 'n44');
+
+		// CreateSliderDialog: n75 -> n79 (ordinary) -> n80 (advanced)
+		t.is(groupOf('CreateSliderDialog', 'n75'), 'n80');
+		t.is(groupOf('CreateSliderDialog', 'n70'), 'n80');
+
+		// StringsFunctionDialog: n54 & n55 -> n56 (ordinary) -> n60 (advanced)
+		t.is(groupOf('StringsFunctionDialog', 'n54'), 'n60');
+		t.is(groupOf('StringsFunctionDialog', 'n55'), 'n60');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
 test('binary writer: emits version 7 text and loader extension fields', async (t) => {
 	const doc = new Document();
 	doc.getRoot().setProjectId('proj-v7').setProjectType(0).setVersion('3.0');
