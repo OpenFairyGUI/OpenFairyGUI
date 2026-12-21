@@ -472,8 +472,14 @@ export class ReadService {
 		}
 		if (resource.kind !== 'component') return { ok: false, reason: 'not_found' };
 		if (target.kind === 'component') {
-			const { size, properties, customData } = resource.component;
-			return { ok: true, entity: { kind: 'component', properties: { size, properties, customData } } };
+			const { size, properties, customData, relations } = resource.component;
+			return {
+				ok: true,
+				entity: {
+					kind: 'component',
+					properties: { size, properties, customData, ...(relations !== undefined ? { relations } : {}) },
+				},
+			};
 		}
 		if (target.kind === 'controller') {
 			const controllers = resource.component.controllers.filter(

@@ -5,6 +5,10 @@ import {
 	type UamProject,
 	UAM_SUPPORTED_TRANSACTION_SCOPE,
 } from '../model.js';
+import {
+	hasUniqueUamComponentPropertyOverrides,
+	parseUamControllerOverrides,
+} from '../property-rules/component-instance.js';
 import type {
 	UamComponentSelector,
 	UamDisplayNodeSelector,
@@ -51,6 +55,59 @@ function countDuplicateNames(values: string[]): Set<string> {
 	return duplicates;
 }
 
+export function validateOperationDisplayNodeOverrides(
+	node: UamDisplayNode,
+	path: string,
+	issues: UamTransactionSupportIssue[],
+	details: Omit<Partial<UamTransactionSupportIssue>, 'code' | 'path' | 'message' | 'nodeKind' | 'gearKind'> = {},
+): void {
+	if (node.kind === 'component') {
+		if (
+			node.controllerOverrides !== undefined &&
+			(typeof node.controllerOverrides !== 'string' ||
+				!parseUamControllerOverrides(node.controllerOverrides).valid)
+		) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${path}.controllerOverrides`,
+				'Component controller overrides must be an empty string or comma-separated unique controller name and page ID pairs.',
+				{ ...details, nodeKind: node.kind, field: 'controllerOverrides' },
+			);
+		}
+		if (
+			node.propertyOverrides !== undefined &&
+			Array.isArray(node.propertyOverrides) &&
+			!hasUniqueUamComponentPropertyOverrides(node.propertyOverrides)
+		) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${path}.propertyOverrides`,
+				'Component property overrides must not contain duplicate (target, propertyId) pairs.',
+				{ ...details, nodeKind: node.kind, field: 'propertyOverrides' },
+			);
+		}
+	}
+	if (node.kind === 'list' || node.kind === 'tree') {
+		for (const [itemIndex, item] of node.listItems.entries()) {
+			if (
+				item.propertyOverrides !== undefined &&
+				Array.isArray(item.propertyOverrides) &&
+				!hasUniqueUamComponentPropertyOverrides(item.propertyOverrides)
+			) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.listItems[${itemIndex}].propertyOverrides`,
+					'List item property overrides must not contain duplicate (target, propertyId) pairs.',
+					{ ...details, nodeKind: node.kind, field: 'listProperties' },
+				);
+			}
+		}
+	}
+}
+
 /** A display node supplied by an operation; the shape gate has checked its structure, ids must also be non-empty. */
 export function validateDisplayNodePayload(
 	node: UamDisplayNode,
@@ -70,6 +127,7 @@ export function validateDisplayNodePayload(
 		return;
 	}
 	validateSupportedDisplayNode(node, owningPackageId, path, issues, details);
+	validateOperationDisplayNodeOverrides(node, path, issues, details);
 }
 
 export function validateSupportedDisplayNode(

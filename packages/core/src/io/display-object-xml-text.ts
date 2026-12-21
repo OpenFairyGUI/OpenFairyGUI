@@ -161,6 +161,13 @@ export function createTextDisplayObject(
 				PROJECT_XML_PROTOCOL.text.attrs.autoClearText,
 			);
 			if (richTextAutoClearText !== undefined) g.setAutoClearText?.(parseBool(richTextAutoClearText));
+			const richTextVars = readXmlAttr<string | boolean>(attrs, PROJECT_XML_PROTOCOL.richText.attrs.vars);
+			if (richTextVars !== undefined) g.setTemplateVarsEnabled?.(parseBool(richTextVars));
+			const richTextFaceDilate = readXmlAttr<string | number>(
+				attrs,
+				PROJECT_XML_PROTOCOL.richText.attrs.faceDilate,
+			);
+			if (richTextFaceDilate !== undefined) g.setFaceDilate?.(parseFloat2(richTextFaceDilate));
 			const richTextOutlineSoftness = readXmlAttr<string | number>(
 				attrs,
 				PROJECT_XML_PROTOCOL.richText.attrs.outlineSoftness,

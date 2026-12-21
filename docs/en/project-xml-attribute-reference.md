@@ -541,6 +541,8 @@ These attributes apply to every concrete display-list object. The tag-specific t
 | `shadowColor` |  | Shadow color |
 | `shadowOffset` |  | Shadow offset |
 | `autoClearText` |  | Whether text is cleared automatically |
+| `vars` |  | Template variable switch |
+| `faceDilate` |  | Face dilation |
 | `restrictSize` |  | Size constraints |
 | `outlineSoftness` |  | Outline softness |
 | `underlaySoftness` |  | Underlay softness |

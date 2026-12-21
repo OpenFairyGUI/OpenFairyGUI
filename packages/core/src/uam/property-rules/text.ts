@@ -1,4 +1,4 @@
-import type { UamDisplayNode, UamTextProperties, UamPlainTextProperties } from '../model.js';
+import type { UamDisplayNode, UamTextInputProperties, UamTextProperties, UamPlainTextProperties } from '../model.js';
 import { hasExactKeys, isFiniteUamPoint, isUamColor } from './values.js';
 
 const TEXT_PROPERTY_KEYS = [
@@ -13,6 +13,8 @@ const TEXT_PROPERTY_KEYS = [
 	'autoSize',
 	'singleLine',
 	'autoClearText',
+	'templateVarsEnabled',
+	'faceDilate',
 	'outlineSoftness',
 	'underlaySoftness',
 	'ubbEnabled',
@@ -29,9 +31,15 @@ const TEXT_PROPERTY_KEYS = [
 const PLAIN_TEXT_PROPERTY_KEYS = [
 	...TEXT_PROPERTY_KEYS,
 	'demoText',
-	'templateVarsEnabled',
-	'faceDilate',
 ] as const satisfies readonly (keyof UamPlainTextProperties)[];
+
+const TEXT_INPUT_PROPERTY_KEYS = [
+	'promptText',
+	'maxLength',
+	'restrict',
+	'password',
+	'keyboardType',
+] as const satisfies readonly (keyof UamTextInputProperties)[];
 
 type UamTextNodeKind = Extract<UamDisplayNode['kind'], 'text' | 'richText' | 'textInput'>;
 
@@ -61,12 +69,15 @@ export function isValidUamTextProperties(
 		[
 			properties.singleLine,
 			properties.autoClearText,
+			properties.templateVarsEnabled,
 			properties.ubbEnabled,
 			properties.underline,
 			properties.italic,
 			properties.bold,
 			properties.strikethrough,
 		].every((item) => typeof item === 'boolean') &&
+		typeof properties.faceDilate === 'number' &&
+		Number.isFinite(properties.faceDilate) &&
 		typeof properties.outlineSoftness === 'number' &&
 		Number.isFinite(properties.outlineSoftness) &&
 		typeof properties.underlaySoftness === 'number' &&
@@ -80,12 +91,7 @@ export function isValidUamTextProperties(
 			? properties.shadowOffset.x === 0 && properties.shadowOffset.y === 0
 			: isUamColor(properties.shadowColor));
 	if (!commonValid || nodeKind === 'richText') return commonValid;
-	return (
-		typeof properties.demoText === 'string' &&
-		typeof properties.templateVarsEnabled === 'boolean' &&
-		typeof properties.faceDilate === 'number' &&
-		Number.isFinite(properties.faceDilate)
-	);
+	return typeof properties.demoText === 'string';
 }
 
 export function textPropertiesFromNode(
@@ -103,6 +109,8 @@ export function textPropertiesFromNode(
 		autoSize: node.autoSize,
 		singleLine: node.singleLine,
 		autoClearText: node.autoClearText,
+		templateVarsEnabled: node.templateVarsEnabled,
+		faceDilate: node.faceDilate,
 		outlineSoftness: node.outlineSoftness,
 		underlaySoftness: node.underlaySoftness,
 		ubbEnabled: node.ubbEnabled,
@@ -119,7 +127,35 @@ export function textPropertiesFromNode(
 	return {
 		...common,
 		demoText: node.demoText,
-		templateVarsEnabled: node.templateVarsEnabled,
-		faceDilate: node.faceDilate,
+	};
+}
+
+export function isValidUamTextInputProperties(value: unknown): value is UamTextInputProperties {
+	if (typeof value !== 'object' || value === null || !hasExactKeys(value, TEXT_INPUT_PROPERTY_KEYS)) return false;
+	const properties = value as UamTextInputProperties;
+	return (
+		typeof properties.promptText === 'string' &&
+		typeof properties.restrict === 'string' &&
+		typeof properties.maxLength === 'number' &&
+		Number.isInteger(properties.maxLength) &&
+		properties.maxLength >= 0 &&
+		properties.maxLength <= 2147483647 &&
+		typeof properties.keyboardType === 'number' &&
+		Number.isInteger(properties.keyboardType) &&
+		properties.keyboardType >= 0 &&
+		properties.keyboardType <= 2147483647 &&
+		typeof properties.password === 'boolean'
+	);
+}
+
+export function textInputPropertiesFromNode(
+	node: Extract<UamDisplayNode, { kind: 'textInput' }>,
+): UamTextInputProperties {
+	return {
+		promptText: node.promptText,
+		maxLength: node.maxLength,
+		restrict: node.restrict,
+		password: node.password,
+		keyboardType: node.keyboardType,
 	};
 }

@@ -175,7 +175,7 @@ export type BackendResourceSnapshot =
 	| BackendFontResourceSnapshot
 	| BackendOtherAssetResourceSnapshot
 	| ResourceQueryFields<UamComponentResource>;
-export type BackendComponentSnapshot = Pick<UamComponentModel, 'size' | 'properties' | 'customData'>;
+export type BackendComponentSnapshot = Pick<UamComponentModel, 'size' | 'properties' | 'customData' | 'relations'>;
 export type BackendProjectSnapshot = Pick<UamProject, 'projectId' | 'settings'>;
 export interface BackendPackageSnapshot {
 	id: string;

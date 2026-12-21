@@ -5055,12 +5055,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"demoText": {
 					"type": "string"
 				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
 				"text": {
 					"type": "string"
 				},
@@ -5093,6 +5087,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"autoClearText": {
 					"type": "boolean"
+				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
 				},
 				"outlineSoftness": {
 					"type": "number"
@@ -5154,8 +5154,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"relations",
 				"gears",
 				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
 				"text",
 				"font",
 				"fontSize",
@@ -5167,6 +5165,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -5310,6 +5310,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoClearText": {
 					"type": "boolean"
 				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
 				"outlineSoftness": {
 					"type": "number"
 				},
@@ -5380,6 +5386,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -5400,21 +5408,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"kind": {
 					"type": "string",
 					"const": "textInput"
-				},
-				"promptText": {
-					"type": "string"
-				},
-				"maxLength": {
-					"type": "number"
-				},
-				"restrict": {
-					"type": "string"
-				},
-				"password": {
-					"type": "boolean"
-				},
-				"keyboardType": {
-					"type": "number"
 				},
 				"group": {
 					"type": "string"
@@ -5508,12 +5501,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"demoText": {
 					"type": "string"
 				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
 				"text": {
 					"type": "string"
 				},
@@ -5547,6 +5534,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoClearText": {
 					"type": "boolean"
 				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
 				"outlineSoftness": {
 					"type": "number"
 				},
@@ -5579,15 +5572,25 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"shadowOffset": {
 					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"promptText": {
+					"type": "string"
+				},
+				"maxLength": {
+					"type": "number"
+				},
+				"restrict": {
+					"type": "string"
+				},
+				"password": {
+					"type": "boolean"
+				},
+				"keyboardType": {
+					"type": "number"
 				}
 			},
 			"required": [
 				"kind",
-				"promptText",
-				"maxLength",
-				"restrict",
-				"password",
-				"keyboardType",
 				"group",
 				"id",
 				"name",
@@ -5612,8 +5615,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"relations",
 				"gears",
 				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
 				"text",
 				"font",
 				"fontSize",
@@ -5625,6 +5626,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -5635,7 +5638,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"strokeColor",
 				"strokeSize",
 				"shadowColor",
-				"shadowOffset"
+				"shadowOffset",
+				"promptText",
+				"maxLength",
+				"restrict",
+				"password",
+				"keyboardType"
 			],
 			"additionalProperties": false
 		},
@@ -9286,6 +9294,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"textProperties": {
 					"$ref": "#/$defs/Shape_5c221494f2_wire"
 				},
+				"textInputProperties": {
+					"$ref": "#/$defs/UamTextInputProperties_85c6b03b2c_wire"
+				},
 				"imageProperties": {
 					"$ref": "#/$defs/UamImageProperties_66bcc49f97_wire"
 				},
@@ -9309,6 +9320,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"componentInstanceProperties": {
 					"$ref": "#/$defs/Shape_b629728baf_wire"
+				},
+				"propertyOverrides": {
+					"$ref": "#/$defs/Array_7c27bc0bce_wire"
+				},
+				"controllerOverrides": {
+					"type": "string"
+				},
+				"pageController": {
+					"type": "string"
 				}
 			},
 			"required": [],
@@ -9329,12 +9349,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"demoText": {
 					"type": "string"
-				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
 				},
 				"text": {
 					"type": "string"
@@ -9368,6 +9382,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"autoClearText": {
 					"type": "boolean"
+				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
 				},
 				"outlineSoftness": {
 					"type": "number"
@@ -9405,8 +9425,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			},
 			"required": [
 				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
 				"text",
 				"font",
 				"fontSize",
@@ -9418,6 +9436,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -9468,6 +9488,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoClearText": {
 					"type": "boolean"
 				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
 				"outlineSoftness": {
 					"type": "number"
 				},
@@ -9514,6 +9540,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -9525,6 +9553,34 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"strokeSize",
 				"shadowColor",
 				"shadowOffset"
+			],
+			"additionalProperties": false
+		},
+		"UamTextInputProperties_85c6b03b2c_wire": {
+			"type": "object",
+			"properties": {
+				"promptText": {
+					"type": "string"
+				},
+				"maxLength": {
+					"type": "number"
+				},
+				"restrict": {
+					"type": "string"
+				},
+				"password": {
+					"type": "boolean"
+				},
+				"keyboardType": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"promptText",
+				"maxLength",
+				"restrict",
+				"password",
+				"keyboardType"
 			],
 			"additionalProperties": false
 		},
@@ -10131,7 +10187,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"additionalProperties": false
 				},
 				"props": {
-					"$ref": "#/$defs/__type_23167e1ab8_wire"
+					"$ref": "#/$defs/__type_8477b40e14_wire"
 				},
 				"opId": {
 					"type": "string",
@@ -10146,7 +10202,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_23167e1ab8_wire": {
+		"__type_8477b40e14_wire": {
 			"type": "object",
 			"properties": {
 				"size": {
@@ -10154,6 +10210,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"properties": {
 					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+				},
+				"customData": {
+					"type": "string"
+				},
+				"relations": {
+					"$ref": "#/$defs/Array_9d4803aa29_wire"
 				}
 			},
 			"required": [],
@@ -14214,6 +14276,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"customData": {
 					"type": "string"
+				},
+				"relations": {
+					"$ref": "#/$defs/Array_9d4803aa29_wire"
 				},
 				"properties": {
 					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
@@ -19111,12 +19176,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"demoText": {
 					"type": "string"
 				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
 				"text": {
 					"type": "string"
 				},
@@ -19149,6 +19208,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"autoClearText": {
 					"type": "boolean"
+				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
 				},
 				"outlineSoftness": {
 					"type": "number"
@@ -19210,8 +19275,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"relations",
 				"gears",
 				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
 				"text",
 				"font",
 				"fontSize",
@@ -19223,6 +19286,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -19366,6 +19431,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoClearText": {
 					"type": "boolean"
 				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
 				"outlineSoftness": {
 					"type": "number"
 				},
@@ -19436,6 +19507,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -19456,21 +19529,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"kind": {
 					"type": "string",
 					"const": "textInput"
-				},
-				"promptText": {
-					"type": "string"
-				},
-				"maxLength": {
-					"type": "number"
-				},
-				"restrict": {
-					"type": "string"
-				},
-				"password": {
-					"type": "boolean"
-				},
-				"keyboardType": {
-					"type": "number"
 				},
 				"group": {
 					"type": "string"
@@ -19564,12 +19622,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"demoText": {
 					"type": "string"
 				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
 				"text": {
 					"type": "string"
 				},
@@ -19603,6 +19655,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoClearText": {
 					"type": "boolean"
 				},
+				"templateVarsEnabled": {
+					"type": "boolean"
+				},
+				"faceDilate": {
+					"type": "number"
+				},
 				"outlineSoftness": {
 					"type": "number"
 				},
@@ -19635,15 +19693,25 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"shadowOffset": {
 					"$ref": "#/$defs/UamPoint_600bb96bb9_read_wire"
+				},
+				"promptText": {
+					"type": "string"
+				},
+				"maxLength": {
+					"type": "number"
+				},
+				"restrict": {
+					"type": "string"
+				},
+				"password": {
+					"type": "boolean"
+				},
+				"keyboardType": {
+					"type": "number"
 				}
 			},
 			"required": [
 				"kind",
-				"promptText",
-				"maxLength",
-				"restrict",
-				"password",
-				"keyboardType",
 				"group",
 				"id",
 				"name",
@@ -19668,8 +19736,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"relations",
 				"gears",
 				"demoText",
-				"templateVarsEnabled",
-				"faceDilate",
 				"text",
 				"font",
 				"fontSize",
@@ -19681,6 +19747,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"autoSize",
 				"singleLine",
 				"autoClearText",
+				"templateVarsEnabled",
+				"faceDilate",
 				"outlineSoftness",
 				"underlaySoftness",
 				"ubbEnabled",
@@ -19691,7 +19759,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"strokeColor",
 				"strokeSize",
 				"shadowColor",
-				"shadowOffset"
+				"shadowOffset",
+				"promptText",
+				"maxLength",
+				"restrict",
+				"password",
+				"keyboardType"
 			],
 			"additionalProperties": true
 		},
@@ -26867,5 +26940,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d"
+	"digest": "57bd35cfdcdecd0647cbb9ae29f7c7145d1fd8aaeed870fc7d415bbdbd806720"
 };

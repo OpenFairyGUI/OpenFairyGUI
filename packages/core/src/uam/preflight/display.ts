@@ -10,18 +10,24 @@ import type {
 	UamTreeProperties,
 } from '../model.js';
 import { isFiniteUamPoint, isUamColor as isColor } from '../property-rules/values.js';
-import { isValidUamTextProperties } from '../property-rules/text.js';
+import { isValidUamTextInputProperties, isValidUamTextProperties } from '../property-rules/text.js';
 import { isValidUamImageProperties, isValidUamMovieClipProperties } from '../property-rules/image.js';
 import {
+	hasUniqueUamComponentPropertyOverrides,
 	isValidUamComponentInstanceProperties,
 	isValidUamComponentPropertyOverride,
+	parseUamControllerOverrides,
 } from '../property-rules/component-instance.js';
 import type {
 	UamDisplayNodePropsUpdate,
 	SetDisplayNodePropsOperation,
 	UamTransactionSupportIssue,
 } from '../transaction-contracts.js';
-import { findDisplayNodeSpec, TEXT_DISPLAY_NODE_KINDS } from '../transaction-shared.js';
+import {
+	findDisplayNodeSpec,
+	PAGE_CONTROLLER_DISPLAY_NODE_KINDS,
+	TEXT_DISPLAY_NODE_KINDS,
+} from '../transaction-shared.js';
 import { applyDisplayNodePropsUpdate } from '../property-updates.js';
 import { pushSupportIssue } from './support.js';
 import { hasExactKeys, isFiniteNumber, stableJson, isIntegerBetween, describeValue } from './values.js';
@@ -203,7 +209,8 @@ function isValidListItem(value: unknown): value is UamListItemData {
 		(item.controllers === undefined || isNullableString(item.controllers)) &&
 		(item.propertyOverrides === undefined ||
 			(Array.isArray(item.propertyOverrides) &&
-				item.propertyOverrides.every(isValidUamComponentPropertyOverride)))
+				item.propertyOverrides.every(isValidUamComponentPropertyOverride) &&
+				hasUniqueUamComponentPropertyOverrides(item.propertyOverrides)))
 	);
 }
 
@@ -706,6 +713,93 @@ export function validateDisplayPropsPayload(
 					'invalid_display_node_payload',
 					`${path}.props.componentInstanceProperties`,
 					'Component instance properties must be null or a complete valid extension snapshot.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			}
+			continue;
+		}
+		if (key === 'propertyOverrides') {
+			if (nodeKind && nodeKind !== 'component') {
+				pushSupportIssue(
+					issues,
+					'unsupported_display_node_field',
+					`${path}.props.propertyOverrides`,
+					'Component property overrides are only supported on component reference nodes.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			} else if (
+				!Array.isArray(op.props.propertyOverrides) ||
+				!op.props.propertyOverrides.every(isValidUamComponentPropertyOverride) ||
+				!hasUniqueUamComponentPropertyOverrides(op.props.propertyOverrides)
+			) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.props.propertyOverrides`,
+					'Component property overrides must contain unique (target, propertyId) pairs with a non-empty target, a non-negative integer propertyId, and a string value.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			}
+			continue;
+		}
+		if (key === 'controllerOverrides') {
+			if (nodeKind && nodeKind !== 'component') {
+				pushSupportIssue(
+					issues,
+					'unsupported_display_node_field',
+					`${path}.props.controllerOverrides`,
+					'Component controller overrides are only supported on component reference nodes.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			} else if (
+				typeof op.props.controllerOverrides !== 'string' ||
+				!parseUamControllerOverrides(op.props.controllerOverrides).valid
+			) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.props.controllerOverrides`,
+					'Component controller overrides must be empty or comma-separated non-empty unique controllerName,pageId pairs.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			}
+			continue;
+		}
+		if (key === 'pageController') {
+			if (nodeKind && !PAGE_CONTROLLER_DISPLAY_NODE_KINDS.has(nodeKind)) {
+				pushSupportIssue(
+					issues,
+					'unsupported_display_node_field',
+					`${path}.props.pageController`,
+					'Page controller is only supported on component reference and component-derived control display nodes.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			} else if (typeof op.props.pageController !== 'string') {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.props.pageController`,
+					'Display node pageController must be a string.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			}
+			continue;
+		}
+		if (key === 'textInputProperties') {
+			if (nodeKind && nodeKind !== 'textInput') {
+				pushSupportIssue(
+					issues,
+					'unsupported_display_node_field',
+					`${path}.props.textInputProperties`,
+					'Text input properties are only supported on textInput display nodes.',
+					{ operationKind: op.kind, nodeKind, field: key },
+				);
+			} else if (!isValidUamTextInputProperties(op.props.textInputProperties)) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`${path}.props.textInputProperties`,
+					'Text input properties must be a complete valid textInput property snapshot.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}

@@ -5,7 +5,7 @@ import type { UamTransactionOperation, UamTransactionSupportIssue } from '../tra
 import { findComponentSpec } from '../transaction-shared.js';
 import { validateUamProject } from '../validate.js';
 import { validatePackageSettingsPayload } from './settings.js';
-import { pushSupportIssue, validateSupportedDisplayNode } from './support.js';
+import { pushSupportIssue, validateOperationDisplayNodeOverrides, validateSupportedDisplayNode } from './support.js';
 import { describeValue, isSafePackageName } from './values.js';
 
 export type UamLifecycleReferenceCheck =
@@ -116,7 +116,11 @@ export function validatePackagePayload(
 		}
 		if (resource.kind !== 'component') continue;
 		for (const [nodeIndex, node] of resource.component.displayList.entries()) {
-			validateSupportedDisplayNode(node, pkg.id, `${resourcePath}.component.displayList[${nodeIndex}]`, issues, {
+			const nodePath = `${resourcePath}.component.displayList[${nodeIndex}]`;
+			validateSupportedDisplayNode(node, pkg.id, nodePath, issues, {
+				operationKind,
+			});
+			validateOperationDisplayNodeOverrides(node, nodePath, issues, {
 				operationKind,
 			});
 		}
@@ -148,7 +152,11 @@ export function validateComponentPayload(
 	}
 	const normalized = snapshot.project.packages[0]!.resources[0] as UamComponentResource;
 	for (const [nodeIndex, node] of normalized.component.displayList.entries()) {
-		validateSupportedDisplayNode(node, pkg.id, `${path}.component.displayList[${nodeIndex}]`, issues, {
+		const nodePath = `${path}.component.displayList[${nodeIndex}]`;
+		validateSupportedDisplayNode(node, pkg.id, nodePath, issues, {
+			operationKind,
+		});
+		validateOperationDisplayNodeOverrides(node, nodePath, issues, {
 			operationKind,
 		});
 	}

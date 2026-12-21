@@ -415,6 +415,8 @@ export interface UamTextProperties {
 	autoSize: number;
 	singleLine: boolean;
 	autoClearText: boolean;
+	templateVarsEnabled: boolean;
+	faceDilate: number;
 	outlineSoftness: number;
 	underlaySoftness: number;
 	ubbEnabled: boolean;
@@ -430,8 +432,6 @@ export interface UamTextProperties {
 
 export interface UamPlainTextProperties extends UamTextProperties {
 	demoText: string;
-	templateVarsEnabled: boolean;
-	faceDilate: number;
 }
 
 export interface UamTextNode extends UamGroupableDisplayNodeBase, UamPlainTextProperties {
@@ -442,13 +442,16 @@ export interface UamRichTextNode extends UamGroupableDisplayNodeBase, UamTextPro
 	kind: 'richText';
 }
 
-export interface UamTextInputNode extends UamGroupableDisplayNodeBase, UamPlainTextProperties {
-	kind: 'textInput';
+export interface UamTextInputProperties {
 	promptText: string;
 	maxLength: number;
 	restrict: string;
 	password: boolean;
 	keyboardType: number;
+}
+
+export interface UamTextInputNode extends UamGroupableDisplayNodeBase, UamPlainTextProperties, UamTextInputProperties {
+	kind: 'textInput';
 }
 
 export interface UamComponentRefNode extends UamGroupableDisplayNodeBase {

@@ -143,6 +143,8 @@ export function materializeUamTextProperties(
 		.setAutoSize(properties.autoSize)
 		.setSingleLine(properties.singleLine)
 		.setAutoClearText(properties.autoClearText)
+		.setTemplateVarsEnabled(properties.templateVarsEnabled)
+		.setFaceDilate(properties.faceDilate)
 		.setOutlineSoftness(properties.outlineSoftness)
 		.setUnderlaySoftness(properties.underlaySoftness)
 		.setUbbEnabled(properties.ubbEnabled)
@@ -155,9 +157,7 @@ export function materializeUamTextProperties(
 		.setShadowColor(properties.shadowColor)
 		.setShadowOffset(properties.shadowOffset);
 	if ('demoText' in properties) {
-		text.setDemoText(properties.demoText)
-			.setTemplateVarsEnabled(properties.templateVarsEnabled)
-			.setFaceDilate(properties.faceDilate);
+		text.setDemoText(properties.demoText);
 	}
 }
 

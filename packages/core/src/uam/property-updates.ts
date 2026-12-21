@@ -1,11 +1,19 @@
 import type { UamDisplayNode } from './model.js';
 import type { UamDisplayNodePropsUpdate } from './transaction-contracts.js';
-import { TEXT_DISPLAY_NODE_KINDS } from './transaction-shared.js';
+import { PAGE_CONTROLLER_DISPLAY_NODE_KINDS, TEXT_DISPLAY_NODE_KINDS } from './transaction-shared.js';
 
 type UamTextLikeDisplayNode = Extract<UamDisplayNode, { kind: 'text' | 'richText' | 'textInput' }>;
+type UamPageControllerDisplayNode = Extract<
+	UamDisplayNode,
+	{ kind: 'component' | 'button' | 'label' | 'comboBox' | 'progressBar' | 'slider' | 'scrollBar' }
+>;
 
 function isTextLikeDisplayNode(node: UamDisplayNode): node is UamTextLikeDisplayNode {
 	return TEXT_DISPLAY_NODE_KINDS.has(node.kind);
+}
+
+function isPageControllerDisplayNode(node: UamDisplayNode): node is UamPageControllerDisplayNode {
+	return PAGE_CONTROLLER_DISPLAY_NODE_KINDS.has(node.kind);
 }
 
 export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisplayNodePropsUpdate): void {
@@ -46,6 +54,18 @@ export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisp
 			throw new Error(`Text display props are not supported on display node kind "${node.kind}".`);
 		}
 		Object.assign(node, structuredClone(props.textProperties));
+	}
+	if (props.textInputProperties !== undefined) {
+		if (node.kind !== 'textInput') {
+			throw new Error(`Text input display props are not supported on display node kind "${node.kind}".`);
+		}
+		Object.assign(node, {
+			promptText: props.textInputProperties.promptText,
+			maxLength: props.textInputProperties.maxLength,
+			restrict: props.textInputProperties.restrict,
+			password: props.textInputProperties.password,
+			keyboardType: props.textInputProperties.keyboardType,
+		});
 	}
 	const hasTextProps =
 		props.text !== undefined ||
@@ -126,6 +146,40 @@ export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisp
 			delete node.instanceProperties;
 		} else {
 			node.instanceProperties = structuredClone(props.componentInstanceProperties);
+		}
+	}
+	if (props.propertyOverrides !== undefined) {
+		if (node.kind !== 'component') {
+			throw new Error(`Component property overrides are not supported on display node kind "${node.kind}".`);
+		}
+		if (props.propertyOverrides.length === 0) {
+			delete node.propertyOverrides;
+		} else {
+			node.propertyOverrides = props.propertyOverrides.map((entry) => ({
+				target: entry.target,
+				propertyId: entry.propertyId,
+				value: entry.value,
+			}));
+		}
+	}
+	if (props.controllerOverrides !== undefined) {
+		if (node.kind !== 'component') {
+			throw new Error(`Component controller overrides are not supported on display node kind "${node.kind}".`);
+		}
+		if (props.controllerOverrides === '') {
+			delete node.controllerOverrides;
+		} else {
+			node.controllerOverrides = props.controllerOverrides;
+		}
+	}
+	if (props.pageController !== undefined) {
+		if (!isPageControllerDisplayNode(node)) {
+			throw new Error(`Page controller is not supported on display node kind "${node.kind}".`);
+		}
+		if (props.pageController === '') {
+			delete node.pageController;
+		} else {
+			node.pageController = props.pageController;
 		}
 	}
 }

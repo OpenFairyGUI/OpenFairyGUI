@@ -553,6 +553,8 @@ export function createDefaultUamTextProperties(): UamTextProperties {
 		autoSize: 1,
 		singleLine: false,
 		autoClearText: false,
+		templateVarsEnabled: false,
+		faceDilate: 0,
 		outlineSoftness: 0,
 		underlaySoftness: 0,
 		ubbEnabled: false,
@@ -571,8 +573,6 @@ export function createDefaultUamPlainTextProperties(): UamPlainTextProperties {
 	return {
 		...createDefaultUamTextProperties(),
 		demoText: '',
-		templateVarsEnabled: false,
-		faceDilate: 0,
 	};
 }
 
@@ -593,6 +593,8 @@ function normalizeTextProperties(properties: UamTextProperties): UamTextProperti
 		autoSize: properties.autoSize,
 		singleLine: properties.singleLine,
 		autoClearText: properties.autoClearText,
+		templateVarsEnabled: properties.templateVarsEnabled,
+		faceDilate: properties.faceDilate,
 		outlineSoftness: properties.outlineSoftness,
 		underlaySoftness: properties.underlaySoftness,
 		ubbEnabled: properties.ubbEnabled,
@@ -611,8 +613,6 @@ function normalizePlainTextProperties(properties: UamPlainTextProperties): UamPl
 	return {
 		...normalizeTextProperties(properties),
 		demoText: properties.demoText,
-		templateVarsEnabled: properties.templateVarsEnabled,
-		faceDilate: properties.faceDilate,
 	};
 }
 

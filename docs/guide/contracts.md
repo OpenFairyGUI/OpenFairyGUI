@@ -81,7 +81,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 | `project` | 不传 selector，target 仅为 `{ "kind": "project" }` | `projectId` 和完整工程 `settings` |
 | `package` | `packageId` | 包 `id`、`name` 和完整 `settings`（`compressPNG`、`jpegQuality`、`publish`） |
 | `resource` | `packageId`、`resourceId` | 资源身份、名称、路径、导出/收藏/分支，以及存在的文件名、尺寸、image/movieClip/font（`textureId`、`renderMode`、`samplePointSize`）属性；不含 source bytes、sourcePath、任意 metadata 或组件内容 |
-| `component` | `packageId`、`componentResourceId` | 组件 `size`、`properties`、`customData`；不展开 displayList、controllers、transitions |
+| `component` | `packageId`、`componentResourceId` | 组件 `size`、`properties`、`customData` 及根 `relations`（若存在）；不展开 displayList、controllers、transitions |
 | `displayNode` | `packageId`、`componentResourceId`、`displayNodeId` | 正式 UAM 节点属性（含已建模的引用、relations、gears） |
 | `controller` | `packageId`、`componentResourceId`、`controllerName` | 完整 `UamControllerModel`，含当前选择、初始页设置、pages（ID/名称/备注）和 actions |
 | `transition` | `packageId`、`componentResourceId`、`transitionName` | 完整 `UamTransitionModel`，含播放设置、fps 和有序 items（目标引用、起止值等） |
@@ -147,7 +147,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d`
+SHA-256: `57bd35cfdcdecd0647cbb9ae29f7c7145d1fd8aaeed870fc7d415bbdbd806720`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|

@@ -497,6 +497,8 @@ export function liftDisplayNode(child: GObject): UamDisplayNode {
 			autoSize: text.getAutoSize(),
 			singleLine: text.getSingleLine(),
 			autoClearText: text.getAutoClearText(),
+			templateVarsEnabled: text.getTemplateVarsEnabled(),
+			faceDilate: text.getFaceDilate(),
 			outlineSoftness: text.getOutlineSoftness(),
 			underlaySoftness: text.getUnderlaySoftness(),
 			ubbEnabled: text.getUbbEnabled(),
@@ -512,8 +514,6 @@ export function liftDisplayNode(child: GObject): UamDisplayNode {
 		const plainTextProperties = {
 			...textProperties,
 			demoText: text.getDemoText(),
-			templateVarsEnabled: text.getTemplateVarsEnabled(),
-			faceDilate: text.getFaceDilate(),
 		};
 		const base = {
 			...liftDisplayNodeBase(text),

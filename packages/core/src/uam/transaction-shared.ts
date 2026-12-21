@@ -110,6 +110,16 @@ export function renamedResourceFileName(previousFileName: string, requestedName:
 
 export const TEXT_DISPLAY_NODE_KINDS = new Set<UamDisplayNode['kind']>(['text', 'richText', 'textInput']);
 
+export const PAGE_CONTROLLER_DISPLAY_NODE_KINDS = new Set<UamDisplayNode['kind']>([
+	'component',
+	'button',
+	'label',
+	'comboBox',
+	'progressBar',
+	'slider',
+	'scrollBar',
+]);
+
 export const GROUPABLE_DISPLAY_NODE_KINDS = new Set<UamDisplayNode['kind']>([
 	'image',
 	'text',
