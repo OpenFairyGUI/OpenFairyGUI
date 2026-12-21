@@ -19,7 +19,7 @@ import {
 	isResourceLifecycleOperation,
 	isUamNativeOperation,
 } from '../transaction-shared.js';
-import { applyUamNativeOperation, applyUamNativeOperations } from '../transaction-uam-apply.js';
+import { applyUamNativeOperations } from '../transaction-uam-apply.js';
 import { collectUiReferences, findUiResource } from '../ui-references.js';
 import { pushSupportIssue } from './support.js';
 import { describeValue } from './values.js';
@@ -392,15 +392,56 @@ function collectTouchedComponentRelationPrefixes(
 	return prefixes;
 }
 
-function collectTouchedPropertyOverrideKeyPrefixes(operations: UamTransactionOperation[]): Set<string> {
-	const prefixes = new Set<string>();
+interface TouchedPropertyOverrideReferenceScopes {
+	componentPropertyOverridePrefixes: Set<string>;
+	listItemPropertyOverrideNodeKeys: Set<string>;
+}
+
+function collectTouchedPropertyOverrideReferenceScopes(
+	operations: UamTransactionOperation[],
+): TouchedPropertyOverrideReferenceScopes {
+	const componentPropertyOverridePrefixes = new Set<string>();
+	const listItemPropertyOverrideNodeKeys = new Set<string>();
+	const addNodeScopes = (packageId: string, componentResourceId: string, displayNodeId: string) => {
+		const nodeKey = `${describeValue(packageId)}/${describeValue(componentResourceId)}/${describeValue(displayNodeId)}`;
+		componentPropertyOverridePrefixes.add(`${nodeKey}/propertyOverrides/`);
+		listItemPropertyOverrideNodeKeys.add(nodeKey);
+	};
 	for (const operation of operations) {
-		if (operation.kind !== 'setDisplayNodeProps' || operation.props.propertyOverrides === undefined) continue;
-		prefixes.add(
-			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.componentResourceId)}/${describeValue(operation.selector.displayNodeId)}/propertyOverrides/`,
-		);
+		if (operation.kind === 'setDisplayNodeProps') {
+			const nodeKey = `${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.componentResourceId)}/${describeValue(operation.selector.displayNodeId)}`;
+			if (operation.props.propertyOverrides !== undefined) {
+				componentPropertyOverridePrefixes.add(`${nodeKey}/propertyOverrides/`);
+			}
+			if (operation.props.listProperties !== undefined) {
+				listItemPropertyOverrideNodeKeys.add(nodeKey);
+			}
+		} else if (operation.kind === 'attachDisplayNode') {
+			addNodeScopes(operation.selector.packageId, operation.selector.componentResourceId, operation.node.id);
+		} else if (operation.kind === 'addComponent') {
+			for (const node of operation.component.component.displayList) {
+				addNodeScopes(operation.selector.packageId, operation.component.id, node.id);
+			}
+		} else if (operation.kind === 'addPackage') {
+			for (const resource of operation.package.resources) {
+				if (resource.kind !== 'component') continue;
+				for (const node of resource.component.displayList) {
+					addNodeScopes(operation.package.id, resource.id, node.id);
+				}
+			}
+		}
 	}
-	return prefixes;
+	return { componentPropertyOverridePrefixes, listItemPropertyOverrideNodeKeys };
+}
+
+function matchesTouchedPropertyOverrideKey(key: string, scopes: TouchedPropertyOverrideReferenceScopes): boolean {
+	for (const prefix of scopes.componentPropertyOverridePrefixes) {
+		if (key.startsWith(prefix)) return true;
+	}
+	for (const nodeKey of scopes.listItemPropertyOverrideNodeKeys) {
+		if (key.startsWith(`${nodeKey}/items/`) && key.includes('/propertyOverrides/')) return true;
+	}
+	return false;
 }
 
 function collectTouchedFontTextureKeys(operations: UamTransactionOperation[]): Set<string> {
@@ -426,13 +467,73 @@ function validateProjectedControllerOverrides(
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
 ): void {
-	const touched = new Map<string, { selector: UamDisplayNodeSelector; operationIndex: number }>();
+	const touched = new Map<
+		string,
+		{
+			selector: UamDisplayNodeSelector;
+			issuePath: string;
+			operationKind: UamTransactionOperation['kind'];
+		}
+	>();
+	const record = (
+		selector: UamDisplayNodeSelector,
+		issuePath: string,
+		operationKind: UamTransactionOperation['kind'],
+	) => {
+		const key = `${selector.packageId}\0${selector.componentResourceId}\0${selector.displayNodeId}`;
+		touched.set(key, { selector, issuePath, operationKind });
+	};
 	for (const [operationIndex, operation] of operations.entries()) {
-		if (operation.kind !== 'setDisplayNodeProps' || operation.props.controllerOverrides === undefined) continue;
-		const key = `${operation.selector.packageId}\0${operation.selector.componentResourceId}\0${operation.selector.displayNodeId}`;
-		touched.set(key, { selector: operation.selector, operationIndex });
+		if (operation.kind === 'setDisplayNodeProps' && operation.props.controllerOverrides !== undefined) {
+			record(operation.selector, `operations[${operationIndex}].props.controllerOverrides`, operation.kind);
+		} else if (
+			operation.kind === 'attachDisplayNode' &&
+			operation.node.kind === 'component' &&
+			operation.node.controllerOverrides !== undefined
+		) {
+			record(
+				{
+					packageId: operation.selector.packageId,
+					componentResourceId: operation.selector.componentResourceId,
+					displayNodeId: operation.node.id,
+				},
+				`operations[${operationIndex}].node.controllerOverrides`,
+				operation.kind,
+			);
+		} else if (operation.kind === 'addComponent') {
+			for (const [nodeIndex, node] of operation.component.component.displayList.entries()) {
+				if (node.kind === 'component' && node.controllerOverrides !== undefined) {
+					record(
+						{
+							packageId: operation.selector.packageId,
+							componentResourceId: operation.component.id,
+							displayNodeId: node.id,
+						},
+						`operations[${operationIndex}].component.component.displayList[${nodeIndex}].controllerOverrides`,
+						operation.kind,
+					);
+				}
+			}
+		} else if (operation.kind === 'addPackage') {
+			for (const [resourceIndex, resource] of operation.package.resources.entries()) {
+				if (resource.kind !== 'component') continue;
+				for (const [nodeIndex, node] of resource.component.displayList.entries()) {
+					if (node.kind === 'component' && node.controllerOverrides !== undefined) {
+						record(
+							{
+								packageId: operation.package.id,
+								componentResourceId: resource.id,
+								displayNodeId: node.id,
+							},
+							`operations[${operationIndex}].package.resources[${resourceIndex}].component.displayList[${nodeIndex}].controllerOverrides`,
+							operation.kind,
+						);
+					}
+				}
+			}
+		}
 	}
-	for (const { selector, operationIndex } of touched.values()) {
+	for (const { selector, issuePath, operationKind } of touched.values()) {
 		const node = findDisplayNodeSpec(projected, selector);
 		if (!node || node.kind !== 'component' || !node.controllerOverrides) continue;
 		const targetComponent = findComponentSpec(projected, {
@@ -450,9 +551,9 @@ function validateProjectedControllerOverrides(
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
-					`operations[${operationIndex}].props.controllerOverrides`,
+					issuePath,
 					`Unknown controller "${describeValue(controllerName)}" on referenced component "${describeValue(targetComponent.id)}".`,
-					{ operationKind: 'setDisplayNodeProps', nodeKind: 'component', field: 'controllerOverrides' },
+					{ operationKind, nodeKind: 'component', field: 'controllerOverrides' },
 				);
 				continue;
 			}
@@ -460,9 +561,9 @@ function validateProjectedControllerOverrides(
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
-					`operations[${operationIndex}].props.controllerOverrides`,
+					issuePath,
 					`Unknown page id "${describeValue(pageId)}" for controller "${describeValue(controllerName)}" on referenced component "${describeValue(targetComponent.id)}".`,
-					{ operationKind: 'setDisplayNodeProps', nodeKind: 'component', field: 'controllerOverrides' },
+					{ operationKind, nodeKind: 'component', field: 'controllerOverrides' },
 				);
 			}
 		}
@@ -510,7 +611,7 @@ export function validateProjectedState(
 		pushSupportIssue(issues, mapProjectedValidationCode(issue.path), issue.path, issue.message);
 	}
 	validateProjectedControllerOverrides(projected, operations, issues);
-	if (
+	const hasFullReferenceCheckTrigger =
 		operations.some(isLifecycleOperation) ||
 		operations.some(isResourceLifecycleOperation) ||
 		operations.some(isDisplayListRewriteOperation) ||
@@ -526,18 +627,23 @@ export function validateProjectedState(
 		operations.some(
 			(operation) => operation.kind === 'setFontResourceProps' && operation.props.textureId !== undefined,
 		) ||
-		operations.some((operation) => operation.kind === 'retargetResourceReferences')
-	) {
+		operations.some((operation) => operation.kind === 'retargetResourceReferences');
+	const touchedPropertyOverrideScopes = collectTouchedPropertyOverrideReferenceScopes(operations);
+	if (hasFullReferenceCheckTrigger) {
 		const baselineReferenceKeys = new Set(
 			collectProjectedResourceReferenceIssues(normalizedBaseline).map((issue) => issue.key),
 		);
 		const touchedFontTextureKeys = collectTouchedFontTextureKeys(operations);
-		const touchedPropertyOverrideKeyPrefixes = collectTouchedPropertyOverrideKeyPrefixes(operations);
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
 			const isTouched =
 				touchedFontTextureKeys.has(issue.key) ||
-				[...touchedPropertyOverrideKeyPrefixes].some((prefix) => issue.key.startsWith(prefix));
+				matchesTouchedPropertyOverrideKey(issue.key, touchedPropertyOverrideScopes);
 			if (baselineReferenceKeys.has(issue.key) && !isTouched) continue;
+			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
+		}
+	} else if (touchedPropertyOverrideScopes.listItemPropertyOverrideNodeKeys.size > 0) {
+		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
+			if (!matchesTouchedPropertyOverrideKey(issue.key, touchedPropertyOverrideScopes)) continue;
 			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
 		}
 	}
@@ -556,16 +662,27 @@ export function validateProjectedInspectorState(
 			(operation.kind === 'setDisplayNodeProps' &&
 				(operation.props.pageController !== undefined ||
 					operation.props.controllerOverrides !== undefined ||
-					operation.props.propertyOverrides !== undefined)),
+					operation.props.propertyOverrides !== undefined ||
+					operation.props.listProperties !== undefined)) ||
+			operation.kind === 'attachDisplayNode' ||
+			operation.kind === 'addComponent' ||
+			operation.kind === 'addPackage',
 	);
 	if (!hasInspectorTarget) return;
-	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
-	for (const operation of operations) {
-		try {
-			applyUamNativeOperation(projected, operation);
-		} catch {
-			// Domain or selector failures in behavior operations are handled by their dedicated checks/execution path.
-		}
+	let projected: UamProject;
+	try {
+		projected = applyUamNativeOperations(project, operations, { cloneBytes: false });
+	} catch (error) {
+		pushSupportIssue(
+			issues,
+			'projection_failed',
+			'operations',
+			`Cannot project transaction: ${error instanceof Error ? error.message : String(error)}`,
+			error instanceof UamTransactionError
+				? { operationIndex: error.opIndex, operationId: error.opId, operationKind: error.opKind }
+				: {},
+		);
+		return;
 	}
 	const touchedPageControllerPaths = collectTouchedPageControllerPaths(projected, operations);
 	const touchedComponentRelationPrefixes = collectTouchedComponentRelationPrefixes(projected, operations);
@@ -577,10 +694,13 @@ export function validateProjectedInspectorState(
 		}
 	}
 	validateProjectedControllerOverrides(projected, operations, issues);
-	const touchedPropertyOverrideKeyPrefixes = collectTouchedPropertyOverrideKeyPrefixes(operations);
-	if (touchedPropertyOverrideKeyPrefixes.size > 0) {
+	const touchedPropertyOverrideScopes = collectTouchedPropertyOverrideReferenceScopes(operations);
+	if (
+		touchedPropertyOverrideScopes.componentPropertyOverridePrefixes.size > 0 ||
+		touchedPropertyOverrideScopes.listItemPropertyOverrideNodeKeys.size > 0
+	) {
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
-			if ([...touchedPropertyOverrideKeyPrefixes].some((prefix) => issue.key.startsWith(prefix))) {
+			if (matchesTouchedPropertyOverrideKey(issue.key, touchedPropertyOverrideScopes)) {
 				pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
 			}
 		}

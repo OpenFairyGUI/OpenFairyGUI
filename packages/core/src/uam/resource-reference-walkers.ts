@@ -615,17 +615,32 @@ function walkListNodeSites(
 			);
 		}
 		for (const [overrideIndex, override] of (item.propertyOverrides ?? []).entries()) {
-			ctx.pushEmbeddedUiSites(
-				`${nodePath}.listItems[${itemIndex}].propertyOverrides[${overrideIndex}].value`,
-				'displayNodeListItemPropertyOverride',
-				pkg.id,
-				ALL_RESOURCE_KINDS,
-				() => override.value,
-				(nextText) => {
-					override.value = nextText;
-				},
-				nodeOwner,
-			);
+			const overridePath = `${nodePath}.listItems[${itemIndex}].propertyOverrides[${overrideIndex}].value`;
+			if (override.propertyId === 1) {
+				ctx.pushExactUiSite(
+					overridePath,
+					'displayNodeListItemPropertyOverride',
+					pkg.id,
+					VISUAL_KINDS,
+					() => override.value,
+					(nextUrl) => {
+						override.value = nextUrl;
+					},
+					nodeOwner,
+				);
+			} else {
+				ctx.pushEmbeddedUiSites(
+					overridePath,
+					'displayNodeListItemPropertyOverride',
+					pkg.id,
+					ALL_RESOURCE_KINDS,
+					() => override.value,
+					(nextText) => {
+						override.value = nextText;
+					},
+					nodeOwner,
+				);
+			}
 		}
 	}
 }
@@ -638,17 +653,32 @@ function walkComponentInstanceSites(
 	nodeOwner: ReferenceOwnerContext,
 ): void {
 	for (const [overrideIndex, override] of (node.propertyOverrides ?? []).entries()) {
-		ctx.pushEmbeddedUiSites(
-			`${nodePath}.propertyOverrides[${overrideIndex}].value`,
-			'displayNodePropertyOverride',
-			pkg.id,
-			ALL_RESOURCE_KINDS,
-			() => override.value,
-			(nextText) => {
-				override.value = nextText;
-			},
-			nodeOwner,
-		);
+		const overridePath = `${nodePath}.propertyOverrides[${overrideIndex}].value`;
+		if (override.propertyId === 1) {
+			ctx.pushExactUiSite(
+				overridePath,
+				'displayNodePropertyOverride',
+				pkg.id,
+				VISUAL_KINDS,
+				() => override.value,
+				(nextUrl) => {
+					override.value = nextUrl;
+				},
+				nodeOwner,
+			);
+		} else {
+			ctx.pushEmbeddedUiSites(
+				overridePath,
+				'displayNodePropertyOverride',
+				pkg.id,
+				ALL_RESOURCE_KINDS,
+				() => override.value,
+				(nextText) => {
+					override.value = nextText;
+				},
+				nodeOwner,
+			);
+		}
 	}
 	const instance = node.instanceProperties;
 	if (!instance) return;

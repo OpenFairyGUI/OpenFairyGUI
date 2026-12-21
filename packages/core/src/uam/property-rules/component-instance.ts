@@ -13,6 +13,16 @@ export function isValidUamComponentPropertyOverride(value: unknown): value is Ua
 	);
 }
 
+export function hasUniqueUamComponentPropertyOverrides(overrides: readonly UamComponentPropertyOverride[]): boolean {
+	const seen = new Set<string>();
+	for (const override of overrides) {
+		const key = `${override.target}\0${override.propertyId}`;
+		if (seen.has(key)) return false;
+		seen.add(key);
+	}
+	return true;
+}
+
 export function parseUamControllerOverrides(value: string): {
 	valid: boolean;
 	pairs: Array<{ controllerName: string; pageId: string }>;
@@ -25,7 +35,13 @@ export function parseUamControllerOverrides(value: string): {
 	for (let index = 0; index < parts.length; index += 2) {
 		const controllerName = parts[index]!;
 		const pageId = parts[index + 1]!;
-		if (!controllerName || !pageId || seen.has(controllerName)) {
+		if (
+			!controllerName ||
+			!pageId ||
+			controllerName.trim() !== controllerName ||
+			pageId.trim() !== pageId ||
+			seen.has(controllerName)
+		) {
 			return { valid: false, pairs: [] };
 		}
 		seen.add(controllerName);

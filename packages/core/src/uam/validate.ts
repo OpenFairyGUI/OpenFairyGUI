@@ -23,6 +23,7 @@ import { isValidUamImageProperties, isValidUamMovieClipProperties } from './prop
 import {
 	isValidUamComponentInstanceProperties,
 	isValidUamComponentPropertyOverride,
+	parseUamControllerOverrides,
 } from './property-rules/component-instance.js';
 
 export { isFiniteUamPoint } from './property-rules/values.js';
@@ -691,12 +692,12 @@ function validateDisplayNode(
 	if (
 		node.kind === 'component' &&
 		node.controllerOverrides !== undefined &&
-		typeof node.controllerOverrides !== 'string'
+		(typeof node.controllerOverrides !== 'string' || !parseUamControllerOverrides(node.controllerOverrides).valid)
 	) {
 		pushIssue(
 			issues,
 			`${path}.controllerOverrides`,
-			'Component controller overrides must be a string of controller name/page ID pairs.',
+			'Component controller overrides must be an empty string or comma-separated unique controller name and page ID pairs.',
 		);
 	}
 	if (

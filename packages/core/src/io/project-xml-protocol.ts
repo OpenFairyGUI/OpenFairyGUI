@@ -372,8 +372,10 @@ const TEXT_INPUT_PANEL_ATTRS = {
 
 const RICH_TEXT_PANEL_ATTRS = {
 	restrictSize: { canonical: 'restrictSize' },
+	faceDilate: { canonical: 'faceDilate' },
 	outlineSoftness: { canonical: 'outlineSoftness' },
 	underlaySoftness: { canonical: 'underlaySoftness' },
+	vars: { canonical: 'vars' },
 } satisfies XmlAttrMap;
 
 const GROUP_PANEL_ATTRS = {

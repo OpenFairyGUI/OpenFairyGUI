@@ -13,6 +13,7 @@ import { isFiniteUamPoint, isUamColor as isColor } from '../property-rules/value
 import { isValidUamTextInputProperties, isValidUamTextProperties } from '../property-rules/text.js';
 import { isValidUamImageProperties, isValidUamMovieClipProperties } from '../property-rules/image.js';
 import {
+	hasUniqueUamComponentPropertyOverrides,
 	isValidUamComponentInstanceProperties,
 	isValidUamComponentPropertyOverride,
 	parseUamControllerOverrides,
@@ -208,7 +209,8 @@ function isValidListItem(value: unknown): value is UamListItemData {
 		(item.controllers === undefined || isNullableString(item.controllers)) &&
 		(item.propertyOverrides === undefined ||
 			(Array.isArray(item.propertyOverrides) &&
-				item.propertyOverrides.every(isValidUamComponentPropertyOverride)))
+				item.propertyOverrides.every(isValidUamComponentPropertyOverride) &&
+				hasUniqueUamComponentPropertyOverrides(item.propertyOverrides)))
 	);
 }
 
@@ -727,13 +729,14 @@ export function validateDisplayPropsPayload(
 				);
 			} else if (
 				!Array.isArray(op.props.propertyOverrides) ||
-				!op.props.propertyOverrides.every(isValidUamComponentPropertyOverride)
+				!op.props.propertyOverrides.every(isValidUamComponentPropertyOverride) ||
+				!hasUniqueUamComponentPropertyOverrides(op.props.propertyOverrides)
 			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.propertyOverrides`,
-					'Component property overrides must contain a non-empty target, a non-negative integer propertyId, and a string value.',
+					'Component property overrides must contain unique (target, propertyId) pairs with a non-empty target, a non-negative integer propertyId, and a string value.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}

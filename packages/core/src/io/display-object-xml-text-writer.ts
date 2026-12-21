@@ -11,10 +11,10 @@ export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: G
 		if (demoText !== undefined && demoText !== '')
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.demoText, demoText);
 	}
-	if (object.getTemplateVarsEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.vars, 'true');
 	const faceDilate = object.getFaceDilate() ?? 0;
-	if (faceDilate !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.faceDilate, String(faceDilate));
 	if (type !== 'GRichTextField') {
+		if (object.getTemplateVarsEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.vars, 'true');
+		if (faceDilate !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.faceDilate, String(faceDilate));
 		const outlineSoftness = object.getOutlineSoftness() ?? 0;
 		if (outlineSoftness !== 0)
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.outlineSoftness, String(outlineSoftness));
@@ -23,6 +23,8 @@ export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: G
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.underlaySoftness, String(underlaySoftness));
 	}
 	if (type === 'GRichTextField') {
+		if (object.getTemplateVarsEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.richText.attrs.vars, 'true');
+		if (faceDilate !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.richText.attrs.faceDilate, String(faceDilate));
 		const outlineSoftness = object.getOutlineSoftness() ?? 0;
 		if (outlineSoftness !== 0)
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.richText.attrs.outlineSoftness, String(outlineSoftness));

@@ -20,10 +20,12 @@ import {
 	type UamDisplayNodePropsUpdate,
 	type UamGenericAssetResource,
 	type UamImageResource,
+	type UamListProperties,
 	type UamProject,
 	type UamTextInputProperties,
 	type UamTransactionOperation,
 } from '../src/index.js';
+import { PROJECT_XML_PROTOCOL } from '../src/io/project-xml-protocol.js';
 import { NodeIO } from '../src/node.js';
 import {
 	createControllerModel,
@@ -347,15 +349,47 @@ test('setDisplayNodeProps supports component propertyOverrides, controllerOverri
 
 	// Inbound resource reference scan & retarget compatibility
 	const inbound = collectInboundResourceReferences(committed, { packageId: 'pkg001', resourceId: 'img001' });
-	t.true(
-		inbound.references.some(
-			(ref) => ref.kind === 'displayNodePropertyOverride' && ref.path.includes('propertyOverrides[0].value'),
-		),
+	const textOverrideRef = inbound.references.find(
+		(ref) => ref.kind === 'displayNodePropertyOverride' && ref.path.includes('propertyOverrides[0].value'),
 	);
+	const iconOverrideRef = inbound.references.find(
+		(ref) => ref.kind === 'displayNodePropertyOverride' && ref.path.includes('propertyOverrides[1].value'),
+	);
+	t.truthy(textOverrideRef);
+	t.truthy(iconOverrideRef);
+	t.true(textOverrideRef!.allowedKinds.includes('sound'));
+	t.false(iconOverrideRef!.allowedKinds.includes('sound'));
+	t.deepEqual([...iconOverrideRef!.allowedKinds], ['image', 'movieClip', 'component', 'spine', 'dragonBones']);
+	// Exact-site propertyId=1 reference rejects non-visual retarget via allowedKinds guard
+	const withLegacySoundIcon = structuredClone(committed);
+	const legacyPkg = withLegacySoundIcon.packages[0]!;
+	legacyPkg.resources.push({
+		kind: 'sound',
+		id: 'snd002',
+		name: 'hover.wav',
+		path: '/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'hover.wav',
+		sourceBytes: new Uint8Array(TINY_WAV),
+		sourcePath: '/hover.wav',
+	});
+	const legacyMain = legacyPkg.resources.find((r) => r.id === 'cmp001') as UamComponentResource;
+	const legacyCard = legacyMain.component.displayList.find((n) => n.id === 'nCard');
+	if (legacyCard?.kind === 'component' && legacyCard.propertyOverrides?.[1]) {
+		legacyCard.propertyOverrides[1].value = 'ui://pkg001snd001';
+	}
 	t.true(
-		inbound.references.some(
-			(ref) => ref.kind === 'displayNodePropertyOverride' && ref.path.includes('propertyOverrides[1].value'),
-		),
+		validateTransactionSupport(withLegacySoundIcon, [
+			{
+				kind: 'retargetResourceReferences',
+				from: { packageId: 'pkg001', resourceId: 'snd001' },
+				to: { packageId: 'pkg001', resourceId: 'snd002' },
+				paths: [iconOverrideRef!.path],
+			},
+		]).some((issue) => issue.code === 'invalid_resource_reference' && issue.message.includes('sound')),
 	);
 
 	// Sequential batch: setDisplayNodeProps({ propertyOverrides }) + retargetResourceReferences
@@ -489,8 +523,21 @@ test('setDisplayNodeProps supports component propertyOverrides, controllerOverri
 		[],
 	);
 
-	// Invalid controllerOverrides syntax & target resolution
-	for (const badOverrides of ['mode', 'mode,1,', ',1', 'mode,', 'mode,0,mode,1', 'missingCtrl,0', 'mode,99']) {
+	// Invalid controllerOverrides syntax (including whitespace tokens) & target resolution
+	for (const badOverrides of [
+		'mode',
+		'mode,1,',
+		',1',
+		'mode,',
+		' , ',
+		' mode,0',
+		'mode ,0',
+		'mode, 0',
+		'mode,0 ',
+		'mode,0,mode,1',
+		'missingCtrl,0',
+		'mode,99',
+	]) {
 		t.true(
 			validateTransactionSupport(baseline, [
 				{
@@ -502,6 +549,37 @@ test('setDisplayNodeProps supports component propertyOverrides, controllerOverri
 			`expected rejection for controllerOverrides="${badOverrides}"`,
 		);
 	}
+
+	// Duplicate (target, propertyId) pairs rejected in propertyOverrides
+	t.true(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: cardSelector,
+				props: {
+					propertyOverrides: [
+						{ target: 'title', propertyId: 0, value: 'First' },
+						{ target: 'title', propertyId: 0, value: 'Second' },
+					],
+				},
+			},
+		]).some((issue) => issue.code === 'invalid_display_node_payload'),
+	);
+	t.deepEqual(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: cardSelector,
+				props: {
+					propertyOverrides: [
+						{ target: 'title', propertyId: 0, value: 'Title' },
+						{ target: 'title', propertyId: 1, value: 'ui://pkg001img001' },
+					],
+				},
+			},
+		]),
+		[],
+	);
 
 	// Unknown parent pageController rejected
 	t.true(
@@ -914,5 +992,290 @@ test('UamRichTextNode lifts, materializes, publishes, and updates templateVarsEn
 				props: { textProperties: { ...createDefaultUamTextProperties(), faceDilate: Number.NaN } },
 			},
 		]).some((issue) => issue.code === 'invalid_display_node_payload'),
+	);
+
+	// Protocol table declares vars and faceDilate on richText
+	t.is(PROJECT_XML_PROTOCOL.richText.attrs.vars.canonical, 'vars');
+	t.is(PROJECT_XML_PROTOCOL.richText.attrs.faceDilate.canonical, 'faceDilate');
+});
+
+test('PR #189 review regressions: listItems propertyOverrides refs, icon allowedKinds, lifecycle controllerOverrides, duplicate overrides, and mixed projection errors', (t) => {
+	const baseline = createInspectorProject();
+	const main = baseline.packages[0]!.resources.find((r) => r.id === 'cmp001') as UamComponentResource;
+	const baseListProps: UamListProperties = {
+		layout: 0,
+		align: 0,
+		vAlign: 0,
+		lineGap: 0,
+		columnGap: 0,
+		lineCount: 0,
+		columnCount: 0,
+		selectionMode: 0,
+		autoResizeItem: true,
+		autoClearItems: false,
+		childrenRenderOrder: 0,
+		apexIndex: 0,
+		defaultItem: 'ui://pkg001cmpChild',
+		src: '',
+		overflow: 0,
+		scrollType: 1,
+		scrollBarDisplay: 0,
+		scrollBarFlags: 0,
+		scrollBarMargin: { top: 0, bottom: 0, left: 0, right: 0 },
+		vtScrollBarRes: '',
+		hzScrollBarRes: '',
+		headerRes: '',
+		footerRes: '',
+		margin: { top: 0, bottom: 0, left: 0, right: 0 },
+		clipSoftness: { x: 0, y: 0 },
+		scrollItemToViewOnClick: true,
+		foldInvisibleItems: false,
+		listItems: [],
+		pageController: '',
+		controllerOverrides: '',
+		selectionController: '',
+	};
+	main.component.displayList.push({
+		kind: 'list',
+		...createDisplayNodeBase('nList', 'items'),
+		group: '',
+		...baseListProps,
+	});
+	const listSelector = { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'nList' };
+	const makeListPropsWithOverrides = (
+		propertyOverrides: Array<{ target: string; propertyId: number; value: string }>,
+	): UamListProperties => ({
+		...baseListProps,
+		listItems: [
+			{
+				title: 'Row',
+				icon: null,
+				url: null,
+				name: null,
+				selectedTitle: null,
+				selectedIcon: null,
+				level: 0,
+				isFolder: null,
+				propertyOverrides,
+			},
+		],
+	});
+
+	// 1. Standalone setDisplayNodeProps({ listProperties }) validates listItems[].propertyOverrides refs
+	for (const badOverrides of [
+		[{ target: 'icon', propertyId: 1, value: 'ui://pkg001missing' }],
+		[{ target: 'icon', propertyId: 1, value: 'ui://pkg001snd001' }],
+		[{ target: 'title', propertyId: 0, value: 'Broken [img]ui://pkg001missing[/img]' }],
+	]) {
+		t.true(
+			validateTransactionSupport(baseline, [
+				{
+					kind: 'setDisplayNodeProps',
+					selector: listSelector,
+					props: { listProperties: makeListPropsWithOverrides(badOverrides) },
+				},
+			]).some((issue) => issue.code === 'invalid_resource_reference'),
+			`expected listProperties preflight rejection for ${JSON.stringify(badOverrides)}`,
+		);
+	}
+
+	// Duplicate (target, propertyId) inside listItems[].propertyOverrides rejected
+	t.true(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: listSelector,
+				props: {
+					listProperties: makeListPropsWithOverrides([
+						{ target: 'icon', propertyId: 1, value: 'ui://pkg001img001' },
+						{ target: 'icon', propertyId: 1, value: 'ui://pkg001img002' },
+					]),
+				},
+			},
+		]).some((issue) => issue.code === 'invalid_display_node_payload'),
+	);
+
+	// 2. Valid listItems[].propertyOverrides reports VISUAL_KINDS for propertyId=1 and ALL_RESOURCE_KINDS for propertyId=0
+	const committedList = applyUamTransaction(baseline, [
+		{
+			kind: 'setDisplayNodeProps',
+			selector: listSelector,
+			props: {
+				listProperties: makeListPropsWithOverrides([
+					{ target: 'title', propertyId: 0, value: 'Row [img]ui://pkg001img001[/img]' },
+					{ target: 'icon', propertyId: 1, value: 'ui://pkg001img001' },
+				]),
+			},
+		},
+	]);
+	const listInbound = collectInboundResourceReferences(committedList, { packageId: 'pkg001', resourceId: 'img001' });
+	const listTextRef = listInbound.references.find(
+		(ref) => ref.kind === 'displayNodeListItemPropertyOverride' && ref.path.includes('propertyOverrides[0].value'),
+	);
+	const listIconRef = listInbound.references.find(
+		(ref) => ref.kind === 'displayNodeListItemPropertyOverride' && ref.path.includes('propertyOverrides[1].value'),
+	);
+	t.truthy(listTextRef);
+	t.truthy(listIconRef);
+	t.true(listTextRef!.allowedKinds.includes('sound'));
+	t.false(listIconRef!.allowedKinds.includes('sound'));
+	t.deepEqual([...listIconRef!.allowedKinds], ['image', 'movieClip', 'component', 'spine', 'dragonBones']);
+	t.true(
+		validateTransactionSupport(committedList, [
+			{
+				kind: 'retargetResourceReferences',
+				from: { packageId: 'pkg001', resourceId: 'img001' },
+				to: { packageId: 'pkg001', resourceId: 'snd001' },
+				paths: [listIconRef!.path],
+			},
+		]).some((issue) => issue.code === 'invalid_resource_payload'),
+	);
+
+	// 3. Mixed behavior transaction validates listItems[].propertyOverrides too
+	const addCtrlOp: UamTransactionOperation = {
+		kind: 'addController',
+		selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'extraListCtrl' },
+		controller: {
+			...createControllerModel('extraListCtrl'),
+			pages: [{ id: '0', name: 'P0', remark: '' }],
+		},
+	};
+	t.true(
+		validateTransactionSupport(baseline, [
+			addCtrlOp,
+			{
+				kind: 'setDisplayNodeProps',
+				selector: listSelector,
+				props: {
+					listProperties: makeListPropsWithOverrides([
+						{ target: 'icon', propertyId: 1, value: 'ui://pkg001missing' },
+					]),
+				},
+			},
+		]).some((issue) => issue.code === 'invalid_resource_reference'),
+	);
+
+	// 4. attachDisplayNode and addComponent validate controllerOverrides syntax/targets and duplicate propertyOverrides
+	const makeAttachedCard = (
+		id: string,
+		overrides: {
+			controllerOverrides?: string;
+			propertyOverrides?: Array<{ target: string; propertyId: number; value: string }>;
+		},
+	): UamDisplayNode => ({
+		kind: 'component',
+		...createDisplayNodeBase(id, id),
+		group: '',
+		resource: { packageId: 'pkg001', resourceId: 'cmpChild' },
+		...overrides,
+	});
+
+	for (const badControllerOverrides of ['broken', ' , ', ' mode , 0 ', 'missingCtrl,0', 'mode,99']) {
+		t.true(
+			validateTransactionSupport(baseline, [
+				{
+					kind: 'attachDisplayNode',
+					selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+					atIndex: main.component.displayList.length,
+					node: makeAttachedCard('nAttachBad', { controllerOverrides: badControllerOverrides }),
+				},
+			]).some((issue) => issue.code === 'invalid_display_node_payload'),
+			`attachDisplayNode should reject controllerOverrides="${badControllerOverrides}"`,
+		);
+		t.true(
+			validateTransactionSupport(baseline, [
+				{
+					kind: 'addComponent',
+					selector: { packageId: 'pkg001' },
+					atIndex: baseline.packages[0]!.resources.length,
+					component: {
+						kind: 'component',
+						id: 'cmpNewBad',
+						name: 'NewBad',
+						path: '/',
+						exported: true,
+						favorite: false,
+						branch: '',
+						branchItemIds: [],
+						component: {
+							size: { width: 100, height: 100 },
+							properties: createDefaultUamComponentProperties(),
+							customData: '',
+							displayList: [makeAttachedCard('cBad', { controllerOverrides: badControllerOverrides })],
+							controllers: [],
+							transitions: [],
+						},
+					},
+				},
+			]).some(
+				(issue) => issue.code === 'invalid_display_node_payload' || issue.code === 'invalid_component_payload',
+			),
+			`addComponent should reject controllerOverrides="${badControllerOverrides}"`,
+		);
+	}
+
+	// Duplicate propertyOverrides on attachDisplayNode rejected; valid attachDisplayNode accepted
+	t.true(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'attachDisplayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+				atIndex: main.component.displayList.length,
+				node: makeAttachedCard('nAttachDup', {
+					propertyOverrides: [
+						{ target: 'title', propertyId: 0, value: 'A' },
+						{ target: 'title', propertyId: 0, value: 'B' },
+					],
+				}),
+			},
+		]).some((issue) => issue.code === 'invalid_display_node_payload'),
+	);
+	t.deepEqual(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'attachDisplayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+				atIndex: main.component.displayList.length,
+				node: makeAttachedCard('nAttachOk', {
+					controllerOverrides: 'mode,1',
+					propertyOverrides: [{ target: 'icon', propertyId: 1, value: 'ui://pkg001img001' }],
+				}),
+			},
+		]),
+		[],
+	);
+
+	// Mixed behavior batch catches bad attachDisplayNode controllerOverrides too
+	t.true(
+		validateTransactionSupport(baseline, [
+			addCtrlOp,
+			{
+				kind: 'attachDisplayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001' },
+				atIndex: main.component.displayList.length,
+				node: makeAttachedCard('nAttachMixedBad', { controllerOverrides: 'mode,99' }),
+			},
+		]).some((issue) => issue.code === 'invalid_display_node_payload'),
+	);
+
+	// 5. Mixed behavior batch reports projection_failed instead of silently swallowing preceding operation failures
+	t.true(
+		validateTransactionSupport(baseline, [
+			{
+				kind: 'addController',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'dupCtrl' },
+				controller: createControllerModel('dupCtrl'),
+			},
+			{
+				kind: 'addController',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', controllerName: 'dupCtrl' },
+				controller: createControllerModel('dupCtrl'),
+			},
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'nCard' },
+				props: { pageController: 'dupCtrl' },
+			},
+		]).some((issue) => issue.code === 'projection_failed'),
 	);
 });
