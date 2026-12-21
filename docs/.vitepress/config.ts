@@ -4,14 +4,16 @@ import {
 	applySeoPageData,
 	buildSeoHead,
 	DEFAULT_SITE_URL,
+	normalizeBasePath,
+	resolveSiteBaseUrl,
 	SITE_DESCRIPTIONS,
 	transformSitemapItems,
 	writeLlmsTxt,
 } from './seo';
 
-const base = process.env.VITEPRESS_BASE ?? '/';
+const base = normalizeBasePath(process.env.VITEPRESS_BASE ?? '/');
 const rawSiteUrl = process.env.VITEPRESS_SITE_URL;
-const siteUrl = (rawSiteUrl === undefined ? DEFAULT_SITE_URL : rawSiteUrl).replace(/\/$/, '');
+const siteUrl = resolveSiteBaseUrl(rawSiteUrl === undefined ? DEFAULT_SITE_URL : rawSiteUrl, base);
 
 export default withMermaid(
 	defineConfig({
@@ -19,7 +21,7 @@ export default withMermaid(
 		title: 'OpenFairyGUI',
 		description: SITE_DESCRIPTIONS['zh-CN'],
 		lastUpdated: true,
-		sitemap: siteUrl ? { hostname: siteUrl, transformItems: transformSitemapItems } : undefined,
+		sitemap: siteUrl ? { hostname: `${siteUrl}/`, transformItems: transformSitemapItems } : undefined,
 		locales: {
 			root: {
 				label: '简体中文',
@@ -139,10 +141,10 @@ export default withMermaid(
 			applySeoPageData(pageData);
 		},
 		transformHead(ctx) {
-			return buildSeoHead(ctx, siteUrl);
+			return buildSeoHead(ctx, siteUrl, base);
 		},
 		buildEnd(siteConfig) {
-			writeLlmsTxt(siteConfig, siteUrl);
+			writeLlmsTxt(siteConfig, siteUrl, base);
 		},
 		themeConfig: {
 			logo: { src: '/logo.svg', alt: 'OpenFairyGUI' },

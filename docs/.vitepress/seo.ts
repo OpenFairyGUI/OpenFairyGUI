@@ -558,9 +558,39 @@ export function pageRoutePath(relativePath: string): string {
 	return `/${normalized}`;
 }
 
-export function absoluteUrl(siteUrl: string, routePath: string): string {
-	if (!siteUrl) return routePath;
-	return `${siteUrl}${routePath}`;
+export function normalizeBasePath(base = '/'): string {
+	const trimmed = base.trim();
+	if (!trimmed || trimmed === '/') return '/';
+	return `/${trimmed.replace(/^\/+|\/+$/g, '')}/`;
+}
+
+export function resolveSiteBaseUrl(siteUrl: string, base = '/'): string {
+	const trimmedSiteUrl = siteUrl.trim().replace(/\/+$/, '');
+	if (!trimmedSiteUrl) return '';
+	const normalizedBase = normalizeBasePath(base);
+	if (normalizedBase === '/') return trimmedSiteUrl;
+	const basePrefix = normalizedBase.slice(0, -1);
+	try {
+		const parsed = new URL(trimmedSiteUrl);
+		const pathname = parsed.pathname.replace(/\/+$/, '');
+		if (pathname === basePrefix || pathname.endsWith(basePrefix)) {
+			return trimmedSiteUrl;
+		}
+		parsed.pathname = `${pathname}${basePrefix}`;
+		return parsed.toString().replace(/\/+$/, '');
+	} catch {
+		return trimmedSiteUrl.endsWith(basePrefix) ? trimmedSiteUrl : `${trimmedSiteUrl}${basePrefix}`;
+	}
+}
+
+export function absoluteUrl(siteUrl: string, routePath: string, base = '/'): string {
+	const normalizedRoute = routePath.startsWith('/') ? routePath : `/${routePath}`;
+	const normalizedBase = normalizeBasePath(base);
+	const resolvedSiteUrl = resolveSiteBaseUrl(siteUrl, normalizedBase);
+	if (!resolvedSiteUrl) {
+		return normalizedBase === '/' ? normalizedRoute : `${normalizedBase.slice(0, -1)}${normalizedRoute}`;
+	}
+	return `${resolvedSiteUrl}${normalizedRoute}`;
 }
 
 export function getPageSeo(relativePath: string): PageSeoMetadata | undefined {
@@ -717,7 +747,7 @@ function buildJsonLd(
 	};
 }
 
-export function buildSeoHead(ctx: TransformContext, siteUrl: string): HeadConfig[] {
+export function buildSeoHead(ctx: TransformContext, siteUrl: string, base = ctx.siteConfig.site.base): HeadConfig[] {
 	if (ctx.pageData.isNotFound) {
 		return [['meta', { name: 'robots', content: 'noindex, nofollow' }]];
 	}
@@ -725,9 +755,10 @@ export function buildSeoHead(ctx: TransformContext, siteUrl: string): HeadConfig
 	const meta = getPageSeo(ctx.pageData.relativePath);
 	if (!meta) return [];
 
+	const resolvedSiteUrl = resolveSiteBaseUrl(siteUrl, base);
 	const head: HeadConfig[] = [];
 	const routePath = pageRoutePath(ctx.pageData.relativePath);
-	const canonicalUrl = absoluteUrl(siteUrl, routePath);
+	const canonicalUrl = absoluteUrl(resolvedSiteUrl, routePath);
 	const ogLocale = meta.locale === 'zh-CN' ? 'zh_CN' : 'en_US';
 	const ogAlternateLocale = meta.locale === 'zh-CN' ? 'en_US' : 'zh_CN';
 
@@ -747,8 +778,8 @@ export function buildSeoHead(ctx: TransformContext, siteUrl: string): HeadConfig
 		['meta', { name: 'twitter:description', content: ctx.description }],
 	);
 
-	if (siteUrl) {
-		const ogImage = absoluteUrl(siteUrl, '/og.png');
+	if (resolvedSiteUrl) {
+		const ogImage = absoluteUrl(resolvedSiteUrl, '/og.png');
 		head.push(
 			['link', { rel: 'canonical', href: canonicalUrl }],
 			['meta', { property: 'og:url', content: canonicalUrl }],
@@ -761,11 +792,15 @@ export function buildSeoHead(ctx: TransformContext, siteUrl: string): HeadConfig
 		if (alternates.zh) {
 			head.push([
 				'link',
-				{ rel: 'alternate', hreflang: 'zh-CN', href: absoluteUrl(siteUrl, pageRoutePath(alternates.zh)) },
+				{
+					rel: 'alternate',
+					hreflang: 'zh-CN',
+					href: absoluteUrl(resolvedSiteUrl, pageRoutePath(alternates.zh)),
+				},
 			]);
 		}
 		if (alternates.en) {
-			const enUrl = absoluteUrl(siteUrl, pageRoutePath(alternates.en));
+			const enUrl = absoluteUrl(resolvedSiteUrl, pageRoutePath(alternates.en));
 			head.push(
 				['link', { rel: 'alternate', hreflang: 'en', href: enUrl }],
 				['link', { rel: 'alternate', hreflang: 'x-default', href: enUrl }],
@@ -773,11 +808,15 @@ export function buildSeoHead(ctx: TransformContext, siteUrl: string): HeadConfig
 		} else if (alternates.zh) {
 			head.push([
 				'link',
-				{ rel: 'alternate', hreflang: 'x-default', href: absoluteUrl(siteUrl, pageRoutePath(alternates.zh)) },
+				{
+					rel: 'alternate',
+					hreflang: 'x-default',
+					href: absoluteUrl(resolvedSiteUrl, pageRoutePath(alternates.zh)),
+				},
 			]);
 		}
 
-		const jsonLd = buildJsonLd(meta, siteUrl, canonicalUrl, ctx.title, ctx.pageData.lastUpdated);
+		const jsonLd = buildJsonLd(meta, resolvedSiteUrl, canonicalUrl, ctx.title, ctx.pageData.lastUpdated);
 		head.push(['script', { type: 'application/ld+json' }, serializeJsonLd(jsonLd)]);
 	}
 
@@ -812,8 +851,8 @@ function formatLlmsEntries(
 		);
 }
 
-export function generateLlmsTxt(siteUrl: string): string {
-	const effectiveOrigin = siteUrl || DEFAULT_SITE_URL;
+export function generateLlmsTxt(siteUrl: string, base = '/'): string {
+	const effectiveOrigin = resolveSiteBaseUrl(siteUrl || DEFAULT_SITE_URL, base);
 	const lines = [
 		`# ${SITE_NAME}`,
 		'',
@@ -871,7 +910,7 @@ export function transformSitemapItems(items: SitemapItem[]): SitemapItem[] {
 	});
 }
 
-export function writeLlmsTxt(siteConfig: SiteConfig, siteUrl: string): void {
+export function writeLlmsTxt(siteConfig: SiteConfig, siteUrl: string, base = siteConfig.site.base): void {
 	assertSeoCoverage(siteConfig.pages);
-	writeFileSync(path.join(siteConfig.outDir, 'llms.txt'), generateLlmsTxt(siteUrl), 'utf8');
+	writeFileSync(path.join(siteConfig.outDir, 'llms.txt'), generateLlmsTxt(siteUrl, base), 'utf8');
 }
