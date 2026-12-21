@@ -170,6 +170,7 @@ export function publish(options: PublishOptions): Transform {
 			const resolved = resolvePublishOptions(doc, {
 				compressed: options.compressed,
 				fileExtension: options.fileExtension,
+				includeHighResolution: options.includeHighResolution,
 				packages: options.packages,
 				atlas: options.atlas,
 			});
@@ -181,7 +182,7 @@ export function publish(options: PublishOptions): Transform {
 				projectType: doc.getRoot().getProjectType(),
 				includeBranches,
 				activeBranch: includeBranches ? '' : (options.branch ?? ''),
-				includeHighResolution: publishSettings.includeHighResolution ?? 0,
+				includeHighResolution: resolved.includeHighResolution,
 				separatedAtlasForBranch: includeBranches && publishSettings.seperatedAtlasForBranch === true,
 				globalOutputPath: publishSettings.path?.trim() ?? '',
 				globalBranchOutputPath: publishSettings.branchPath?.trim() ?? '',

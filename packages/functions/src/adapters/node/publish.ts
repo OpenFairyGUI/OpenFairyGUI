@@ -110,22 +110,8 @@ async function retryWindowsRename(fs: typeof import('node:fs/promises'), from: s
 	}
 }
 
-const SAFE_W3C_SVG_PUBLIC_DOCTYPE =
-	/<!DOCTYPE\s+svg\s+PUBLIC\s+"-\/\/W3C\/\/DTD SVG 1\.[01]\/\/EN"\s+"https?:\/\/www\.w3\.org\/Graphics\/SVG\/1\.[01]\/DTD\/svg1[01]\.dtd"\s*>/giu;
-const EMPTY_SVG_STYLE_ELEMENT = /<style(?:\s+type\s*=\s*(?:"text\/css"|'text\/css'))?\s*(?:\/>|>\s*<\/style>)/giu;
-
 function sanitizeSvgForNodeRaster(bytes: Uint8Array): Buffer {
-	let source: string;
-	try {
-		source = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-	} catch {
-		validateSafeSvgSource(bytes);
-		return Buffer.from(bytes);
-	}
-	const stripped = source.replace(SAFE_W3C_SVG_PUBLIC_DOCTYPE, '').replace(EMPTY_SVG_STYLE_ELEMENT, '');
-	const normalizedBytes = new TextEncoder().encode(stripped);
-	validateSafeSvgSource(normalizedBytes);
-	return Buffer.from(normalizedBytes);
+	return Buffer.from(validateSafeSvgSource(bytes), 'utf8');
 }
 
 async function loadSharpBackend(): Promise<AtlasRasterBackend | undefined> {

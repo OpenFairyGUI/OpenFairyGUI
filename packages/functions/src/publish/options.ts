@@ -23,6 +23,12 @@ export interface PublishOptions {
 	fileExtension?: string;
 
 	/**
+	 * Override the `Publish.json` `includeHighResolution` bitmask (`0..7`: 1=2x, 2=3x, 4=4x).
+	 * When omitted, publish uses `Publish.json`'s `includeHighResolution` (default `0`).
+	 */
+	includeHighResolution?: number;
+
+	/**
 	 * Raster backend for atlas image compositing.
 	 * Required when a filesystem-backed publish has packable resources.
 	 * Without a filesystem, publish remains an explicit layout-only transform.
@@ -98,6 +104,7 @@ export interface ResolvePublishOptionsOverrides {
 	targetProjectType?: number;
 	compressed?: boolean;
 	fileExtension?: string;
+	includeHighResolution?: number;
 	packages?: string[];
 	atlas?: Partial<ResolvedPublishAtlasOptions>;
 }
@@ -105,8 +112,20 @@ export interface ResolvePublishOptionsOverrides {
 export interface ResolvedPublishOptions {
 	compressed: boolean;
 	fileExtension: string;
+	includeHighResolution: number;
 	packages?: string[];
 	atlas: ResolvedPublishAtlasOptions;
+}
+
+const MAX_INCLUDE_HIGH_RESOLUTION_MASK = 7;
+
+function assertValidIncludeHighResolution(value: number): number {
+	if (!Number.isInteger(value) || value < 0 || value > MAX_INCLUDE_HIGH_RESOLUTION_MASK) {
+		throw new Error(
+			`publish: includeHighResolution must be an integer bitmask between 0 and ${MAX_INCLUDE_HIGH_RESOLUTION_MASK} (received ${String(value)}).`,
+		);
+	}
+	return value;
 }
 
 const UNITY_PROJECT_TYPE = ProjectType.Unity;
@@ -177,6 +196,10 @@ export function resolvePublishOptions(
 	const compressed = runtimeRejectsCompression
 		? false
 		: (overrides.compressed ?? publishSettings.compressDesc ?? false);
+	const includeHighResolution =
+		overrides.includeHighResolution !== undefined
+			? assertValidIncludeHighResolution(overrides.includeHighResolution)
+			: (publishSettings.includeHighResolution ?? 0);
 
 	const atlasOptions: ResolvedPublishAtlasOptions = {
 		maxSize: overrides.atlas?.maxSize ?? atlasSetting.maxSize ?? 2048,
@@ -196,6 +219,7 @@ export function resolvePublishOptions(
 	return {
 		compressed,
 		fileExtension,
+		includeHighResolution,
 		packages: overrides.packages,
 		atlas: atlasOptions,
 	};

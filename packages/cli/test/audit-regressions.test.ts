@@ -20,6 +20,18 @@ test('CLI rejects empty path options, empty docs find queries, and invalid --pro
 		{ args: ['publish', './missing', '--output', '   ', '--json'], command: 'publish' },
 		{ args: ['publish', './missing', '--project-type', 'bogus', '--json'], command: 'publish' },
 		{ args: ['publish', './missing', '--packages', ' , ', '--json'], command: 'publish' },
+		{ args: ['publish', './missing', '--include-high-resolution', '-1', '--json'], command: 'publish' },
+		{ args: ['publish', './missing', '--include-high-resolution', '8', '--json'], command: 'publish' },
+		{ args: ['publish', './missing', '--include-high-resolution', '1.5', '--json'], command: 'publish' },
+		{ args: ['publish', './missing', '--include-high-resolution', 'abc', '--json'], command: 'publish' },
+		{
+			args: ['publish', './missing', '--include-high-resolution', '0', '--no-high-resolution', '--json'],
+			command: 'publish',
+		},
+		{
+			args: ['publish', './missing', '--no-high-resolution', '--include-high-resolution', '5', '--json'],
+			command: 'publish',
+		},
 		{ args: ['doctor', '', '--json'], command: 'doctor' },
 		{ args: ['doctor', '--output-dir', '  ', '--json'], command: 'doctor' },
 		{ args: ['docs', 'find', '   ', '--json'], command: 'docs find' },
@@ -42,6 +54,10 @@ test('CLI rejects empty path options, empty docs find queries, and invalid --pro
 		t.false(envelope.success);
 		t.is(envelope.error?.code, 'invalid_arguments');
 	}
+
+	const textConflict = runCli(['publish', './missing', '--include-high-resolution', '0', '--no-high-resolution']);
+	t.is(textConflict.status, 2);
+	t.regex(textConflict.stderr, /cannot be used with option/i);
 });
 
 test('CLI supports prune, rename, codegen, and tx stdin with default expected-revision 0', async (t) => {

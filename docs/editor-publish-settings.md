@@ -351,7 +351,7 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 - 描述文件扩展名使用 `fui`
 - atlas 禁止旋转，确保产物可由当前 FairyGUI-Layabox 运行时正确消费
 
-`includeHighResolution`、压缩、atlas 尺寸、分页和裁边等 Layabox 支持的设置继续使用工程配置。未提供 `--project-type` 时，仍遵循上表的工程设置规则。
+`includeHighResolution`、压缩、atlas 尺寸、分页和裁边等 Layabox 支持的设置默认继续使用工程配置。若发布期需要临时覆盖高分辨率位掩码而不修改 `Publish.json`，可在 CLI 传入 `--include-high-resolution <0..7>` 或 `--no-high-resolution`（等价 `0`，二者互斥），或在编程 API 的 `resolvePublishOptions()`、`publish()`、`publishNode()`、`publishBrowser()` 中传入 `includeHighResolution`（合法整数位掩码 `0..7`）。未提供 `--project-type` 时，仍遵循上表的工程设置规则。
 
 Unity 与 Cocos Creator 运行时不解压二进制描述文件，因此这两个目标始终输出未压缩数据。若 API 或 CLI 对它们显式请求 `compressed=true` / `--compressed`，发布会直接报错；工程中持久化的 `compressDesc` 不会覆盖该目标约束。Layabox 继续使用工程中的压缩设置。
 
@@ -383,7 +383,7 @@ Unity 与 Cocos Creator 运行时不解压二进制描述文件，因此这两�
 | `branchPath` | 分支输出路径 |
 | `seperatedAtlasForBranch` | 分支 atlas 是否单独输出 |
 
-`includeHighResolution` 可以理解为 `2x`、`3x`、`4x` 资源开关对应的位掩码字段：`@2x=1`、`@3x=2`、`@4x=4`。编辑器的 `include2x`、`include3x`、`include4x` 是分别对应这三个位的布尔访问器。
+`includeHighResolution` 可以理解为 `2x`、`3x`、`4x` 资源开关对应的位掩码字段：`@2x=1`、`@3x=2`、`@4x=4`（合法值 `0..7`）。编辑器的 `include2x`、`include3x`、`include4x` 是分别对应这三个位的布尔访问器。发布期可通过 `resolvePublishOptions()` / `publish()` / `publishNode()` / `publishBrowser()` 的 `includeHighResolution` 选项或 CLI 的 `--include-high-resolution <0..7>` / `--no-high-resolution` 在不改写 `Publish.json` 的前提下临时覆盖该位掩码。
 
 发布流程只发现并链接工程中已经存在的同路径、同分支、同类型 `@2x` / `@3x` / `@4x` 资源，例如 `icon.png` 对应 `icon@2x.png`。它们会作为独立 `image` / `movieclip` package item 写入，再由基础 item 的 high-resolution 列表引用；发布期不会主动把原始位图缩放或放大生成高分辨率资源。
 
