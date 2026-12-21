@@ -1,19 +1,32 @@
 import { defineConfig } from 'vitepress';
 import { withMermaid } from 'vitepress-plugin-mermaid';
+import {
+	applySeoPageData,
+	buildSeoHead,
+	DEFAULT_SITE_URL,
+	SITE_DESCRIPTIONS,
+	transformSitemapItems,
+	writeLlmsTxt,
+} from './seo';
 
 const base = process.env.VITEPRESS_BASE ?? '/';
-const siteUrl = process.env.VITEPRESS_SITE_URL?.replace(/\/$/, '');
+const rawSiteUrl = process.env.VITEPRESS_SITE_URL;
+const siteUrl = (rawSiteUrl === undefined ? DEFAULT_SITE_URL : rawSiteUrl).replace(/\/$/, '');
 
 export default withMermaid(
 	defineConfig({
 		base,
 		title: 'OpenFairyGUI',
+		description: SITE_DESCRIPTIONS['zh-CN'],
+		lastUpdated: true,
+		sitemap: siteUrl ? { hostname: siteUrl, transformItems: transformSitemapItems } : undefined,
 		locales: {
 			root: {
 				label: '简体中文',
 				lang: 'zh-CN',
-				description: '面向 AI Agent 与自动化工作流的 FairyGUI 工程工具链。',
+				description: SITE_DESCRIPTIONS['zh-CN'],
 				themeConfig: {
+					lastUpdated: { text: '最近更新于' },
 					nav: [
 						{ text: '指南', link: '/guide/getting-started' },
 						{ text: '参考文档', link: '/architecture-overview' },
@@ -61,8 +74,9 @@ export default withMermaid(
 				label: 'English',
 				lang: 'en-US',
 				link: '/en/',
-				description: 'A FairyGUI project toolchain for AI agents and automation workflows.',
+				description: SITE_DESCRIPTIONS['en-US'],
 				themeConfig: {
+					lastUpdated: { text: 'Last updated' },
 					nav: [
 						{ text: 'Guide', link: '/en/guide/getting-started' },
 						{ text: 'Reference', link: '/en/architecture-overview' },
@@ -120,13 +134,16 @@ export default withMermaid(
 		head: [
 			['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}logo.svg` }],
 			['meta', { name: 'theme-color', content: '#0f766e' }],
-			...(siteUrl
-				? [
-						['meta', { property: 'og:image', content: `${siteUrl}/og.png` }] as const,
-						['meta', { name: 'twitter:card', content: 'summary_large_image' }] as const,
-					]
-				: []),
 		],
+		transformPageData(pageData) {
+			applySeoPageData(pageData);
+		},
+		transformHead(ctx) {
+			return buildSeoHead(ctx, siteUrl);
+		},
+		buildEnd(siteConfig) {
+			writeLlmsTxt(siteConfig, siteUrl);
+		},
 		themeConfig: {
 			logo: { src: '/logo.svg', alt: 'OpenFairyGUI' },
 			search: { provider: 'local' },
