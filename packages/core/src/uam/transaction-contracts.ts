@@ -3,6 +3,7 @@ import type {
 	UamComponentInstanceProperties,
 	UamComponentModel,
 	UamComponentProperties,
+	UamComponentPropertyOverride,
 	UamComponentResource,
 	UamControllerModel,
 	UamDisplayNode,
@@ -21,6 +22,7 @@ import type {
 	UamPlainTextProperties,
 	UamProject,
 	UamRelation,
+	UamTextInputProperties,
 	UamTextProperties,
 	UamTreeProperties,
 	UamValidationIssue,
@@ -104,6 +106,7 @@ export interface UamDisplayNodePropsUpdate {
 	fontSize?: number;
 	color?: string;
 	textProperties?: UamTextProperties | UamPlainTextProperties;
+	textInputProperties?: UamTextInputProperties;
 	imageProperties?: UamImageProperties;
 	movieClipProperties?: UamMovieClipProperties;
 	graphProperties?: UamGraphProperties;
@@ -112,6 +115,9 @@ export interface UamDisplayNodePropsUpdate {
 	listProperties?: UamListProperties | UamTreeProperties;
 	loader3DProperties?: UamLoader3DProperties;
 	componentInstanceProperties?: UamComponentInstanceProperties | null;
+	propertyOverrides?: UamComponentPropertyOverride[];
+	controllerOverrides?: string;
+	pageController?: string;
 }
 
 type UamTransactionDisplayNodeKind = (typeof UAM_SUPPORTED_TRANSACTION_SCOPE.nodeKinds)[number];
@@ -326,6 +332,8 @@ export interface SetComponentPropsOperation extends UamTransactionOperationBase 
 	props: {
 		size?: UamComponentModel['size'];
 		properties?: UamComponentProperties;
+		customData?: string;
+		relations?: UamRelation[];
 	};
 }
 

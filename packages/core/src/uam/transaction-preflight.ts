@@ -23,7 +23,7 @@ import {
 } from './preflight/support.js';
 import { validateBehaviorOperation } from './preflight/behaviors.js';
 import { validateDisplayPropsPayload } from './preflight/display.js';
-import { stableJson } from './preflight/values.js';
+import { hasExactKeys, isIntegerBetween, stableJson } from './preflight/values.js';
 import {
 	validateProjectSettingsPayload,
 	validatePackageSettingsPayload,
@@ -38,7 +38,11 @@ import {
 	validateLifecycleBatchCompatibility,
 	requiresSequentialDisplayProjection,
 } from './preflight/lifecycle.js';
-import { validateProjectedState, validateProjectedGroupState } from './preflight/projected-state.js';
+import {
+	validateProjectedGroupState,
+	validateProjectedInspectorState,
+	validateProjectedState,
+} from './preflight/projected-state.js';
 import { validateOperationShapes } from './preflight/operation-shape.js';
 
 function validateOperationPayloads(
@@ -142,12 +146,17 @@ function validateOperationPayloads(
 					operation.kind,
 				);
 				const keys = Object.keys(operation.props);
-				if (keys.length === 0 || keys.some((key) => key !== 'size' && key !== 'properties')) {
+				if (
+					keys.length === 0 ||
+					keys.some(
+						(key) => key !== 'size' && key !== 'properties' && key !== 'customData' && key !== 'relations',
+					)
+				) {
 					pushSupportIssue(
 						issues,
 						'invalid_component_payload',
 						`${operationPath}.props`,
-						'setComponentProps.props must contain size, properties, or both.',
+						'setComponentProps.props must contain at least one of: size, properties, customData, relations.',
 						{ operationKind: operation.kind },
 					);
 				}
@@ -182,6 +191,37 @@ function validateOperationPayloads(
 						'Component properties must be a complete valid property snapshot.',
 						{ operationKind: operation.kind },
 					);
+				}
+				if (operation.props.customData !== undefined && typeof operation.props.customData !== 'string') {
+					pushSupportIssue(
+						issues,
+						'invalid_component_payload',
+						`${operationPath}.props.customData`,
+						'Component customData must be a string.',
+						{ operationKind: operation.kind },
+					);
+				}
+				if (operation.props.relations !== undefined) {
+					const relations = operation.props.relations;
+					const valid =
+						Array.isArray(relations) &&
+						relations.every(
+							(entry) =>
+								hasExactKeys(entry, ['targetNodeId', 'type', 'usePercent']) &&
+								typeof entry.targetNodeId === 'string' &&
+								entry.targetNodeId.length > 0 &&
+								isIntegerBetween(entry.type, 0, 24) &&
+								typeof entry.usePercent === 'boolean',
+						);
+					if (!valid) {
+						pushSupportIssue(
+							issues,
+							'invalid_component_payload',
+							`${operationPath}.props.relations`,
+							'Component relations must be an array of { targetNodeId (non-empty), type (0..24), usePercent } entries.',
+							{ operationKind: operation.kind },
+						);
+					}
 				}
 				break;
 			}
@@ -385,6 +425,7 @@ function runTransactionSupportChecks(
 		validateLifecycleOperationPayloads(project, operations, issues);
 	}
 	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
+	validateProjectedInspectorState(project, operations, issues);
 	const projected = validateProjectedState(project, operations, issues, { baselineNormalized });
 	if (registry && issues.length === 0) {
 		let extensionTarget = projected;

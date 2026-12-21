@@ -165,6 +165,46 @@ export function validateUamReferences(project: UamProject): UamValidationIssue[]
 							visualKinds,
 							nodeOwner,
 						);
+						for (const [overrideIndex, override] of (item.propertyOverrides ?? []).entries()) {
+							if (override.propertyId === 1) {
+								pushMissingUi(
+									`${nodePath}.listItems[${itemIndex}].propertyOverrides[${overrideIndex}].value`,
+									override.value,
+									visualKinds,
+									nodeOwner,
+								);
+							} else {
+								for (const [refIndex, reference] of collectUiReferences(override.value).entries()) {
+									pushMissingUi(
+										`${nodePath}.listItems[${itemIndex}].propertyOverrides[${overrideIndex}].value[${refIndex}]`,
+										reference,
+										resourceKinds,
+										nodeOwner,
+									);
+								}
+							}
+						}
+					}
+				}
+				if (node.kind === 'component') {
+					for (const [overrideIndex, override] of (node.propertyOverrides ?? []).entries()) {
+						if (override.propertyId === 1) {
+							pushMissingUi(
+								`${nodePath}.propertyOverrides[${overrideIndex}].value`,
+								override.value,
+								visualKinds,
+								nodeOwner,
+							);
+						} else {
+							for (const [refIndex, reference] of collectUiReferences(override.value).entries()) {
+								pushMissingUi(
+									`${nodePath}.propertyOverrides[${overrideIndex}].value[${refIndex}]`,
+									reference,
+									resourceKinds,
+									nodeOwner,
+								);
+							}
+						}
 					}
 				}
 				if (node.kind === 'component' && node.instanceProperties) {

@@ -81,7 +81,7 @@ Projections are fixed, without arbitrary field expressions. Supported kinds are 
 | `project` | No selector; target is only `{ "kind": "project" }` | `projectId` and complete project `settings` |
 | `package` | `packageId` | Package `id`, `name` and complete `settings` (`compressPNG`, `jpegQuality`, `publish`) |
 | `resource` | `packageId`, `resourceId` | Identity, name, path, export/favorite/branch fields, plus existing filenames, dimensions and image/movieClip/font (`textureId`, `renderMode`, `samplePointSize`) properties; no source bytes, sourcePath, arbitrary metadata or component contents |
-| `component` | `packageId`, `componentResourceId` | Component `size`, `properties`, `customData`; excludes displayList, controllers and transitions |
+| `component` | `packageId`, `componentResourceId` | Component `size`, `properties`, `customData`, and root `relations` (when present); excludes displayList, controllers and transitions |
 | `displayNode` | `packageId`, `componentResourceId`, `displayNodeId` | Formal UAM node properties, including modeled references, relations and gears |
 | `controller` | `packageId`, `componentResourceId`, `controllerName` | Complete `UamControllerModel`, including selection, home-page settings, pages (IDs/names/remarks) and actions |
 | `transition` | `packageId`, `componentResourceId`, `transitionName` | Complete `UamTransitionModel`, including playback settings, fps and ordered items (target references, start/end values and more) |
@@ -147,7 +147,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `a47bc0536e6d1ccae75bd18f2ce216f8c57aa297c79f732204f6d96dfffd906d`
+SHA-256: `57bd35cfdcdecd0647cbb9ae29f7c7145d1fd8aaeed870fc7d415bbdbd806720`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|

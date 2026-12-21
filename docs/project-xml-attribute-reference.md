@@ -541,6 +541,8 @@
 | `shadowColor` |  | 阴影颜色 |
 | `shadowOffset` |  | 阴影偏移 |
 | `autoClearText` |  | 自动清空文本 |
+| `vars` |  | 模板变量开关 |
+| `faceDilate` |  | 字面扩张 |
 | `restrictSize` |  | 尺寸限制 |
 | `outlineSoftness` |  | 描边柔化 |
 | `underlaySoftness` |  | 下层柔化 |

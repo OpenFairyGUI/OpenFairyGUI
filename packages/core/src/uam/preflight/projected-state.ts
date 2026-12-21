@@ -1,19 +1,25 @@
 import { type UamPackage, type UamProject, UAM_SUPPORTED_TRANSACTION_SCOPE } from '../model.js';
 import { normalizeUamProjectInternal } from '../normalize.js';
+import { parseUamControllerOverrides } from '../property-rules/component-instance.js';
 import { validateUamProject } from '../validate.js';
 import {
 	UamTransactionError,
+	type UamDisplayNodeSelector,
 	type UamTransactionOperation,
 	type UamTransactionSupportIssue,
+	type UamTransactionSupportIssueCode,
 } from '../transaction-contracts.js';
 import {
+	findComponentSpec,
+	findComponentSpecWithPath,
+	findDisplayNodeSpec,
 	findDisplayNodeSpecWithPath,
 	isDisplayListRewriteOperation,
 	isLifecycleOperation,
 	isResourceLifecycleOperation,
 	isUamNativeOperation,
 } from '../transaction-shared.js';
-import { applyUamNativeOperations } from '../transaction-uam-apply.js';
+import { applyUamNativeOperation, applyUamNativeOperations } from '../transaction-uam-apply.js';
 import { collectUiReferences, findUiResource } from '../ui-references.js';
 import { pushSupportIssue } from './support.js';
 import { describeValue } from './values.js';
@@ -210,6 +216,48 @@ function collectProjectedResourceReferenceIssues(project: UamProject): Projected
 							item.selectedIcon ?? '',
 							visualKinds,
 						);
+						for (const [overrideIndex, override] of (item.propertyOverrides ?? []).entries()) {
+							if (override.propertyId === 1) {
+								pushMissingUi(
+									`${nodeKey}/items/${itemIndex}/propertyOverrides/${overrideIndex}`,
+									`${nodePath}.listItems.${itemIndex}.propertyOverrides.${overrideIndex}.value`,
+									override.value,
+									visualKinds,
+								);
+							} else {
+								for (const [referenceIndex, reference] of collectUiReferences(
+									override.value,
+								).entries()) {
+									pushMissingUi(
+										`${nodeKey}/items/${itemIndex}/propertyOverrides/${overrideIndex}/${reference}`,
+										`${nodePath}.listItems.${itemIndex}.propertyOverrides.${overrideIndex}.value.${referenceIndex}`,
+										reference,
+										resourceKinds,
+									);
+								}
+							}
+						}
+					}
+				}
+				if (node.kind === 'component') {
+					for (const [overrideIndex, override] of (node.propertyOverrides ?? []).entries()) {
+						if (override.propertyId === 1) {
+							pushMissingUi(
+								`${nodeKey}/propertyOverrides/${overrideIndex}`,
+								`${nodePath}.propertyOverrides.${overrideIndex}.value`,
+								override.value,
+								visualKinds,
+							);
+						} else {
+							for (const [referenceIndex, reference] of collectUiReferences(override.value).entries()) {
+								pushMissingUi(
+									`${nodeKey}/propertyOverrides/${overrideIndex}/${reference}`,
+									`${nodePath}.propertyOverrides.${overrideIndex}.value.${referenceIndex}`,
+									reference,
+									resourceKinds,
+								);
+							}
+						}
 					}
 				}
 				if (node.kind === 'component' && node.instanceProperties) {
@@ -321,6 +369,40 @@ function collectTouchedGroupPaths(project: UamProject, operations: UamTransactio
 	return paths;
 }
 
+function collectTouchedPageControllerPaths(project: UamProject, operations: UamTransactionOperation[]): Set<string> {
+	const paths = new Set<string>();
+	for (const operation of operations) {
+		if (operation.kind !== 'setDisplayNodeProps' || operation.props.pageController === undefined) continue;
+		const found = findDisplayNodeSpecWithPath(project, operation.selector);
+		if (found) paths.add(`${found.path}.pageController`);
+	}
+	return paths;
+}
+
+function collectTouchedComponentRelationPrefixes(
+	project: UamProject,
+	operations: UamTransactionOperation[],
+): Set<string> {
+	const prefixes = new Set<string>();
+	for (const operation of operations) {
+		if (operation.kind !== 'setComponentProps' || operation.props.relations === undefined) continue;
+		const found = findComponentSpecWithPath(project, operation.selector);
+		if (found) prefixes.add(`${found.path}.component.relations[`);
+	}
+	return prefixes;
+}
+
+function collectTouchedPropertyOverrideKeyPrefixes(operations: UamTransactionOperation[]): Set<string> {
+	const prefixes = new Set<string>();
+	for (const operation of operations) {
+		if (operation.kind !== 'setDisplayNodeProps' || operation.props.propertyOverrides === undefined) continue;
+		prefixes.add(
+			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.componentResourceId)}/${describeValue(operation.selector.displayNodeId)}/propertyOverrides/`,
+		);
+	}
+	return prefixes;
+}
+
 function collectTouchedFontTextureKeys(operations: UamTransactionOperation[]): Set<string> {
 	const keys = new Set<string>();
 	for (const operation of operations) {
@@ -330,6 +412,61 @@ function collectTouchedFontTextureKeys(operations: UamTransactionOperation[]): S
 		);
 	}
 	return keys;
+}
+
+function mapProjectedValidationCode(path: string): UamTransactionSupportIssueCode {
+	if (path.endsWith('.group')) return 'invalid_group_reference';
+	if (/\.component\.relations\[\d+\]$/.test(path)) return 'invalid_component_payload';
+	if (/\.displayList\[\d+\]\.pageController$/.test(path)) return 'invalid_display_node_payload';
+	return 'invalid_resource_payload';
+}
+
+function validateProjectedControllerOverrides(
+	projected: UamProject,
+	operations: UamTransactionOperation[],
+	issues: UamTransactionSupportIssue[],
+): void {
+	const touched = new Map<string, { selector: UamDisplayNodeSelector; operationIndex: number }>();
+	for (const [operationIndex, operation] of operations.entries()) {
+		if (operation.kind !== 'setDisplayNodeProps' || operation.props.controllerOverrides === undefined) continue;
+		const key = `${operation.selector.packageId}\0${operation.selector.componentResourceId}\0${operation.selector.displayNodeId}`;
+		touched.set(key, { selector: operation.selector, operationIndex });
+	}
+	for (const { selector, operationIndex } of touched.values()) {
+		const node = findDisplayNodeSpec(projected, selector);
+		if (!node || node.kind !== 'component' || !node.controllerOverrides) continue;
+		const targetComponent = findComponentSpec(projected, {
+			packageId: node.resource.packageId || selector.packageId,
+			componentResourceId: node.resource.resourceId,
+		});
+		if (!targetComponent) continue;
+		const parsed = parseUamControllerOverrides(node.controllerOverrides);
+		if (!parsed.valid) continue;
+		for (const { controllerName, pageId } of parsed.pairs) {
+			const controller = targetComponent.component.controllers.find(
+				(candidate) => candidate.name === controllerName,
+			);
+			if (!controller) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`operations[${operationIndex}].props.controllerOverrides`,
+					`Unknown controller "${describeValue(controllerName)}" on referenced component "${describeValue(targetComponent.id)}".`,
+					{ operationKind: 'setDisplayNodeProps', nodeKind: 'component', field: 'controllerOverrides' },
+				);
+				continue;
+			}
+			if (!controller.pages.some((page) => page.id === pageId)) {
+				pushSupportIssue(
+					issues,
+					'invalid_display_node_payload',
+					`operations[${operationIndex}].props.controllerOverrides`,
+					`Unknown page id "${describeValue(pageId)}" for controller "${describeValue(controllerName)}" on referenced component "${describeValue(targetComponent.id)}".`,
+					{ operationKind: 'setDisplayNodeProps', nodeKind: 'component', field: 'controllerOverrides' },
+				);
+			}
+		}
+	}
 }
 
 export function validateProjectedState(
@@ -362,23 +499,26 @@ export function validateProjectedState(
 		validateUamProject(normalizedBaseline).map((issue) => `${issue.path}\0${issue.message}`),
 	);
 	const touchedGroupPaths = collectTouchedGroupPaths(projected, operations);
+	const touchedPageControllerPaths = collectTouchedPageControllerPaths(projected, operations);
+	const touchedComponentRelationPrefixes = collectTouchedComponentRelationPrefixes(projected, operations);
 	for (const issue of validateUamProject(projected)) {
-		if (baselineValidationIssues.has(`${issue.path}\0${issue.message}`) && !touchedGroupPaths.has(issue.path))
-			continue;
-		pushSupportIssue(
-			issues,
-			issue.path.endsWith('.group') ? 'invalid_group_reference' : 'invalid_resource_payload',
-			issue.path,
-			issue.message,
-		);
+		const isTouched =
+			touchedGroupPaths.has(issue.path) ||
+			touchedPageControllerPaths.has(issue.path) ||
+			[...touchedComponentRelationPrefixes].some((prefix) => issue.path.startsWith(prefix));
+		if (baselineValidationIssues.has(`${issue.path}\0${issue.message}`) && !isTouched) continue;
+		pushSupportIssue(issues, mapProjectedValidationCode(issue.path), issue.path, issue.message);
 	}
+	validateProjectedControllerOverrides(projected, operations, issues);
 	if (
 		operations.some(isLifecycleOperation) ||
 		operations.some(isResourceLifecycleOperation) ||
 		operations.some(isDisplayListRewriteOperation) ||
 		operations.some(
 			(operation) =>
-				operation.kind === 'setDisplayNodeProps' && operation.props.componentInstanceProperties !== undefined,
+				operation.kind === 'setDisplayNodeProps' &&
+				(operation.props.componentInstanceProperties !== undefined ||
+					operation.props.propertyOverrides !== undefined),
 		) ||
 		operations.some(
 			(operation) => operation.kind === 'setComponentProps' && operation.props.properties !== undefined,
@@ -392,12 +532,59 @@ export function validateProjectedState(
 			collectProjectedResourceReferenceIssues(normalizedBaseline).map((issue) => issue.key),
 		);
 		const touchedFontTextureKeys = collectTouchedFontTextureKeys(operations);
+		const touchedPropertyOverrideKeyPrefixes = collectTouchedPropertyOverrideKeyPrefixes(operations);
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
-			if (baselineReferenceKeys.has(issue.key) && !touchedFontTextureKeys.has(issue.key)) continue;
+			const isTouched =
+				touchedFontTextureKeys.has(issue.key) ||
+				[...touchedPropertyOverrideKeyPrefixes].some((prefix) => issue.key.startsWith(prefix));
+			if (baselineReferenceKeys.has(issue.key) && !isTouched) continue;
 			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
 		}
 	}
 	return issues.length === initialIssueCount ? projected : undefined;
+}
+
+export function validateProjectedInspectorState(
+	project: UamProject,
+	operations: UamTransactionOperation[],
+	issues: UamTransactionSupportIssue[],
+): void {
+	if (issues.length > 0 || operations.every(isUamNativeOperation)) return;
+	const hasInspectorTarget = operations.some(
+		(operation) =>
+			(operation.kind === 'setComponentProps' && operation.props.relations !== undefined) ||
+			(operation.kind === 'setDisplayNodeProps' &&
+				(operation.props.pageController !== undefined ||
+					operation.props.controllerOverrides !== undefined ||
+					operation.props.propertyOverrides !== undefined)),
+	);
+	if (!hasInspectorTarget) return;
+	const projected = normalizeUamProjectInternal(project, { cloneBytes: false });
+	for (const operation of operations) {
+		try {
+			applyUamNativeOperation(projected, operation);
+		} catch {
+			// Domain or selector failures in behavior operations are handled by their dedicated checks/execution path.
+		}
+	}
+	const touchedPageControllerPaths = collectTouchedPageControllerPaths(projected, operations);
+	const touchedComponentRelationPrefixes = collectTouchedComponentRelationPrefixes(projected, operations);
+	for (const issue of validateUamProject(projected)) {
+		if (touchedPageControllerPaths.has(issue.path)) {
+			pushSupportIssue(issues, 'invalid_display_node_payload', issue.path, issue.message);
+		} else if ([...touchedComponentRelationPrefixes].some((prefix) => issue.path.startsWith(prefix))) {
+			pushSupportIssue(issues, 'invalid_component_payload', issue.path, issue.message);
+		}
+	}
+	validateProjectedControllerOverrides(projected, operations, issues);
+	const touchedPropertyOverrideKeyPrefixes = collectTouchedPropertyOverrideKeyPrefixes(operations);
+	if (touchedPropertyOverrideKeyPrefixes.size > 0) {
+		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
+			if ([...touchedPropertyOverrideKeyPrefixes].some((prefix) => issue.key.startsWith(prefix))) {
+				pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);
+			}
+		}
+	}
 }
 
 export function validateProjectedGroupState(

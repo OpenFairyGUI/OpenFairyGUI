@@ -13,7 +13,12 @@ import type {
 import { normalizeResourceFolderPath, resourceFolderParentPath } from '../utils/resource-folder.js';
 import type { ProjectDiagnosticCode } from '../validation.js';
 import { hasExactKeys, isFiniteUamPoint, isUiResourceReference, describeValue } from './property-rules/values.js';
-import { isValidUamTextProperties, textPropertiesFromNode } from './property-rules/text.js';
+import {
+	isValidUamTextInputProperties,
+	isValidUamTextProperties,
+	textInputPropertiesFromNode,
+	textPropertiesFromNode,
+} from './property-rules/text.js';
 import { isValidUamImageProperties, isValidUamMovieClipProperties } from './property-rules/image.js';
 import {
 	isValidUamComponentInstanceProperties,
@@ -21,7 +26,7 @@ import {
 } from './property-rules/component-instance.js';
 
 export { isFiniteUamPoint } from './property-rules/values.js';
-export { isValidUamTextProperties } from './property-rules/text.js';
+export { isValidUamTextInputProperties, isValidUamTextProperties } from './property-rules/text.js';
 export { isValidUamImageProperties, isValidUamMovieClipProperties } from './property-rules/image.js';
 export {
 	isValidUamComponentInstanceProperties,
@@ -729,6 +734,9 @@ function validateDisplayNode(
 	) {
 		pushIssue(issues, path, 'Text properties must be a complete valid snapshot matching the display node kind.');
 	}
+	if (node.kind === 'textInput' && !isValidUamTextInputProperties(textInputPropertiesFromNode(node))) {
+		pushIssue(issues, path, 'Text input properties must be a complete valid property snapshot.');
+	}
 	if (
 		node.kind === 'image' &&
 		!isValidUamImageProperties({
@@ -906,6 +914,9 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 					'Component properties must be a complete valid property snapshot.',
 				);
 			}
+			if (typeof component.customData !== 'string') {
+				pushIssue(issues, `${resourcePath}.component.customData`, 'Component customData must be a string.');
+			}
 			const childIds = new Set<string>();
 			const groupIds = new Set<string>();
 			for (const [childIndex, child] of component.displayList.entries()) {
@@ -916,11 +927,29 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 				if (child.kind === 'group') groupIds.add(child.id);
 			}
 			for (const [relationIndex, relation] of (component.relations ?? []).entries()) {
-				if (relation.targetNodeId && !childIds.has(relation.targetNodeId)) {
+				if (
+					!relation ||
+					typeof relation !== 'object' ||
+					typeof relation.targetNodeId !== 'string' ||
+					!Number.isInteger(relation.type) ||
+					relation.type < 0 ||
+					relation.type > 24 ||
+					typeof relation.usePercent !== 'boolean'
+				) {
 					pushIssue(
 						issues,
 						`${resourcePath}.component.relations[${relationIndex}]`,
-						`Unknown relation target node id "${describeValue(relation.targetNodeId)}".`,
+						'Component relation must contain a non-empty targetNodeId, type (0..24), and boolean usePercent.',
+					);
+					continue;
+				}
+				if (!relation.targetNodeId || !childIds.has(relation.targetNodeId)) {
+					pushIssue(
+						issues,
+						`${resourcePath}.component.relations[${relationIndex}]`,
+						relation.targetNodeId
+							? `Unknown relation target node id "${describeValue(relation.targetNodeId)}".`
+							: 'Component root relation targetNodeId must be a non-empty display node id.',
 					);
 				}
 			}

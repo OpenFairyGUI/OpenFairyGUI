@@ -583,6 +583,20 @@ export function applyUamNativeOperation(
 			if (operation.props.properties !== undefined) {
 				found.resource.component.properties = structuredClone(operation.props.properties);
 			}
+			if (operation.props.customData !== undefined) {
+				found.resource.component.customData = operation.props.customData;
+			}
+			if (operation.props.relations !== undefined) {
+				if (operation.props.relations.length === 0) {
+					delete found.resource.component.relations;
+				} else {
+					found.resource.component.relations = operation.props.relations.map((relation) => ({
+						targetNodeId: relation.targetNodeId,
+						type: relation.type,
+						usePercent: relation.usePercent,
+					}));
+				}
+			}
 			return;
 		}
 		case 'setResourceFavorite': {

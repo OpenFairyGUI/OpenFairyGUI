@@ -78,6 +78,7 @@ export {
 	type UamTextGearBinding,
 	type UamTextGearValue,
 	type UamTextInputNode,
+	type UamTextInputProperties,
 	type UamTextNode,
 	type UamTextProperties,
 	type UamTreeNode,

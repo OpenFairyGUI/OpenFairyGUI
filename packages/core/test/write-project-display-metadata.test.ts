@@ -55,7 +55,7 @@ test('text XML preserves empty values, tag-specific attributes and Gear order', 
 				'    <text id="t" name="plain" autoClearText="true" demoText="A&amp;B" vars="true" faceDilate="0.25" text="" leading="0" shadowColor="#abcdef" shadowOffset="0,0" xy="0,0" visible="false" touchable="false">',
 				'      <gearText default=""/>',
 				'    </text>',
-				'    <richtext id="r" name="rich" outlineSoftness="0.2" underlaySoftness="0.3" text="[b]&lt;&amp;&gt;[/b]" fontSize="12" ubb="true" xy="0,0"/>',
+				'    <richtext id="r" name="rich" vars="true" faceDilate="0.5" outlineSoftness="0.2" underlaySoftness="0.3" text="[b]&lt;&amp;&gt;[/b]" fontSize="12" ubb="true" xy="0,0"/>',
 				'    <text id="i" name="input" text="0" fontSize="12" input="true" prompt="say &quot;hi&quot;" maxLength="5" restrict="0-9" password="true" keyboardType="2" xy="0,0"/>',
 			].join('\n') +
 			'\n  ',

@@ -10,9 +10,11 @@ export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: G
 		const demoText = object.getDemoText();
 		if (demoText !== undefined && demoText !== '')
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.demoText, demoText);
-		if (object.getTemplateVarsEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.vars, 'true');
-		const faceDilate = object.getFaceDilate() ?? 0;
-		if (faceDilate !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.faceDilate, String(faceDilate));
+	}
+	if (object.getTemplateVarsEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.vars, 'true');
+	const faceDilate = object.getFaceDilate() ?? 0;
+	if (faceDilate !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.faceDilate, String(faceDilate));
+	if (type !== 'GRichTextField') {
 		const outlineSoftness = object.getOutlineSoftness() ?? 0;
 		if (outlineSoftness !== 0)
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.outlineSoftness, String(outlineSoftness));
