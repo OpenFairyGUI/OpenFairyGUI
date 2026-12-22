@@ -42,7 +42,7 @@ Fast checks are not a full regression. Ordinary documentation excludes site conf
 
 `pnpm repo:doctor --json` reports read-only Node/pnpm, dependency, exported-file, native-image, temporary-directory permission and reference status.
 
-`pnpm fidelity:measure` opens real read-only `BackendRuntime` sessions without modifying source directories, reports the `uamFidelity` `full` share across the three `references.json` public submodules plus tracked `FairyGUI-Experiments`, and ranks any remaining differences by frequency; supports `--json`, `--fail-on-unsupported`, and `--project <path>` for targeted projects (requires `pnpm build` first).
+`pnpm fidelity:measure` opens real read-only `BackendRuntime` sessions without modifying source directories, reports the `uamFidelity` `full` share across the eight `references.json` public submodules plus tracked `FairyGUI-Experiments`, and ranks any remaining differences by frequency; supports `--json`, `--fail-on-unsupported`, and `--project <path>` for targeted projects (requires `pnpm build` first).
 
 Doctor does not install, download, configure or write files; submodule status queries also disable Git's optional index-refresh writes. Export-file presence does not prove build freshness or Node/Web runtime behavior; `pack:check` verifies actual consumer boundaries. Sharp checks exercise in-memory PNG/JPEG encoding and pixel decoding, not just version metadata; unavailable or failed codecs warn, without proving real publish/restore workflows. The temporary path must be an accessible directory, but access flags do not prove ACL permissions, free space, later writes or rollback. A non-recommended Node major warns; an unsupported Node version, mismatched pnpm or missing required fixtures/build output fails.
 
@@ -75,19 +75,24 @@ Agent evaluations share that tarball installation. `pnpm eval:agent --runner ref
 
 ## Reference evidence
 
-`references.json` records only public fixture roles and probe files. The three required upstream submodules live under `packages/test-utils/test/fixtures/`:
+`references.json` records only public fixture roles and probe files. The eight required upstream submodules live under `packages/test-utils/test/fixtures/`:
 
 | Submodule | Authority |
 |---|---|
 | FairyGUI-Editor | Current editor UI, settings and plugin API; not the legacy binary exporter |
+| FairyGUI-cocos2dx | Cocos2d-x C++ consumption code and paired example source/published resources |
+| FairyGUI-cocoscreator | Cocos Creator consumption code and paired demo source/published resources |
+| FairyGUI-egret | Egret consumption code and paired demo source/published resources |
 | FairyGUI-layabox | Layabox consumption code and paired demo source/published resources |
+| FairyGUI-threejs | ThreeJS consumption code and paired test source/published resources |
 | FairyGUI-unity | Unity consumption code and paired example source/published resources |
+| FairyGUI-unreal-example | Unreal C++ runtime plugin (nested `Plugins/FairyGUI`) and paired example source/published resources |
 
 URLs come only from `.gitmodules`; commits come only from Git gitlinks. `pnpm refs:sync` retrieves those versions. Builds and tests use these public submodules, the tracked FairyGUI-Experiments project and generated minimal test objects.
 
 `pnpm refs:status` observes status without failing for missing material; `pnpm refs:sync` initializes/updates to gitlinks without tracking remote tips or forcing overwrites; `pnpm refs:verify` strictly checks required fixture commits, working trees and probe files. `pnpm refs:grep "literal text"` verifies before searching for a case-sensitive literal, returning repository-relative paths and line numbers; exit codes are 0 for matches, 1 for no match and 2 for errors.
 
-`refs:grep` reuses that registration and verification, searching only tracked text in the three submodules. It skips binaries, untracked/ignored files and files outside the registered scope. Missing, dirty, mismatched or incomplete fixtures and Git search failures prevent partial success; resolve the reported problem without automatic synchronization or overwrites. A path/line match locates evidence; it does not make that source authoritative for legacy exporters. For a particular source or richer queries, first verify its status and role with `refs:status`, then use native Git/rg in that directory.
+`refs:grep` reuses that registration and verification, searching only tracked text in the eight submodules. It skips binaries, untracked/ignored files and files outside the registered scope. Missing, dirty, mismatched or incomplete fixtures and Git search failures prevent partial success; resolve the reported problem without automatic synchronization or overwrites. A path/line match locates evidence; it does not make that source authoritative for legacy exporters. For a particular source or richer queries, first verify its status and role with `refs:status`, then use native Git/rg in that directory.
 
 Base protocol conclusions on maintained repository documentation, pinned public fixtures and publicly verifiable primary sources. Record sources, applicable versions and test evidence. If decisive evidence for a field or publishing rule is missing, mark that conclusion unverified, stop it and identify the missing material; unrelated work can continue. Public fixture status checks do not establish every protocol rule.
 

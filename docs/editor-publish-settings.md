@@ -112,7 +112,7 @@
 
 `updatePackageSettings` 使用包含 `compressPNG`、`jpegQuality` 和完整 `publish` 的单包快照，删除字段通过提交新的完整快照表达；相同快照以 `package_settings_unchanged` 拒绝。出于 UAM 事务安全边界，包名和输出路径必须是安全的相对路径（拒绝含 `..` 的路径逃逸，尽管原始编辑器 `package.xml` 可读取 `../` 相对路径），JPEG 质量范围是 1–100，包级 atlas 最大尺寸范围是 1–16384，`maxAtlasIndex` 范围是 0–255；稀疏 atlas 索引必须唯一且不超过该上限。`excludedResourceIds` 保存 CSV-safe 的资源 ID，可以保留当前工程中不存在的 ID，读取与写回不会把它误判为悬空引用。
 
-发布时，显式调用参数优先于包级 atlas 设置，包级设置在 `useGlobal=false` 时优先于全局发布设置；`extractAlpha` 与 `maxAtlasIndex` 始终读取包级正式值。包级设置控制最大尺寸、`pot / npot / mof`、正方形、旋转和分页，Layabox 目标强制禁用旋转。CocosCreator / Cocos2dx / Egret 目标在旋转图集时采用编辑器 `rotationDir = 1`（像素顺时针旋转 `+90°`，Block 2 sprite 记录旋转前宽高）；Unity 与其他目标采用 `rotationDir = 0`（像素逆时针旋转 `-90°`，Block 2 sprite 记录交换后的图集宽高）。资源未显式指定 `atlas`（或为 `default`）时，装箱会沿父文件夹继承最近的 `folder@atlas`；启用 `duplicatePadding` 的图像会在图集四周复制 1px 边缘像素；启用 `disableTrim` 的图像在 `trimImage=true` 时仍跳过透明裁边、保留原始尺寸；固定页图集遵循 `multiPage` 分页并在 `seperatedAtlasForBranch=false` 时与主干共享页；独立图集（`alone` / `alone_npot` / `alone_mof`）使用 `atlas_<itemId>` ID 并确保输出栅格扩展名。`excludedResourceIds` 从发布闭包移除对应资源；发布闭包仅从 `exported="true"` 入口做可达性遍历。Unity 与 Cocos2dx 的 `extractAlpha` 输出无 alpha 的主图集与 `!a.png` alpha 图集。`package.xml` 写回时省略默认的 `atlas="default"` 与 `qualityOption="default"`。
+发布时，显式调用参数优先于包级 atlas 设置，包级设置在 `useGlobal=false` 时优先于全局发布设置；`extractAlpha` 与 `maxAtlasIndex` 始终读取包级正式值。包级设置控制最大尺寸、`pot / npot / mof`、正方形、旋转和分页，Layabox 与 ThreeJS 目标强制禁用旋转。CocosCreator / Cocos2dx / Egret 目标在旋转图集时采用编辑器 `rotationDir = 1`（像素顺时针旋转 `+90°`，Block 2 sprite 记录旋转前宽高）；Unity 与其他目标采用 `rotationDir = 0`（像素逆时针旋转 `-90°`，Block 2 sprite 记录交换后的图集宽高）。资源未显式指定 `atlas`（或为 `default`）时，装箱会沿父文件夹继承最近的 `folder@atlas`；启用 `duplicatePadding` 的图像会在图集四周复制 1px 边缘像素；启用 `disableTrim` 的图像在 `trimImage=true` 时仍跳过透明裁边、保留原始尺寸；固定页图集遵循 `multiPage` 分页并在 `seperatedAtlasForBranch=false` 时与主干共享页；独立图集（`alone` / `alone_npot` / `alone_mof`）使用 `atlas_<itemId>` ID 并确保输出栅格扩展名。`excludedResourceIds` 从发布闭包移除对应资源；发布闭包仅从 `exported="true"` 入口做可达性遍历。Unity 与 Cocos2dx 的 `extractAlpha` 输出无 alpha 的主图集与 `!a.png` alpha 图集。`package.xml` 写回时省略默认的 `atlas="default"` 与 `qualityOption="default"`。
 
 ## 组件 XML 的列表清理与属性覆盖
 
@@ -232,7 +232,7 @@ Core 提供纯数据、浏览器安全的自定义组件扩展注册表 `createC
 
 工程及包级 `path` / `branchPath` 先替换 `{publish_file_name}`（不含扩展名）与 `{branch_name}`（活跃分支名，主干为空串），再按 `CustomProperties.json` 的属性顺序替换 `{变量名}`，最后解析相对路径。对于非主干活跃分支发布，若所选路径模板未包含 `{branch_name}`，会在解析后的目录末尾追加 `/<branch>`（与 FairyGUI 编辑器 `PublishHandler` 一致）。未知变量保持原样；显式 `output` 作为调用方路径直接使用。工程及包级 `codePath` 同样展开自定义变量。
 
-浏览器 Laya 发布在显式 `output` 下不会使用工程或包内的桌面输出路径；显式 `branch`、`packages`、`compressed` 与 `atlas` 也保持调用参数优先。未显式覆盖时，持久化的压缩、图集和安全文件扩展名设置直接驱动输出。当前浏览器宿主不提供代码生成；全局允许且任一选中包启用 `genCode` 时，发布会在 Canvas 检查和文件写入前以 `unsupported_publish_setting`（含 `setting` 与 `path`）拒绝。失败结果的 `files` 只包含已经完成 `writeFileRaw` 的文件，因此 `success=false` 且列表非空表示内置输出已部分写入；需要原子发布的宿主必须提供事务式或 staging 输出文件系统。
+浏览器发布（`publishBrowser`）当前支持 `layabox`、`cocoscreator`、`unity`、`threejs` 与 `egret` 目标（`projectType` 可选；省略时读取已加载工程的根 `projectType`，不支持的目标会在 Canvas 检查和文件写入前以 `unsupported_publish_setting` 拒绝，且显式目标覆盖不修改内存 `Document` 的 `projectType`）。浏览器发布在显式 `output` 下不会使用工程或包内的桌面输出路径；显式 `branch`、`packages`、`compressed` 与 `atlas` 也保持调用参数优先。未显式覆盖时，持久化的压缩、图集和安全文件扩展名设置按目标能力直接驱动输出（`unity` 固定使用 `bytes` / `_fui.bytes`，`unity`、`cocoscreator` 与 `threejs` 始终拒绝压缩包数据）。当前浏览器宿主不提供代码生成；全局允许且任一选中包启用 `genCode` 时，发布会在 Canvas 检查和文件写入前以 `unsupported_publish_setting`（含 `setting` 与 `path`）拒绝。失败结果的 `files` 只包含已经完成 `writeFileRaw` 的文件，因此 `success=false` 且列表非空表示内置输出已部分写入；需要原子发布的宿主必须提供事务式或 staging 输出文件系统。
 
 ## 当前发布完整性要求
 
@@ -267,7 +267,9 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 | 包级 `publish@codePath` 有值 | 优先使用包级代码输出路径 |
 | 包级 `publish@codePath` 为空 | 回退到全局 `codeGeneration.codePath` |
 | Unity 项目，且 `codeType` 为空字符串 | 生成 Unity 风格 `.cs` 代码 |
-| Laya / Cocos Creator 项目 | 生成共享的 `fgui` TypeScript 代码 |
+| Laya / Cocos Creator / ThreeJS / Egret 项目 | 生成共享的 `fgui` TypeScript 代码 |
+| Cocos2dx 项目，且 `codeType` 为空字符串 | 生成 Cocos2d-x C++ `.h` / `.cpp` 代码（`fairygui::`、`CREATE_FUNC`、C++11 嵌套命名空间） |
+| Unreal 项目，且 `codeType` 为空字符串 | 生成 Unreal C++ `.h` / `.cpp` 代码（`UCLASS`、`GENERATED_BODY`、`U`/`F` 前缀、`.generated.h` 末尾引入） |
 | 其他项目类型 | 当前未实现，跳过生成 |
 
 当前正式落地的代码生成口径如下：
@@ -280,16 +282,22 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 | Unity + 空 `codeType` | 组件类 | 每个导出组件生成一个 `.cs` 类文件 |
 | Unity + 空 `codeType` | Binder | 每个包生成一个 `包名Binder.cs` |
 | Unity + 空 `codeType` | 清理规则 | 只清理当前包输出目录下、带 FairyGUI 自动生成标记的旧 `.cs` 文件 |
-| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator） | 输出目录 | `codePath/<规范化包名>/` |
-| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator） | 组件类 | 每个导出组件生成一个 `.ts` 类文件 |
-| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator） | Binder | 每个包生成一个 `包名Binder.ts` |
-| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator） | 运行时口径 | 使用 `fgui` 与 `UIObjectFactory.setExtension(...)` |
-| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator） | 清理规则 | 只清理当前包输出目录下、带 FairyGUI 自动生成标记的旧 `.ts` 文件 |
+| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator / ThreeJS / Egret） | 输出目录 | `codePath/<规范化包名>/` |
+| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator / ThreeJS / Egret） | 组件类 | 每个导出组件生成一个 `.ts` 类文件 |
+| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator / ThreeJS / Egret） | Binder | 每个包生成一个 `包名Binder.ts` |
+| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator / ThreeJS / Egret） | 运行时口径 | 使用 `fgui` 与 `UIObjectFactory.setExtension(...)` |
+| 共享 `fgui` TypeScript 模式（Layabox / Cocos Creator / ThreeJS / Egret） | 清理规则 | 只清理当前包输出目录下、带 FairyGUI 自动生成标记的旧 `.ts` 文件 |
+| Cocos2dx C++ 模式（空 `codeType`） | 输出文件 | 每个导出组件生成 `<类名>.h` / `<类名>.cpp`，每个包生成 `<包名>Binder.h` / `<包名>Binder.cpp` |
+| Cocos2dx C++ 模式（空 `codeType`） | 运行时口径 | 使用 `fairygui::`、`CREATE_FUNC`、`GController` 与 `UIObjectFactory::setPackageItemExtension(...)`，按 `::` 拆分 C++11 嵌套 `namespace` |
+| Cocos2dx C++ 模式（空 `codeType`） | 清理规则 | 只清理当前包输出目录下、带 FairyGUI 自动生成标记的旧 `.h` / `.cpp` 文件 |
+| Unreal C++ 模式（空 `codeType`） | 输出文件 | 每个导出组件生成 `<类名>.h` / `<类名>.cpp`（`U<类名>`），每个包生成 `<包名>Binder.h` / `<包名>Binder.cpp`（`F<包名>Binder`） |
+| Unreal C++ 模式（空 `codeType`） | 运行时口径 | 遵循 UHT 约束（无 `namespace`、`.generated.h` 位于最后、`UPROPERTY(Transient)`、`UG*` / `UGController` / `UTransition`、`FUIObjectFactory::SetExtension(...)`） |
+| Unreal C++ 模式（空 `codeType`） | 清理规则 | 只清理当前包输出目录下、带 FairyGUI 自动生成标记的旧 `.h` / `.cpp` 文件 |
 
 说明：
 - 这里描述的是 OpenFairyGUI 当前已实现行为，不等同于 FairyGUI 编辑器所有项目类型 / `codeType` 模板都已支持。
-- 这里的 `fgui` TypeScript 代码生成口径已经不再依赖 `codeType` 字段分流；Layabox 与 Cocos Creator 共用 TS 模板，Cocos Creator 生成文件会显式导入 `fairygui-cc`，Layabox 继续使用宿主提供的全局 `fgui`。
-- `publish` 流程也支持 OpenFairyGUI publish 插件接管代码生成。插件目录、生命周期、失败降级，以及与 FairyGUI 编辑器插件的关系见 [Publish 插件](./publish-plugins.md)。
+- 这里的 `fgui` TypeScript 代码生成口径已经不再依赖 `codeType` 字段分流；Layabox、Cocos Creator、ThreeJS 与 Egret 共用 TS 发射器底座：Cocos Creator 生成文件显式导入 `fairygui-cc`，ThreeJS 显式导入 `fairygui-three`，Layabox 使用宿主提供的全局 `fgui` 并输出 ES 模块，Egret 输出包裹在 `namespace <包命名空间>` 中的无导入类并消费全局 `fgui`。
+- `publish` 流程支持通过 `CodegenEmitter` 扩展代码生成：OpenFairyGUI publish 插件既可使用全量 `genCode` hook 接管代码生成，也可导出轻量的 `codegenEmitters` 复用内置的包规划、标识符归一化、安全文件名校验与旧文件清理。插件目录、生命周期、失败降级，以及与 FairyGUI 编辑器插件的关系见 [Publish 插件](./publish-plugins.md)。
 
 ## 包级图集设置真实属性
 
@@ -343,6 +351,7 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 | Cocos Creator 项目，且 `Publish.json` 未显式设置 `fileExtension` | 默认使用 `bin` |
 | 其他非 Unity 项目，且 `Publish.json` 显式设置了 `fileExtension` | 使用设置值（不追加 `_fui`） |
 | 其他非 Unity 项目，且 `Publish.json` 未显式设置 `fileExtension` | 回退为 `fui` |
+| `Flash`、`Starling`、`Haxe` 项目 | 仅支持工程 XML / UAM 读写，不支持现代 V7 二进制发布；调用 `resolvePublishOptions` / `publish` 会直接报错拒绝 |
 
 ### CLI 显式目标覆盖
 
@@ -353,11 +362,15 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 
 `includeHighResolution`、压缩、atlas 尺寸、分页和裁边等 Layabox 支持的设置默认继续使用工程配置。若发布期需要临时覆盖高分辨率位掩码而不修改 `Publish.json`，可在 CLI 传入 `--include-high-resolution <0..7>` 或 `--no-high-resolution`（等价 `0`，二者互斥），或在编程 API 的 `resolvePublishOptions()`、`publish()`、`publishNode()`、`publishBrowser()` 中传入 `includeHighResolution`（合法整数位掩码 `0..7`）。未提供 `--project-type` 时，仍遵循上表的工程设置规则。
 
-Unity 与 Cocos Creator 运行时不解压二进制描述文件，因此这两个目标始终输出未压缩数据。若 API 或 CLI 对它们显式请求 `compressed=true` / `--compressed`，发布会直接报错；工程中持久化的 `compressDesc` 不会覆盖该目标约束。Layabox 继续使用工程中的压缩设置。
+Unity、Cocos Creator、ThreeJS、Cocos2dx 与 Unreal 运行时不解压二进制描述文件，因此这些目标始终输出未压缩数据。若 API 或 CLI 对它们显式请求 `compressed=true` / `--compressed`，发布会直接报错；工程中持久化的 `compressDesc` 不会覆盖该目标约束。Layabox 与 Egret 继续使用工程中的压缩设置。
 
-当前仓库已正式覆盖的非 Unity 二进制发布口径包括：
-- Layabox：样例工程使用 `binaryFormat=true` 和 `fileExtension="fui"`，发布结果为 `包名.fui`
-- Cocos Creator：未显式设置 `fileExtension` 时默认发布为 `包名.bin`
+当前仓库已正式覆盖并由固定版本配对样例验证的非 Unity 二进制发布口径包括：
+- Layabox：样例工程使用 `binaryFormat=true` 和 `fileExtension="fui"`，发布结果为 `包名.fui`，强制禁用图集旋转
+- Cocos Creator：样例工程使用 `binaryFormat=true`、未压缩（`compressDesc=false`）、默认 `fileExtension="bin"` 与顺时针旋转图集（`rotationDir = 1`），发布结果为 `包名.bin`
+- ThreeJS：样例工程使用 `binaryFormat=true`、未压缩（`compressDesc=false`）与默认 `fileExtension="fui"`，发布结果为 `包名.fui`，强制禁用图集旋转（规避上游运行时 `NGraphics` 旋转 UV 循环缺陷）
+- Egret：样例工程使用 `binaryFormat=true`、可选压缩（`Zlib.RawInflate`）、默认 `fileExtension="fui"` 与顺时针旋转图集（`rotationDir = 1`），发布结果为 `包名.fui`
+- Cocos2dx：样例工程使用 `binaryFormat=true`、未压缩（运行时不解压）、默认 `fileExtension="fui"`、顺时针旋转图集（`rotationDir = 1`）与 `!a` Alpha 分离贴图，发布结果为 `包名.fui`
+- Unreal：样例工程使用 `binaryFormat=true`、未压缩（运行时不解压）、默认 `fileExtension="fui"` 与逆时针旋转图集（`rotationDir = 0`），发布结果为 `包名.fui`
 
 编辑器文档中其他项目类型的默认扩展名矩阵，目前**不应**直接视为 OpenFairyGUI 已实现行为；若仓库尚未实现对应项目类型发布规则，应从当前实现文档中删除，或明确标注为“未实现”。
 

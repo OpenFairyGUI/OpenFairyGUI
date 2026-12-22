@@ -42,7 +42,7 @@ pnpm check:fast --base origin/main
 
 `pnpm repo:doctor --json` 输出只读环境报告，覆盖 Node/pnpm、依赖、公开导出文件、原生图片能力、临时目录权限与参考资料状态。
 
-`pnpm fidelity:measure` 在不修改源目录的前提下，通过真实 `BackendRuntime` 会话批量度量三个 `references.json` 公开子模块与 Git 跟踪的 `FairyGUI-Experiments` 工程的 `uamFidelity` `full` 占比，并输出按频次排序的差异清单；支持 `--json`、`--fail-on-unsupported` 以及传入 `--project <path>` 度量指定工程（需先运行 `pnpm build`）。
+`pnpm fidelity:measure` 在不修改源目录的前提下，通过真实 `BackendRuntime` 会话批量度量八个 `references.json` 公开子模块与 Git 跟踪的 `FairyGUI-Experiments` 工程的 `uamFidelity` `full` 占比，并输出按频次排序的差异清单；支持 `--json`、`--fail-on-unsupported` 以及传入 `--project <path>` 度量指定工程（需先运行 `pnpm build`）。
 
 doctor 不安装、不下载、不写文件；子模块状态查询也禁用 Git 可选的索引刷新写入。它只检查导出文件是否存在，不证明构建新鲜度或 Node/Web 运行行为；实际消费者边界由 `pack:check` 验证。Sharp 检查会在内存完成 PNG/JPEG 编码和像素解码，而非只读取版本；不可用或失败会警告，不能据此宣称已验证真实 publish/restore。临时路径必须是可访问目录，但访问标志不证明 ACL、磁盘容量、后续写入或回滚。推荐 Node 不匹配仅警告；低于包支持范围、pnpm 不匹配、缺少必需 fixture/构建产物则失败。
 
@@ -75,19 +75,24 @@ Agent 评测共用 tarball 安装流程。`pnpm eval:agent --runner reference` �
 
 ## 参考资料与取证
 
-`references.json` 只登记公开 fixture 的职责与探针。三个必需上游仓库位于 `packages/test-utils/test/fixtures/`：
+`references.json` 只登记公开 fixture 的职责与探针。八个必需上游仓库位于 `packages/test-utils/test/fixtures/`：
 
 | 子模块 | 可证明的内容 | 版本与获取 |
 |---|---|---|
 | FairyGUI-Editor | 新版编辑器 UI 工程、设置与插件 API；不替代旧版 exporter | URL 从 `.gitmodules` 读取；提交由 Git gitlink 固定；`pnpm refs:sync` 获取 |
+| FairyGUI-cocos2dx | Cocos2d-x C++ 消费代码和对应示例源工程/发布资源 | 同上 |
+| FairyGUI-cocoscreator | Cocos Creator 消费代码和对应 demo 源工程/发布资源 | 同上 |
+| FairyGUI-egret | Egret 消费代码和对应 demo 源工程/发布资源 | 同上 |
 | FairyGUI-layabox | Layabox 消费代码和对应 demo 源工程/发布资源 | 同上 |
+| FairyGUI-threejs | ThreeJS 消费代码和对应测试源工程/发布资源 | 同上 |
 | FairyGUI-unity | Unity 消费代码和对应示例源工程/发布资源 | 同上 |
+| FairyGUI-unreal-example | Unreal C++ 运行时插件（嵌套 `Plugins/FairyGUI`）和对应示例源工程/发布资源 | 同上 |
 
 构建与测试使用这些公开子模块、Git 跟踪的 FairyGUI-Experiments 以及代码生成的最小测试对象。
 
 `pnpm refs:status` 查看状态，资料缺失不会让普通查询失败；`pnpm refs:sync` 初始化/更新到 gitlink，不追踪远端最新版本或强制覆盖修改；`pnpm refs:verify` 严格检查必需 fixture 的提交、工作区状态与探针文件。`pnpm refs:grep "literal text"` 验证后搜索区分大小写的字面量，输出仓库相对路径与行号；退出码 0 表示命中、1 表示无匹配、2 表示错误。
 
-`refs:grep` 复用上述登记与版本检查，只搜索三个子模块各自 Git 跟踪的文本，跳过二进制、未跟踪/忽略文件及登记范围外的文件。缺失、dirty、mismatch、探针不完整或 Git 搜索失败时不返回部分成功；先处理报告的问题，不自动同步或覆盖修改。返回的路径/行号只是定位结果，不代表该来源能证明旧版 exporter 行为。需要特定来源或更复杂条件时，先用 `refs:status` 核对来源与职责，再在对应目录使用原生 Git/rg。
+`refs:grep` 复用上述登记与版本检查，只搜索八个子模块各自 Git 跟踪的文本，跳过二进制、未跟踪/忽略文件及登记范围外的文件。缺失、dirty、mismatch、探针不完整或 Git 搜索失败时不返回部分成功；先处理报告的问题，不自动同步或覆盖修改。返回的路径/行号只是定位结果，不代表该来源能证明旧版 exporter 行为。需要特定来源或更复杂条件时，先用 `refs:status` 核对来源与职责，再在对应目录使用原生 Git/rg。
 
 协议判断依据仓库内正式文档、固定版本的公开 fixture 及可公开核验的一手资料，记录来源、适用版本及测试证据。缺少能决定正式字段或发布规则的必要证据时，明确标为未验证，停止该项判断并报告缺失项，可继续不依赖该结论的工作。公开 fixture 的状态检查不代表所有协议已获验证。
 

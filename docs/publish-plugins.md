@@ -76,13 +76,16 @@ export async function genCode(doc, settings, options) {
 }
 ```
 
-当前支持的 hook：
+当前支持的 hook 与扩展点：
 
-| Hook | 签名 | 说明 |
+| 导出项 | 签名 / 结构 | 说明 |
 |---|---|---|
 | `onPublishStart` | `(doc, options)` | 发布主流程开始前执行 |
-| `genCode` | `(doc, settings, options)` | 代码生成阶段执行 |
+| `genCode` | `(doc, settings, options)` | 代码生成阶段全量接管执行 |
+| `codegenEmitters` | `readonly CodegenEmitter[]` | 轻量代码生成发射器列表（在无 `genCode` 接管时优先于内置发射器匹配），复用内置包规划、标识符归一化、安全文件名校验与多扩展名清理 |
 | `onPublishEnd` | `(doc, options)` | 发布主流程结束前执行 |
+
+`codegenEmitters` 中每项需声明 `id`、`matches(projectType, codeType)`、非空 `cleanupExtensions`（如 `['.lua']` 或 `['.h', '.cpp']`）与 `renderPackage(classes, plan, context)`，并可选声明 `generatedMark`、`extraReservedKeywords` 与 `namespaceSeparator`。非法发射器定义在加载阶段按 `failureMode` 中止或跳过；渲染与文件名安全校验在目录清理与写盘之前完成。
 
 `genCode` 的参数含义：
 
@@ -106,10 +109,11 @@ onPublishStart -> built-in publish preflight -> atlas / binary publish -> genCod
 
 | 场景 | 行为 |
 |---|---|
-| 没有 `genCode` 插件 | 使用 OpenFairyGUI 内置代码生成 |
-| 至少一个 `genCode` 插件成功执行 | 视为插件已接管代码生成，跳过内置代码生成 |
-| `genCode` 插件执行失败 | 默认中止发布；`failureMode: "warn"` 时记录 warning 并继续 |
-| 所有 `failureMode: "warn"` 的 `genCode` 插件都失败 | 回退到内置代码生成 |
+| 没有 `genCode` 与匹配的 `codegenEmitters` | 使用 OpenFairyGUI 内置代码生成发射器 |
+| 至少一个 `genCode` 插件成功执行 | 视为插件已全量接管代码生成，跳过 `codegenEmitters` 与内置代码生成 |
+| 无 `genCode` 接管且插件 `codegenEmitters` 匹配成功 | 按注册顺序由首个匹配发射器生成并清理对应扩展名文件，跳过内置发射器 |
+| `genCode` 或 `codegenEmitters` 执行失败 | 默认中止发布；`failureMode: "warn"` 时记录 warning、保留已有文件并继续尝试后续发射器或回退内置代码生成 |
+| 所有 `failureMode: "warn"` 的 `genCode` 插件都失败 | 继续按 `codegenEmitters` 与内置代码生成回退 |
 | publish hook 执行失败 | 默认中止发布；`failureMode: "warn"` 时记录 warning 并继续 |
 
 ## 与 FairyGUI 编辑器插件的关系
