@@ -1,5 +1,6 @@
 import type { Document } from '@openfairygui/core';
 import type { PublishCodeGenerationOptions } from '../codegen.js';
+import type { CodegenEmitter } from '../codegen-emitters.js';
 import type { PublishOptions } from '../publish.js';
 import type { CliCodeGenerationSettings } from '../shared-types.js';
 
@@ -46,6 +47,11 @@ export interface Plugin {
 		settings: Required<CliCodeGenerationSettings>,
 		options: PublishCodeGenerationOptions,
 	) => MaybePromise<void>;
+	/**
+	 * Lightweight codegen backends evaluated before built-in emitters (after `genCode`).
+	 * Reuses OpenFairyGUI's package planning, identifier normalization, safe output checks, and cleanup.
+	 */
+	codegenEmitters?: readonly CodegenEmitter[];
 	onPublishStart?: (doc: Document, options: PublishOptions) => MaybePromise<void>;
 	onPublishEnd?: (doc: Document, options: PublishOptions) => MaybePromise<void>;
 }

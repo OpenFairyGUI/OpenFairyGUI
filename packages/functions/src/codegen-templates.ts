@@ -50,7 +50,7 @@ export const FGUI_TYPESCRIPT_COMPONENT_TEMPLATE = `{{generatedMark}}
 {{variableLines}}
 \tpublic static createInstance():{{className}}
 \t{
-\t\treturn <{{className}}><any>({{runtimeNamespace}}.UIPackage.createObject("{{packageName}}","{{componentName}}"));
+\t\treturn {{createInstanceReturn}};
 \t}
 
 \tprotected onConstruct():void
@@ -66,5 +66,38 @@ export const FGUI_TYPESCRIPT_BINDER_TEMPLATE = `{{generatedMark}}
 \tpublic static bindAll():void
 \t{
 {{bindLines}}\t}
+}
+`;
+
+export const FGUI_TYPESCRIPT_NAMESPACE_COMPONENT_TEMPLATE = `{{generatedMark}}
+
+namespace {{namespaceName}}
+{
+\texport class {{className}} extends {{componentType}}
+\t{
+\t\tpublic static URL:string = "{{url}}";
+{{variableLines}}
+\t\tpublic static createInstance():{{className}}
+\t\t{
+\t\t\treturn {{createInstanceReturn}};
+\t\t}
+
+\t\tprotected onConstruct():void
+\t\t{
+{{assignmentLines}}\t\t}
+\t}
+}
+`;
+
+export const FGUI_TYPESCRIPT_NAMESPACE_BINDER_TEMPLATE = `{{generatedMark}}
+
+namespace {{namespaceName}}
+{
+\texport class {{binderClassName}}
+\t{
+\t\tpublic static bindAll():void
+\t\t{
+{{bindLines}}\t\t}
+\t}
 }
 `;

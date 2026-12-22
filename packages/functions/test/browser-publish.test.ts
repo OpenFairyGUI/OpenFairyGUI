@@ -1,13 +1,19 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import test from 'ava';
 import {
 	applyUamTransaction,
 	Document,
 	liftDocumentToUamProject,
 	materializeUamProject,
+	probeRasterImage,
 	ProjectType,
 } from '@openfairygui/core';
+import { NodeIO } from '@openfairygui/core/node';
+import { BinaryReader } from '@openfairygui/core/project-io';
+import { getFixtureProjectPath } from '@openfairygui/test-utils';
 import type { RootProjectSettings } from '../src/index.js';
-import { publishBrowser } from '../src/web.js';
+import { BROWSER_PUBLISH_PROJECT_TYPES, publishBrowser } from '../src/web.js';
 import { createTestJta, TEST_JPEG as JPEG, TEST_PNG as PNG } from './test-jta.js';
 
 class MemoryFileSystem {
@@ -88,6 +94,7 @@ class BrowserCanvasStub {
 			fillRect() {},
 			fillStyle: '',
 			getImageData: () => ({ data: new Uint8ClampedArray(this.width * this.height * 4) }),
+			putImageData() {},
 			rotate() {},
 			restore() {},
 			save() {},
@@ -923,3 +930,446 @@ test.serial('publishBrowser honors includeHighResolution overrides and rejects i
 		else globals.createImageBitmap = previousCreateImageBitmap;
 	}
 });
+
+test.serial(
+	'publishBrowser supports CocosCreator and Unity targets, default projectType inference, and unsupported-target diagnostics',
+	async (t) => {
+		const globals = globalThis as Record<string, unknown>;
+		const previousCanvas = globals.OffscreenCanvas;
+		const previousCreateImageBitmap = globals.createImageBitmap;
+		globals.OffscreenCanvas = BrowserCanvasStub;
+		globals.createImageBitmap = async () => ({ width: 2, height: 2, close() {} });
+
+		t.deepEqual([...BROWSER_PUBLISH_PROJECT_TYPES], ['layabox', 'cocoscreator', 'unity', 'threejs', 'egret']);
+
+		try {
+			// 1. Explicit CocosCreator target: emits .bin, keeps Document projectType unchanged, rejects compressed: true.
+			const ccSource = new MemoryFileSystem();
+			ccSource.files.set('assets/Demo/images/icon.png', PNG);
+			const ccDoc = new Document();
+			ccDoc.getRoot().setProjectType(ProjectType.LayaBox);
+			const ccPkg = ccDoc.createPackage('Demo').setId('demo0001');
+			ccPkg.addResource(
+				ccDoc
+					.createImageResource('icon.png')
+					.setId('img0001')
+					.setPath('/images/')
+					.setFileName('icon.png')
+					.setWidth(2)
+					.setHeight(2)
+					.setExported(true),
+			);
+			const ccOutput = new MemoryFileSystem();
+			const ccResult = await publishBrowser({
+				document: ccDoc,
+				sourceFileSystem: ccSource,
+				outputFileSystem: ccOutput,
+				projectType: 'cocoscreator',
+				output: '.fairygui-runtime',
+			});
+			t.true(ccResult.success, ccResult.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(ccResult.files.map((file) => file.path).sort(), [
+				'.fairygui-runtime/Demo.bin',
+				'.fairygui-runtime/Demo_atlas0.png',
+			]);
+			t.is(ccDoc.getRoot().getProjectType(), ProjectType.LayaBox, 'Document root projectType stays unchanged');
+
+			const ccCompressedOutput = new MemoryFileSystem();
+			const ccCompressedResult = await publishBrowser({
+				document: ccDoc,
+				sourceFileSystem: ccSource,
+				outputFileSystem: ccCompressedOutput,
+				projectType: 'cocoscreator',
+				compressed: true,
+				output: '.fairygui-runtime',
+			});
+			t.false(ccCompressedResult.success);
+			t.is(ccCompressedOutput.files.size, 0);
+			t.regex(ccCompressedResult.diagnostics.at(-1)?.message ?? '', /does not support compressed package data/u);
+
+			// 2. Explicit Unity target: fixed _fui.bytes (ignores custom fileExtension), supports extractAlpha and Unity skeleton naming.
+			const unitySource = new MemoryFileSystem();
+			unitySource.files.set('assets/Hero/icon.png', PNG);
+			unitySource.files.set('assets/Hero/hero.skel', new Uint8Array([1, 2, 3]));
+			unitySource.files.set('assets/Hero/hero.atlas', new TextEncoder().encode('atlas'));
+			const unityDoc = new Document();
+			unityDoc
+				.getRoot()
+				.setProjectType(ProjectType.LayaBox)
+				.setSettings({
+					publish: {
+						fileExtension: 'fui',
+						compressDesc: true,
+					},
+				} as RootProjectSettings);
+			const unityPkg = unityDoc.createPackage('Hero').setId('heropkg1');
+			unityPkg.addResource(
+				unityDoc
+					.createImageResource('icon.png')
+					.setId('img0001')
+					.setPath('/')
+					.setFileName('icon.png')
+					.setWidth(2)
+					.setHeight(2)
+					.setExported(true),
+			);
+			unityPkg.addResource(
+				unityDoc.createMiscResource('hero.atlas').setId('atl0001').setPath('/').setFile('hero.atlas'),
+			);
+			unityPkg.addResource(
+				unityDoc
+					.createSpineResource('hero.skel')
+					.setId('skl0001')
+					.setPath('/')
+					.setFile('hero.skel')
+					.setRequireIds(['atl0001'])
+					.setExported(true),
+			);
+			const unityOutput = new MemoryFileSystem();
+			const unityResult = await publishBrowser({
+				document: unityDoc,
+				sourceFileSystem: unitySource,
+				outputFileSystem: unityOutput,
+				projectType: 'unity',
+				output: '.fairygui-runtime',
+				atlas: { extractAlpha: true },
+			});
+			t.true(unityResult.success, unityResult.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(unityResult.files.map((file) => file.path).sort(), [
+				'.fairygui-runtime/Hero_atlas0!a.png',
+				'.fairygui-runtime/Hero_atlas0.png',
+				'.fairygui-runtime/Hero_fui.bytes',
+				'.fairygui-runtime/hero.atlas.txt',
+				'.fairygui-runtime/hero.skel.bytes',
+			]);
+			t.is(
+				unityDoc.getRoot().getProjectType(),
+				ProjectType.LayaBox,
+				'Unity browser publish does not mutate root',
+			);
+			const parsedUnity = await new BinaryReader({
+				readFile: async () => '',
+				readFileRaw: async (filePath) => unityOutput.readFileRaw(filePath),
+				writeFile: async () => {},
+				writeFileRaw: async () => {},
+				mkdir: async () => {},
+				readdir: async () => [],
+				exists: async (filePath) => unityOutput.files.has(filePath),
+				join: (...parts) => unityOutput.join(...parts),
+				dirname: () => '',
+			}).read('.fairygui-runtime/Hero_fui.bytes');
+			t.is(parsedUnity.getRoot().listPackages()[0]?.getName(), 'Hero');
+
+			// 3. Omitting projectType resolves from Document root when browser-publishable.
+			const inferredDoc = new Document();
+			inferredDoc.getRoot().setProjectType(ProjectType.CocosCreator);
+			inferredDoc
+				.createPackage('AutoTarget')
+				.setId('autopkg1')
+				.addResource(inferredDoc.createComponent('Main').setId('main0001').setExported(true));
+			const inferredOutput = new MemoryFileSystem();
+			const inferredResult = await publishBrowser({
+				document: inferredDoc,
+				sourceFileSystem: new MemoryFileSystem(),
+				outputFileSystem: inferredOutput,
+				output: '.fairygui-runtime',
+			});
+			t.true(inferredResult.success, inferredResult.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(
+				inferredResult.files.map((file) => file.path),
+				['.fairygui-runtime/AutoTarget.bin'],
+			);
+
+			// 4. Unsupported Document or explicit projectType fails closed before touching Canvas or output.
+			delete globals.OffscreenCanvas;
+			delete globals.createImageBitmap;
+
+			for (const unsupportedType of [ProjectType.Pixi, ProjectType.Flash]) {
+				const unsupportedDoc = new Document();
+				unsupportedDoc.getRoot().setProjectType(unsupportedType);
+				unsupportedDoc
+					.createPackage('Blocked')
+					.setId('block001')
+					.addResource(unsupportedDoc.createComponent('Main').setId('main0001').setExported(true));
+				const blockedOutput = new MemoryFileSystem();
+				const blockedResult = await publishBrowser({
+					document: unsupportedDoc,
+					sourceFileSystem: new MemoryFileSystem(),
+					outputFileSystem: blockedOutput,
+					output: '.fairygui-runtime',
+				});
+				t.false(blockedResult.success);
+				t.like(blockedResult.diagnostics.at(-1), {
+					code: 'unsupported_publish_setting',
+					setting: 'projectType',
+					path: 'projectType',
+				});
+				t.deepEqual(blockedResult.files, []);
+				t.is(blockedOutput.mkdirCalls, 0);
+				t.is(blockedOutput.files.size, 0);
+			}
+
+			const invalidExplicitOutput = new MemoryFileSystem();
+			const invalidExplicitResult = await publishBrowser({
+				document: inferredDoc,
+				sourceFileSystem: new MemoryFileSystem(),
+				outputFileSystem: invalidExplicitOutput,
+				projectType: 'pixi' as unknown as 'layabox',
+				output: '.fairygui-runtime',
+			});
+			t.false(invalidExplicitResult.success);
+			t.like(invalidExplicitResult.diagnostics.at(-1), {
+				code: 'unsupported_publish_setting',
+				setting: 'projectType',
+				path: 'projectType',
+			});
+			t.is(invalidExplicitOutput.mkdirCalls, 0);
+		} finally {
+			if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+			else globals.OffscreenCanvas = previousCanvas;
+			if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+			else globals.createImageBitmap = previousCreateImageBitmap;
+		}
+	},
+);
+
+test.serial(
+	'publishBrowser publishes official FairyGUI-cocoscreator MainMenu package using inferred CocosCreator projectType',
+	async (t) => {
+		const globals = globalThis as Record<string, unknown>;
+		const previousCanvas = globals.OffscreenCanvas;
+		const previousCreateImageBitmap = globals.createImageBitmap;
+		globals.OffscreenCanvas = BrowserCanvasStub;
+		globals.createImageBitmap = async (blob: Blob) => {
+			const bytes = new Uint8Array(await blob.arrayBuffer());
+			const probed = probeRasterImage(bytes);
+			return { width: probed?.width ?? 2, height: probed?.height ?? 2, close() {} };
+		};
+
+		try {
+			const fairyPath = getFixtureProjectPath(
+				'FairyGUI-cocoscreator',
+				'demo/UIProject/FairyGUI-cocoscreator-demo.fairy',
+			);
+			const projectDir = path.dirname(fairyPath);
+			const io = new NodeIO();
+			const document = await io.readProject(fairyPath);
+			t.is(document.getRoot().getProjectType(), ProjectType.CocosCreator);
+
+			const source: {
+				readFileRaw(filePath: string): Promise<Uint8Array>;
+				join(...parts: string[]): string;
+			} = {
+				async readFileRaw(filePath: string) {
+					const data = await fs.readFile(filePath);
+					return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+				},
+				join(...parts: string[]) {
+					return path.join(...parts);
+				},
+			};
+			const output = new MemoryFileSystem();
+			document.setProjectDir(projectDir);
+
+			const result = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: output,
+				packages: ['MainMenu'],
+				output: '.fairygui-runtime',
+			});
+
+			t.true(result.success, result.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(result.files.map((file) => file.path).sort(), [
+				'.fairygui-runtime/MainMenu.bin',
+				'.fairygui-runtime/MainMenu_atlas0.png',
+			]);
+			const parsed = await new BinaryReader({
+				readFile: async () => '',
+				readFileRaw: async (filePath) => output.readFileRaw(filePath),
+				writeFile: async () => {},
+				writeFileRaw: async () => {},
+				mkdir: async () => {},
+				readdir: async () => [],
+				exists: async (filePath) => output.files.has(filePath),
+				join: (...parts) => output.join(...parts),
+				dirname: () => '',
+			}).read('.fairygui-runtime/MainMenu.bin');
+			t.is(parsed.getRoot().listPackages()[0]?.getName(), 'MainMenu');
+		} finally {
+			if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+			else globals.OffscreenCanvas = previousCanvas;
+			if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+			else globals.createImageBitmap = previousCreateImageBitmap;
+		}
+	},
+);
+
+test.serial(
+	'publishBrowser publishes official FairyGUI-threejs Package1 using inferred ThreeJS projectType and rejects compression',
+	async (t) => {
+		const globals = globalThis as Record<string, unknown>;
+		const previousCanvas = globals.OffscreenCanvas;
+		const previousCreateImageBitmap = globals.createImageBitmap;
+		globals.OffscreenCanvas = BrowserCanvasStub;
+		globals.createImageBitmap = async (blob: Blob) => {
+			const bytes = new Uint8Array(await blob.arrayBuffer());
+			const probed = probeRasterImage(bytes);
+			return { width: probed?.width ?? 2, height: probed?.height ?? 2, close() {} };
+		};
+
+		try {
+			const fairyPath = getFixtureProjectPath('FairyGUI-threejs', 'test/UIProject/FairyGUI-threejs-test.fairy');
+			const projectDir = path.dirname(fairyPath);
+			const io = new NodeIO();
+			const document = await io.readProject(fairyPath);
+			t.is(document.getRoot().getProjectType(), ProjectType.ThreeJS);
+
+			const source: {
+				readFileRaw(filePath: string): Promise<Uint8Array>;
+				join(...parts: string[]): string;
+			} = {
+				async readFileRaw(filePath: string) {
+					const data = await fs.readFile(filePath);
+					return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+				},
+				join(...parts: string[]) {
+					return path.join(...parts);
+				},
+			};
+			const output = new MemoryFileSystem();
+			document.setProjectDir(projectDir);
+
+			const result = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: output,
+				output: '.fairygui-runtime',
+			});
+
+			t.true(result.success, result.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(result.files.map((file) => file.path).sort(), [
+				'.fairygui-runtime/Package1.fui',
+				'.fairygui-runtime/Package1_atlas0.png',
+			]);
+			const emittedBinary = await output.readFileRaw('.fairygui-runtime/Package1.fui');
+			t.is(emittedBinary[8], 0, 'ThreeJS browser publish emits uncompressed package binary');
+
+			const parsed = await new BinaryReader({
+				readFile: async () => '',
+				readFileRaw: async (filePath) => output.readFileRaw(filePath),
+				writeFile: async () => {},
+				writeFileRaw: async () => {},
+				mkdir: async () => {},
+				readdir: async () => [],
+				exists: async (filePath) => output.files.has(filePath),
+				join: (...parts) => output.join(...parts),
+				dirname: () => '',
+			}).read('.fairygui-runtime/Package1.fui');
+			t.is(parsed.getRoot().listPackages()[0]?.getName(), 'Package1');
+
+			const compressedOutput = new MemoryFileSystem();
+			const compressedResult = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: compressedOutput,
+				projectType: 'threejs',
+				compressed: true,
+				output: '.fairygui-runtime',
+			});
+			t.false(compressedResult.success);
+			t.is(compressedOutput.files.size, 0);
+			t.regex(compressedResult.diagnostics.at(-1)?.message ?? '', /does not support compressed package data/u);
+		} finally {
+			if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+			else globals.OffscreenCanvas = previousCanvas;
+			if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+			else globals.createImageBitmap = previousCreateImageBitmap;
+		}
+	},
+);
+
+test.serial(
+	'publishBrowser publishes official FairyGUI-egret MainMenu package using inferred Egret projectType and supports compression',
+	async (t) => {
+		const globals = globalThis as Record<string, unknown>;
+		const previousCanvas = globals.OffscreenCanvas;
+		const previousCreateImageBitmap = globals.createImageBitmap;
+		globals.OffscreenCanvas = BrowserCanvasStub;
+		globals.createImageBitmap = async (blob: Blob) => {
+			const bytes = new Uint8Array(await blob.arrayBuffer());
+			const probed = probeRasterImage(bytes);
+			return { width: probed?.width ?? 2, height: probed?.height ?? 2, close() {} };
+		};
+
+		try {
+			const fairyPath = getFixtureProjectPath('FairyGUI-egret', 'demo/UIProject/FairyGUI-egret-demo.fairy');
+			const projectDir = path.dirname(fairyPath);
+			const io = new NodeIO();
+			const document = await io.readProject(fairyPath);
+			t.is(document.getRoot().getProjectType(), ProjectType.Egret);
+
+			const source: {
+				readFileRaw(filePath: string): Promise<Uint8Array>;
+				join(...parts: string[]): string;
+			} = {
+				async readFileRaw(filePath: string) {
+					const data = await fs.readFile(filePath);
+					return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
+				},
+				join(...parts: string[]) {
+					return path.join(...parts);
+				},
+			};
+			const output = new MemoryFileSystem();
+			document.setProjectDir(projectDir);
+
+			const result = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: output,
+				packages: ['MainMenu'],
+				output: '.fairygui-runtime',
+			});
+
+			t.true(result.success, result.diagnostics.map((entry) => entry.message).join('\n'));
+			t.deepEqual(result.files.map((file) => file.path).sort(), [
+				'.fairygui-runtime/MainMenu.fui',
+				'.fairygui-runtime/MainMenu_atlas0.png',
+			]);
+			const emittedBinary = await output.readFileRaw('.fairygui-runtime/MainMenu.fui');
+			t.is(emittedBinary[8], 0, 'Egret browser publish honors Publish.json compressDesc=false');
+
+			const compressedOutput = new MemoryFileSystem();
+			const compressedResult = await publishBrowser({
+				document,
+				sourceFileSystem: source,
+				outputFileSystem: compressedOutput,
+				packages: ['MainMenu'],
+				compressed: true,
+				output: '.fairygui-runtime',
+			});
+			t.true(compressedResult.success, compressedResult.diagnostics.map((entry) => entry.message).join('\n'));
+			const compressedBinary = await compressedOutput.readFileRaw('.fairygui-runtime/MainMenu.fui');
+			t.is(compressedBinary[8], 1, 'Egret browser publish supports explicit compressed=true');
+
+			const parsed = await new BinaryReader({
+				readFile: async () => '',
+				readFileRaw: async (filePath) => compressedOutput.readFileRaw(filePath),
+				writeFile: async () => {},
+				writeFileRaw: async () => {},
+				mkdir: async () => {},
+				readdir: async () => [],
+				exists: async (filePath) => compressedOutput.files.has(filePath),
+				join: (...parts) => compressedOutput.join(...parts),
+				dirname: () => '',
+			}).read('.fairygui-runtime/MainMenu.fui');
+			t.is(parsed.getRoot().listPackages()[0]?.getName(), 'MainMenu');
+		} finally {
+			if (previousCanvas === undefined) delete globals.OffscreenCanvas;
+			else globals.OffscreenCanvas = previousCanvas;
+			if (previousCreateImageBitmap === undefined) delete globals.createImageBitmap;
+			else globals.createImageBitmap = previousCreateImageBitmap;
+		}
+	},
+);

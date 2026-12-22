@@ -1,4 +1,5 @@
 import type { Document } from '@openfairygui/core';
+import { validateCodegenEmitter } from '../../codegen-emitters.js';
 import {
 	formatPluginError,
 	type LoadedPlugin,
@@ -126,6 +127,14 @@ async function loadPlugin(mainPath: string, pluginName: string): Promise<Plugin>
 		const hook = candidate[hookName];
 		if (hook !== undefined && typeof hook !== 'function') {
 			throw new Error(`Codegen plugin "${pluginName}" exports non-function "${hookName}" hook.`);
+		}
+	}
+	if (candidate.codegenEmitters !== undefined) {
+		if (!Array.isArray(candidate.codegenEmitters)) {
+			throw new Error(`Codegen plugin "${pluginName}" exports non-array "codegenEmitters".`);
+		}
+		for (const emitter of candidate.codegenEmitters) {
+			validateCodegenEmitter(emitter, `Codegen plugin "${pluginName}"`);
 		}
 	}
 	return candidate as Plugin;

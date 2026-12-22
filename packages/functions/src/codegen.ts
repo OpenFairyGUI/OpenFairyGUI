@@ -1,14 +1,24 @@
-import { resolveComponentExtensionRegistry, type Document } from '@openfairygui/core';
-import { formatPluginError, shouldAbortPluginFailure } from './plugins/types.js';
+import { type ProjectType, resolveComponentExtensionRegistry, type Document } from '@openfairygui/core';
+import { BUILTIN_CODEGEN_EMITTERS, type CodegenEmitter, validateCodegenEmitter } from './codegen-emitters.js';
+import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from './plugins/types.js';
 import { generatePackageCode } from './codegen-output.js';
 import {
 	type PublishCodeGenerationOptions,
 	resolveCodeGenerationSettings,
 	resolvePackageCodegenPlan,
-	supportsCodeGenerationLane,
 } from './codegen-settings.js';
 
 export { AUTO_GENERATED_CODE_MARK } from './codegen-templates.js';
+export {
+	BUILTIN_CODEGEN_EMITTERS,
+	CPP_RESERVED_KEYWORDS,
+	createFguiTypescriptCodegenEmitter,
+	resolveCodegenEmitter,
+	type CodegenEmitContext,
+	type CodegenEmitter,
+	type CodegenOutputFile,
+	type FguiTypescriptEmitterVariant,
+} from './codegen-emitters.js';
 export {
 	type CodegenMember,
 	type CodegenReferencedComponent,
@@ -23,6 +33,45 @@ export {
 	resolveProjectBasePath,
 } from './codegen-settings.js';
 export { encodeText, decodeText } from './codegen-output.js';
+
+interface CodegenEmitterCandidate {
+	readonly emitter: CodegenEmitter;
+	readonly plugin?: LoadedPlugin;
+}
+
+function collectEmitterCandidates(
+	options: PublishCodeGenerationOptions,
+	plugins: readonly LoadedPlugin[],
+	logger: ReturnType<Document['getLogger']>,
+): CodegenEmitterCandidate[] {
+	const candidates: CodegenEmitterCandidate[] = [];
+	for (const emitter of options.emitters ?? []) {
+		candidates.push({ emitter: validateCodegenEmitter(emitter, 'publish') });
+	}
+	for (const plugin of plugins) {
+		const pluginEmitters = plugin.plugin.codegenEmitters;
+		if (pluginEmitters === undefined) continue;
+		try {
+			if (!Array.isArray(pluginEmitters)) {
+				throw new Error(`Codegen plugin "${plugin.name}" exports non-array "codegenEmitters".`);
+			}
+			for (const emitter of pluginEmitters) {
+				candidates.push({
+					emitter: validateCodegenEmitter(emitter, `Codegen plugin "${plugin.name}"`),
+					plugin,
+				});
+			}
+		} catch (error) {
+			const message = `publish: Code generation plugin "${plugin.name}" emitter registration failed: ${formatPluginError(error)}`;
+			if (shouldAbortPluginFailure(plugin)) throw new Error(message);
+			logger.warn(message);
+		}
+	}
+	for (const emitter of BUILTIN_CODEGEN_EMITTERS) {
+		candidates.push({ emitter });
+	}
+	return candidates;
+}
 
 export async function publishCodeGeneration(doc: Document, options: PublishCodeGenerationOptions): Promise<void> {
 	const logger = doc.getLogger();
@@ -59,25 +108,80 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 		componentExtensions = resolvedRegistry.registry;
 	}
 
+	const projectType = (options.projectType ?? doc.getRoot().getProjectType()) as ProjectType;
+	const customProperties = doc.getRoot().getSettings().customProperties;
+	const candidates = collectEmitterCandidates(options, plugins, logger);
+
 	for (const pkg of options.packages) {
 		if (!pkg.getGenCode()) continue;
 
-		const plan = resolvePackageCodegenPlan(pkg, settings, options, doc.getRoot().getSettings().customProperties);
-		if (!plan) {
+		const basePlan = resolvePackageCodegenPlan(pkg, settings, options, customProperties);
+		if (!basePlan) {
 			logger.warn(
 				`publish: Code generation skipped for package "${pkg.getName()}" because no codePath was resolved.`,
 			);
 			continue;
 		}
 
-		if (!supportsCodeGenerationLane(doc, settings.codeType)) {
+		let emitted = false;
+		for (const candidate of candidates) {
+			let matched = false;
+			try {
+				matched = candidate.emitter.matches(projectType, settings.codeType);
+			} catch (error) {
+				if (candidate.plugin) {
+					const message = `publish: Code generation plugin "${candidate.plugin.name}" emitter "${candidate.emitter.id}" failed: ${formatPluginError(error)}`;
+					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message);
+					logger.warn(message);
+					continue;
+				}
+				throw error;
+			}
+			if (!matched) continue;
+
+			const plan =
+				candidate.emitter.namespaceSeparator && candidate.emitter.namespaceSeparator !== '.'
+					? (resolvePackageCodegenPlan(
+							pkg,
+							settings,
+							options,
+							customProperties,
+							candidate.emitter.namespaceSeparator,
+						) ?? basePlan)
+					: basePlan;
+
+			try {
+				await generatePackageCode(
+					doc,
+					pkg,
+					plan,
+					options.fs,
+					candidate.emitter,
+					projectType,
+					componentExtensions,
+				);
+				emitted = true;
+				logger.info(
+					candidate.plugin
+						? `publish: Generated code for package "${pkg.getName()}" using plugin "${candidate.plugin.name}" emitter "${candidate.emitter.id}" into ${plan.outputDir}`
+						: `publish: Generated code for package "${pkg.getName()}" into ${plan.outputDir}`,
+				);
+				break;
+			} catch (error) {
+				if (candidate.plugin) {
+					const message = `publish: Code generation plugin "${candidate.plugin.name}" emitter "${candidate.emitter.id}" failed: ${formatPluginError(error)}`;
+					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message);
+					logger.warn(message);
+					continue;
+				}
+				throw error;
+			}
+		}
+
+		if (!emitted) {
 			logger.warn(
 				`publish: Code generation skipped for package "${pkg.getName()}" because project/codeType is not supported yet.`,
 			);
-			continue;
 		}
-
-		await generatePackageCode(doc, pkg, plan, options.fs, componentExtensions);
-		logger.info(`publish: Generated code for package "${pkg.getName()}" into ${plan.outputDir}`);
 	}
 }

@@ -1,9 +1,8 @@
-import { ProjectType } from '@openfairygui/core';
+import { PROJECT_TYPE_DESCRIPTORS, isValidProjectType, resolveProjectTypeAlias } from '@openfairygui/core';
 import { InvalidArgumentError } from 'commander';
 
-const VALID_PROJECT_TYPE_IDS = new Set<number>(
-	Object.values(ProjectType).filter((value): value is number => typeof value === 'number'),
-);
+const VALID_PROJECT_TYPE_IDS = PROJECT_TYPE_DESCRIPTORS.map((descriptor) => descriptor.id).sort((a, b) => a - b);
+const VALID_PROJECT_TYPE_ALIASES = PROJECT_TYPE_DESCRIPTORS.flatMap((descriptor) => descriptor.cliAliases);
 
 export function parseNonEmptyPathOption(value: string, label: string): string {
 	if (!value || !value.trim()) {
@@ -42,41 +41,17 @@ export function parseProjectType(value: string | undefined): number | undefined 
 	}
 	if (/^\d+$/u.test(trimmed)) {
 		const numeric = Number(trimmed);
-		if (!Number.isSafeInteger(numeric) || !VALID_PROJECT_TYPE_IDS.has(numeric)) {
+		if (!isValidProjectType(numeric)) {
 			throw new InvalidArgumentError(
-				`Unknown numeric project type: ${value}. Valid ids: ${[...VALID_PROJECT_TYPE_IDS].sort((a, b) => a - b).join(', ')}`,
+				`Unknown numeric project type: ${value}. Valid ids: ${VALID_PROJECT_TYPE_IDS.join(', ')}`,
 			);
 		}
 		return numeric;
 	}
-	const normalized = trimmed.toLowerCase();
-	const map: Record<string, number> = {
-		unity: ProjectType.Unity,
-		flash: ProjectType.Flash,
-		starling: ProjectType.Starling,
-		cocoscreator: ProjectType.CocosCreator,
-		cocos: ProjectType.CocosCreator,
-		layabox: ProjectType.LayaBox,
-		laya: ProjectType.LayaBox,
-		egret: ProjectType.Egret,
-		haxe: ProjectType.Haxe,
-		pixi: ProjectType.Pixi,
-		libgdx: ProjectType.LibGDX,
-		unreal: ProjectType.Unreal,
-		cryengine: ProjectType.CryEngine,
-		cry: ProjectType.CryEngine,
-		monogame: ProjectType.MonoGame,
-		vision: ProjectType.Vision,
-		cocos2dx: ProjectType.Cocos2dx,
-		corona: ProjectType.Corona,
-		threejs: ProjectType.ThreeJS,
-		createjs: ProjectType.CreateJS,
-		dom: ProjectType.DOM,
-	};
-	const resolved = map[normalized];
+	const resolved = resolveProjectTypeAlias(trimmed);
 	if (resolved === undefined) {
 		throw new InvalidArgumentError(
-			`Unknown project type: ${value}. Use a valid numeric id or one of: ${Object.keys(map).join(', ')}`,
+			`Unknown project type: ${value}. Use a valid numeric id or one of: ${VALID_PROJECT_TYPE_ALIASES.join(', ')}`,
 		);
 	}
 	return resolved;

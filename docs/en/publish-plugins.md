@@ -73,13 +73,16 @@ export async function genCode(doc, settings, options) {
 }
 ```
 
-Supported hooks:
+Supported hooks and extension points:
 
-| Hook | Signature | Description |
+| Export | Signature / Shape | Description |
 |---|---|---|
 | `onPublishStart` | `(doc, options)` | Runs before the main publish pipeline starts. |
-| `genCode` | `(doc, settings, options)` | Runs during code generation. |
+| `genCode` | `(doc, settings, options)` | Runs during code generation for full takeover. |
+| `codegenEmitters` | `readonly CodegenEmitter[]` | Lightweight code-generation emitters evaluated before built-in emitters when no `genCode` hook takes over, reusing built-in package planning, identifier normalization, safe filename validation, and multi-extension cleanup. |
 | `onPublishEnd` | `(doc, options)` | Runs before the main publish pipeline ends. |
+
+Each `codegenEmitters` entry declares `id`, `matches(projectType, codeType)`, a non-empty `cleanupExtensions` list (for example `['.lua']` or `['.h', '.cpp']`), and `renderPackage(classes, plan, context)`, plus optional `generatedMark`, `extraReservedKeywords`, and `namespaceSeparator`. Invalid emitter definitions abort or warn during plugin loading according to `failureMode`, and rendering plus filename validation complete before stale-file cleanup or writes.
 
 `genCode` arguments:
 
@@ -103,10 +106,11 @@ Code-generation behavior:
 
 | Scenario | Behavior |
 |---|---|
-| No plugin provides `genCode` | Use the built-in OpenFairyGUI code generator. |
-| At least one `genCode` plugin succeeds | Treat code generation as plugin-owned and skip the built-in generator. |
-| A `genCode` plugin fails | Abort publishing by default; with `failureMode: "warn"`, record a warning and continue. |
-| Every `failureMode: "warn"` `genCode` plugin fails | Fall back to the built-in generator. |
+| No plugin provides `genCode` or a matching `codegenEmitters` entry | Use the built-in OpenFairyGUI code-generation emitters. |
+| At least one `genCode` plugin succeeds | Treat code generation as plugin-owned and skip `codegenEmitters` and built-in emitters. |
+| No `genCode` takeover and a plugin `codegenEmitters` entry matches | Render and clean matching extensions using the first matching emitter, skipping built-in emitters. |
+| A `genCode` or `codegenEmitters` plugin fails | Abort publishing by default; with `failureMode: "warn"`, record a warning, leave existing files untouched, and continue to subsequent or built-in emitters. |
+| Every `failureMode: "warn"` `genCode` plugin fails | Fall back to matching `codegenEmitters` or built-in emitters. |
 | A publish hook fails | Abort publishing by default; with `failureMode: "warn"`, record a warning and continue. |
 
 ## Relationship to FairyGUI Editor plugins
