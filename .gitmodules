@@ -16,3 +16,9 @@
 [submodule "packages/test-utils/test/fixtures/FairyGUI-egret"]
 	path = packages/test-utils/test/fixtures/FairyGUI-egret
 	url = https://github.com/fairygui/FairyGUI-egret
+[submodule "packages/test-utils/test/fixtures/FairyGUI-cocos2dx"]
+	path = packages/test-utils/test/fixtures/FairyGUI-cocos2dx
+	url = https://github.com/fairygui/FairyGUI-cocos2dx
+[submodule "packages/test-utils/test/fixtures/FairyGUI-unreal-example"]
+	path = packages/test-utils/test/fixtures/FairyGUI-unreal-example
+	url = https://github.com/fairygui/FairyGUI-unreal-example

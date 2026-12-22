@@ -6,6 +6,11 @@
       "probe": "ui/FairyGUI-Editor.fairy"
     },
     {
+      "path": "packages/test-utils/test/fixtures/FairyGUI-cocos2dx",
+      "authority": "Cocos2d-x C++ runtime consumption and paired example source/published resources.",
+      "probe": "Examples/UIProject/FairyGUI-cocos2dx-Examples.fairy"
+    },
+    {
       "path": "packages/test-utils/test/fixtures/FairyGUI-cocoscreator",
       "authority": "Cocos Creator runtime consumption and paired demo source/published resources.",
       "probe": "demo/UIProject/FairyGUI-cocoscreator-demo.fairy"
@@ -29,6 +34,11 @@
       "path": "packages/test-utils/test/fixtures/FairyGUI-unity",
       "authority": "Unity runtime consumption and paired example source/published resources.",
       "probe": "UIProject/FairyGUI-Unity-Examples.fairy"
+    },
+    {
+      "path": "packages/test-utils/test/fixtures/FairyGUI-unreal-example",
+      "authority": "Unreal C++ runtime plugin (nested Plugins/FairyGUI) and paired example source/published resources.",
+      "probe": "UIProject/FairyGUI-Unreal-Examples.fairy"
     }
   ]
 }

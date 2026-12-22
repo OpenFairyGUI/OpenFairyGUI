@@ -83,6 +83,16 @@ const THREEJS_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-threejs', 'test/U
 const THREEJS_RELEASE_DIR = getFixturePath('FairyGUI-threejs', 'test', 'assets', 'UI');
 const EGRET_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-egret', 'demo/UIProject/FairyGUI-egret-demo.fairy');
 const EGRET_RELEASE_DIR = getFixturePath('FairyGUI-egret', 'demo', 'resource', 'assets', 'UI');
+const COCOS2DX_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-cocos2dx',
+	'Examples/UIProject/FairyGUI-cocos2dx-Examples.fairy',
+);
+const COCOS2DX_RELEASE_DIR = getFixturePath('FairyGUI-cocos2dx', 'Examples', 'Resources', 'UI');
+const UNREAL_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-unreal-example',
+	'UIProject/FairyGUI-Unreal-Examples.fairy',
+);
+const UNREAL_RELEASE_DIR = getFixturePath('FairyGUI-unreal-example', 'Content', 'UI');
 
 test('publish context computes target filenames without replacing source metadata', async (t) => {
 	const doc = new Document();
@@ -1362,8 +1372,14 @@ test('resolvePublishOptions: Cocos Creator respects explicit fileExtension overr
 	t.false(resolved.compressed, 'file extension overrides do not re-enable unsupported compression');
 });
 
-test('resolvePublishOptions: Unity, Cocos Creator, and ThreeJS reject explicit compression', (t) => {
-	for (const projectType of [ProjectType.Unity, ProjectType.CocosCreator, ProjectType.ThreeJS]) {
+test('resolvePublishOptions: Unity, Cocos Creator, ThreeJS, Cocos2dx, and Unreal reject explicit compression', (t) => {
+	for (const projectType of [
+		ProjectType.Unity,
+		ProjectType.CocosCreator,
+		ProjectType.ThreeJS,
+		ProjectType.Cocos2dx,
+		ProjectType.Unreal,
+	]) {
 		const doc = new Document();
 		doc.getRoot().setProjectType(projectType);
 		const error = t.throws(() => resolvePublishOptions(doc, { compressed: true }));
@@ -1385,6 +1401,38 @@ test('resolvePublishOptions: Unity, Cocos Creator, and ThreeJS reject explicit c
 	t.false(resolvedThree.compressed, 'ThreeJS ignores persisted compression unsupported by its runtime');
 	t.false(resolvedThree.atlas.allowRotation, 'ThreeJS disables atlas rotation due to pinned runtime UV bug');
 	t.is(resolvePublishOptions(threeDoc, { fileExtension: 'bin' }).fileExtension, 'bin');
+
+	const c2Doc = new Document();
+	c2Doc
+		.getRoot()
+		.setProjectType(ProjectType.Cocos2dx)
+		.setSettings({
+			publish: {
+				compressDesc: true,
+				atlasSetting: { allowRotation: true, extractAlpha: true },
+			},
+		} as RootProjectSettings);
+	const resolvedC2 = resolvePublishOptions(c2Doc);
+	t.is(resolvedC2.fileExtension, 'fui');
+	t.false(resolvedC2.compressed, 'Cocos2dx ignores persisted compression unsupported by its runtime');
+	t.true(resolvedC2.atlas.allowRotation);
+	t.true(resolvedC2.atlas.extractAlpha, 'Cocos2dx supports !a alpha extraction');
+
+	const ueDoc = new Document();
+	ueDoc
+		.getRoot()
+		.setProjectType(ProjectType.Unreal)
+		.setSettings({
+			publish: {
+				compressDesc: true,
+				atlasSetting: { allowRotation: true, extractAlpha: true },
+			},
+		} as RootProjectSettings);
+	const resolvedUe = resolvePublishOptions(ueDoc);
+	t.is(resolvedUe.fileExtension, 'fui');
+	t.false(resolvedUe.compressed, 'Unreal ignores persisted compression unsupported by its runtime');
+	t.true(resolvedUe.atlas.allowRotation);
+	t.false(resolvedUe.atlas.extractAlpha, 'Unreal does not use !a alpha extraction');
 });
 
 test('resolvePublishAtlasRuntimeOptions: profile-driven and legacy extension-based toggles stay explicit', (t) => {
@@ -1406,6 +1454,14 @@ test('resolvePublishAtlasRuntimeOptions: profile-driven and legacy extension-bas
 	});
 	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.Egret), {
 		preserveInputOrderOnTie: true,
+		directSingleImageOutput: false,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.Cocos2dx), {
+		preserveInputOrderOnTie: false,
+		directSingleImageOutput: false,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.Unreal), {
+		preserveInputOrderOnTie: false,
 		directSingleImageOutput: false,
 	});
 	t.deepEqual(resolvePublishAtlasRuntimeOptions('fui'), {
@@ -3874,6 +3930,324 @@ test('publish: official FairyGUI-egret sample matches reference .fui release lay
 		t.true(mainContent.includes('namespace Game.UI.Bag'));
 		t.true(mainContent.includes('export class UI_Main extends fgui.GComponent'));
 		t.false(mainContent.includes('import '), 'Egret component class emits no ES imports');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: official FairyGUI-cocos2dx sample matches reference .fui release layout, rotationDir=1, and C++ .h/.cpp codegen', async (t) => {
+	const profile = getPublishTargetProfile(ProjectType.Cocos2dx);
+	t.is(profile.supportTier, 'tier1');
+	t.is(profile.binary.defaultExtension, 'fui');
+	t.is(profile.binary.compression, 'forbidden');
+	t.true(profile.atlas.allowRotation);
+	t.true(profile.atlas.supportsExtractAlpha);
+	t.false(profile.browserPublishable);
+
+	const io = new NodeIO();
+	const doc = await io.readProject(COCOS2DX_EXAMPLES_FAIRY);
+	t.is(doc.getRoot().getProjectType(), ProjectType.Cocos2dx);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-cocos2dx-tier1-'));
+	const releaseDir = path.join(tmpDir, 'release');
+	const codeDir = path.join(tmpDir, 'generated');
+	const basePath = path.join(path.dirname(COCOS2DX_EXAMPLES_FAIRY), 'assets');
+	const referenceNames = await readReferenceReleaseNames(COCOS2DX_RELEASE_DIR);
+
+	try {
+		const bagPkg = doc.getRoot().getPackage('Bag');
+		t.truthy(bagPkg);
+		bagPkg!.setGenCode(true);
+		const currentSettings = doc.getRoot().getSettings() as RootProjectSettings;
+		doc.getRoot().setSettings({
+			...currentSettings,
+			publish: {
+				...(currentSettings.publish ?? {}),
+				codeGeneration: {
+					...(currentSettings.publish?.codeGeneration ?? {}),
+					allowGenCode: true,
+					classNamePrefix: 'UI_',
+					memberNamePrefix: 'm_',
+					packageName: 'Game.UI',
+					codePath: codeDir,
+				},
+			},
+		});
+
+		await fs.mkdir(path.join(codeDir, 'Bag'), { recursive: true });
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.h'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\n',
+			'utf8',
+		);
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.cpp'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\n',
+			'utf8',
+		);
+		await fs.writeFile(path.join(codeDir, 'Bag', 'Handwritten.h'), '#pragma once\n', 'utf8');
+
+		await publishNode({
+			document: doc,
+			output: releaseDir,
+			assetsPath: basePath,
+			allowProjectPlugins: false,
+		});
+
+		const outputNames = (await fs.readdir(releaseDir)).sort();
+		t.deepEqual(
+			outputNames,
+			referenceNames,
+			'Cocos2dx publish matches the pinned official 16-package reference release layout exactly',
+		);
+
+		for (const audioFile of ['Basics_gojg7u.mp3', 'Basics_o4lt7w.mp3', 'Transition_gkq03.mp3']) {
+			const emittedBytes = await fs.readFile(path.join(releaseDir, audioFile));
+			const refBytes = await fs.readFile(path.join(COCOS2DX_RELEASE_DIR, audioFile));
+			t.deepEqual(emittedBytes, refBytes, `loose audio matches reference: ${audioFile}`);
+		}
+
+		const fuiFiles = referenceNames.filter((name) => name.endsWith('.fui'));
+		t.is(fuiFiles.length, 16);
+		let rotatedSpriteCount = 0;
+
+		for (const fuiFile of fuiFiles) {
+			const emittedRaw = await fs.readFile(path.join(releaseDir, fuiFile));
+			const refRaw = await fs.readFile(path.join(COCOS2DX_RELEASE_DIR, fuiFile));
+			t.is(emittedRaw[8], 0, `${fuiFile}: Cocos2dx binary header compressed flag must be 0`);
+			t.is(refRaw[8], 0, `${fuiFile}: reference Cocos2dx binary header compressed flag is 0`);
+
+			const emittedParsed = parsePackageBinary(
+				new Uint8Array(emittedRaw.buffer, emittedRaw.byteOffset, emittedRaw.byteLength),
+			);
+			const refParsed = parsePackageBinary(new Uint8Array(refRaw.buffer, refRaw.byteOffset, refRaw.byteLength));
+			const nonAtlasSummary = (parsed: ReturnType<typeof parsePackageBinary>) =>
+				parsed.items
+					.filter((item) => item.type !== 4)
+					.map((item) => ({
+						id: item.id,
+						type: item.type,
+						file: item.file,
+					}))
+					.sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+			t.deepEqual(
+				nonAtlasSummary(emittedParsed),
+				nonAtlasSummary(refParsed),
+				`${fuiFile}: non-atlas package items match official reference`,
+			);
+
+			const emittedDoc = await io.readBinary(path.join(releaseDir, fuiFile));
+			const refDoc = await io.readBinary(path.join(COCOS2DX_RELEASE_DIR, fuiFile));
+			const emittedPkg = emittedDoc.getRoot().listPackages()[0]!;
+			const refPkg = refDoc.getRoot().listPackages()[0]!;
+			t.is(emittedPkg.getId(), refPkg.getId(), `${fuiFile}: package ID matches`);
+			t.is(emittedPkg.getName(), refPkg.getName(), `${fuiFile}: package name matches`);
+			t.deepEqual(
+				emittedPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				refPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				`${fuiFile}: dependencies match`,
+			);
+			for (const atlasNode of emittedPkg.listAtlases()) {
+				for (const sprite of atlasNode.listSprites()) {
+					if (!sprite.getRotated()) continue;
+					rotatedSpriteCount += 1;
+					const img = emittedPkg
+						.listImageResources()
+						.find((candidate) => candidate.getId() === sprite.getItemId());
+					if (img) {
+						t.true(
+							sprite.getRectWidth() <= sprite.getOriginalWidth() &&
+								sprite.getRectHeight() <= sprite.getOriginalHeight(),
+							`${fuiFile}/${sprite.getItemId()}: rotationDir=1 keeps unrotated image sprite bounds`,
+						);
+					}
+				}
+			}
+		}
+		t.true(rotatedSpriteCount > 0, 'official Cocos2dx demo exercises rotated sprites');
+
+		const generatedBagFiles = (await fs.readdir(path.join(codeDir, 'Bag'))).sort();
+		t.false(generatedBagFiles.includes('StaleGenerated.h'), 'marked stale .h file was removed');
+		t.false(generatedBagFiles.includes('StaleGenerated.cpp'), 'marked stale .cpp file was removed');
+		t.true(generatedBagFiles.includes('Handwritten.h'), 'unmarked user .h file was preserved');
+		t.true(generatedBagFiles.includes('BagBinder.h'));
+		t.true(generatedBagFiles.includes('BagBinder.cpp'));
+		t.true(generatedBagFiles.includes('UI_Main.h'));
+		t.true(generatedBagFiles.includes('UI_Main.cpp'));
+
+		const binderCpp = await fs.readFile(path.join(codeDir, 'Bag', 'BagBinder.cpp'), 'utf8');
+		t.true(binderCpp.includes('namespace Game {\nnamespace UI {\nnamespace Bag {'));
+		t.true(binderCpp.includes('fairygui::UIObjectFactory::setPackageItemExtension(UI_Main::URL,'));
+
+		const mainH = await fs.readFile(path.join(codeDir, 'Bag', 'UI_Main.h'), 'utf8');
+		t.true(mainH.includes('#include "FairyGUI.h"'));
+		t.true(mainH.includes('CREATE_FUNC(UI_Main);'));
+
+		// Verify Cocos2dx !a alpha extraction outputs RGB atlas + !a.png alpha atlas.
+		const alphaOutDir = path.join(tmpDir, 'alpha-release');
+		await publishNode({
+			document: doc,
+			output: alphaOutDir,
+			assetsPath: basePath,
+			packages: ['MainMenu'],
+			atlas: { extractAlpha: true },
+			codeGeneration: false,
+			allowProjectPlugins: false,
+		});
+		const alphaFiles = (await fs.readdir(alphaOutDir)).sort();
+		t.deepEqual(alphaFiles, ['MainMenu.fui', 'MainMenu_atlas0!a.png', 'MainMenu_atlas0.png']);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: official FairyGUI-unreal-example sample matches reference .fui release layout, rotationDir=0, and Unreal C++ .h/.cpp codegen', async (t) => {
+	const profile = getPublishTargetProfile(ProjectType.Unreal);
+	t.is(profile.supportTier, 'tier1');
+	t.is(profile.binary.defaultExtension, 'fui');
+	t.is(profile.binary.compression, 'forbidden');
+	t.true(profile.atlas.allowRotation);
+	t.false(profile.atlas.supportsExtractAlpha);
+	t.false(profile.browserPublishable);
+
+	const io = new NodeIO();
+	const doc = await io.readProject(UNREAL_EXAMPLES_FAIRY);
+	t.is(doc.getRoot().getProjectType(), ProjectType.Unreal);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-unreal-tier1-'));
+	const releaseDir = path.join(tmpDir, 'release');
+	const codeDir = path.join(tmpDir, 'generated');
+	const basePath = path.join(path.dirname(UNREAL_EXAMPLES_FAIRY), 'assets');
+	// Filter UE imported .uasset files and the single stray legacy Unity MainMenu_fui.bytes file in Content/UI.
+	const referenceNames = (await readReferenceReleaseNames(UNREAL_RELEASE_DIR)).filter(
+		(name) => !name.endsWith('.uasset') && name !== 'MainMenu_fui.bytes',
+	);
+
+	try {
+		const bagPkg = doc.getRoot().getPackage('Bag');
+		t.truthy(bagPkg);
+		bagPkg!.setGenCode(true);
+		const currentSettings = doc.getRoot().getSettings() as RootProjectSettings;
+		doc.getRoot().setSettings({
+			...currentSettings,
+			publish: {
+				...(currentSettings.publish ?? {}),
+				codeGeneration: {
+					...(currentSettings.publish?.codeGeneration ?? {}),
+					allowGenCode: true,
+					codePath: codeDir,
+				},
+			},
+		});
+
+		await fs.mkdir(path.join(codeDir, 'Bag'), { recursive: true });
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.h'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\n',
+			'utf8',
+		);
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.cpp'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\n',
+			'utf8',
+		);
+		await fs.writeFile(path.join(codeDir, 'Bag', 'Handwritten.h'), '#pragma once\n', 'utf8');
+
+		await publishNode({
+			document: doc,
+			output: releaseDir,
+			assetsPath: basePath,
+			allowProjectPlugins: false,
+		});
+
+		const outputNames = (await fs.readdir(releaseDir)).sort();
+		t.deepEqual(
+			outputNames,
+			referenceNames,
+			'Unreal publish matches the pinned official 16-package reference release layout exactly',
+		);
+
+		for (const audioFile of ['Basics_gojg7u.wav', 'Basics_o4lt7w.wav', 'Transition_gkq03.wav']) {
+			const emittedBytes = await fs.readFile(path.join(releaseDir, audioFile));
+			const refBytes = await fs.readFile(path.join(UNREAL_RELEASE_DIR, audioFile));
+			t.deepEqual(emittedBytes, refBytes, `loose audio matches reference: ${audioFile}`);
+		}
+
+		const fuiFiles = referenceNames.filter((name) => name.endsWith('.fui'));
+		t.is(fuiFiles.length, 16);
+		let rotatedSpriteCount = 0;
+
+		for (const fuiFile of fuiFiles) {
+			const emittedRaw = await fs.readFile(path.join(releaseDir, fuiFile));
+			const refRaw = await fs.readFile(path.join(UNREAL_RELEASE_DIR, fuiFile));
+			t.is(emittedRaw[8], 0, `${fuiFile}: Unreal binary header compressed flag must be 0`);
+			t.is(refRaw[8], 0, `${fuiFile}: reference Unreal binary header compressed flag is 0`);
+
+			const emittedParsed = parsePackageBinary(
+				new Uint8Array(emittedRaw.buffer, emittedRaw.byteOffset, emittedRaw.byteLength),
+			);
+			const refParsed = parsePackageBinary(new Uint8Array(refRaw.buffer, refRaw.byteOffset, refRaw.byteLength));
+			const nonAtlasSummary = (parsed: ReturnType<typeof parsePackageBinary>) =>
+				parsed.items
+					.filter((item) => item.type !== 4)
+					.map((item) => ({
+						id: item.id,
+						type: item.type,
+						file: item.file,
+					}))
+					.sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+			t.deepEqual(
+				nonAtlasSummary(emittedParsed),
+				nonAtlasSummary(refParsed),
+				`${fuiFile}: non-atlas package items match official reference`,
+			);
+
+			const emittedDoc = await io.readBinary(path.join(releaseDir, fuiFile));
+			const refDoc = await io.readBinary(path.join(UNREAL_RELEASE_DIR, fuiFile));
+			const emittedPkg = emittedDoc.getRoot().listPackages()[0]!;
+			const refPkg = refDoc.getRoot().listPackages()[0]!;
+			t.is(emittedPkg.getId(), refPkg.getId(), `${fuiFile}: package ID matches`);
+			t.is(emittedPkg.getName(), refPkg.getName(), `${fuiFile}: package name matches`);
+			t.deepEqual(
+				emittedPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				refPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				`${fuiFile}: dependencies match`,
+			);
+			for (const atlasNode of emittedPkg.listAtlases()) {
+				for (const sprite of atlasNode.listSprites()) {
+					if (!sprite.getRotated()) continue;
+					rotatedSpriteCount += 1;
+					const img = emittedPkg
+						.listImageResources()
+						.find((candidate) => candidate.getId() === sprite.getItemId());
+					if (img) {
+						t.true(
+							sprite.getRectWidth() <= sprite.getOriginalHeight() &&
+								sprite.getRectHeight() <= sprite.getOriginalWidth(),
+							`${fuiFile}/${sprite.getItemId()}: rotationDir=0 stores swapped atlas sprite bounds`,
+						);
+					}
+				}
+			}
+		}
+		t.true(rotatedSpriteCount > 0, 'official Unreal demo exercises rotated sprites');
+
+		const generatedBagFiles = (await fs.readdir(path.join(codeDir, 'Bag'))).sort();
+		t.false(generatedBagFiles.includes('StaleGenerated.h'), 'marked stale .h file was removed');
+		t.false(generatedBagFiles.includes('StaleGenerated.cpp'), 'marked stale .cpp file was removed');
+		t.true(generatedBagFiles.includes('Handwritten.h'), 'unmarked user .h file was preserved');
+		t.true(generatedBagFiles.includes('BagBinder.h'));
+		t.true(generatedBagFiles.includes('BagBinder.cpp'));
+		t.true(generatedBagFiles.includes('Main.h'));
+		t.true(generatedBagFiles.includes('Main.cpp'));
+
+		const mainH = await fs.readFile(path.join(codeDir, 'Bag', 'Main.h'), 'utf8');
+		t.true(mainH.includes('UCLASS(BlueprintType)\nclass UMain : public UGComponent'));
+		t.true(mainH.includes('#include "Main.generated.h"'));
+		t.false(mainH.includes('namespace '));
+
+		const binderCpp = await fs.readFile(path.join(codeDir, 'Bag', 'BagBinder.cpp'), 'utf8');
+		t.true(binderCpp.includes('FUIObjectFactory::SetExtension(UMain::URL, UMain::StaticClass());'));
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
 	}

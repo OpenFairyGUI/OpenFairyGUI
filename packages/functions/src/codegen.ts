@@ -11,6 +11,7 @@ import {
 export { AUTO_GENERATED_CODE_MARK } from './codegen-templates.js';
 export {
 	BUILTIN_CODEGEN_EMITTERS,
+	CPP_RESERVED_KEYWORDS,
 	createFguiTypescriptCodegenEmitter,
 	resolveCodegenEmitter,
 	type CodegenEmitContext,

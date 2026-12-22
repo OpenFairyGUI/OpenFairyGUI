@@ -5,8 +5,15 @@ import {
 	renderFguiTypescriptCodegenFiles,
 	renderUnityCodegenFiles,
 } from './codegen-render.js';
+import {
+	CPP_RESERVED_KEYWORDS,
+	renderCocos2dxCppCodegenFiles,
+	renderUnrealCppCodegenFiles,
+} from './codegen-render-cpp.js';
 import type { ResolvedPackageCodegenPlan } from './codegen-settings.js';
 import { AUTO_GENERATED_CODE_MARK } from './codegen-templates.js';
+
+export { CPP_RESERVED_KEYWORDS };
 
 /** Single generated source file emitted for a package. */
 export interface CodegenOutputFile {
@@ -128,6 +135,33 @@ const EGRET_TYPESCRIPT_CODEGEN_EMITTER = createFguiTypescriptCodegenEmitter({
 	moduleStyle: 'namespace',
 });
 
+const COCOS2DX_CPP_CODEGEN_EMITTER: CodegenEmitter = {
+	id: 'cocos2dx-cpp',
+	matches(projectType: ProjectType, codeType: string): boolean {
+		return projectType === ProjectType.Cocos2dx && codeType === '';
+	},
+	cleanupExtensions: ['.h', '.cpp'],
+	generatedMark: AUTO_GENERATED_CODE_MARK,
+	extraReservedKeywords: CPP_RESERVED_KEYWORDS,
+	namespaceSeparator: '::',
+	renderPackage(classes, plan) {
+		return renderCocos2dxCppCodegenFiles(classes, plan, AUTO_GENERATED_CODE_MARK);
+	},
+};
+
+const UNREAL_CPP_CODEGEN_EMITTER: CodegenEmitter = {
+	id: 'unreal-cpp',
+	matches(projectType: ProjectType, codeType: string): boolean {
+		return projectType === ProjectType.Unreal && codeType === '';
+	},
+	cleanupExtensions: ['.h', '.cpp'],
+	generatedMark: AUTO_GENERATED_CODE_MARK,
+	extraReservedKeywords: CPP_RESERVED_KEYWORDS,
+	renderPackage(classes, plan) {
+		return renderUnrealCppCodegenFiles(classes, plan, AUTO_GENERATED_CODE_MARK);
+	},
+};
+
 /** Built-in code generation emitters for officially supported FairyGUI runtimes. */
 export const BUILTIN_CODEGEN_EMITTERS: readonly CodegenEmitter[] = [
 	UNITY_CSHARP_CODEGEN_EMITTER,
@@ -135,6 +169,8 @@ export const BUILTIN_CODEGEN_EMITTERS: readonly CodegenEmitter[] = [
 	COCOS_CREATOR_TYPESCRIPT_CODEGEN_EMITTER,
 	THREEJS_TYPESCRIPT_CODEGEN_EMITTER,
 	EGRET_TYPESCRIPT_CODEGEN_EMITTER,
+	COCOS2DX_CPP_CODEGEN_EMITTER,
+	UNREAL_CPP_CODEGEN_EMITTER,
 ];
 
 /** Validate a caller- or plugin-supplied {@link CodegenEmitter} definition. */

@@ -10,6 +10,7 @@ export {
 	publishCodeGeneration,
 	AUTO_GENERATED_CODE_MARK,
 	BUILTIN_CODEGEN_EMITTERS,
+	CPP_RESERVED_KEYWORDS,
 	createFguiTypescriptCodegenEmitter,
 	resolveCodegenEmitter,
 	type CodegenEmitContext,

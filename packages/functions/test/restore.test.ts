@@ -37,6 +37,16 @@ const THREEJS_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-threejs', 'test/U
 const THREEJS_RELEASE_DIR = getFixturePath('FairyGUI-threejs', 'test', 'assets', 'UI');
 const EGRET_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-egret', 'demo/UIProject/FairyGUI-egret-demo.fairy');
 const EGRET_RELEASE_DIR = getFixturePath('FairyGUI-egret', 'demo', 'resource', 'assets', 'UI');
+const COCOS2DX_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-cocos2dx',
+	'Examples/UIProject/FairyGUI-cocos2dx-Examples.fairy',
+);
+const COCOS2DX_RELEASE_DIR = getFixturePath('FairyGUI-cocos2dx', 'Examples', 'Resources', 'UI');
+const UNREAL_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-unreal-example',
+	'UIProject/FairyGUI-Unreal-Examples.fairy',
+);
+const UNREAL_RELEASE_DIR = getFixturePath('FairyGUI-unreal-example', 'Content', 'UI');
 
 test('distinct fonts with the same character restore separate deterministic glyph images', async (t) => {
 	const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-font-collision-'));
@@ -1773,6 +1783,198 @@ test('restoreNode: official FairyGUI-egret .fui release restores fonts, MovieCli
 		const republishedNames = (await fs.readdir(republishedDir)).sort();
 		for (const pkgName of selectedPackages) {
 			t.true(republishedNames.includes(`${pkgName}.fui`), `republished ${pkgName}.fui exists`);
+			const reparsed = await io.readBinary(path.join(republishedDir, `${pkgName}.fui`));
+			t.is(reparsed.getRoot().listPackages()[0]?.getName(), pkgName);
+		}
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('restoreNode: official FairyGUI-cocos2dx .fui release restores rotationDir=1 sprites, standalone atlases, fonts, MovieClips, and mp3 cleanly', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-cocos2dx-restore-'));
+	const restoredDir = path.join(tmpDir, 'restored');
+	const republishedDir = path.join(tmpDir, 'republished');
+	const selectedPackages = ['Bag', 'Basics', 'HitTest', 'Transition'];
+
+	try {
+		const io = new NodeIO();
+		const sourceDoc = await io.readProject(COCOS2DX_EXAMPLES_FAIRY);
+		t.is(sourceDoc.getRoot().getProjectType(), ProjectType.Cocos2dx);
+
+		const restored = await restoreNode({
+			inputDir: COCOS2DX_RELEASE_DIR,
+			output: restoredDir,
+			packages: selectedPackages,
+			projectType: ProjectType.Cocos2dx,
+		});
+
+		t.is(restored.document.getRoot().getProjectType(), ProjectType.Cocos2dx);
+		t.is(restored.document.getRoot().getSettings().publish?.fileExtension, 'fui');
+
+		const reloaded = await io.readProject(restored.projectPath);
+		t.is(reloaded.getRoot().getProjectType(), ProjectType.Cocos2dx);
+		t.deepEqual(
+			reloaded
+				.getRoot()
+				.listPackages()
+				.map((pkg) => pkg.getName())
+				.sort(),
+			selectedPackages,
+		);
+
+		const refBasics = await io.readBinary(path.join(COCOS2DX_RELEASE_DIR, 'Basics.fui'));
+		const rotatedIds = new Set(
+			refBasics
+				.getRoot()
+				.listPackages()[0]!
+				.listAtlases()
+				.flatMap((atlasNode) => atlasNode.listSprites())
+				.filter((sprite) => sprite.getRotated())
+				.map((sprite) => sprite.getItemId()),
+		);
+		t.true(rotatedIds.size > 0, 'reference Cocos2dx Basics.fui contains rotated sprites');
+
+		const sourceBasics = sourceDoc.getRoot().getPackage('Basics')!;
+		const restoredBasics = reloaded.getRoot().getPackage('Basics')!;
+		let checkedRotated = 0;
+		for (const restoredImg of restoredBasics.listImageResources()) {
+			if (!rotatedIds.has(restoredImg.getId())) continue;
+			const sourceImg = sourceBasics.listImageResources().find((img) => img.getId() === restoredImg.getId());
+			if (!sourceImg) continue;
+			const sourceFile = path.join(
+				path.dirname(COCOS2DX_EXAMPLES_FAIRY),
+				'assets',
+				'Basics',
+				sourceImg.getPath() || '/',
+				sourceImg.getFileName() || sourceImg.getName(),
+			);
+			const restoredFile = path.join(
+				restoredDir,
+				'assets',
+				'Basics',
+				restoredImg.getPath() || '/',
+				restoredImg.getFileName() || restoredImg.getName(),
+			);
+			const sourceMeta = await sharp(sourceFile).metadata();
+			const restoredMeta = await sharp(restoredFile).metadata();
+			t.is(restoredMeta.width, sourceMeta.width, `Cocos2dx Basics/${restoredImg.getId()} width`);
+			t.is(restoredMeta.height, sourceMeta.height, `Cocos2dx Basics/${restoredImg.getId()} height`);
+			checkedRotated += 1;
+		}
+		t.true(checkedRotated > 0);
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'MovieClipResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'FontResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+
+		await reloaded.transform(
+			publish({
+				output: republishedDir,
+				basePath: path.join(restoredDir, 'assets'),
+				fs: createPublishFs(),
+				encoder: sharp,
+				codeGeneration: false,
+			}),
+		);
+		for (const pkgName of selectedPackages) {
+			const raw = await fs.readFile(path.join(republishedDir, `${pkgName}.fui`));
+			t.is(raw[8], 0, `republished Cocos2dx ${pkgName}.fui stays uncompressed`);
+			const reparsed = await io.readBinary(path.join(republishedDir, `${pkgName}.fui`));
+			t.is(reparsed.getRoot().listPackages()[0]?.getName(), pkgName);
+		}
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('restoreNode: official FairyGUI-unreal-example .fui release restores rotationDir=0 sprites, fonts, MovieClips, and wav cleanly', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-unreal-restore-'));
+	const restoredDir = path.join(tmpDir, 'restored');
+	const republishedDir = path.join(tmpDir, 'republished');
+	const selectedPackages = ['Bag', 'Basics', 'HitTest', 'Transition'];
+
+	try {
+		const io = new NodeIO();
+		const sourceDoc = await io.readProject(UNREAL_EXAMPLES_FAIRY);
+		t.is(sourceDoc.getRoot().getProjectType(), ProjectType.Unreal);
+
+		const restored = await restoreNode({
+			inputDir: UNREAL_RELEASE_DIR,
+			output: restoredDir,
+			packages: selectedPackages,
+			projectType: ProjectType.Unreal,
+		});
+
+		t.is(restored.document.getRoot().getProjectType(), ProjectType.Unreal);
+		t.is(restored.document.getRoot().getSettings().publish?.fileExtension, 'fui');
+
+		const reloaded = await io.readProject(restored.projectPath);
+		t.is(reloaded.getRoot().getProjectType(), ProjectType.Unreal);
+		t.deepEqual(
+			reloaded
+				.getRoot()
+				.listPackages()
+				.map((pkg) => pkg.getName())
+				.sort(),
+			selectedPackages,
+		);
+
+		const refBasics = await io.readBinary(path.join(UNREAL_RELEASE_DIR, 'Basics.fui'));
+		const rotatedIds = new Set(
+			refBasics
+				.getRoot()
+				.listPackages()[0]!
+				.listAtlases()
+				.flatMap((atlasNode) => atlasNode.listSprites())
+				.filter((sprite) => sprite.getRotated())
+				.map((sprite) => sprite.getItemId()),
+		);
+		t.true(rotatedIds.size > 0, 'reference Unreal Basics.fui contains rotated sprites');
+
+		const sourceBasics = sourceDoc.getRoot().getPackage('Basics')!;
+		const restoredBasics = reloaded.getRoot().getPackage('Basics')!;
+		let checkedRotated = 0;
+		for (const restoredImg of restoredBasics.listImageResources()) {
+			if (!rotatedIds.has(restoredImg.getId())) continue;
+			const sourceImg = sourceBasics.listImageResources().find((img) => img.getId() === restoredImg.getId());
+			if (!sourceImg) continue;
+			const sourceFile = path.join(
+				path.dirname(UNREAL_EXAMPLES_FAIRY),
+				'assets',
+				'Basics',
+				sourceImg.getPath() || '/',
+				sourceImg.getFileName() || sourceImg.getName(),
+			);
+			const restoredFile = path.join(
+				restoredDir,
+				'assets',
+				'Basics',
+				restoredImg.getPath() || '/',
+				restoredImg.getFileName() || restoredImg.getName(),
+			);
+			const sourceMeta = await sharp(sourceFile).metadata();
+			const restoredMeta = await sharp(restoredFile).metadata();
+			t.is(restoredMeta.width, sourceMeta.width, `Unreal Basics/${restoredImg.getId()} width`);
+			t.is(restoredMeta.height, sourceMeta.height, `Unreal Basics/${restoredImg.getId()} height`);
+			checkedRotated += 1;
+		}
+		t.true(checkedRotated > 0);
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'MovieClipResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'FontResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+
+		await reloaded.transform(
+			publish({
+				output: republishedDir,
+				basePath: path.join(restoredDir, 'assets'),
+				fs: createPublishFs(),
+				encoder: sharp,
+				codeGeneration: false,
+			}),
+		);
+		for (const pkgName of selectedPackages) {
+			const raw = await fs.readFile(path.join(republishedDir, `${pkgName}.fui`));
+			t.is(raw[8], 0, `republished Unreal ${pkgName}.fui stays uncompressed`);
 			const reparsed = await io.readBinary(path.join(republishedDir, `${pkgName}.fui`));
 			t.is(reparsed.getRoot().listPackages()[0]?.getName(), pkgName);
 		}

@@ -206,13 +206,37 @@ export const PUBLISH_TARGET_PROFILES: readonly PublishTargetProfile[] = [
 	createProjectIoOnlyProfile(ProjectType.Haxe, 'haxe', false),
 	createGenericBinaryProfile(ProjectType.Pixi, 'pixi'),
 	createGenericBinaryProfile(ProjectType.LibGDX, 'libgdx'),
-	createGenericBinaryProfile(ProjectType.Unreal, 'unreal'),
+	createGenericBinaryProfile(ProjectType.Unreal, 'unreal', {
+		supportTier: 'tier1',
+		binary: {
+			defaultExtension: 'fui',
+			allowCustomExtension: true,
+			packageFileSuffix: '',
+			compression: 'forbidden',
+		},
+		atlas: {
+			allowRotation: true,
+			supportsExtractAlpha: false,
+			preserveInputOrderOnTie: false,
+			directSingleImageOutput: false,
+		},
+	}),
 	createGenericBinaryProfile(ProjectType.CryEngine, 'cryengine'),
 	createGenericBinaryProfile(ProjectType.MonoGame, 'monogame'),
 	createGenericBinaryProfile(ProjectType.Vision, 'vision'),
 	createGenericBinaryProfile(ProjectType.Cocos2dx, 'cocos2dx', {
+		supportTier: 'tier1',
+		binary: {
+			defaultExtension: 'fui',
+			allowCustomExtension: true,
+			packageFileSuffix: '',
+			compression: 'forbidden',
+		},
 		atlas: {
+			allowRotation: true,
 			supportsExtractAlpha: true,
+			preserveInputOrderOnTie: false,
+			directSingleImageOutput: false,
 		},
 	}),
 	createGenericBinaryProfile(ProjectType.Corona, 'corona'),
