@@ -54,7 +54,6 @@ import {
 	BACKEND_ENTITY_QUERY_LIMITS,
 	BACKEND_RESOURCE_QUERY_FIELDS,
 	BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS,
-	BACKEND_SESSION_READ_LIMITS,
 } from '../runtime/contracts.js';
 
 const DISPLAY_NODE_KINDS: ReadonlySet<string> = new Set<UamDisplayNodeKind>([
@@ -85,6 +84,7 @@ const DISPLAY_NODE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'filter'
 const DISPLAY_NODE_SEARCH_INPUT_KEYS = new Set(['sessionId', 'packageId', 'filter', 'limit']);
 const RESOURCE_REFERENCE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'limit']);
 const BATCH_ENTITY_QUERY_INPUT_KEYS = new Set(['sessionId', 'targets']);
+const SESSION_STATE_READ_INPUT_KEYS = new Set(['sessionId', 'expectedRevision', 'packageId']);
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
 	return (
@@ -844,13 +844,39 @@ export class ReadService {
 		input: ReadSessionStateInput,
 	): BackendResult<BackendSessionStateSnapshot, SessionNotFoundError | SessionReadError | SessionStaleReadError> {
 		const startedAt = Date.now();
+		if (
+			!isPlainRecord(input) ||
+			Object.keys(input).some((key) => !SESSION_STATE_READ_INPUT_KEYS.has(key)) ||
+			(input.packageId !== undefined &&
+				(typeof input.packageId !== 'string' || !input.packageId.length || input.packageId.length > 256))
+		) {
+			return readFailure(
+				startedAt,
+				isPlainRecord(input) && typeof input.sessionId === 'string' ? input.sessionId : '',
+				'invalid_query',
+			);
+		}
 		const resolved = this.resolveReadSession(input, startedAt);
 		if (!resolved.ok) return resolved;
 		const session = resolved.data;
 		const meta = { sessionId: session.sessionId, revision: session.revision };
+		let sourcePackages = session.project.packages;
+		if (input.packageId !== undefined) {
+			const matched = session.project.packages.filter((pkg) => pkg.id === input.packageId);
+			if (matched.length !== 1) {
+				return readFailure(
+					startedAt,
+					session.sessionId,
+					matched.length ? 'ambiguous' : 'not_found',
+					session.revision,
+				);
+			}
+			sourcePackages = matched;
+		}
 		// Capture synchronously: pending transactions have not committed; save bookkeeping may change without an edit revision.
 		const data: ReadonlyData<BackendSessionStateSnapshot> = {
 			...meta,
+			...(input.packageId !== undefined ? { packageId: input.packageId } : {}),
 			dirty: session.dirty,
 			lastSavedRevision: session.lastSavedRevision,
 			uamFidelity: session.uamFidelity,
@@ -861,7 +887,7 @@ export class ReadService {
 			readDiagnostics: session.readDiagnostics,
 			project: {
 				...session.project,
-				packages: session.project.packages.map((pkg) => ({
+				packages: sourcePackages.map((pkg) => ({
 					...pkg,
 					resources: pkg.resources.map((resource) => {
 						if (resource.kind === 'component') return resource;
@@ -871,7 +897,7 @@ export class ReadService {
 				})),
 			},
 		};
-		const problem = queryResponseProblem(data, BACKEND_SESSION_READ_LIMITS.model);
+		const problem = queryResponseProblem(data, this.capabilities.read.sessionState.limits);
 		return problem
 			? readFailure(startedAt, session.sessionId, problem, session.revision)
 			: success('read', startedAt, cloneReadData<BackendSessionStateSnapshot>(data), meta);
@@ -906,7 +932,7 @@ export class ReadService {
 		const resource = resources[0];
 		if (resource.kind === 'component') return reject('unsupported_resource');
 		if (!(resource.sourceBytes instanceof Uint8Array)) return reject('bytes_unavailable');
-		if (resource.sourceBytes.byteLength > BACKEND_SESSION_READ_LIMITS.resourceBytes)
+		if (resource.sourceBytes.byteLength > this.capabilities.read.resourceBytes.maxBytes)
 			return reject('response_budget_exceeded');
 		const meta = { sessionId: session.sessionId, revision: session.revision };
 		return success(

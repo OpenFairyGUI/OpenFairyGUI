@@ -10,7 +10,12 @@ import {
 } from '../contracts.js';
 import { createRuntimePathPolicy } from '../path-policy.js';
 import { createArtifactCapabilities } from '../services/artifact-service.js';
-import type { BackendArtifactBridgeCapability, BackendCapabilities, BackendMethodName } from './contracts.js';
+import type {
+	BackendArtifactBridgeCapability,
+	BackendCapabilities,
+	BackendMethodName,
+	BackendSessionModelReadLimits,
+} from './contracts.js';
 import {
 	BACKEND_BATCH_ENTITY_QUERY_LIMITS,
 	BACKEND_DISPLAY_NODE_FILTER_FIELDS,
@@ -52,12 +57,21 @@ const ARTIFACT_BRIDGE_CAPABILITY = {
 
 export const DEFAULT_MAX_SESSIONS = 32;
 
+export interface ResolvedSessionReadLimits {
+	model: BackendSessionModelReadLimits;
+	resourceBytes: number;
+}
+
 export function createCapabilities(
 	atomicSave = false,
 	caseSensitivePaths = false,
 	maxSessions = DEFAULT_MAX_SESSIONS,
 	idleSessionTimeoutMs = 30 * 60_000,
 	componentExtensions: readonly UamComponentExtensionDefinition[] = [],
+	sessionReadLimits: ResolvedSessionReadLimits = {
+		model: { ...BACKEND_SESSION_READ_LIMITS.model },
+		resourceBytes: BACKEND_SESSION_READ_LIMITS.resourceBytes,
+	},
 ): BackendCapabilities {
 	return {
 		contractVersion: BACKEND_CONTRACT_VERSION,
@@ -101,11 +115,15 @@ export function createCapabilities(
 				sourceBytes: false,
 				limits: BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS,
 			},
-			sessionState: { sourceBytes: false, limits: BACKEND_SESSION_READ_LIMITS.model },
+			sessionState: {
+				sourceBytes: false,
+				packageFilter: true,
+				limits: { ...sessionReadLimits.model },
+			},
 			resourceBytes: {
 				expectedRevisionRequired: true,
 				hydration: false,
-				maxBytes: BACKEND_SESSION_READ_LIMITS.resourceBytes,
+				maxBytes: sessionReadLimits.resourceBytes,
 			},
 			projectValidation: true,
 		},

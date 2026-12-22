@@ -18,7 +18,7 @@ import type {
 	SessionStaleWriteError,
 	UamFidelityUnsupportedError,
 } from '../runtime/contracts.js';
-import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
+import { type BackendContext, type BackendSessionState, emitSessionEvent, failure, success } from './context.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import { writeSessionProject } from './session-project-writer.js';
@@ -95,7 +95,7 @@ function storageCanonicalTarget(input: NonNullable<MaterializeSessionInput['stor
 
 export class PersistenceService {
 	public constructor(
-		private readonly context: Pick<BackendContext, 'capabilities'> & {
+		private readonly context: Pick<BackendContext, 'capabilities' | 'onSessionEvent'> & {
 			sessions: Pick<BackendContext['sessions'], 'get' | 'reserve'>;
 		},
 		private readonly sessionOperations: SessionOperationQueue,
@@ -134,6 +134,7 @@ export class PersistenceService {
 	private finishSuccessfulSave(session: BackendSessionState): void {
 		session.lastSavedRevision = session.revision;
 		session.dirty = false;
+		session.saveEpoch += 1;
 	}
 
 	private async saveSessionExclusive(
@@ -256,6 +257,7 @@ export class PersistenceService {
 			session.pendingStaleBranchDirectories.clear();
 			commitUamProjectSourcePaths(session.project);
 			this.finishSuccessfulSave(session);
+			emitSessionEvent(this.context, 'saved', session);
 			return success('authoring', startedAt, toSessionSnapshot(session), {
 				sessionId: session.sessionId,
 				revision: session.revision,
@@ -487,6 +489,7 @@ export class PersistenceService {
 			if (bindsSessionStorage) commitUamProjectSourcePaths(session.project);
 			reservation?.commit(session);
 			if (bindsSessionStorage) this.finishSuccessfulSave(session);
+			emitSessionEvent(this.context, 'materialized', session);
 			return success(
 				'authoring',
 				startedAt,

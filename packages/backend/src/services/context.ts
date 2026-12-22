@@ -14,10 +14,29 @@ import type {
 	BackendFailure,
 	BackendFileSystem,
 	BackendHostAdapter,
+	BackendSessionEvent,
+	BackendSessionEventKind,
 	BackendSessionLock,
 	BackendSessionSnapshot,
 	BackendSuccess,
 } from '../runtime/contracts.js';
+
+export interface BackendSessionCheckpointRecord {
+	readonly checkpointId: string;
+	readonly revision: number;
+	readonly dirty: boolean;
+	readonly saveEpoch: number;
+	readonly createdAt: string;
+	readonly label?: string;
+	readonly project: import('@openfairygui/core/uam').UamProject;
+	readonly readDiagnostics: import('@openfairygui/core').ProjectDiagnostic[];
+	readonly readComplete: boolean;
+	readonly uamFidelity: 'full' | 'unsupported';
+	readonly uamFidelityReport?: import('../runtime/contracts.js').UamFidelityReport;
+	readonly pendingStaleSourceFiles: Map<string, import('@openfairygui/core/project-io').ProjectSourceFile>;
+	readonly pendingStaleResourceFolders: Map<string, import('@openfairygui/core/project-io').ProjectResourceFolder>;
+	readonly pendingStaleBranchDirectories: Map<string, import('@openfairygui/core/project-io').ProjectBranchDirectory>;
+}
 
 export interface BackendSessionState {
 	readonly sessionId: string;
@@ -34,6 +53,10 @@ export interface BackendSessionState {
 	uamFidelityReport?: import('../runtime/contracts.js').UamFidelityReport;
 	revision: number;
 	lastSavedRevision: number;
+	/** Monotonic counter incremented whenever disk/storage state is saved or reloaded. */
+	saveEpoch: number;
+	/** Bounded FIFO list of in-session checkpoints sharing immutable asset sourceBytes references. */
+	checkpoints: BackendSessionCheckpointRecord[];
 	/** Package-controlled files deferred until a successful replacement project write. */
 	pendingStaleSourceFiles: Map<string, import('@openfairygui/core/project-io').ProjectSourceFile>;
 	/** Empty resource directories deferred until a successful replacement project write. */
@@ -52,6 +75,37 @@ export interface BackendContext {
 	componentExtensions?: import('@openfairygui/core/uam').UamComponentExtensionRegistryInput;
 	capabilities: BackendCapabilities;
 	sessions: SessionRegistry;
+	onSessionEvent?: (event: BackendSessionEvent) => void;
+	maxSessionCheckpoints: number;
+}
+
+/** Notify an in-process host observer with a detached snapshot while isolating callback errors. */
+export function emitSessionEvent(
+	context: Pick<BackendContext, 'onSessionEvent'>,
+	kind: BackendSessionEventKind,
+	session: Pick<
+		BackendSessionState,
+		'sessionId' | 'canonicalProjectPath' | 'revision' | 'lastSavedRevision' | 'dirty' | 'lockHeld'
+	>,
+	extra?: { checkpointId?: string },
+): void {
+	const listener = context.onSessionEvent;
+	if (!listener) return;
+	const event: BackendSessionEvent = {
+		kind,
+		sessionId: session.sessionId,
+		canonicalProjectPath: session.canonicalProjectPath,
+		revision: session.revision,
+		lastSavedRevision: session.lastSavedRevision,
+		dirty: session.dirty,
+		lockHeld: session.lockHeld,
+		...(extra?.checkpointId !== undefined ? { checkpointId: extra.checkpointId } : {}),
+	};
+	try {
+		listener(event);
+	} catch {
+		// Host observer failures must never interrupt session state commits or lock release.
+	}
 }
 
 /** Borrowed data is read-only, including nested arrays and primary resource bytes. */

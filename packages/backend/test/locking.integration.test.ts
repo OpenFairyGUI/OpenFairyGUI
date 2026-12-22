@@ -4,11 +4,17 @@ import path from 'node:path';
 import test from 'ava';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { createNodeBackendFileSystem } from '../src/node.js';
+import { createNodeBackendFileSystem, createNodeBackendRuntime } from '../src/node.js';
+import { resolveDefaultNodeSessionLockDir } from '../src/node-session-lock.js';
 import { createBackendRuntime, createTempBackendProject } from './helpers.js';
 
 function lockPathFor(projectRoot: string): string {
-	return path.join(path.dirname(projectRoot), `.${path.basename(projectRoot)}.openfairygui.backend.lock`);
+	return createNodeBackendFileSystem().getSessionLockPath!(projectRoot);
+}
+
+async function writeLockFile(lockPath: string, content: string): Promise<void> {
+	await fs.mkdir(path.dirname(lockPath), { recursive: true });
+	await fs.writeFile(lockPath, content, 'utf-8');
 }
 
 test('same runtime rejects second open on the same canonical path', async (t) => {
@@ -36,7 +42,7 @@ test('advisory lock conflict is surfaced before session creation', async (t) => 
 	const fixture = await createTempBackendProject();
 	const lockPath = lockPathFor(fixture.rootDir);
 	try {
-		await fs.writeFile(lockPath, '{not valid lock metadata', 'utf-8');
+		await writeLockFile(lockPath, '{not valid lock metadata');
 		const runtime = createBackendRuntime();
 		const opened = await runtime.openSession({ projectPath: fixture.rootDir });
 		t.false(opened.ok);
@@ -95,7 +101,7 @@ test('stale Node lock is recovered without reclaiming a reused current pid', asy
 		createdAt: new Date(0).toISOString(),
 	};
 	try {
-		await fs.writeFile(lockPath, JSON.stringify(metadata), 'utf-8');
+		await writeLockFile(lockPath, JSON.stringify(metadata));
 		const runtime = createBackendRuntime();
 		const opened = await runtime.openSession({ projectPath: fixture.rootDir });
 		t.true(opened.ok);
@@ -114,7 +120,7 @@ test('dead Node lock owner is recovered', async (t) => {
 	const fixture = await createTempBackendProject();
 	const lockPath = lockPathFor(fixture.rootDir);
 	try {
-		await fs.writeFile(
+		await writeLockFile(
 			lockPath,
 			JSON.stringify({
 				schemaVersion: 2,
@@ -124,7 +130,6 @@ test('dead Node lock owner is recovered', async (t) => {
 				hostname: os.hostname(),
 				token: 'dead-owner',
 			}),
-			'utf-8',
 		);
 		const runtime = createBackendRuntime();
 		const opened = await runtime.openSession({ projectPath: fixture.rootDir });
@@ -140,7 +145,7 @@ test('an old lock left without metadata by a crashed creator is recovered', asyn
 	const fixture = await createTempBackendProject();
 	const lockPath = lockPathFor(fixture.rootDir);
 	try {
-		await fs.writeFile(lockPath, '', 'utf-8');
+		await writeLockFile(lockPath, '');
 		const old = new Date(Date.now() - 60_000);
 		await fs.utimes(lockPath, old, old);
 		const runtime = createBackendRuntime();
@@ -162,7 +167,7 @@ test('an old lock with unrecognized JSON metadata remains an advisory conflict',
 	const fixture = await createTempBackendProject();
 	const lockPath = lockPathFor(fixture.rootDir);
 	try {
-		await fs.writeFile(lockPath, JSON.stringify({ schemaVersion: 99 }), 'utf-8');
+		await writeLockFile(lockPath, JSON.stringify({ schemaVersion: 99 }));
 		const old = new Date(Date.now() - 60_000);
 		await fs.utimes(lockPath, old, old);
 		const opened = await createBackendRuntime().openSession({ projectPath: fixture.rootDir });
@@ -219,7 +224,8 @@ test('a live foreign PID keeps its lock without spawning OS probes', async (t) =
 		hostname: os.hostname(),
 		token: 'live-foreign',
 	});
-	await fs.writeFile(lockPath, record);
+	await writeLockFile(lockPath, record);
+	t.teardown(() => fs.rm(lockPath, { force: true }));
 	await t.throwsAsync(base.acquireSessionLock(lockPath), { code: 'EEXIST' });
 	t.is(await fs.readFile(lockPath, 'utf8'), record);
 });
@@ -229,7 +235,7 @@ test('concurrent stale-lock contenders publish exactly one owner without creatin
 	t.teardown(() => fixture.cleanup());
 	const base = createNodeBackendFileSystem();
 	const lockPath = base.getSessionLockPath!(fixture.rootDir);
-	await fs.writeFile(lockPath, '');
+	await writeLockFile(lockPath, '');
 	const old = new Date(Date.now() - 60_000);
 	await fs.utimes(lockPath, old, old);
 	const results = await Promise.allSettled(Array.from({ length: 8 }, () => base.acquireSessionLock(lockPath)));
@@ -249,7 +255,7 @@ test('independent Node processes racing a stale lock cannot both acquire it', as
 	const fixture = await createTempBackendProject();
 	t.teardown(() => fixture.cleanup());
 	const lockPath = lockPathFor(fixture.rootDir);
-	await fs.writeFile(lockPath, '');
+	await writeLockFile(lockPath, '');
 	const old = new Date(Date.now() - 60_000);
 	await fs.utimes(lockPath, old, old);
 	const entry = new URL('../src/node.ts', import.meta.url).href;
@@ -363,4 +369,245 @@ test.serial('Windows sharing violations against a live foreign lock surface as a
 	}
 	await held.release();
 	await t.throwsAsync(fs.stat(lockPath), { code: 'ENOENT' });
+});
+
+test('default user-local lock strategy leaves project parent directory clean and supports read-only parent directories', async (t) => {
+	const container = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-lock-parent-')));
+	const projectDir = path.join(container, 'MyGameUI');
+	await fs.mkdir(projectDir, { recursive: true });
+	const fixture = await createTempBackendProject();
+	t.teardown(async () => {
+		if (process.platform !== 'win32') await fs.chmod(container, 0o755).catch(() => undefined);
+		await fs.rm(lockPathFor(projectDir), { force: true });
+		await fs.rm(container, { recursive: true, force: true });
+		await fixture.cleanup();
+	});
+	await fs.cp(fixture.rootDir, projectDir, { recursive: true });
+	const beforeEntries = (await fs.readdir(container)).sort();
+
+	if (process.platform !== 'win32') {
+		await fs.chmod(container, 0o555);
+	}
+
+	const runtime = createNodeBackendRuntime();
+	const opened = await runtime.openSession({ projectPath: projectDir });
+	t.true(opened.ok);
+	if (!opened.ok) return;
+
+	const duringEntries = (await fs.readdir(container)).sort();
+	t.deepEqual(duringEntries, beforeEntries);
+
+	const lockPath = lockPathFor(projectDir);
+	t.not(path.dirname(lockPath), container);
+	t.regex(path.basename(lockPath), /^[0-9a-f]{24}\.lock$/);
+	t.true((await fs.stat(lockPath)).isFile());
+
+	t.true((await runtime.closeSession({ sessionId: opened.data.sessionId })).ok);
+	await t.throwsAsync(fs.stat(lockPath), { code: 'ENOENT' });
+	t.deepEqual((await fs.readdir(container)).sort(), beforeEntries);
+});
+
+test('default user-local locks enforce cross-process mutual exclusion across path variants', async (t) => {
+	t.timeout(30_000);
+	const fixture = await createTempBackendProject();
+	t.teardown(() => fixture.cleanup());
+	const entry = new URL('../src/node.ts', import.meta.url).href;
+	const holderPath =
+		process.platform === 'win32'
+			? fixture.rootDir.replace(/([a-z]):/i, (match) =>
+					match === match.toUpperCase() ? match.toLowerCase() : match.toUpperCase(),
+				)
+			: fixture.rootDir;
+	const script = `
+		import { createNodeBackendRuntime } from ${JSON.stringify(entry)};
+		const runtime = createNodeBackendRuntime();
+		const opened = await runtime.openSession({ projectPath: ${JSON.stringify(holderPath)} });
+		process.send(opened);
+		if (opened.ok) {
+			process.once('message', async () => {
+				await runtime.closeSession({ sessionId: opened.data.sessionId });
+				process.exit(0);
+			});
+		} else {
+			process.exit(1);
+		}
+	`;
+	const child = spawn(process.execPath, ['--import', 'tsx/esm', '--input-type=module', '-e', script], {
+		stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
+		windowsHide: true,
+	});
+	t.teardown(() => {
+		child.kill();
+	});
+	const [openedByChild] = (await once(child, 'message')) as [{ ok: boolean }];
+	t.true(openedByChild.ok);
+
+	const peerRuntime = createNodeBackendRuntime();
+	const peerPath = process.platform === 'win32' ? fixture.rootDir.toLowerCase() : fixture.rootDir;
+	const conflict = await peerRuntime.openSession({ projectPath: peerPath });
+	t.false(conflict.ok);
+	if (!conflict.ok) {
+		t.like(conflict.error, { code: 'lock_conflict', kind: 'advisory_lock_conflict' });
+	}
+
+	const exited = once(child, 'exit');
+	child.send('close');
+	await exited;
+
+	const reopened = await peerRuntime.openSession({ projectPath: peerPath });
+	t.true(reopened.ok);
+	if (reopened.ok) await peerRuntime.closeSession({ sessionId: reopened.data.sessionId });
+});
+
+test.serial(
+	'lockStrategy, lockDir, and OPENFAIRYGUI_LOCK_DIR control lock placement with strict precedence',
+	async (t) => {
+		const fixture = await createTempBackendProject();
+		const customLockDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-custom-locks-'));
+		const nestedLockDir = path.join(customLockDir, 'nested', 'dir');
+		const envLockDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-env-locks-'));
+		const previousEnv = process.env.OPENFAIRYGUI_LOCK_DIR;
+		t.teardown(async () => {
+			if (previousEnv === undefined) delete process.env.OPENFAIRYGUI_LOCK_DIR;
+			else process.env.OPENFAIRYGUI_LOCK_DIR = previousEnv;
+			await fs.rm(customLockDir, { recursive: true, force: true });
+			await fs.rm(envLockDir, { recursive: true, force: true });
+			await fixture.cleanup();
+		});
+
+		process.env.OPENFAIRYGUI_LOCK_DIR = envLockDir;
+
+		// 1. OPENFAIRYGUI_LOCK_DIR overrides the default user-local directory.
+		const envRuntime = createNodeBackendRuntime();
+		const envLockPath = createNodeBackendFileSystem().getSessionLockPath!(fixture.rootDir);
+		t.is(path.dirname(envLockPath), path.resolve(envLockDir));
+		const envOpened = await envRuntime.openSession({ projectPath: fixture.rootDir });
+		t.true(envOpened.ok);
+		if (!envOpened.ok) return;
+		t.true((await fs.stat(envLockPath)).isFile());
+		t.true((await envRuntime.closeSession({ sessionId: envOpened.data.sessionId })).ok);
+
+		// 2. Explicit beside-project opt-in places the lock beside the project even when OPENFAIRYGUI_LOCK_DIR is set.
+		const besideFs = createNodeBackendFileSystem({ lockStrategy: 'beside-project' });
+		const besideLockPath = besideFs.getSessionLockPath!(fixture.rootDir);
+		t.is(
+			besideLockPath,
+			path.join(path.dirname(fixture.rootDir), `.${path.basename(fixture.rootDir)}.openfairygui.backend.lock`),
+		);
+		const besideRuntime = createNodeBackendRuntime({ lockStrategy: 'beside-project' });
+		const besideOpened = await besideRuntime.openSession({ projectPath: fixture.rootDir });
+		t.true(besideOpened.ok);
+		if (!besideOpened.ok) return;
+		t.true((await fs.stat(besideLockPath)).isFile());
+		t.true((await besideRuntime.closeSession({ sessionId: besideOpened.data.sessionId })).ok);
+		await t.throwsAsync(fs.stat(besideLockPath), { code: 'ENOENT' });
+
+		// 3. Explicit lockDir takes highest precedence and creates missing directories automatically.
+		const customRuntime = createNodeBackendRuntime({ lockStrategy: 'beside-project', lockDir: nestedLockDir });
+		const customLockPath = createNodeBackendFileSystem({ lockDir: nestedLockDir }).getSessionLockPath!(
+			fixture.rootDir,
+		);
+		t.is(path.dirname(customLockPath), path.resolve(nestedLockDir));
+		const customOpened = await customRuntime.openSession({ projectPath: fixture.rootDir });
+		t.true(customOpened.ok);
+		if (!customOpened.ok) return;
+		t.true((await fs.stat(customLockPath)).isFile());
+		t.true((await customRuntime.closeSession({ sessionId: customOpened.data.sessionId })).ok);
+		await t.throwsAsync(fs.stat(customLockPath), { code: 'ENOENT' });
+
+		// 4. Invalid lock configuration fails eagerly.
+		t.throws(() => createNodeBackendFileSystem({ lockStrategy: 'invalid' as never }), { instanceOf: RangeError });
+		t.throws(() => createNodeBackendFileSystem({ lockDir: '   ' }), { instanceOf: RangeError });
+		t.throws(() => createNodeBackendRuntime({ lockStrategy: 'invalid' as never }), { instanceOf: RangeError });
+	},
+);
+
+test('resolveDefaultNodeSessionLockDir resolves OS-appropriate per-user lock directories', (t) => {
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'win32',
+			env: { LOCALAPPDATA: 'C:\\Users\\alice\\AppData\\Local' },
+			homedir: 'C:\\Users\\alice',
+			tmpdir: 'C:\\Temp',
+		}),
+		'C:\\Users\\alice\\AppData\\Local\\openfairygui\\locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'win32',
+			env: {},
+			homedir: 'C:\\Users\\alice',
+			tmpdir: 'C:\\Temp',
+		}),
+		'C:\\Users\\alice\\AppData\\Local\\openfairygui\\locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'win32',
+			env: {},
+			homedir: '',
+			tmpdir: 'C:\\Temp',
+		}),
+		'C:\\Temp\\openfairygui-locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'darwin',
+			env: {},
+			homedir: '/Users/alice',
+			tmpdir: '/tmp',
+			uid: 501,
+		}),
+		'/Users/alice/Library/Caches/openfairygui/locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'darwin',
+			env: {},
+			homedir: '',
+			tmpdir: '/tmp',
+			uid: 501,
+		}),
+		'/tmp/openfairygui-locks-501',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'linux',
+			env: { XDG_STATE_HOME: '/home/alice/.state' },
+			homedir: '/home/alice',
+			tmpdir: '/tmp',
+			uid: 1000,
+		}),
+		'/home/alice/.state/openfairygui/locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'linux',
+			env: {},
+			homedir: '/home/alice',
+			tmpdir: '/tmp',
+			uid: 1000,
+		}),
+		'/home/alice/.local/state/openfairygui/locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'linux',
+			env: { XDG_RUNTIME_DIR: '/run/user/1000' },
+			homedir: '',
+			tmpdir: '/tmp',
+			uid: 1000,
+		}),
+		'/run/user/1000/openfairygui/locks',
+	);
+	t.is(
+		resolveDefaultNodeSessionLockDir({
+			platform: 'linux',
+			env: {},
+			homedir: '',
+			tmpdir: '/tmp',
+			uid: null,
+		}),
+		'/tmp/openfairygui-locks',
+	);
 });

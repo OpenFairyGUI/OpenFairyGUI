@@ -14,7 +14,7 @@ import {
 import { NodeIO } from '@openfairygui/core/node';
 import { createUamDisplayNodeBase } from '@openfairygui/test-utils';
 import { type BackendRuntime, disposeBackendRuntime } from '../src/index.js';
-import { createNodeBackendRuntime } from '../src/node.js';
+import { createNodeBackendFileSystem, createNodeBackendRuntime } from '../src/node.js';
 import { createBackendFixtureProject } from './helpers.js';
 
 function createBackendInspectorProject(): UamProject {
@@ -109,6 +109,7 @@ test('BackendRuntime browser-safe session supports Issue #187 transactions, quer
 	const runtime: BackendRuntime = createNodeBackendRuntime({ allowedProjectRoots: [dir] });
 	t.teardown(async () => {
 		await disposeBackendRuntime(runtime);
+		await fs.rm(createNodeBackendFileSystem().getSessionLockPath!(dir), { force: true });
 		await fs.rm(path.join(path.dirname(dir), `.${path.basename(dir)}.openfairygui.backend.lock`), { force: true });
 		await fs.rm(path.join(path.dirname(dir), `.${path.basename(dir)}.openfairygui.backend.lock.coordination`), {
 			recursive: true,

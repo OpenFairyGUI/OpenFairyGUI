@@ -5,7 +5,11 @@ import { writeProjectFromUam } from '@openfairygui/core';
 import { NodeIO } from '@openfairygui/core/node';
 import { createMinimalUamProject } from '@openfairygui/test-utils';
 import type { BackendFileSystem, BackendRuntime } from '../src/index.js';
-import { createNodeBackendFileSystem, createNodeBackendRuntime } from '../src/node.js';
+import {
+	createNodeBackendFileSystem,
+	createNodeBackendRuntime,
+	type CreateNodeBackendRuntimeOptions,
+} from '../src/node.js';
 
 export function createBackendFixtureProject() {
 	return createMinimalUamProject('backend-p0');
@@ -22,6 +26,8 @@ export async function createTempBackendProject() {
 		rootDir: tmpDir,
 		fairyPath,
 		async cleanup(): Promise<void> {
+			const defaultLockPath = createNodeBackendFileSystem().getSessionLockPath!(tmpDir);
+			await fs.rm(defaultLockPath, { force: true });
 			await fs.rm(path.join(path.dirname(tmpDir), `.${path.basename(tmpDir)}.openfairygui.backend.lock`), {
 				force: true,
 			});
@@ -56,8 +62,6 @@ export function createFailingFileSystem(shouldFail: (filePath: string) => boolea
 	};
 }
 
-export function createBackendRuntime(
-	options: { fileSystem?: BackendFileSystem; allowedProjectRoots?: readonly string[] } = {},
-): BackendRuntime {
+export function createBackendRuntime(options: CreateNodeBackendRuntimeOptions = {}): BackendRuntime {
 	return createNodeBackendRuntime(options);
 }

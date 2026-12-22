@@ -1,18 +1,42 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { acquireNodeSessionLock } from './node-session-lock.js';
+import {
+	acquireNodeSessionLock,
+	resolveNodeSessionLockConfig,
+	resolveNodeSessionLockPath,
+	type NodeBackendFileSystemOptions,
+	type NodeSessionLockStrategy,
+} from './node-session-lock.js';
 import { resolveFairyPath } from './path-policy.js';
 import {
 	BackendRuntime,
+	createBackendSessionCheckpoint,
+	discardBackendSessionCheckpoint,
 	disposeBackendRuntime,
+	listBackendSessionCheckpoints,
+	listBackendSessions,
 	ProjectWriteTransactionError,
+	restoreBackendSessionCheckpoint,
+	revertBackendSession,
 	type BackendFileStat,
 	type BackendFileSystem,
 	type BackendHostAdapter,
 	type BackendRuntimeOptions,
 	type ProjectWriteTransactionResult,
 } from './runtime.js';
+import {
+	materializeSessionDocument,
+	publishBackendSession,
+	type MaterializedSessionDocument,
+	type MaterializeSessionDocumentInput,
+	type MaterializeSessionDocumentResult,
+	type PublishBackendSessionFailedError,
+	type PublishBackendSessionOptions,
+	type PublishBackendSessionResponse,
+	type PublishBackendSessionResult,
+	type SessionDocumentCaptureFailure,
+} from './node-session-publish.js';
 
 async function canonicalEntryName(parent: string, name: string): Promise<string> {
 	const variant = name === name.toLowerCase() ? name.toUpperCase() : name.toLowerCase();
@@ -288,7 +312,8 @@ async function runNodeProjectWriteTransaction(
 	return { retainedBackupPaths };
 }
 
-export function createNodeBackendFileSystem(): BackendFileSystem {
+export function createNodeBackendFileSystem(options: NodeBackendFileSystemOptions = {}): BackendFileSystem {
+	const lockConfig = resolveNodeSessionLockConfig(options);
 	return {
 		stat(filePath: string): Promise<BackendFileStat> {
 			return fs.stat(filePath);
@@ -320,10 +345,7 @@ export function createNodeBackendFileSystem(): BackendFileSystem {
 		caseSensitivePaths: true,
 		validateProjectRoot: (root) => assertNoSymlinks(root, true),
 		getSessionLockPath(canonicalProjectPath: string): string {
-			return path.join(
-				path.dirname(canonicalProjectPath),
-				`.${path.basename(canonicalProjectPath)}.openfairygui.backend.lock`,
-			);
+			return resolveNodeSessionLockPath(canonicalProjectPath, lockConfig);
 		},
 		runProjectWriteTransaction: runNodeProjectWriteTransaction,
 		acquireSessionLock: acquireNodeSessionLock,
@@ -355,11 +377,20 @@ export function createNodeBackendHostAdapter(): BackendHostAdapter {
 	};
 }
 
-export function createNodeBackendRuntime(options: BackendRuntimeOptions = {}): BackendRuntime {
+export interface CreateNodeBackendRuntimeOptions extends BackendRuntimeOptions, NodeBackendFileSystemOptions {}
+
+export function createNodeBackendRuntime(options: CreateNodeBackendRuntimeOptions = {}): BackendRuntime {
+	const { lockStrategy, lockDir, ...runtimeOptions } = options;
+	const fileSystem =
+		runtimeOptions.fileSystem ??
+		createNodeBackendFileSystem({
+			...(lockStrategy !== undefined ? { lockStrategy } : {}),
+			...(lockDir !== undefined ? { lockDir } : {}),
+		});
 	return new BackendRuntime({
-		...options,
-		fileSystem: options.fileSystem ?? createNodeBackendFileSystem(),
-		host: options.host ?? createNodeBackendHostAdapter(),
+		...runtimeOptions,
+		fileSystem,
+		host: runtimeOptions.host ?? createNodeBackendHostAdapter(),
 	});
 }
 
@@ -368,9 +399,43 @@ export type {
 	BackendFileSystem,
 	BackendHostAdapter,
 	BackendRuntimeOptions,
+	BackendSessionCheckpointSnapshot,
+	BackendSessionEvent,
+	BackendSessionEventKind,
 	BackendSessionLock,
+	CheckpointDisabledError,
+	CheckpointNotFoundError,
+	CreateBackendSessionCheckpointInput,
+	DiscardBackendSessionCheckpointInput,
+	ListBackendSessionCheckpointsInput,
+	RestoreBackendSessionCheckpointInput,
+	RevertBackendSessionInput,
+	SessionDirtyError,
 } from './runtime.js';
-export { BackendRuntime, disposeBackendRuntime };
+export type {
+	MaterializedSessionDocument,
+	MaterializeSessionDocumentInput,
+	MaterializeSessionDocumentResult,
+	NodeBackendFileSystemOptions,
+	NodeSessionLockStrategy,
+	PublishBackendSessionFailedError,
+	PublishBackendSessionOptions,
+	PublishBackendSessionResponse,
+	PublishBackendSessionResult,
+	SessionDocumentCaptureFailure,
+};
+export {
+	BackendRuntime,
+	createBackendSessionCheckpoint,
+	discardBackendSessionCheckpoint,
+	disposeBackendRuntime,
+	listBackendSessionCheckpoints,
+	listBackendSessions,
+	materializeSessionDocument,
+	publishBackendSession,
+	restoreBackendSessionCheckpoint,
+	revertBackendSession,
+};
 
 /** Resolve a CLI/SDK project input using the same rules as Node sessions. */
 export function resolveNodeFairyPath(input: string): Promise<string> {
