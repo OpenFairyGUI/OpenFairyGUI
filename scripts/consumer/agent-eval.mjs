@@ -54,7 +54,11 @@ const lines = (file) =>
 async function serve(config) {
 	if (config.task.lane === 'artifact') return serveArtifact(config);
 	const record = (entry) => appendFileSync(config.trace, `${JSON.stringify({ at: Date.now(), ...entry })}\n`);
-	const fileSystem = scopedFileSystem(createNodeBackendFileSystem(), config.workspace, record);
+	const fileSystem = scopedFileSystem(
+		createNodeBackendFileSystem({ lockStrategy: 'beside-project' }),
+		config.workspace,
+		record,
+	);
 	const runtime = createNodeBackendRuntime({ allowedProjectRoots: [path.dirname(config.projectPath)], fileSystem });
 	const server = createOpenFairyGuiMcpServer({ runtime });
 	const { StdioServerTransport } = await sdk('server/stdio');
@@ -694,7 +698,10 @@ async function runCase(task, options) {
 	try {
 		// Some clients terminate stdio hosts without EOF. Reopen through the real lock API to
 		// recover only a dead host's lock; a still-live owner is an infrastructure failure.
-		const cleanup = createNodeBackendRuntime({ allowedProjectRoots: [path.dirname(projectPath)] });
+		const cleanup = createNodeBackendRuntime({
+			allowedProjectRoots: [path.dirname(projectPath)],
+			lockStrategy: 'beside-project',
+		});
 		const opened = data(await cleanup.openSession({ projectPath }));
 		data(await cleanup.closeSession({ sessionId: opened.sessionId }));
 	} catch (failure) {
