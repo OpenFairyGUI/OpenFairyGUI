@@ -2,11 +2,19 @@ import test from 'ava';
 import path from 'node:path';
 import fs from 'node:fs/promises';
 import os from 'node:os';
-import { Document, ProjectType } from '@openfairygui/core';
+import { Document, PROJECT_TYPE_DESCRIPTORS, ProjectType } from '@openfairygui/core';
 import { NodeIO } from '@openfairygui/core/node';
 import { getFixturePath, getFixtureProjectPath } from '@openfairygui/test-utils';
 import sharpImplementation from 'sharp';
-import { publish, resolvePublishOptions, type AtlasRasterBackend, type RootProjectSettings } from '../src/index.js';
+import {
+	PUBLISH_TARGET_PROFILES,
+	assertPublishableTargetProfile,
+	getPublishTargetProfile,
+	publish,
+	resolvePublishOptions,
+	type AtlasRasterBackend,
+	type RootProjectSettings,
+} from '../src/index.js';
 import { publishNode, restoreNode } from '../src/node.js';
 import { resolvePublishAtlasRuntimeOptions } from '../src/publish.js';
 import { preparePackagePublishContext } from '../src/publish/package-context.js';
@@ -66,6 +74,15 @@ const UNITY_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-unity', 'UIProject/
 const UNITY_BRANCH_LOADER_FAIRY = getFixtureProjectPath('FairyGUI-Experiments');
 const LAYABOX_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-layabox', 'demo/UIProject/FairyGUI-layabox-demo.fairy');
 const LAYABOX_RELEASE_DIR = getFixturePath('FairyGUI-layabox', 'demo', 'assets', 'resources', 'ui');
+const COCOS_CREATOR_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-cocoscreator',
+	'demo/UIProject/FairyGUI-cocoscreator-demo.fairy',
+);
+const COCOS_CREATOR_RELEASE_DIR = getFixturePath('FairyGUI-cocoscreator', 'demo', 'assets', 'resources', 'UI');
+const THREEJS_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-threejs', 'test/UIProject/FairyGUI-threejs-test.fairy');
+const THREEJS_RELEASE_DIR = getFixturePath('FairyGUI-threejs', 'test', 'assets', 'UI');
+const EGRET_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-egret', 'demo/UIProject/FairyGUI-egret-demo.fairy');
+const EGRET_RELEASE_DIR = getFixturePath('FairyGUI-egret', 'demo', 'resource', 'assets', 'UI');
 
 test('publish context computes target filenames without replacing source metadata', async (t) => {
 	const doc = new Document();
@@ -1345,16 +1362,52 @@ test('resolvePublishOptions: Cocos Creator respects explicit fileExtension overr
 	t.false(resolved.compressed, 'file extension overrides do not re-enable unsupported compression');
 });
 
-test('resolvePublishOptions: Unity and Cocos Creator reject explicit compression', (t) => {
-	for (const projectType of [0, 3]) {
+test('resolvePublishOptions: Unity, Cocos Creator, and ThreeJS reject explicit compression', (t) => {
+	for (const projectType of [ProjectType.Unity, ProjectType.CocosCreator, ProjectType.ThreeJS]) {
 		const doc = new Document();
 		doc.getRoot().setProjectType(projectType);
 		const error = t.throws(() => resolvePublishOptions(doc, { compressed: true }));
 		t.regex(error?.message ?? '', /does not support compressed package data/);
 	}
+
+	const threeDoc = new Document();
+	threeDoc.getRoot().setProjectType(ProjectType.ThreeJS);
+	threeDoc.getRoot().setSettings({
+		publish: {
+			compressDesc: true,
+			atlasSetting: {
+				allowRotation: true,
+			},
+		},
+	} as RootProjectSettings);
+	const resolvedThree = resolvePublishOptions(threeDoc, { atlas: { allowRotation: true } });
+	t.is(resolvedThree.fileExtension, 'fui', 'ThreeJS defaults to .fui');
+	t.false(resolvedThree.compressed, 'ThreeJS ignores persisted compression unsupported by its runtime');
+	t.false(resolvedThree.atlas.allowRotation, 'ThreeJS disables atlas rotation due to pinned runtime UV bug');
+	t.is(resolvePublishOptions(threeDoc, { fileExtension: 'bin' }).fileExtension, 'bin');
 });
 
-test('resolvePublishAtlasRuntimeOptions: ext-coupled atlas toggles stay explicit', (t) => {
+test('resolvePublishAtlasRuntimeOptions: profile-driven and legacy extension-based toggles stay explicit', (t) => {
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.Unity), {
+		preserveInputOrderOnTie: false,
+		directSingleImageOutput: true,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.LayaBox), {
+		preserveInputOrderOnTie: true,
+		directSingleImageOutput: false,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.CocosCreator), {
+		preserveInputOrderOnTie: false,
+		directSingleImageOutput: false,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.ThreeJS), {
+		preserveInputOrderOnTie: true,
+		directSingleImageOutput: true,
+	});
+	t.deepEqual(resolvePublishAtlasRuntimeOptions(ProjectType.Egret), {
+		preserveInputOrderOnTie: true,
+		directSingleImageOutput: false,
+	});
 	t.deepEqual(resolvePublishAtlasRuntimeOptions('fui'), {
 		preserveInputOrderOnTie: true,
 		directSingleImageOutput: false,
@@ -3210,5 +3263,618 @@ test('resolvePublishOptions and publishNode support includeHighResolution overri
 	} finally {
 		await fs.rm(outZero, { recursive: true, force: true });
 		await fs.rm(outTwoX, { recursive: true, force: true });
+	}
+});
+
+test('PUBLISH_TARGET_PROFILES covers all 18 ProjectType values and fails closed for project-I/O-only types', async (t) => {
+	t.is(PUBLISH_TARGET_PROFILES.length, PROJECT_TYPE_DESCRIPTORS.length);
+	for (const descriptor of PROJECT_TYPE_DESCRIPTORS) {
+		const profile = getPublishTargetProfile(descriptor.id);
+		t.is(profile.projectType, descriptor.id);
+	}
+	t.throws(() => getPublishTargetProfile(999), { message: /Unsupported project type/u });
+
+	for (const legacyType of [ProjectType.Flash, ProjectType.Starling, ProjectType.Haxe]) {
+		const profile = getPublishTargetProfile(legacyType);
+		t.is(profile.supportTier, 'project-io-only');
+		t.false(profile.browserPublishable);
+		t.throws(() => assertPublishableTargetProfile(legacyType), { message: /project I\/O only/u });
+
+		const doc = new Document();
+		doc.getRoot().setProjectType(legacyType);
+		const pkg = doc.createPackage('LegacyPkg').setId('legacypk');
+		pkg.addResource(doc.createComponent('Main').setId('main0001').setExported(true));
+
+		t.throws(() => resolvePublishOptions(doc), { message: /project I\/O only/u });
+
+		let writes = 0;
+		let hookCalls = 0;
+		await t.throwsAsync(
+			doc.transform(
+				publish({
+					output: 'out',
+					fs: {
+						join: (...parts) => parts.join('/'),
+						async mkdir() {
+							writes++;
+						},
+						async writeFileRaw() {
+							writes++;
+						},
+					},
+					plugins: [
+						{
+							name: 'probe',
+							plugin: {
+								onPublishStart() {
+									hookCalls++;
+								},
+							},
+						},
+					],
+				}),
+			),
+			{ message: /project I\/O only/u },
+		);
+		t.is(writes, 0, 'fail-closed legacy publish creates no output');
+		t.is(hookCalls, 0, 'fail-closed legacy publish aborts before hooks');
+	}
+});
+
+test('publish: targetProjectType override publishes CocosCreator binary without mutating Document root', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-target-override-'));
+	const assetsDir = path.join(tmpDir, 'assets');
+	const outDir = path.join(tmpDir, 'release');
+	try {
+		await fs.mkdir(path.join(assetsDir, 'Demo'), { recursive: true });
+		const cardPng = await sharp({
+			create: { width: 40, height: 12, channels: 4, background: { r: 30, g: 120, b: 220, alpha: 1 } },
+		})
+			.png()
+			.toBuffer();
+		await fs.writeFile(path.join(assetsDir, 'Demo', 'card.png'), cardPng);
+
+		const doc = new Document();
+		doc.getRoot()
+			.setProjectType(ProjectType.Unity)
+			.setSettings({
+				publish: {
+					fileExtension: 'bytes',
+					atlasSetting: { allowRotation: true, maxSize: 128, trimImage: false },
+				},
+			} as RootProjectSettings);
+		const pkg = doc.createPackage('Demo').setId('demo0001');
+		pkg.addResource(
+			doc.createImageResource('card').setId('card01').setPath('/').setFileName('card.png').setExported(true),
+		);
+
+		await publishNode({
+			document: doc,
+			output: outDir,
+			assetsPath: assetsDir,
+			targetProjectType: ProjectType.CocosCreator,
+			codeGeneration: false,
+			allowProjectPlugins: false,
+		});
+
+		t.is(doc.getRoot().getProjectType(), ProjectType.Unity, 'Document projectType remains Unity');
+		const outputFiles = (await fs.readdir(outDir)).sort();
+		t.true(outputFiles.includes('Demo.bin'), 'CocosCreator target emits Demo.bin instead of Demo_fui.bytes');
+		t.false(outputFiles.includes('Demo_fui.bytes'));
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: official FairyGUI-cocoscreator sample matches reference .bin release layout, binary semantics, and fairygui-cc codegen', async (t) => {
+	t.is(getPublishTargetProfile(ProjectType.CocosCreator).supportTier, 'tier1');
+
+	const io = new NodeIO();
+	const doc = await io.readProject(COCOS_CREATOR_EXAMPLES_FAIRY);
+	t.is(doc.getRoot().getProjectType(), ProjectType.CocosCreator);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-cocoscreator-tier1-'));
+	const releaseDir = path.join(tmpDir, 'release');
+	const codeDir = path.join(tmpDir, 'generated');
+	const basePath = path.join(path.dirname(COCOS_CREATOR_EXAMPLES_FAIRY), 'assets');
+	const referenceNames = await readReferenceReleaseNames(COCOS_CREATOR_RELEASE_DIR);
+
+	try {
+		const bagPkg = doc.getRoot().getPackage('Bag');
+		t.truthy(bagPkg);
+		bagPkg!.setGenCode(true);
+		const currentSettings = doc.getRoot().getSettings() as RootProjectSettings;
+		doc.getRoot().setSettings({
+			...currentSettings,
+			publish: {
+				...(currentSettings.publish ?? {}),
+				codeGeneration: {
+					...(currentSettings.publish?.codeGeneration ?? {}),
+					allowGenCode: true,
+					codePath: codeDir,
+				},
+			},
+		});
+
+		await fs.mkdir(path.join(codeDir, 'Bag'), { recursive: true });
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.ts'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\nexport {};\n',
+			'utf8',
+		);
+		await fs.writeFile(path.join(codeDir, 'Bag', 'Handwritten.ts'), 'export const keep = true;\n', 'utf8');
+
+		await publishNode({
+			document: doc,
+			output: releaseDir,
+			assetsPath: basePath,
+			allowProjectPlugins: false,
+		});
+
+		const outputNames = (await fs.readdir(releaseDir)).sort();
+		t.deepEqual(
+			outputNames,
+			referenceNames,
+			'CocosCreator publish matches the pinned official reference release layout exactly',
+		);
+		t.false(outputNames.some((name) => /_fui\.bytes$/i.test(name)));
+
+		// Verify loose audio bytes match official reference artifacts.
+		for (const audioFile of ['Basics_gojg7u.wav', 'Basics_o4lt7w.wav', 'Transition_lvxrs.mp3']) {
+			const emittedBytes = await fs.readFile(path.join(releaseDir, audioFile));
+			const refBytes = await fs.readFile(path.join(COCOS_CREATOR_RELEASE_DIR, audioFile));
+			t.deepEqual(emittedBytes, refBytes, `loose audio matches reference: ${audioFile}`);
+		}
+
+		// Compare every published .bin package semantically against the official reference .bin.
+		const binFiles = referenceNames.filter((name) => name.endsWith('.bin'));
+		t.is(binFiles.length, 16);
+		let rotatedSpriteCount = 0;
+
+		for (const binFile of binFiles) {
+			const emittedRaw = await fs.readFile(path.join(releaseDir, binFile));
+			const refRaw = await fs.readFile(path.join(COCOS_CREATOR_RELEASE_DIR, binFile));
+			const emittedParsed = parsePackageBinary(
+				new Uint8Array(emittedRaw.buffer, emittedRaw.byteOffset, emittedRaw.byteLength),
+			);
+			const refParsed = parsePackageBinary(new Uint8Array(refRaw.buffer, refRaw.byteOffset, refRaw.byteLength));
+
+			t.is(emittedRaw[8], 0, `${binFile}: CocosCreator binary header compressed flag must be 0`);
+			t.is(refRaw[8], 0, `${binFile}: reference CocosCreator binary header compressed flag is 0`);
+
+			const nonAtlasSummary = (parsed: ReturnType<typeof parsePackageBinary>) =>
+				parsed.items
+					.filter((item) => item.type !== 4)
+					.map((item) => ({
+						id: item.id,
+						type: item.type,
+						file: item.file,
+					}))
+					.sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+			t.deepEqual(
+				nonAtlasSummary(emittedParsed),
+				nonAtlasSummary(refParsed),
+				`${binFile}: non-atlas package items match official reference`,
+			);
+
+			const emittedDoc = await io.readBinary(path.join(releaseDir, binFile));
+			const refDoc = await io.readBinary(path.join(COCOS_CREATOR_RELEASE_DIR, binFile));
+			const emittedPkg = emittedDoc.getRoot().listPackages()[0]!;
+			const refPkg = refDoc.getRoot().listPackages()[0]!;
+			t.is(emittedPkg.getId(), refPkg.getId(), `${binFile}: package ID matches`);
+			t.is(emittedPkg.getName(), refPkg.getName(), `${binFile}: package name matches`);
+			t.deepEqual(
+				emittedPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				refPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				`${binFile}: dependencies match`,
+			);
+			for (const atlasNode of emittedPkg.listAtlases()) {
+				for (const sprite of atlasNode.listSprites()) {
+					if (!sprite.getRotated()) continue;
+					rotatedSpriteCount += 1;
+					const img = emittedPkg
+						.listImageResources()
+						.find((candidate) => candidate.getId() === sprite.getItemId());
+					if (img) {
+						t.true(
+							sprite.getRectWidth() <= sprite.getOriginalWidth() &&
+								sprite.getRectHeight() <= sprite.getOriginalHeight(),
+							`${binFile}/${sprite.getItemId()}: rotationDir=1 keeps unrotated image sprite bounds within original dimensions`,
+						);
+					}
+				}
+			}
+		}
+
+		t.true(rotatedSpriteCount > 0, 'official CocosCreator demo exercises rotated sprites (allowRotation=true)');
+
+		// Verify HitTest.bin: BinaryReader decodes all 3 pixel hit-test masks from the official reference
+		// (whose legacy button1..3.xml still carry pre-3.0 `forHitTest="true"`), while formal `<component hitTest="..."/>`
+		// on button4 matches the official reference identically.
+		const emittedHitTest = await io.readBinary(path.join(releaseDir, 'HitTest.bin'));
+		const refHitTest = await io.readBinary(path.join(COCOS_CREATOR_RELEASE_DIR, 'HitTest.bin'));
+		const countPixelHitTests = (binaryDoc: Document) =>
+			binaryDoc
+				.getRoot()
+				.listPackages()[0]!
+				.listImageResources()
+				.filter((image) => Boolean(image.getPixelHitTestData())).length;
+		t.is(countPixelHitTests(refHitTest), 3, 'BinaryReader decodes all 3 official reference pixel hit-test masks');
+		const emittedButton4 = emittedHitTest
+			.getRoot()
+			.listPackages()[0]!
+			.listComponents()
+			.find((comp) => comp.getId() === 'blfwi');
+		const refButton4 = refHitTest
+			.getRoot()
+			.listPackages()[0]!
+			.listComponents()
+			.find((comp) => comp.getId() === 'blfwi');
+		t.truthy(emittedButton4?.getHitTest());
+		t.is(emittedButton4?.getHitTest(), refButton4?.getHitTest(), 'HitTest.bin button4 hitTest matches reference');
+
+		// Verify fairygui-cc TypeScript codegen & stale-file cleanup on Bag package.
+		const generatedBagFiles = (await fs.readdir(path.join(codeDir, 'Bag'))).sort();
+		t.false(generatedBagFiles.includes('StaleGenerated.ts'), 'marked stale generated TS file was removed');
+		t.true(generatedBagFiles.includes('Handwritten.ts'), 'unmarked user TS file was preserved');
+		t.true(generatedBagFiles.includes('BagBinder.ts'));
+		const binderContent = await fs.readFile(path.join(codeDir, 'Bag', 'BagBinder.ts'), 'utf8');
+		t.true(binderContent.includes('import * as fgui from "fairygui-cc";'));
+		t.true(binderContent.includes('fgui.UIObjectFactory.setExtension('));
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: official FairyGUI-threejs sample matches reference .fui release layout, binary semantics, and fairygui-three codegen', async (t) => {
+	const profile = getPublishTargetProfile(ProjectType.ThreeJS);
+	t.is(profile.supportTier, 'tier1');
+	t.is(profile.binary.defaultExtension, 'fui');
+	t.is(profile.binary.compression, 'forbidden');
+	t.false(profile.atlas.allowRotation);
+	t.true(profile.browserPublishable);
+
+	const io = new NodeIO();
+	const doc = await io.readProject(THREEJS_EXAMPLES_FAIRY);
+	t.is(doc.getRoot().getProjectType(), ProjectType.ThreeJS);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-threejs-tier1-'));
+	const releaseDir = path.join(tmpDir, 'release');
+	const codeDir = path.join(tmpDir, 'generated');
+	const basePath = path.join(path.dirname(THREEJS_EXAMPLES_FAIRY), 'assets');
+	const referenceNames = await readReferenceReleaseNames(THREEJS_RELEASE_DIR);
+
+	try {
+		const pkg = doc.getRoot().getPackage('Package1');
+		t.truthy(pkg);
+		pkg!.setGenCode(true);
+		const currentSettings = doc.getRoot().getSettings() as RootProjectSettings;
+		doc.getRoot().setSettings({
+			...currentSettings,
+			publish: {
+				...(currentSettings.publish ?? {}),
+				codeGeneration: {
+					...(currentSettings.publish?.codeGeneration ?? {}),
+					allowGenCode: true,
+					codePath: codeDir,
+				},
+			},
+		});
+
+		await fs.mkdir(path.join(codeDir, 'Package1'), { recursive: true });
+		await fs.writeFile(
+			path.join(codeDir, 'Package1', 'StaleGenerated.ts'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\nexport {};\n',
+			'utf8',
+		);
+		await fs.writeFile(path.join(codeDir, 'Package1', 'Handwritten.ts'), 'export const keep = true;\n', 'utf8');
+
+		await publishNode({
+			document: doc,
+			output: releaseDir,
+			assetsPath: basePath,
+			allowProjectPlugins: false,
+		});
+
+		const outputNames = (await fs.readdir(releaseDir)).sort();
+		t.deepEqual(
+			outputNames,
+			referenceNames,
+			'ThreeJS publish matches the pinned official reference release layout exactly',
+		);
+		t.deepEqual(outputNames, ['Package1.fui', 'Package1_atlas0.png']);
+
+		const emittedRaw = await fs.readFile(path.join(releaseDir, 'Package1.fui'));
+		const refRaw = await fs.readFile(path.join(THREEJS_RELEASE_DIR, 'Package1.fui'));
+		t.is(emittedRaw[8], 0, 'ThreeJS binary header compressed flag must be 0');
+		t.is(refRaw[8], 0, 'reference ThreeJS binary header compressed flag is 0');
+
+		const emittedParsed = parsePackageBinary(
+			new Uint8Array(emittedRaw.buffer, emittedRaw.byteOffset, emittedRaw.byteLength),
+		);
+		const refParsed = parsePackageBinary(new Uint8Array(refRaw.buffer, refRaw.byteOffset, refRaw.byteLength));
+		const nonAtlasSummary = (parsed: ReturnType<typeof parsePackageBinary>) =>
+			parsed.items
+				.filter((item) => item.type !== 4)
+				.map((item) => ({
+					id: item.id,
+					type: item.type,
+					file: item.file,
+				}))
+				.sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+		t.deepEqual(nonAtlasSummary(emittedParsed), nonAtlasSummary(refParsed));
+
+		const emittedDoc = await io.readBinary(path.join(releaseDir, 'Package1.fui'));
+		const refDoc = await io.readBinary(path.join(THREEJS_RELEASE_DIR, 'Package1.fui'));
+		const emittedPkg = emittedDoc.getRoot().listPackages()[0]!;
+		const refPkg = refDoc.getRoot().listPackages()[0]!;
+		t.is(emittedPkg.getId(), refPkg.getId());
+		t.is(emittedPkg.getName(), refPkg.getName());
+		const emittedMain = emittedPkg.listComponents().find((comp) => comp.getName() === 'Main');
+		const refMain = refPkg.listComponents().find((comp) => comp.getName() === 'Main');
+		t.truthy(emittedMain);
+		t.is(emittedMain?.listChildren().length, refMain?.listChildren().length);
+
+		const emittedSprites = emittedPkg.listAtlases().flatMap((atlasNode) => atlasNode.listSprites());
+		const refSprites = refPkg.listAtlases().flatMap((atlasNode) => atlasNode.listSprites());
+		t.is(emittedSprites.length, 1);
+		t.is(refSprites.length, 1);
+		t.false(emittedSprites[0]!.getRotated());
+		t.is(emittedSprites[0]!.getRectX(), refSprites[0]!.getRectX());
+		t.is(emittedSprites[0]!.getRectY(), refSprites[0]!.getRectY());
+		t.is(emittedSprites[0]!.getRectWidth(), refSprites[0]!.getRectWidth());
+		t.is(emittedSprites[0]!.getRectHeight(), refSprites[0]!.getRectHeight());
+
+		const emittedAtlasMeta = await sharp(path.join(releaseDir, 'Package1_atlas0.png')).metadata();
+		const refAtlasMeta = await sharp(path.join(THREEJS_RELEASE_DIR, 'Package1_atlas0.png')).metadata();
+		t.is(emittedAtlasMeta.width, refAtlasMeta.width);
+		t.is(emittedAtlasMeta.height, refAtlasMeta.height);
+
+		const generatedFiles = (await fs.readdir(path.join(codeDir, 'Package1'))).sort();
+		t.false(generatedFiles.includes('StaleGenerated.ts'), 'marked stale generated TS file was removed');
+		t.true(generatedFiles.includes('Handwritten.ts'), 'unmarked user TS file was preserved');
+		t.true(generatedFiles.includes('Package1Binder.ts'));
+		t.true(generatedFiles.includes('UI_Main.ts'));
+
+		const binderContent = await fs.readFile(path.join(codeDir, 'Package1', 'Package1Binder.ts'), 'utf8');
+		t.true(binderContent.includes('import * as fgui from "fairygui-three";'));
+		t.true(binderContent.includes('fgui.UIObjectFactory.setExtension(UI_Main.URL, UI_Main);'));
+
+		const mainContent = await fs.readFile(path.join(codeDir, 'Package1', 'UI_Main.ts'), 'utf8');
+		t.true(mainContent.includes('import * as fgui from "fairygui-three";'));
+		t.true(mainContent.includes('public m_logo:fgui.GImage;'));
+		t.true(mainContent.includes('fgui.UIPackage.createObject("Package1","Main")'));
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: Egret rotated atlas uses rotationDir=1 (+90° CW pixels, unrotated sprite rect) and supports optional compression', async (t) => {
+	const profile = getPublishTargetProfile(ProjectType.Egret);
+	t.is(profile.supportTier, 'tier1');
+	t.is(profile.binary.defaultExtension, 'fui');
+	t.is(profile.binary.compression, 'optional');
+	t.true(profile.atlas.allowRotation);
+	t.true(profile.browserPublishable);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-egret-rot-'));
+	const assetsDir = path.join(tmpDir, 'assets');
+	const outDir = path.join(tmpDir, 'release');
+	const restoredDir = path.join(tmpDir, 'restored');
+	try {
+		await fs.mkdir(path.join(assetsDir, 'RotEgret'), { recursive: true });
+		const width = 14;
+		const height = 58;
+		const rawPixels = Buffer.alloc(width * height * 4);
+		for (let y = 0; y < height; y++) {
+			for (let x = 0; x < width; x++) {
+				const offset = (y * width + x) * 4;
+				const topHalf = y < height / 2;
+				const leftHalf = x < width / 2;
+				rawPixels[offset] = topHalf ? (leftHalf ? 240 : 40) : leftHalf ? 40 : 220;
+				rawPixels[offset + 1] = topHalf ? (leftHalf ? 30 : 220) : leftHalf ? 50 : 210;
+				rawPixels[offset + 2] = topHalf ? (leftHalf ? 30 : 40) : leftHalf ? 230 : 40;
+				rawPixels[offset + 3] = 255;
+			}
+		}
+		const cardPng = await sharp(rawPixels, { raw: { width, height, channels: 4 } })
+			.png()
+			.toBuffer();
+		await fs.writeFile(path.join(assetsDir, 'RotEgret', 'card.png'), cardPng);
+		const fillerPng = await sharp({
+			create: { width: 60, height: 36, channels: 4, background: { r: 20, g: 160, b: 80, alpha: 1 } },
+		})
+			.png()
+			.toBuffer();
+		await fs.writeFile(path.join(assetsDir, 'RotEgret', 'filler.png'), fillerPng);
+
+		const doc = new Document();
+		doc.getRoot()
+			.setProjectType(ProjectType.Egret)
+			.setSettings({
+				publish: {
+					compressDesc: true,
+					atlasSetting: {
+						maxSize: 64,
+						allowRotation: true,
+						trimImage: false,
+						padding: 2,
+						fast: false,
+					},
+				},
+			} as RootProjectSettings);
+		const pkg = doc.createPackage('RotEgret').setId('rotegr01');
+		pkg.addResource(
+			doc.createImageResource('card').setId('card01').setPath('/').setFileName('card.png').setExported(true),
+		);
+		pkg.addResource(
+			doc.createImageResource('filler').setId('fill01').setPath('/').setFileName('filler.png').setExported(true),
+		);
+
+		const resolved = resolvePublishOptions(doc);
+		t.is(resolved.fileExtension, 'fui');
+		t.true(resolved.compressed, 'Egret supports optional Zlib.RawInflate descriptor compression');
+		t.true(resolved.atlas.allowRotation, 'Egret enables atlas rotation when requested');
+
+		await publishNode({
+			document: doc,
+			output: outDir,
+			assetsPath: assetsDir,
+			codeGeneration: false,
+			allowProjectPlugins: false,
+		});
+
+		const emittedRaw = await fs.readFile(path.join(outDir, 'RotEgret.fui'));
+		t.is(emittedRaw[8], 1, 'Egret emits compressed header flag when compressDesc=true');
+
+		const io = new NodeIO();
+		const parsed = await io.readBinary(path.join(outDir, 'RotEgret.fui'));
+		const cardSprite = parsed
+			.getRoot()
+			.listPackages()[0]!
+			.listAtlases()
+			.flatMap((atlasNode) => atlasNode.listSprites())
+			.find((sprite) => sprite.getItemId() === 'card01');
+		t.truthy(cardSprite);
+		t.true(cardSprite!.getRotated(), 'card sprite was packed rotated in Egret atlas');
+		t.is(cardSprite!.getRectWidth(), width, 'Egret rotationDir=1 stores unrotated width in Block 2');
+		t.is(cardSprite!.getRectHeight(), height, 'Egret rotationDir=1 stores unrotated height in Block 2');
+
+		await restoreNode({
+			inputDir: outDir,
+			output: restoredDir,
+			projectType: ProjectType.Egret,
+		});
+		const restoredCardRaw = await sharp(path.join(restoredDir, 'assets', 'RotEgret', 'card.png'))
+			.ensureAlpha()
+			.raw()
+			.toBuffer({ resolveWithObject: true });
+		t.is(restoredCardRaw.info.width, width);
+		t.is(restoredCardRaw.info.height, height);
+		t.deepEqual(restoredCardRaw.data, rawPixels, 'restored Egret rotated sprite matches source pixels');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publish: official FairyGUI-egret sample matches reference .fui release layout, binary semantics, and namespace TS codegen', async (t) => {
+	const io = new NodeIO();
+	const doc = await io.readProject(EGRET_EXAMPLES_FAIRY);
+	t.is(doc.getRoot().getProjectType(), ProjectType.Egret);
+
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-egret-tier1-'));
+	const releaseDir = path.join(tmpDir, 'release');
+	const codeDir = path.join(tmpDir, 'generated');
+	const basePath = path.join(path.dirname(EGRET_EXAMPLES_FAIRY), 'assets');
+	const referenceNames = await readReferenceReleaseNames(EGRET_RELEASE_DIR);
+
+	try {
+		const bagPkg = doc.getRoot().getPackage('Bag');
+		t.truthy(bagPkg);
+		bagPkg!.setGenCode(true);
+		const currentSettings = doc.getRoot().getSettings() as RootProjectSettings;
+		doc.getRoot().setSettings({
+			...currentSettings,
+			publish: {
+				...(currentSettings.publish ?? {}),
+				codeGeneration: {
+					...(currentSettings.publish?.codeGeneration ?? {}),
+					allowGenCode: true,
+					classNamePrefix: 'UI_',
+					packageName: 'Game.UI',
+					codePath: codeDir,
+				},
+			},
+		});
+
+		await fs.mkdir(path.join(codeDir, 'Bag'), { recursive: true });
+		await fs.writeFile(
+			path.join(codeDir, 'Bag', 'StaleGenerated.ts'),
+			'/** This is an automatically generated class by FairyGUI. Please do not modify it. **/\nnamespace Game.UI.Bag {}\n',
+			'utf8',
+		);
+		await fs.writeFile(path.join(codeDir, 'Bag', 'Handwritten.ts'), 'class Handwritten {}\n', 'utf8');
+
+		await publishNode({
+			document: doc,
+			output: releaseDir,
+			assetsPath: basePath,
+			allowProjectPlugins: false,
+		});
+
+		const outputNames = (await fs.readdir(releaseDir)).sort();
+		t.deepEqual(
+			outputNames,
+			referenceNames,
+			'Egret publish matches the pinned official 16-package reference release layout exactly',
+		);
+
+		for (const audioFile of ['Basics_gojg7u.wav', 'Basics_o4lt7w.wav', 'Transition_lvxrs.mp3']) {
+			const emittedBytes = await fs.readFile(path.join(releaseDir, audioFile));
+			const refBytes = await fs.readFile(path.join(EGRET_RELEASE_DIR, audioFile));
+			t.deepEqual(emittedBytes, refBytes, `loose audio matches reference: ${audioFile}`);
+		}
+
+		const fuiFiles = referenceNames.filter((name) => name.endsWith('.fui'));
+		t.is(fuiFiles.length, 16);
+
+		for (const fuiFile of fuiFiles) {
+			const emittedRaw = await fs.readFile(path.join(releaseDir, fuiFile));
+			const refRaw = await fs.readFile(path.join(EGRET_RELEASE_DIR, fuiFile));
+			t.is(emittedRaw[8], 0, `${fuiFile}: uncompressed per Publish.json compressDesc=false`);
+			t.is(refRaw[8], 0, `${fuiFile}: reference Egret binary header compressed flag is 0`);
+
+			const emittedParsed = parsePackageBinary(
+				new Uint8Array(emittedRaw.buffer, emittedRaw.byteOffset, emittedRaw.byteLength),
+			);
+			const refParsed = parsePackageBinary(new Uint8Array(refRaw.buffer, refRaw.byteOffset, refRaw.byteLength));
+			const nonAtlasSummary = (parsed: ReturnType<typeof parsePackageBinary>) =>
+				parsed.items
+					.filter((item) => item.type !== 4)
+					.map((item) => ({
+						id: item.id,
+						type: item.type,
+						file: item.file,
+					}))
+					.sort((a, b) => (a.id ?? '').localeCompare(b.id ?? ''));
+			t.deepEqual(
+				nonAtlasSummary(emittedParsed),
+				nonAtlasSummary(refParsed),
+				`${fuiFile}: non-atlas package items match official reference`,
+			);
+
+			const emittedDoc = await io.readBinary(path.join(releaseDir, fuiFile));
+			const refDoc = await io.readBinary(path.join(EGRET_RELEASE_DIR, fuiFile));
+			const emittedPkg = emittedDoc.getRoot().listPackages()[0]!;
+			const refPkg = refDoc.getRoot().listPackages()[0]!;
+			t.is(emittedPkg.getId(), refPkg.getId(), `${fuiFile}: package ID matches`);
+			t.is(emittedPkg.getName(), refPkg.getName(), `${fuiFile}: package name matches`);
+			t.deepEqual(
+				emittedPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				refPkg.listDependencies().map((dep) => ({ id: dep.getId(), name: dep.getName() })),
+				`${fuiFile}: dependencies match`,
+			);
+		}
+
+		// Verify ambient namespace TypeScript codegen & stale-file cleanup on Bag package.
+		const generatedBagFiles = (await fs.readdir(path.join(codeDir, 'Bag'))).sort();
+		t.false(generatedBagFiles.includes('StaleGenerated.ts'), 'marked stale generated TS file was removed');
+		t.true(generatedBagFiles.includes('Handwritten.ts'), 'unmarked user TS file was preserved');
+		t.true(generatedBagFiles.includes('BagBinder.ts'));
+		t.true(generatedBagFiles.includes('UI_Main.ts'));
+
+		const binderContent = await fs.readFile(path.join(codeDir, 'Bag', 'BagBinder.ts'), 'utf8');
+		t.true(binderContent.includes('namespace Game.UI.Bag'));
+		t.true(binderContent.includes('export class BagBinder'));
+		t.true(binderContent.includes('fgui.UIObjectFactory.setExtension('));
+		t.false(binderContent.includes('import '), 'Egret namespace output emits no ES imports');
+		t.false(binderContent.includes('export default'), 'Egret namespace output emits no export default');
+
+		const mainContent = await fs.readFile(path.join(codeDir, 'Bag', 'UI_Main.ts'), 'utf8');
+		t.true(mainContent.includes('namespace Game.UI.Bag'));
+		t.true(mainContent.includes('export class UI_Main extends fgui.GComponent'));
+		t.false(mainContent.includes('import '), 'Egret component class emits no ES imports');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 });

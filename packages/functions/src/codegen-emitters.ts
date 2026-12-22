@@ -109,11 +109,32 @@ const COCOS_CREATOR_TYPESCRIPT_CODEGEN_EMITTER = createFguiTypescriptCodegenEmit
 	castStyle: 'angle-any',
 });
 
+const THREEJS_TYPESCRIPT_CODEGEN_EMITTER = createFguiTypescriptCodegenEmitter({
+	id: 'threejs-typescript',
+	projectTypes: [ProjectType.ThreeJS],
+	runtimeNamespace: 'fgui',
+	binderMethod: 'setExtension',
+	runtimeImport: 'import * as fgui from "fairygui-three";',
+	castStyle: 'angle-any',
+});
+
+const EGRET_TYPESCRIPT_CODEGEN_EMITTER = createFguiTypescriptCodegenEmitter({
+	id: 'egret-typescript',
+	projectTypes: [ProjectType.Egret],
+	runtimeNamespace: 'fgui',
+	binderMethod: 'setExtension',
+	runtimeImport: '',
+	castStyle: 'angle-any',
+	moduleStyle: 'namespace',
+});
+
 /** Built-in code generation emitters for officially supported FairyGUI runtimes. */
 export const BUILTIN_CODEGEN_EMITTERS: readonly CodegenEmitter[] = [
 	UNITY_CSHARP_CODEGEN_EMITTER,
 	LAYABOX_TYPESCRIPT_CODEGEN_EMITTER,
 	COCOS_CREATOR_TYPESCRIPT_CODEGEN_EMITTER,
+	THREEJS_TYPESCRIPT_CODEGEN_EMITTER,
+	EGRET_TYPESCRIPT_CODEGEN_EMITTER,
 ];
 
 /** Validate a caller- or plugin-supplied {@link CodegenEmitter} definition. */

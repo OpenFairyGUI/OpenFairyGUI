@@ -43,7 +43,7 @@ export interface PublishTargetProfile {
 }
 
 /** Browser-publishable target keys accepted by `publishBrowser()`. */
-export const BROWSER_PUBLISH_PROJECT_TYPES = ['layabox', 'cocoscreator', 'unity'] as const;
+export const BROWSER_PUBLISH_PROJECT_TYPES = ['layabox', 'cocoscreator', 'unity', 'threejs', 'egret'] as const;
 
 /** Target key accepted by `publishBrowser({ projectType })`. */
 export type BrowserPublishProjectType = (typeof BROWSER_PUBLISH_PROJECT_TYPES)[number];
@@ -156,6 +156,7 @@ export const PUBLISH_TARGET_PROFILES: readonly PublishTargetProfile[] = [
 	createProjectIoOnlyProfile(ProjectType.Flash, 'flash', false),
 	createProjectIoOnlyProfile(ProjectType.Starling, 'starling', true),
 	createGenericBinaryProfile(ProjectType.CocosCreator, 'cocoscreator', {
+		supportTier: 'tier1',
 		binary: {
 			defaultExtension: 'bin',
 			allowCustomExtension: true,
@@ -186,7 +187,22 @@ export const PUBLISH_TARGET_PROFILES: readonly PublishTargetProfile[] = [
 		},
 		browserPublishable: true,
 	}),
-	createGenericBinaryProfile(ProjectType.Egret, 'egret'),
+	createGenericBinaryProfile(ProjectType.Egret, 'egret', {
+		supportTier: 'tier1',
+		binary: {
+			defaultExtension: 'fui',
+			allowCustomExtension: true,
+			packageFileSuffix: '',
+			compression: 'optional',
+		},
+		atlas: {
+			allowRotation: true,
+			supportsExtractAlpha: false,
+			preserveInputOrderOnTie: true,
+			directSingleImageOutput: false,
+		},
+		browserPublishable: true,
+	}),
 	createProjectIoOnlyProfile(ProjectType.Haxe, 'haxe', false),
 	createGenericBinaryProfile(ProjectType.Pixi, 'pixi'),
 	createGenericBinaryProfile(ProjectType.LibGDX, 'libgdx'),
@@ -194,9 +210,28 @@ export const PUBLISH_TARGET_PROFILES: readonly PublishTargetProfile[] = [
 	createGenericBinaryProfile(ProjectType.CryEngine, 'cryengine'),
 	createGenericBinaryProfile(ProjectType.MonoGame, 'monogame'),
 	createGenericBinaryProfile(ProjectType.Vision, 'vision'),
-	createGenericBinaryProfile(ProjectType.Cocos2dx, 'cocos2dx'),
+	createGenericBinaryProfile(ProjectType.Cocos2dx, 'cocos2dx', {
+		atlas: {
+			supportsExtractAlpha: true,
+		},
+	}),
 	createGenericBinaryProfile(ProjectType.Corona, 'corona'),
-	createGenericBinaryProfile(ProjectType.ThreeJS, 'threejs'),
+	createGenericBinaryProfile(ProjectType.ThreeJS, 'threejs', {
+		supportTier: 'tier1',
+		binary: {
+			defaultExtension: 'fui',
+			allowCustomExtension: true,
+			packageFileSuffix: '',
+			compression: 'forbidden',
+		},
+		atlas: {
+			allowRotation: false,
+			supportsExtractAlpha: false,
+			preserveInputOrderOnTie: true,
+			directSingleImageOutput: true,
+		},
+		browserPublishable: true,
+	}),
 	createGenericBinaryProfile(ProjectType.CreateJS, 'createjs'),
 	createGenericBinaryProfile(ProjectType.DOM, 'dom'),
 ];

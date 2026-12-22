@@ -2,14 +2,24 @@ import test from 'ava';
 import { Document, ProjectType } from '@openfairygui/core';
 import {
 	AUTO_GENERATED_CODE_MARK,
+	BUILTIN_CODEGEN_EMITTERS,
 	buildCodegenClasses,
+	createFguiTypescriptCodegenEmitter,
 	publishCodeGeneration,
+	resolveCodegenEmitter,
+	type CodegenEmitter,
 	type CodegenMember,
 	type ResolvedPackageCodegenPlan,
 } from '../src/codegen.js';
 
-test('Chinese code generation preserves distinct files, bindings and member types on Unity and Laya', async (t) => {
-	for (const projectType of [ProjectType.Unity, ProjectType.LayaBox, ProjectType.CocosCreator]) {
+test('Chinese code generation preserves distinct files, bindings and member types on Unity, Laya, CocosCreator, ThreeJS, and Egret', async (t) => {
+	for (const projectType of [
+		ProjectType.Unity,
+		ProjectType.LayaBox,
+		ProjectType.CocosCreator,
+		ProjectType.ThreeJS,
+		ProjectType.Egret,
+	]) {
 		const doc = new Document();
 		doc.getRoot()
 			.setProjectType(projectType)
@@ -441,7 +451,13 @@ test('buildCodegenClasses uses component base types for all referenced component
 });
 
 test('code generation cleans only marked language files before writing and propagates output failure', async (t) => {
-	for (const projectType of [ProjectType.Unity, ProjectType.LayaBox, ProjectType.CocosCreator]) {
+	for (const projectType of [
+		ProjectType.Unity,
+		ProjectType.LayaBox,
+		ProjectType.CocosCreator,
+		ProjectType.ThreeJS,
+		ProjectType.Egret,
+	]) {
 		const doc = new Document();
 		doc.getRoot()
 			.setProjectType(projectType)
@@ -490,4 +506,149 @@ test('code generation cleans only marked language files before writing and propa
 			'write:generated/Demo/UI_Main' + extension,
 		]);
 	}
+});
+
+test('CodegenEmitter registry supports shared TS variants, multi-file C++ emitters, extraReservedKeywords, and projectType overrides', async (t) => {
+	t.is(BUILTIN_CODEGEN_EMITTERS.length, 5);
+	t.is(resolveCodegenEmitter(ProjectType.Unity, '')?.id, 'unity-csharp');
+	t.is(resolveCodegenEmitter(ProjectType.Unity, 'custom'), null);
+	t.is(resolveCodegenEmitter(ProjectType.LayaBox, '')?.id, 'layabox-typescript');
+	t.is(resolveCodegenEmitter(ProjectType.CocosCreator, '')?.id, 'cocoscreator-typescript');
+	t.is(resolveCodegenEmitter(ProjectType.ThreeJS, '')?.id, 'threejs-typescript');
+	t.is(resolveCodegenEmitter(ProjectType.Egret, '')?.id, 'egret-typescript');
+	t.is(resolveCodegenEmitter(ProjectType.Pixi, ''), null);
+
+	// 1. Shared TypeScript factory supports custom runtimeNamespace, binderMethod, castStyle: 'as', and runtimeImport.
+	const egretStyleEmitter = createFguiTypescriptCodegenEmitter({
+		id: 'egret-style-ts',
+		projectTypes: [ProjectType.Egret],
+		runtimeNamespace: 'fairygui',
+		binderMethod: 'setPackageItemExtension',
+		runtimeImport: 'import * as fairygui from "fairygui-egret";',
+		castStyle: 'as',
+	});
+	t.is(resolveCodegenEmitter(ProjectType.Egret, '', [egretStyleEmitter])?.id, 'egret-style-ts');
+
+	const tsDoc = new Document();
+	tsDoc
+		.getRoot()
+		.setProjectType(ProjectType.Unity)
+		.setSettings({ publish: { codeGeneration: { codePath: 'generated' } } });
+	const tsPkg = tsDoc.createPackage('Hud').setId('hudpkg01').setGenCode(true);
+	tsPkg.addResource(
+		tsDoc
+			.createComponent('Main')
+			.setId('cmp00001')
+			.setExported(true)
+			.addChild(tsDoc.createGTextField('label').setId('n0')),
+	);
+	const tsWrites = new Map<string, string>();
+	await publishCodeGeneration(tsDoc, {
+		packages: [tsPkg],
+		projectType: ProjectType.Egret,
+		emitters: [egretStyleEmitter],
+		fs: {
+			join: (...parts) => parts.join('/'),
+			async mkdir() {},
+			async writeFileRaw(file, bytes) {
+				tsWrites.set(file, new TextDecoder().decode(bytes));
+			},
+		},
+	});
+	t.is(tsDoc.getRoot().getProjectType(), ProjectType.Unity, 'projectType override does not mutate Document');
+	const tsMain = tsWrites.get('generated/Hud/UI_Main.ts') ?? '';
+	t.true(tsMain.includes('import * as fairygui from "fairygui-egret";'));
+	t.true(tsMain.includes('extends fairygui.GComponent'));
+	t.true(tsMain.includes('this.getChildAt(0) as fairygui.GTextField;'));
+	t.true(tsMain.includes(') as UI_Main;'));
+	const tsBinder = tsWrites.get('generated/Hud/HudBinder.ts') ?? '';
+	t.true(tsBinder.includes('fairygui.UIObjectFactory.setPackageItemExtension(UI_Main.URL, UI_Main);'));
+
+	// 2. Custom multi-file emitter exercises cleanupExtensions, custom generatedMark, namespaceSeparator, and extraReservedKeywords.
+	const cppMark = '// AUTO-GENERATED C++';
+	const cppEmitter: CodegenEmitter = {
+		id: 'custom-cpp',
+		matches: (projectType) => projectType === ProjectType.Cocos2dx,
+		cleanupExtensions: ['.h', '.cpp'],
+		generatedMark: cppMark,
+		namespaceSeparator: '::',
+		extraReservedKeywords: new Set(['template']),
+		*renderPackage(classes, plan) {
+			for (const cls of classes) {
+				const fields = cls.members.map((member) => member.name).join(',');
+				yield {
+					name: `${cls.encodedClassName}.h`,
+					content: `${cppMark}\nnamespace ${plan.packageNamespace} { /* ${fields} */ }\n`,
+				};
+				yield {
+					name: `${cls.encodedClassName}.cpp`,
+					content: `${cppMark}\n// impl ${cls.encodedClassName}\n`,
+				};
+			}
+		},
+	};
+
+	const cppDoc = new Document();
+	cppDoc
+		.getRoot()
+		.setProjectType(ProjectType.Cocos2dx)
+		.setSettings({
+			publish: {
+				codeGeneration: {
+					codePath: 'generated',
+					packageName: 'Game.UI',
+					memberNamePrefix: '',
+				},
+			},
+		});
+	const cppPkg = cppDoc.createPackage('Bag').setId('bagpkg01').setGenCode(true);
+	cppPkg.addResource(
+		cppDoc
+			.createComponent('Panel')
+			.setId('cmp00001')
+			.setExported(true)
+			.addChild(cppDoc.createGTextField('template').setId('n0')),
+	);
+
+	// Base Unity/TS keyword set does NOT treat `template` as reserved unless an emitter opts in.
+	const baseClasses = buildCodegenClasses(cppDoc, cppPkg, {
+		...createPlan(),
+		settings: { ...createPlan().settings, memberNamePrefix: '' },
+	});
+	t.is(baseClasses[0]?.members[0]?.name, 'template');
+
+	const existingFiles = new Map<string, string>([
+		['Old.h', `${cppMark}\nold header`],
+		['Old.cpp', `${cppMark}\nold source`],
+		['Keep.h', '// handwritten header'],
+		['Keep.ts', `${cppMark}\nunrelated extension`],
+	]);
+	const deleted: string[] = [];
+	const cppWrites = new Map<string, string>();
+	await publishCodeGeneration(cppDoc, {
+		packages: [cppPkg],
+		emitters: [cppEmitter],
+		fs: {
+			join: (...parts) => parts.join('/'),
+			async mkdir() {},
+			async readdir() {
+				return [...existingFiles.keys()];
+			},
+			async readFileRaw(filePath) {
+				return new TextEncoder().encode(existingFiles.get(filePath.split('/').at(-1)!) ?? '');
+			},
+			async deleteFile(filePath) {
+				deleted.push(filePath);
+			},
+			async writeFileRaw(filePath, bytes) {
+				cppWrites.set(filePath, new TextDecoder().decode(bytes));
+			},
+		},
+	});
+
+	t.deepEqual(deleted.sort(), ['generated/Bag/Old.cpp', 'generated/Bag/Old.h']);
+	t.deepEqual([...cppWrites.keys()].sort(), ['generated/Bag/UI_Panel.cpp', 'generated/Bag/UI_Panel.h']);
+	const header = cppWrites.get('generated/Bag/UI_Panel.h') ?? '';
+	t.true(header.includes('namespace Game::UI::Bag'));
+	t.true(header.includes('/* _template */'), 'emitter extraReservedKeywords prefixes C++ keyword');
 });

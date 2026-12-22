@@ -28,6 +28,15 @@ const sharp = sharpImplementation as typeof sharpImplementation & AtlasRasterBac
 
 const UNITY_RELEASE_DIR = getFixturePath('FairyGUI-unity', 'Assets', 'Examples', 'Resources', 'UI');
 const EXPERIMENTS_FAIRY = getFixtureProjectPath('FairyGUI-Experiments');
+const COCOS_CREATOR_EXAMPLES_FAIRY = getFixtureProjectPath(
+	'FairyGUI-cocoscreator',
+	'demo/UIProject/FairyGUI-cocoscreator-demo.fairy',
+);
+const COCOS_CREATOR_RELEASE_DIR = getFixturePath('FairyGUI-cocoscreator', 'demo', 'assets', 'resources', 'UI');
+const THREEJS_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-threejs', 'test/UIProject/FairyGUI-threejs-test.fairy');
+const THREEJS_RELEASE_DIR = getFixturePath('FairyGUI-threejs', 'test', 'assets', 'UI');
+const EGRET_EXAMPLES_FAIRY = getFixtureProjectPath('FairyGUI-egret', 'demo/UIProject/FairyGUI-egret-demo.fairy');
+const EGRET_RELEASE_DIR = getFixturePath('FairyGUI-egret', 'demo', 'resource', 'assets', 'UI');
 
 test('distinct fonts with the same character restore separate deterministic glyph images', async (t) => {
 	const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-font-collision-'));
@@ -1535,6 +1544,238 @@ test('restore published project: infers fileExtension, restores empty JTA frames
 			await fs.readFile(path.join(restoredDir, 'assets', 'RestoreP10', 'effect.swf')),
 		);
 		t.deepEqual(restoredSwf, swfBytes, 'SwfResource file copied during restore');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('restoreNode: official FairyGUI-cocoscreator .bin release restores rotated sprites, fonts, MovieClips, and audio cleanly', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-cocoscreator-restore-'));
+	const restoredDir = path.join(tmpDir, 'restored');
+	const republishedDir = path.join(tmpDir, 'republished');
+	const selectedPackages = ['Bag', 'Basics', 'HitTest', 'Transition'];
+
+	try {
+		const io = new NodeIO();
+		const sourceDoc = await io.readProject(COCOS_CREATOR_EXAMPLES_FAIRY);
+
+		const restored = await restoreNode({
+			inputDir: COCOS_CREATOR_RELEASE_DIR,
+			output: restoredDir,
+			packages: selectedPackages,
+			projectType: ProjectType.CocosCreator,
+		});
+
+		t.is(restored.document.getRoot().getProjectType(), ProjectType.CocosCreator);
+		t.is(restored.document.getRoot().getSettings().publish?.fileExtension, 'bin');
+
+		const reloaded = await io.readProject(restored.projectPath);
+		t.is(reloaded.getRoot().getProjectType(), ProjectType.CocosCreator);
+		t.deepEqual(
+			reloaded
+				.getRoot()
+				.listPackages()
+				.map((pkg) => pkg.getName())
+				.sort(),
+			selectedPackages,
+		);
+
+		// Verify rotated and unrotated sprite dimensions match original source images without swapped axes.
+		const refBasics = await io.readBinary(path.join(COCOS_CREATOR_RELEASE_DIR, 'Basics.bin'));
+		const refBasicsPkg = refBasics.getRoot().listPackages()[0]!;
+		const rotatedIds = new Set(
+			refBasicsPkg
+				.listAtlases()
+				.flatMap((atlasNode) => atlasNode.listSprites())
+				.filter((sprite) => sprite.getRotated())
+				.map((sprite) => sprite.getItemId()),
+		);
+		t.true(rotatedIds.size > 0, 'reference Basics.bin contains rotated sprites');
+
+		const sourceBasics = sourceDoc.getRoot().getPackage('Basics')!;
+		const restoredBasics = reloaded.getRoot().getPackage('Basics')!;
+		let checkedRotated = 0;
+		for (const restoredImg of restoredBasics.listImageResources()) {
+			if (!rotatedIds.has(restoredImg.getId())) continue;
+			const sourceImg = sourceBasics.listImageResources().find((img) => img.getId() === restoredImg.getId());
+			if (!sourceImg) continue;
+			const sourceFile = path.join(
+				path.dirname(COCOS_CREATOR_EXAMPLES_FAIRY),
+				'assets',
+				'Basics',
+				sourceImg.getPath() || '/',
+				sourceImg.getFileName() || sourceImg.getName(),
+			);
+			const restoredFile = path.join(
+				restoredDir,
+				'assets',
+				'Basics',
+				restoredImg.getPath() || '/',
+				restoredImg.getFileName() || restoredImg.getName(),
+			);
+			const sourceMeta = await sharp(sourceFile).metadata();
+			const restoredMeta = await sharp(restoredFile).metadata();
+			t.is(
+				restoredMeta.width,
+				sourceMeta.width,
+				`Basics/${restoredImg.getId()}: restored rotated image preserves source width`,
+			);
+			t.is(
+				restoredMeta.height,
+				sourceMeta.height,
+				`Basics/${restoredImg.getId()}: restored rotated image preserves source height`,
+			);
+			checkedRotated += 1;
+		}
+		t.true(checkedRotated > 0, 'verified at least one restored rotated sprite against original source PNG');
+
+		// Verify MovieClip .jta, bitmap .fnt, and loose audio files were restored.
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'MovieClipResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'FontResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+		const restoredTransition = reloaded.getRoot().getPackage('Transition')!;
+		t.true(restoredTransition.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+
+		// Verify restored CocosCreator project can be republished to valid .bin outputs.
+		await reloaded.transform(
+			publish({
+				output: republishedDir,
+				basePath: path.join(restoredDir, 'assets'),
+				fs: createPublishFs(),
+				encoder: sharp,
+				codeGeneration: false,
+			}),
+		);
+		const republishedNames = (await fs.readdir(republishedDir)).sort();
+		for (const pkgName of selectedPackages) {
+			t.true(republishedNames.includes(`${pkgName}.bin`), `republished ${pkgName}.bin exists`);
+			const reparsed = await io.readBinary(path.join(republishedDir, `${pkgName}.bin`));
+			t.is(reparsed.getRoot().listPackages()[0]?.getName(), pkgName);
+		}
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('restoreNode: official FairyGUI-threejs .fui release restores cleanly and republishes uncompressed', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-threejs-restore-'));
+	const restoredDir = path.join(tmpDir, 'restored');
+	const republishedDir = path.join(tmpDir, 'republished');
+
+	try {
+		const io = new NodeIO();
+		const sourceDoc = await io.readProject(THREEJS_EXAMPLES_FAIRY);
+
+		const restored = await restoreNode({
+			inputDir: THREEJS_RELEASE_DIR,
+			output: restoredDir,
+			projectType: ProjectType.ThreeJS,
+		});
+
+		t.is(restored.document.getRoot().getProjectType(), ProjectType.ThreeJS);
+		t.is(restored.document.getRoot().getSettings().publish?.fileExtension, 'fui');
+
+		const reloaded = await io.readProject(restored.projectPath);
+		t.is(reloaded.getRoot().getProjectType(), ProjectType.ThreeJS);
+		const restoredPkg = reloaded.getRoot().getPackage('Package1');
+		t.truthy(restoredPkg);
+		const restoredMain = restoredPkg!.listComponents().find((comp) => comp.getName() === 'Main');
+		const sourceMain = sourceDoc
+			.getRoot()
+			.getPackage('Package1')!
+			.listComponents()
+			.find((comp) => comp.getName() === 'Main');
+		t.truthy(restoredMain);
+		t.is(restoredMain?.listChildren().length, sourceMain?.listChildren().length);
+
+		const restoredImg = restoredPkg!.listImageResources()[0]!;
+		const restoredImgPath = path.join(
+			restoredDir,
+			'assets',
+			'Package1',
+			restoredImg.getPath() || '/',
+			restoredImg.getFileName() || restoredImg.getName(),
+		);
+		const sourceLogoPath = path.join(path.dirname(THREEJS_EXAMPLES_FAIRY), 'assets', 'Package1', 'logo128.png');
+		const restoredMeta = await sharp(restoredImgPath).metadata();
+		const sourceMeta = await sharp(sourceLogoPath).metadata();
+		t.is(restoredMeta.width, sourceMeta.width);
+		t.is(restoredMeta.height, sourceMeta.height);
+
+		await reloaded.transform(
+			publish({
+				output: republishedDir,
+				basePath: path.join(restoredDir, 'assets'),
+				fs: createPublishFs(),
+				encoder: sharp,
+				codeGeneration: false,
+			}),
+		);
+		const republishedNames = (await fs.readdir(republishedDir)).sort();
+		t.deepEqual(republishedNames, ['Package1.fui', 'Package1_atlas0.png']);
+		const republishedRaw = await fs.readFile(path.join(republishedDir, 'Package1.fui'));
+		t.is(republishedRaw[8], 0, 'republished ThreeJS binary remains uncompressed');
+		const reparsed = await io.readBinary(path.join(republishedDir, 'Package1.fui'));
+		t.is(reparsed.getRoot().listPackages()[0]?.getName(), 'Package1');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('restoreNode: official FairyGUI-egret .fui release restores fonts, MovieClips, and audio cleanly and republishes', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ofgui-egret-restore-'));
+	const restoredDir = path.join(tmpDir, 'restored');
+	const republishedDir = path.join(tmpDir, 'republished');
+	const selectedPackages = ['Bag', 'Basics', 'HitTest', 'Transition'];
+
+	try {
+		const io = new NodeIO();
+		const sourceDoc = await io.readProject(EGRET_EXAMPLES_FAIRY);
+		t.is(sourceDoc.getRoot().getProjectType(), ProjectType.Egret);
+
+		const restored = await restoreNode({
+			inputDir: EGRET_RELEASE_DIR,
+			output: restoredDir,
+			packages: selectedPackages,
+			projectType: ProjectType.Egret,
+		});
+
+		t.is(restored.document.getRoot().getProjectType(), ProjectType.Egret);
+		t.is(restored.document.getRoot().getSettings().publish?.fileExtension, 'fui');
+
+		const reloaded = await io.readProject(restored.projectPath);
+		t.is(reloaded.getRoot().getProjectType(), ProjectType.Egret);
+		t.deepEqual(
+			reloaded
+				.getRoot()
+				.listPackages()
+				.map((pkg) => pkg.getName())
+				.sort(),
+			selectedPackages,
+		);
+
+		const restoredBasics = reloaded.getRoot().getPackage('Basics')!;
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'MovieClipResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'FontResource'));
+		t.true(restoredBasics.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+		const restoredTransition = reloaded.getRoot().getPackage('Transition')!;
+		t.true(restoredTransition.listResources().some((resource) => resource.propertyType === 'SoundResource'));
+
+		await reloaded.transform(
+			publish({
+				output: republishedDir,
+				basePath: path.join(restoredDir, 'assets'),
+				fs: createPublishFs(),
+				encoder: sharp,
+				codeGeneration: false,
+			}),
+		);
+		const republishedNames = (await fs.readdir(republishedDir)).sort();
+		for (const pkgName of selectedPackages) {
+			t.true(republishedNames.includes(`${pkgName}.fui`), `republished ${pkgName}.fui exists`);
+			const reparsed = await io.readBinary(path.join(republishedDir, `${pkgName}.fui`));
+			t.is(reparsed.getRoot().listPackages()[0]?.getName(), pkgName);
+		}
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
 	}

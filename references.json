@@ -6,9 +6,24 @@
       "probe": "ui/FairyGUI-Editor.fairy"
     },
     {
+      "path": "packages/test-utils/test/fixtures/FairyGUI-cocoscreator",
+      "authority": "Cocos Creator runtime consumption and paired demo source/published resources.",
+      "probe": "demo/UIProject/FairyGUI-cocoscreator-demo.fairy"
+    },
+    {
+      "path": "packages/test-utils/test/fixtures/FairyGUI-egret",
+      "authority": "Egret runtime consumption and paired demo source/published resources.",
+      "probe": "demo/UIProject/FairyGUI-egret-demo.fairy"
+    },
+    {
       "path": "packages/test-utils/test/fixtures/FairyGUI-layabox",
       "authority": "Layabox runtime consumption and paired demo source/published resources.",
       "probe": "demo/UIProject/FairyGUI-layabox-demo.fairy"
+    },
+    {
+      "path": "packages/test-utils/test/fixtures/FairyGUI-threejs",
+      "authority": "ThreeJS runtime consumption and paired test project source/published resources.",
+      "probe": "test/UIProject/FairyGUI-threejs-test.fairy"
     },
     {
       "path": "packages/test-utils/test/fixtures/FairyGUI-unity",
