@@ -17,9 +17,9 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "@openfairygui/core": "0.12.0",
-    "@openfairygui/functions": "0.12.0",
-    "@openfairygui/backend": "0.12.0",
-    "@openfairygui/mcp": "0.12.0"
+    "@openfairygui/core": "0.13.0",
+    "@openfairygui/functions": "0.13.0",
+    "@openfairygui/backend": "0.13.0",
+    "@openfairygui/mcp": "0.13.0"
   }
 }
