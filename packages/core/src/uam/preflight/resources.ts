@@ -5,6 +5,8 @@ import {
 	rasterImageFormatFromFileName,
 } from '../../utils/image-info.js';
 import { deriveMovieClipModelFromJta } from '../../utils/jta-parser.js';
+import { createDefaultUamImageResourceProperties } from '../normalize.js';
+import { applyImageResourcePropsUpdate } from '../property-updates.js';
 import { isValidUamImageResourceProperties, isValidUamMovieClipResourceProperties } from '../validate.js';
 import type {
 	UamPackageSelector,
@@ -24,6 +26,17 @@ import { isSafeResourceFileName, isSafeResourcePath, describeValue } from './val
 
 const FONT_RENDER_MODES = new Set<string>(['', 'smooth', 'smooth_hinted', 'raster_hinted', 'sdfaa']);
 const EXTERNAL_FONT_FILE_PATTERN = /\.(?:ttf|ttc|otf)$/i;
+const IMAGE_RESOURCE_PATCH_KEYS = new Set<string>([
+	'textureSetMode',
+	'qualityOption',
+	'quality',
+	'smoothing',
+	'duplicatePadding',
+	'disableTrim',
+	'scaleOption',
+	'scale9Grid',
+	'tileGridIndice',
+]);
 
 export function primaryResourceFileName(resource: UamAssetResource): string {
 	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? '';
@@ -359,14 +372,41 @@ export function validateResourceOperation(
 					'setImageResourceProps requires an image resource selector.',
 					{ operationKind: operation.kind, resourceKind: resource.kind },
 				);
-			} else if (!isValidUamImageResourceProperties(operation.props)) {
-				pushSupportIssue(
-					issues,
-					'invalid_resource_payload',
-					`${operationPath}.props`,
-					'setImageResourceProps.props must be a complete valid image property snapshot.',
-					{ operationKind: operation.kind },
-				);
+			} else {
+				const definedKeys =
+					operation.props && typeof operation.props === 'object' && !Array.isArray(operation.props)
+						? Object.entries(operation.props).filter(([, value]) => value !== undefined)
+						: [];
+				if (definedKeys.length === 0) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props`,
+						'setImageResourceProps.props must specify at least one property.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				} else if (definedKeys.some(([key]) => !IMAGE_RESOURCE_PATCH_KEYS.has(key))) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props`,
+						'setImageResourceProps.props contains an unsupported image property.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				} else {
+					const base =
+						resource?.kind === 'image' ? resource.image : createDefaultUamImageResourceProperties();
+					const merged = applyImageResourcePropsUpdate(base, operation.props);
+					if (!isValidUamImageResourceProperties(merged)) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_payload',
+							`${operationPath}.props`,
+							'setImageResourceProps.props must produce a valid image property snapshot.',
+							{ operationKind: operation.kind, resourceKind: resource?.kind },
+						);
+					}
+				}
 			}
 			break;
 		}

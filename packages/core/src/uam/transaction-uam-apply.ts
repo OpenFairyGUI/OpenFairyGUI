@@ -1,4 +1,4 @@
-import { applyDisplayNodePropsUpdate } from './property-updates.js';
+import { applyDisplayNodePropsUpdate, applyImageResourcePropsUpdate } from './property-updates.js';
 import { applyResourceReferenceRetarget } from './resource-references.js';
 import type { UamAssetResource, UamComponentResource, UamDisplayNode, UamPackage, UamProject } from './model.js';
 import { probeRasterImageDimensions, rasterImageFormatFromFileName } from '../utils/image-info.js';
@@ -654,7 +654,7 @@ export function applyUamNativeOperation(
 					`Image resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
 				);
 			}
-			found.resource.image = structuredClone(operation.props);
+			found.resource.image = applyImageResourcePropsUpdate(found.resource.image, operation.props);
 			return;
 		}
 		case 'setMovieClipResourceProps': {

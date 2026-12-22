@@ -202,15 +202,56 @@ test('image resource properties survive transaction, save/reload, inverse, and s
 		},
 	]);
 	t.true(invalidGridIssues.some((issue) => issue.code === 'invalid_resource_payload'));
-	const incompleteProps = structuredClone(updatedProps) as Partial<UamImageResourceProperties>;
-	delete incompleteProps.quality;
-	const incompleteIssues = validateTransactionSupport(project, [
+	const emptyImagePropsIssues = validateTransactionSupport(project, [
 		{
 			...forward,
-			props: incompleteProps as UamImageResourceProperties,
+			props: {},
 		},
 	]);
-	t.true(incompleteIssues.some((issue) => issue.code === 'invalid_resource_payload'));
+	t.true(emptyImagePropsIssues.some((issue) => issue.code === 'invalid_resource_payload'));
+	const partialScale9 = applyUamTransaction(project, [
+		{
+			kind: 'setImageResourceProps',
+			selector,
+			props: { scaleOption: 1, scale9Grid: [2, 3, 10, 12] },
+		},
+	]);
+	const partialImage = partialScale9.packages
+		.find((candidate) => candidate.id === pkg.id)
+		?.resources.find((resource) => resource.id === image.id);
+	if (!partialImage || partialImage.kind !== 'image') {
+		t.fail('expected partially updated image resource');
+		return;
+	}
+	t.deepEqual(partialImage.image, {
+		...originalProps,
+		scaleOption: 1,
+		scale9Grid: [2, 3, 10, 12],
+	});
+	// Violating merged scaleOption/scale9Grid invariant must fail preflight.
+	const brokenScaleInvariant = validateTransactionSupport(partialScale9, [
+		{
+			kind: 'setImageResourceProps',
+			selector,
+			props: { scaleOption: 0 },
+		},
+	]);
+	t.true(brokenScaleInvariant.some((issue) => issue.code === 'invalid_resource_payload'));
+	// Partial disableTrim clear removes the optional flag while preserving sibling fields.
+	const withDisableTrim = applyUamTransaction(partialScale9, [
+		{ kind: 'setImageResourceProps', selector, props: { disableTrim: true } },
+	]);
+	const clearedDisableTrim = applyUamTransaction(withDisableTrim, [
+		{ kind: 'setImageResourceProps', selector, props: { disableTrim: false } },
+	]);
+	const clearedImage = clearedDisableTrim.packages
+		.find((candidate) => candidate.id === pkg.id)
+		?.resources.find((resource) => resource.id === image.id);
+	if (!clearedImage || clearedImage.kind !== 'image') {
+		t.fail('expected cleared image resource');
+		return;
+	}
+	t.deepEqual(clearedImage.image, partialImage.image);
 });
 
 test('image source replacement validates format and refreshes dimensions through inverse reload', async (t) => {
@@ -2058,4 +2099,400 @@ test('list and tree controller references that are not strings are rejected at p
 		}
 	}
 	t.deepEqual(project, before);
+});
+
+test('partial *Properties patches preserve untouched sibling fields, enforce merged invariants, and compose across sequential operations', (t) => {
+	const source = createSupportedProject();
+	const pkg = source.packages[0]!;
+	pkg.resources.push({
+		kind: 'movieClip',
+		id: 'mc001',
+		name: 'anim.jta',
+		path: '/',
+		exported: false,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		fileName: 'anim.jta',
+		dimensions: { width: 32, height: 32 },
+		movieClip: { interval: 100, repeatDelay: 0, swing: false, smoothing: true, frames: [] },
+	});
+	const owner = pkg.resources.find((resource) => resource.id === 'cmp001');
+	if (owner?.kind !== 'component') {
+		t.fail('expected component resource');
+		return;
+	}
+	owner.component.displayList.push(
+		{
+			kind: 'graph',
+			...createDisplayNodeBase('n_graph', 'card'),
+			group: '',
+			pivot: { x: 0, y: 0 },
+			pivotAsAnchor: false,
+			graphType: 1,
+			lineSize: 2,
+			lineColor: '#112233ff',
+			fillColor: '#ffffff',
+			cornerRadius: [6, 6, 6, 6],
+			points: null,
+			sides: 0,
+			startAngle: 0,
+			distances: null,
+		},
+		{
+			kind: 'group',
+			...createDisplayNodeBase('n_group', 'row'),
+			group: '',
+			layout: 1,
+			lineGap: 8,
+			columnGap: 12,
+			advanced: true,
+			excludeInvisibles: false,
+			autoSizeDisabled: false,
+			mainGridIndex: -1,
+		},
+		{
+			kind: 'movieClip',
+			...createDisplayNodeBase('n_mc', 'anim'),
+			group: '',
+			resource: { resourceId: 'mc001' },
+			fileName: 'anim.jta',
+			playing: true,
+			frame: 2,
+			color: '#ffffff',
+		},
+		{
+			kind: 'loader',
+			...createDisplayNodeBase('n_loader', 'icon'),
+			group: '',
+			pivot: { x: 0, y: 0 },
+			url: 'ui://pkg001/img001',
+			fill: 1,
+			shrinkOnly: false,
+			autoSize: true,
+			useResize: false,
+			showErrorSign: true,
+			align: 1,
+			vAlign: 1,
+			frame: 0,
+			playing: true,
+			color: '#ffffff',
+			fillMethod: 0,
+			fillOrigin: 0,
+			fillClockwise: true,
+			fillAmount: 1,
+			clearOnPublish: false,
+		},
+		{
+			kind: 'loader3D',
+			...createDisplayNodeBase('n_loader3d', 'spine'),
+			group: '',
+			url: '',
+			fill: 0,
+			shrinkOnly: false,
+			autoSize: false,
+			align: 0,
+			vAlign: 0,
+			animationName: 'idle',
+			skinName: 'default',
+			playing: true,
+			frame: 0,
+			loop: true,
+			color: '#ffffff',
+			clearOnPublish: false,
+		},
+		{
+			kind: 'list',
+			...createListNodeBase('n_list', 'items', 24),
+			lineGap: 6,
+			columnGap: 10,
+		},
+		{
+			kind: 'tree',
+			...createListNodeBase('n_tree', 'outline', 24),
+			lineGap: 4,
+			columnGap: 8,
+			listItems: [],
+			treeView: true,
+			indent: 30,
+			clickToExpand: 1,
+		},
+		{
+			kind: 'richText',
+			...createDisplayNodeBase('n_rich', 'rich'),
+			...createDefaultUamTextProperties(),
+			group: '',
+			text: 'Rich',
+			font: 'Arial',
+			fontSize: 20,
+			color: '#eeeeee',
+		},
+		{
+			kind: 'textInput',
+			...createDisplayNodeBase('n_input', 'input'),
+			...createDefaultUamPlainTextProperties(),
+			group: '',
+			text: 'User',
+			font: 'Arial',
+			fontSize: 16,
+			color: '#cccccc',
+			promptText: 'Enter...',
+			maxLength: 32,
+			restrict: '0-9',
+			password: false,
+			keyboardType: 0,
+		},
+	);
+	const project = normalizeUamProject(source);
+	const component = { packageId: 'pkg001', componentResourceId: 'cmp001' };
+
+	const operations: UamTransactionOperation[] = [
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_graph' },
+			props: { graphProperties: { fillColor: '#ff0000', cornerRadius: null, lineSize: undefined } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_group' },
+			props: { groupProperties: { columnGap: 20 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n0' },
+			props: { imageProperties: { fillMethod: 1 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n0' },
+			props: { imageProperties: { fillAmount: 0.5, color: '#00ff00' } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_mc' },
+			props: { movieClipProperties: { playing: false } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_loader' },
+			props: { loaderProperties: { color: '#abcdef', shrinkOnly: true } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_loader3d' },
+			props: { loader3DProperties: { animationName: 'run', loop: false } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_list' },
+			props: { listProperties: { lineGap: 14 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_tree' },
+			props: { listProperties: { indent: 48 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n1' },
+			props: { textProperties: { strokeColor: '#000000', strokeSize: 2, bold: true } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_rich' },
+			props: { textProperties: { ubbEnabled: true, italic: true } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n_input' },
+			props: { textInputProperties: { password: true, maxLength: 64 } },
+		},
+	];
+
+	t.deepEqual(validateTransactionSupport(project, operations), []);
+	const updated = applyUamTransaction(project, operations);
+	const updatedComp = updated.packages[0]!.resources.find((resource) => resource.id === 'cmp001');
+	if (updatedComp?.kind !== 'component') {
+		t.fail('expected updated component');
+		return;
+	}
+	const byId = new Map(updatedComp.component.displayList.map((node) => [node.id, node]));
+
+	const graph = byId.get('n_graph');
+	t.is(graph?.kind, 'graph');
+	if (graph?.kind === 'graph') {
+		t.is(graph.fillColor, '#ff0000');
+		t.is(graph.cornerRadius, null);
+		t.is(graph.lineSize, 2);
+		t.is(graph.lineColor, '#112233ff');
+		t.is(graph.graphType, 1);
+	}
+
+	const group = byId.get('n_group');
+	t.is(group?.kind, 'group');
+	if (group?.kind === 'group') {
+		t.is(group.columnGap, 20);
+		t.is(group.lineGap, 8);
+		t.is(group.layout, 1);
+		t.is(group.advanced, true);
+	}
+
+	const image = byId.get('n0');
+	t.is(image?.kind, 'image');
+	if (image?.kind === 'image') {
+		t.is(image.fillMethod, 1);
+		t.is(image.fillAmount, 0.5);
+		t.is(image.color, '#00ff00');
+		t.is(image.fillClockwise, true);
+		t.is(image.flip, 0);
+	}
+
+	const mc = byId.get('n_mc');
+	t.is(mc?.kind, 'movieClip');
+	if (mc?.kind === 'movieClip') {
+		t.is(mc.playing, false);
+		t.is(mc.frame, 2);
+		t.is(mc.color, '#ffffff');
+	}
+
+	const loader = byId.get('n_loader');
+	t.is(loader?.kind, 'loader');
+	if (loader?.kind === 'loader') {
+		t.is(loader.color, '#abcdef');
+		t.is(loader.shrinkOnly, true);
+		t.is(loader.url, 'ui://pkg001/img001');
+		t.is(loader.autoSize, true);
+	}
+
+	const loader3d = byId.get('n_loader3d');
+	t.is(loader3d?.kind, 'loader3D');
+	if (loader3d?.kind === 'loader3D') {
+		t.is(loader3d.animationName, 'run');
+		t.is(loader3d.loop, false);
+		t.is(loader3d.skinName, 'default');
+		t.is(loader3d.playing, true);
+	}
+
+	const list = byId.get('n_list');
+	t.is(list?.kind, 'list');
+	if (list?.kind === 'list') {
+		t.is(list.lineGap, 14);
+		t.is(list.columnGap, 10);
+	}
+
+	const tree = byId.get('n_tree');
+	t.is(tree?.kind, 'tree');
+	if (tree?.kind === 'tree') {
+		t.is(tree.indent, 48);
+		t.is(tree.treeView, true);
+		t.is(tree.lineGap, 4);
+		t.is(tree.clickToExpand, 1);
+	}
+
+	const text = byId.get('n1');
+	t.is(text?.kind, 'text');
+	if (text?.kind === 'text') {
+		t.is(text.strokeColor, '#000000');
+		t.is(text.strokeSize, 2);
+		t.is(text.bold, true);
+		t.is(text.text, 'Title');
+		t.is(text.fontSize, 18);
+	}
+
+	const rich = byId.get('n_rich');
+	t.is(rich?.kind, 'richText');
+	if (rich?.kind === 'richText') {
+		t.is(rich.ubbEnabled, true);
+		t.is(rich.italic, true);
+		t.is(rich.font, 'Arial');
+		t.is(rich.fontSize, 20);
+	}
+
+	const input = byId.get('n_input');
+	t.is(input?.kind, 'textInput');
+	if (input?.kind === 'textInput') {
+		t.is(input.password, true);
+		t.is(input.maxLength, 64);
+		t.is(input.promptText, 'Enter...');
+		t.is(input.restrict, '0-9');
+	}
+
+	// Sequential redundant partial op against projected state is rejected as unchanged.
+	const duplicateSequentialIssues = validateTransactionSupport(project, [
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n0' },
+			props: { imageProperties: { fillMethod: 1 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n0' },
+			props: { imageProperties: { fillAmount: 0.5 } },
+		},
+		{
+			kind: 'setDisplayNodeProps',
+			selector: { ...component, displayNodeId: 'n0' },
+			props: { imageProperties: { fillAmount: 0.5 } },
+		},
+	]);
+	t.true(duplicateSequentialIssues.some((issue) => issue.code === 'display_node_props_unchanged'));
+
+	// Merged cross-field invariant & kind-specific rejections.
+	const invalidCases: Array<[string, UamTransactionOperation]> = [
+		[
+			'empty graphProperties patch',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n_graph' },
+				props: { graphProperties: {} },
+			},
+		],
+		[
+			'image fillMethod=0 with existing fillAmount=0.5',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n0' },
+				props: { imageProperties: { fillMethod: 0 } },
+			},
+		],
+		[
+			'text strokeColor=null while existing strokeSize=2',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n1' },
+				props: { textProperties: { strokeColor: null } },
+			},
+		],
+		[
+			'richText rejects demoText',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n_rich' },
+				props: { textProperties: { demoText: 'nope' } },
+			},
+		],
+		[
+			'list rejects treeView',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n_list' },
+				props: { listProperties: { treeView: true } },
+			},
+		],
+		[
+			'group advanced=false while layout/gaps non-zero',
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { ...component, displayNodeId: 'n_group' },
+				props: { groupProperties: { advanced: false } },
+			},
+		],
+	];
+	for (const [label, op] of invalidCases) {
+		const issues = validateTransactionSupport(updated, [op]);
+		t.true(
+			issues.some((issue) => issue.code === 'invalid_display_node_payload'),
+			`expected invalid_display_node_payload for ${label}, got ${JSON.stringify(issues)}`,
+		);
+	}
 });

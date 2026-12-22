@@ -1,5 +1,6 @@
 import { PropertyType } from '../constants.js';
 import type { UamDisplayNode, UamProject } from './model.js';
+import { applyImageResourcePropsUpdate } from './property-updates.js';
 import {
 	UamTransactionError,
 	type UamComponentSelector,
@@ -252,7 +253,7 @@ export function findProjectedResource(
 				resource = { ...resource, sourceBytes: operation.sourceBytes };
 			}
 			if (operation.kind === 'setImageResourceProps' && resource?.kind === 'image') {
-				resource = { ...resource, image: structuredClone(operation.props) };
+				resource = { ...resource, image: applyImageResourcePropsUpdate(resource.image, operation.props) };
 			}
 			if (operation.kind === 'setMovieClipResourceProps' && resource?.kind === 'movieClip') {
 				const movieClip = { ...resource.movieClip };

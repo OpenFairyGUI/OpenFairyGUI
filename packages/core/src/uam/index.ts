@@ -175,6 +175,7 @@ export {
 	type UamFontRenderMode,
 	type UamFontResourcePropsUpdate,
 	type UamGearSelector,
+	type UamImageResourcePropsUpdate,
 	type UamLookGearSelector,
 	type UamMovieClipResourcePropsUpdate,
 	type UamPackageSelector,
