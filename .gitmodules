@@ -7,3 +7,18 @@
 [submodule "packages/test-utils/test/fixtures/FairyGUI-unity"]
 	path = packages/test-utils/test/fixtures/FairyGUI-unity
 	url = https://github.com/fairygui/FairyGUI-unity
+[submodule "packages/test-utils/test/fixtures/FairyGUI-cocoscreator"]
+	path = packages/test-utils/test/fixtures/FairyGUI-cocoscreator
+	url = https://github.com/fairygui/FairyGUI-cocoscreator
+[submodule "packages/test-utils/test/fixtures/FairyGUI-threejs"]
+	path = packages/test-utils/test/fixtures/FairyGUI-threejs
+	url = https://github.com/fairygui/FairyGUI-threejs
+[submodule "packages/test-utils/test/fixtures/FairyGUI-egret"]
+	path = packages/test-utils/test/fixtures/FairyGUI-egret
+	url = https://github.com/fairygui/FairyGUI-egret
+[submodule "packages/test-utils/test/fixtures/FairyGUI-cocos2dx"]
+	path = packages/test-utils/test/fixtures/FairyGUI-cocos2dx
+	url = https://github.com/fairygui/FairyGUI-cocos2dx
+[submodule "packages/test-utils/test/fixtures/FairyGUI-unreal-example"]
+	path = packages/test-utils/test/fixtures/FairyGUI-unreal-example
+	url = https://github.com/fairygui/FairyGUI-unreal-example
