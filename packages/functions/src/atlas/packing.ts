@@ -37,7 +37,7 @@ export async function emitAtlasInputs(input: {
 	logger: ILogger;
 }): Promise<void> {
 	const { doc, pkg, allResources, inputs, options, encoder, logger } = input;
-	const clockwiseRotation = usesClockwiseAtlasRotation(doc.getRoot().getProjectType());
+	const clockwiseRotation = usesClockwiseAtlasRotation(options.projectType ?? doc.getRoot().getProjectType());
 	let totalPageCount = 0;
 	let usedDirectOutput = false;
 	const { autoInputs, fixedPageGroups, standaloneGroups, reservedPageIndexes } = groupStandaloneInputs(

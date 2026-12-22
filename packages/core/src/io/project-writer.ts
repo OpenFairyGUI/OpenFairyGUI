@@ -1,4 +1,5 @@
 import { GComponent } from '../properties/g-component.js';
+import { formatFairyProjectType } from '../project-types.js';
 import { assertLabelInputXmlSupported } from './display-object-xml-instance-writer.js';
 import { ProjectIOError } from './errors.js';
 import type { Document } from '../document.js';
@@ -936,27 +937,8 @@ export class ProjectWriter {
 	}
 
 	private _projectTypeName(type: number): string {
-		const names: Record<number, string> = {
-			0: 'Unity',
-			1: 'Flash',
-			2: 'Starling',
-			3: 'CocosCreator',
-			4: 'Layabox',
-			5: 'Egret',
-			6: 'Haxe',
-			7: 'Pixi',
-			8: 'LibGDX',
-			9: 'Unreal',
-			10: 'CryEngine',
-			11: 'MonoGame',
-			12: 'Vision',
-			13: 'Cocos2dx',
-			14: 'Corona',
-			15: 'ThreeJS',
-			16: 'CreateJS',
-			17: 'DOM',
-		};
-		if (names[type] === undefined) throw new ProjectIOError(`Unsupported project type "${type}".`);
-		return names[type];
+		const name = formatFairyProjectType(type);
+		if (name === undefined) throw new ProjectIOError(`Unsupported project type "${type}".`);
+		return name;
 	}
 }

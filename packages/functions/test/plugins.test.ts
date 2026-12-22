@@ -465,3 +465,172 @@ test('publishNode: failureMode warn explicitly preserves fallback behavior', asy
 		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 });
+
+test('publishNode: plugin codegenEmitters reuses OpenFairyGUI planning and cleanup pipeline', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-emitter-'));
+	try {
+		const doc = createCodegenDocument(tmpDir);
+		const pkgDir = path.join(tmpDir, 'generated', 'DemoPkg');
+		await fs.mkdir(pkgDir, { recursive: true });
+		await fs.writeFile(path.join(pkgDir, 'Stale.lua'), '-- AUTO-LUA\nreturn {}\n', 'utf-8');
+		await fs.writeFile(path.join(pkgDir, 'Manual.lua'), '-- hand written\nreturn {}\n', 'utf-8');
+
+		await writePlugin(
+			tmpDir,
+			'lua-emitter-plugin',
+			`
+export const codegenEmitters = [
+	{
+		id: 'custom-lua',
+		matches(projectType) {
+			return projectType === 0;
+		},
+		cleanupExtensions: ['.lua'],
+		generatedMark: '-- AUTO-LUA',
+		renderPackage(classes, plan) {
+			return classes.map((cls) => ({
+				name: cls.encodedClassName + '.lua',
+				content: '-- AUTO-LUA\\n-- ' + plan.packageNamespace + '.' + cls.encodedClassName + '\\n',
+			}));
+		},
+	},
+];
+`,
+		);
+
+		const result = await publishNode({
+			document: doc,
+			output: path.join(tmpDir, 'release'),
+			assetsPath: path.join(tmpDir, 'assets'),
+		});
+
+		const generatedLuaPath = path.join(pkgDir, 'UI_Main.lua');
+		t.true(result.files.some((entry) => entry.path === generatedLuaPath));
+		t.is(await fs.readFile(generatedLuaPath, 'utf-8'), '-- AUTO-LUA\n-- DemoPkg.UI_Main\n');
+		t.false(
+			await fs
+				.stat(path.join(pkgDir, 'Stale.lua'))
+				.then(() => true)
+				.catch(() => false),
+			'marked stale .lua file was cleaned up',
+		);
+		t.true(
+			await fs
+				.stat(path.join(pkgDir, 'Manual.lua'))
+				.then(() => true)
+				.catch(() => false),
+			'unmarked .lua file was preserved',
+		);
+		t.false(
+			await fs
+				.stat(path.join(pkgDir, 'UI_Main.cs'))
+				.then(() => true)
+				.catch(() => false),
+			'plugin emitter took precedence over built-in Unity C# emitter',
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: plugin genCode takes precedence over plugin codegenEmitters and warn emitter falls back safely', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-emitter-priority-'));
+	try {
+		// 1. genCode takes precedence over codegenEmitters.
+		const doc1 = createCodegenDocument(path.join(tmpDir, 'p1'));
+		await writePlugin(
+			path.join(tmpDir, 'p1'),
+			'both-plugin',
+			`
+export async function genCode(doc, _settings, options) {
+	await options.fs.writeFileRaw(options.fs.join(doc.getProjectDir(), 'gencode-wins.txt'), new TextEncoder().encode('ok'));
+}
+export const codegenEmitters = [
+	{
+		id: 'shadowed',
+		matches: () => true,
+		cleanupExtensions: ['.lua'],
+		renderPackage: () => [{ name: 'Shadowed.lua', content: 'nope' }],
+	},
+];
+`,
+		);
+		await publishNode({
+			document: doc1,
+			output: path.join(tmpDir, 'p1', 'release'),
+			assetsPath: path.join(tmpDir, 'p1', 'assets'),
+		});
+		t.is(await fs.readFile(path.join(tmpDir, 'p1', 'gencode-wins.txt'), 'utf-8'), 'ok');
+		t.false(
+			await fs
+				.stat(path.join(tmpDir, 'p1', 'generated', 'DemoPkg', 'Shadowed.lua'))
+				.then(() => true)
+				.catch(() => false),
+		);
+
+		// 2. Failing optional (failureMode: warn) emitter preserves existing files and falls back to built-in emitter.
+		const doc2 = createCodegenDocument(path.join(tmpDir, 'p2'));
+		const pkgDir2 = path.join(tmpDir, 'p2', 'generated', 'DemoPkg');
+		await fs.mkdir(pkgDir2, { recursive: true });
+		await fs.writeFile(path.join(pkgDir2, 'KeepOld.lua'), '-- AUTO-LUA\nkeep\n', 'utf-8');
+		await writePlugin(
+			path.join(tmpDir, 'p2'),
+			'warn-emitter-plugin',
+			`
+export const codegenEmitters = [
+	{
+		id: 'failing-lua',
+		matches: () => true,
+		cleanupExtensions: ['.lua'],
+		generatedMark: '-- AUTO-LUA',
+		renderPackage() {
+			throw new Error('emitter boom');
+		},
+	},
+];
+`,
+			{ failureMode: 'warn' },
+		);
+		await publishNode({
+			document: doc2,
+			output: path.join(tmpDir, 'p2', 'release'),
+			assetsPath: path.join(tmpDir, 'p2', 'assets'),
+		});
+		t.is(
+			await fs.readFile(path.join(pkgDir2, 'KeepOld.lua'), 'utf-8'),
+			'-- AUTO-LUA\nkeep\n',
+			'failing renderPackage does not delete existing files before falling back',
+		);
+		t.truthy(
+			await fs.stat(path.join(pkgDir2, 'UI_Main.cs')),
+			'falls back to built-in Unity C# emitter after optional emitter failure',
+		);
+
+		// 3. Invalid emitter definition aborts publish by default.
+		const doc3 = createCodegenDocument(path.join(tmpDir, 'p3'));
+		await writePlugin(
+			path.join(tmpDir, 'p3'),
+			'invalid-emitter-plugin',
+			`
+export const codegenEmitters = [
+	{
+		id: 'bad-ext',
+		matches: () => true,
+		cleanupExtensions: ['../.lua'],
+		renderPackage: () => [],
+	},
+];
+`,
+		);
+		await t.throwsAsync(
+			publishNode({
+				document: doc3,
+				output: path.join(tmpDir, 'p3', 'release'),
+				assetsPath: path.join(tmpDir, 'p3', 'assets'),
+			}),
+			{ message: /invalid cleanup extension/u },
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});

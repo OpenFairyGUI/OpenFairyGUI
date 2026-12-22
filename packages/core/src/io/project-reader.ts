@@ -1,5 +1,7 @@
 import { ProjectIOError } from './errors.js';
 import { Document } from '../document.js';
+import { ProjectType } from '../constants.js';
+import { resolveFairyProjectType } from '../project-types.js';
 import type { Component } from '../properties/component.js';
 import type { ProjectSettings } from '../types/settings.js';
 import { assertWellFormedXml, getXmlNode, parseXML } from '../utils/xml-utils.js';
@@ -297,31 +299,8 @@ export class ProjectReader {
 
 	private _resolveProjectType(typeStr: string): number {
 		const normalized = typeStr.trim();
-		if (!normalized) return 0;
-		const map: Record<string, number> = {
-			Unity: 0,
-			Flash: 1,
-			Starling: 2,
-			CocosCreator: 3,
-			Layabox: 4,
-			LayaBox: 4,
-			Egret: 5,
-			Haxe: 6,
-			Pixi: 7,
-			PIXI: 7,
-			LibGDX: 8,
-			Unreal: 9,
-			CryEngine: 10,
-			Cry: 10,
-			MonoGame: 11,
-			Vision: 12,
-			Cocos2dx: 13,
-			Corona: 14,
-			ThreeJS: 15,
-			CreateJS: 16,
-			DOM: 17,
-		};
-		const resolved = map[normalized];
+		if (!normalized) return ProjectType.Unity;
+		const resolved = resolveFairyProjectType(normalized);
 		if (resolved === undefined) {
 			throw new ProjectIOError(`Unsupported project type "${normalized}".`);
 		}

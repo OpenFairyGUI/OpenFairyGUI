@@ -1,8 +1,13 @@
-import { type Document, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
+import type { Document, ProjectType, UamComponentExtensionRegistryInput } from '@openfairygui/core';
 import type { AtlasOptions } from '../atlas.js';
 import type { LoadedPlugin } from '../plugins/types.js';
 import type { CliPublishSettings, RootProjectSettings } from '../shared-types.js';
 import type { AtlasRasterBackend, PublishFileSystem } from './contracts.js';
+import {
+	assertPublishableTargetProfile,
+	getPublishTargetProfile,
+	type PublishTargetProfile,
+} from './target-profiles.js';
 
 export interface PublishOptions {
 	/**
@@ -78,6 +83,12 @@ export interface PublishOptions {
 	codeGeneration?: boolean;
 
 	/**
+	 * Optional target project type override for this publish run.
+	 * When omitted, publish uses the Document root's persisted projectType without mutating it.
+	 */
+	targetProjectType?: ProjectType;
+
+	/**
 	 * Optional host-injected custom component extension registry validated before emitting artifacts.
 	 */
 	componentExtensions?: UamComponentExtensionRegistryInput;
@@ -128,21 +139,18 @@ function assertValidIncludeHighResolution(value: number): number {
 	return value;
 }
 
-const UNITY_PROJECT_TYPE = ProjectType.Unity;
-const COCOS_CREATOR_PROJECT_TYPE = ProjectType.CocosCreator;
-
-function resolveDefaultPublishFileExtension(projectType: number, publishSettings: CliPublishSettings): string {
-	if (projectType === UNITY_PROJECT_TYPE) {
-		return 'bytes';
+function resolveDefaultPublishFileExtension(
+	profile: PublishTargetProfile,
+	publishSettings: CliPublishSettings,
+	explicitTargetOverride: boolean,
+): string {
+	if (!profile.binary.allowCustomExtension) {
+		return profile.binary.defaultExtension;
 	}
-	if (projectType === COCOS_CREATOR_PROJECT_TYPE) {
-		return publishSettings.fileExtension || 'bin';
+	if (explicitTargetOverride) {
+		return profile.binary.defaultExtension;
 	}
-	// publish() is currently a binary forward-publish path. For non-Unity projects,
-	// keep the emitted contract driven by the configured extension, falling back to
-	// `fui`, which intentionally covers the shared generic binary contract outside
-	// Unity and the Creator-specific default-to-bin rule.
-	return publishSettings.fileExtension || 'fui';
+	return publishSettings.fileExtension || profile.binary.defaultExtension;
 }
 
 export interface PublishAtlasRuntimeOptions {
@@ -150,22 +158,33 @@ export interface PublishAtlasRuntimeOptions {
 	directSingleImageOutput: boolean;
 }
 
-export function resolvePublishAtlasRuntimeOptions(fileExtension: string): PublishAtlasRuntimeOptions {
+export function resolvePublishAtlasRuntimeOptions(target: number | string): PublishAtlasRuntimeOptions {
+	if (typeof target === 'number') {
+		const profile = getPublishTargetProfile(target);
+		return {
+			preserveInputOrderOnTie: profile.atlas.preserveInputOrderOnTie,
+			directSingleImageOutput: profile.atlas.directSingleImageOutput,
+		};
+	}
 	return {
-		preserveInputOrderOnTie: fileExtension === 'fui',
-		directSingleImageOutput: fileExtension === 'bytes',
+		preserveInputOrderOnTie: target === 'fui',
+		directSingleImageOutput: target === 'bytes',
 	};
 }
 
 export function resolvePublishFileName(publishName: string, fileExtension: string, projectType?: number): string {
-	const useUnitySuffix =
+	const suffix =
 		projectType !== undefined
-			? projectType === UNITY_PROJECT_TYPE && fileExtension === 'bytes'
-			: fileExtension === 'bytes';
-	if (useUnitySuffix) {
-		return `${publishName}_fui.${fileExtension}`;
-	}
-	return `${publishName}.${fileExtension}`;
+			? (() => {
+					const profile = getPublishTargetProfile(projectType);
+					return profile.binary.packageFileSuffix && fileExtension === profile.binary.defaultExtension
+						? profile.binary.packageFileSuffix
+						: '';
+				})()
+			: fileExtension === 'bytes'
+				? '_fui'
+				: '';
+	return `${publishName}${suffix}.${fileExtension}`;
 }
 
 /**
@@ -183,13 +202,13 @@ export function resolvePublishOptions(
 	const publishSettings: CliPublishSettings = settings.publish ?? {};
 	const atlasSetting = publishSettings.atlasSetting ?? {};
 	const projectType = overrides.targetProjectType ?? root.getProjectType();
-	const explicitLayaboxTarget = overrides.targetProjectType === ProjectType.LayaBox;
+	const profile = assertPublishableTargetProfile(projectType);
 
 	const fileExtension =
 		overrides.fileExtension ??
-		(explicitLayaboxTarget ? 'fui' : resolveDefaultPublishFileExtension(projectType, publishSettings));
+		resolveDefaultPublishFileExtension(profile, publishSettings, overrides.targetProjectType !== undefined);
 
-	const runtimeRejectsCompression = projectType === UNITY_PROJECT_TYPE || projectType === COCOS_CREATOR_PROJECT_TYPE;
+	const runtimeRejectsCompression = profile.binary.compression === 'forbidden';
 	if (runtimeRejectsCompression && overrides.compressed === true) {
 		throw new Error('publish: The selected target runtime does not support compressed package data.');
 	}
@@ -204,8 +223,9 @@ export function resolvePublishOptions(
 	const atlasOptions: ResolvedPublishAtlasOptions = {
 		maxSize: overrides.atlas?.maxSize ?? atlasSetting.maxSize ?? 2048,
 		fast: overrides.atlas?.fast ?? atlasSetting.fast ?? true,
-		allowRotation:
-			overrides.atlas?.allowRotation ?? (explicitLayaboxTarget ? false : (atlasSetting.allowRotation ?? false)),
+		allowRotation: !profile.atlas.allowRotation
+			? false
+			: (overrides.atlas?.allowRotation ?? atlasSetting.allowRotation ?? false),
 		padding: overrides.atlas?.padding ?? atlasSetting.padding ?? 2,
 		powerOfTwo: overrides.atlas?.powerOfTwo ?? atlasSetting.sizeOption === 'pot',
 		maxAtlasIndex: overrides.atlas?.maxAtlasIndex ?? 10,
@@ -213,7 +233,8 @@ export function resolvePublishOptions(
 		square: overrides.atlas?.square ?? atlasSetting.forceSquare ?? false,
 		multiPage: overrides.atlas?.multiPage ?? atlasSetting.paging ?? true,
 		trimImage: overrides.atlas?.trimImage ?? atlasSetting.trimImage ?? false,
-		extractAlpha: overrides.atlas?.extractAlpha ?? atlasSetting.extractAlpha ?? false,
+		extractAlpha:
+			profile.atlas.supportsExtractAlpha && (overrides.atlas?.extractAlpha ?? atlasSetting.extractAlpha ?? false),
 	};
 
 	return {

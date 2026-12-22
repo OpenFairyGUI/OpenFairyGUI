@@ -10,7 +10,7 @@ import {
 import { synthesizeLooseSkeletonResources, initializeRestoredResourceRelations } from './restore-internals/skeleton.js';
 import { restoreAssets } from './restore-internals/asset-output.js';
 import {
-	type Document,
+	Document,
 	type FileSystem,
 	generateId,
 	type Package,
@@ -36,6 +36,7 @@ import {
 	initializePublishedFontTextureIds,
 	initializePublishedTextFontResources,
 } from './restore-internals/font.js';
+import { getPublishTargetProfile } from './publish/target-profiles.js';
 
 export interface RestoreImageCropInput {
 	sourcePath: string;
@@ -114,9 +115,7 @@ function inferPublishedFileExtension(binaryPaths: string[], projectType: number)
 		if (/\.fui$/i.test(name)) return 'fui';
 		if (/\.bin$/i.test(name)) return 'bin';
 	}
-	if (projectType === ProjectType.Unity) return 'bytes';
-	if (projectType === ProjectType.CocosCreator) return 'bin';
-	return 'fui';
+	return getPublishTargetProfile(projectType).binary.defaultExtension;
 }
 
 export async function restore(options: RestoreOptions): Promise<RestoreResult> {
@@ -188,8 +187,18 @@ class RestoreWorkflow {
 	}
 
 	async prepare(options: RestoreExecutionOptions): Promise<Document> {
-		const reader = new BinaryReader(this._fs);
-		const doc = await reader.readMany(options.binaryPaths);
+		const doc = new Document();
+		for (const binaryPath of options.binaryPaths) {
+			const fileName = basename(binaryPath);
+			const readerProjectType = /_fui\.bytes$/i.test(fileName)
+				? ProjectType.Unity
+				: (options.projectType ?? (/\.bin$/i.test(fileName) ? ProjectType.CocosCreator : undefined));
+			const reader = new BinaryReader(
+				this._fs,
+				readerProjectType !== undefined ? { projectType: readerProjectType } : undefined,
+			);
+			await reader.readIntoDocument(doc, binaryPath);
+		}
 		assertDocumentPaths(doc);
 		this._initializeProjectDefaults(doc, options.projectType, options.binaryPaths);
 		this._initializeImageFileNames(doc);

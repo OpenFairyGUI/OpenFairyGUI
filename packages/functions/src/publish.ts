@@ -1,12 +1,12 @@
 import { BinaryWriter } from '@openfairygui/core/project-io';
-import {
-	type BinaryWriterOptions,
-	type Document,
-	type FileSystem,
-	type MovieClipResource,
-	type Package,
+import type {
+	BinaryWriterOptions,
+	Document,
+	FileSystem,
+	MovieClipResource,
+	Package,
 	ProjectType,
-	type Transform,
+	Transform,
 } from '@openfairygui/core';
 import { atlas } from './atlas.js';
 import { collectFontTexture, prepareMovieClipResource } from './atlas/inputs.js';
@@ -38,13 +38,14 @@ import {
 	type ResolvedPublishOptions,
 } from './publish/options.js';
 import { collectPackageResourceReferences } from './publish/resource-references.js';
+import { assertPublishableTargetProfile, getPublishTargetProfile } from './publish/target-profiles.js';
 import type { CliPublishSettings, RootProjectSettings } from './shared-types.js';
 import { createTransform } from './utils.js';
 
 export * from './publish/options.js';
 
 interface ResolvedProjectPublishConfig extends ResolvedPublishOptions {
-	projectType: number;
+	projectType: ProjectType;
 	includeBranches: boolean;
 	activeBranch: string;
 	includeHighResolution: number;
@@ -56,7 +57,7 @@ interface ResolvedProjectPublishConfig extends ResolvedPublishOptions {
 interface ResolvedPackagePublishPlan {
 	context: PackagePublishContext;
 	pkg: Package;
-	projectType: number;
+	projectType: ProjectType;
 	outputDir?: string;
 	publishName: string;
 	fileName: string;
@@ -167,7 +168,9 @@ export function publish(options: PublishOptions): Transform {
 		const resolveProjectPublishConfig = (): ResolvedProjectPublishConfig => {
 			const settings = (doc.getRoot().getSettings?.() ?? {}) as RootProjectSettings;
 			const publishSettings: CliPublishSettings = settings.publish ?? {};
+			const profile = assertPublishableTargetProfile(options.targetProjectType ?? doc.getRoot().getProjectType());
 			const resolved = resolvePublishOptions(doc, {
+				targetProjectType: options.targetProjectType,
 				compressed: options.compressed,
 				fileExtension: options.fileExtension,
 				includeHighResolution: options.includeHighResolution,
@@ -179,7 +182,7 @@ export function publish(options: PublishOptions): Transform {
 
 			return {
 				...resolved,
-				projectType: doc.getRoot().getProjectType(),
+				projectType: profile.projectType,
 				includeBranches,
 				activeBranch: includeBranches ? '' : (options.branch ?? ''),
 				includeHighResolution: resolved.includeHighResolution,
@@ -235,16 +238,14 @@ export function publish(options: PublishOptions): Transform {
 			}
 			const sourceAtlas = pkg.getSourceAtlasSettings();
 			const usePackageAtlas = !sourceAtlas.useGlobal;
-			const supportsExtractAlpha =
-				config.projectType === ProjectType.Unity || config.projectType === ProjectType.Cocos2dx;
+			const profile = getPublishTargetProfile(config.projectType);
 			const atlas: ResolvedPublishAtlasOptions = {
 				...config.atlas,
 				maxSize: options.atlas?.maxSize ?? (usePackageAtlas ? sourceAtlas.maxSize : config.atlas.maxSize),
-				allowRotation:
-					config.projectType === ProjectType.LayaBox
-						? false
-						: (options.atlas?.allowRotation ??
-							(usePackageAtlas ? sourceAtlas.allowRotation : config.atlas.allowRotation)),
+				allowRotation: !profile.atlas.allowRotation
+					? false
+					: (options.atlas?.allowRotation ??
+						(usePackageAtlas ? sourceAtlas.allowRotation : config.atlas.allowRotation)),
 				powerOfTwo:
 					options.atlas?.powerOfTwo ??
 					(usePackageAtlas ? sourceAtlas.sizeOption === 'pot' : config.atlas.powerOfTwo),
@@ -255,7 +256,7 @@ export function publish(options: PublishOptions): Transform {
 				square: options.atlas?.square ?? (usePackageAtlas ? sourceAtlas.forceSquare : config.atlas.square),
 				multiPage: options.atlas?.multiPage ?? (usePackageAtlas ? sourceAtlas.paging : config.atlas.multiPage),
 				extractAlpha:
-					supportsExtractAlpha &&
+					profile.atlas.supportsExtractAlpha &&
 					(options.atlas?.extractAlpha ??
 						(usePackageAtlas || sourceAtlas.extractAlpha
 							? sourceAtlas.extractAlpha
@@ -323,9 +324,10 @@ export function publish(options: PublishOptions): Transform {
 				);
 			}
 
-			const atlasRuntimeOptions = resolvePublishAtlasRuntimeOptions(plan.fileExtension);
+			const atlasRuntimeOptions = resolvePublishAtlasRuntimeOptions(plan.projectType);
 			await atlas({
 				...plan.atlas,
+				projectType: plan.projectType,
 				separatedAtlasForBranch: plan.separatedAtlasForBranch,
 				encoder: options.encoder,
 				basePath: options.basePath,
@@ -356,6 +358,7 @@ export function publish(options: PublishOptions): Transform {
 				compressed: plan.compressed,
 				packageIndex,
 				packageContext: plan.context,
+				projectType: plan.projectType,
 			};
 
 			const bw = new BinaryWriter(writerFs);
@@ -509,6 +512,7 @@ export function publish(options: PublishOptions): Transform {
 				fs: options.fs,
 				packages: allPackages,
 				plugins,
+				projectType: resolved.projectType,
 				...(componentExtensions ? { componentExtensions } : {}),
 			});
 		}

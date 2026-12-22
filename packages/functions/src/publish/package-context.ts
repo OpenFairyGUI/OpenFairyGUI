@@ -1,19 +1,19 @@
-import {
-	type Component,
-	type Document,
-	type DragonBonesResource,
-	type FontResource,
-	type ImageResource,
-	type MiscResource,
-	type MovieClipResource,
-	type Package,
-	ProjectType,
-	type SoundResource,
-	type SpineResource,
-	type SwfResource,
+import type {
+	Component,
+	Document,
+	DragonBonesResource,
+	FontResource,
+	ImageResource,
+	MiscResource,
+	MovieClipResource,
+	Package,
+	SoundResource,
+	SpineResource,
+	SwfResource,
 } from '@openfairygui/core';
 import type { AtlasRasterBackend } from './contracts.js';
 import { collectPackageResourceReferences } from './resource-references.js';
+import { getPublishTargetProfile } from './target-profiles.js';
 
 interface BranchAwarePublishedResource {
 	getBranch?(): string;
@@ -31,8 +31,6 @@ export interface PackagePublishContext {
 	effectiveResourceIds: Map<string, string>;
 	includeBranches: boolean;
 }
-
-const UNITY_PROJECT_TYPE = ProjectType.Unity;
 
 export function isComponentResource(resource: ReturnType<Package['listResources']>[number]): resource is Component {
 	return resource.propertyType === 'Component';
@@ -160,7 +158,8 @@ function resolvePublishedMiscFileName(
 	effectiveResourceIds: ReadonlyMap<string, string>,
 ): string {
 	const fileName = `${getPublishedId(resource, effectiveResourceIds)}${extname(resource.getFile())}`;
-	if (projectType === UNITY_PROJECT_TYPE && fileName.toLowerCase().endsWith('.atlas')) {
+	const profile = getPublishTargetProfile(projectType);
+	if (profile.externalResources.appendTxtToAtlas && fileName.toLowerCase().endsWith('.atlas')) {
 		return `${fileName}.txt`;
 	}
 	return fileName;
@@ -168,7 +167,8 @@ function resolvePublishedMiscFileName(
 
 export function resolvePublishedSkeletonDependencyMiscFileName(resource: MiscResource, projectType: number): string {
 	const fileName = resource.getFile();
-	if (projectType === UNITY_PROJECT_TYPE && fileName.toLowerCase().endsWith('.atlas')) {
+	const profile = getPublishTargetProfile(projectType);
+	if (profile.externalResources.appendTxtToAtlas && fileName.toLowerCase().endsWith('.atlas')) {
 		return `${fileName}.txt`;
 	}
 	return fileName;
@@ -179,8 +179,9 @@ function resolvePublishedSwfFileName(resource: SwfResource, effectiveResourceIds
 }
 
 function resolvePublishedSkeletonFileName(resource: SpineResource | DragonBonesResource, projectType: number): string {
+	const profile = getPublishTargetProfile(projectType);
 	if (
-		projectType === UNITY_PROJECT_TYPE &&
+		profile.externalResources.appendBytesToSpineSkel &&
 		isSpineResource(resource) &&
 		resource.getFile().toLowerCase().endsWith('.skel')
 	) {

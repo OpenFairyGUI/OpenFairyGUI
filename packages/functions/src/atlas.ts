@@ -5,6 +5,7 @@ import {
 	GearType,
 	type Package,
 	type MovieClipResource,
+	type ProjectType,
 	type Transform,
 	TransitionActionType,
 } from '@openfairygui/core';
@@ -145,6 +146,9 @@ export interface AtlasOptions {
 	 * separate atlas pages/files per branch instead of mixing them with main.
 	 */
 	separatedAtlasForBranch?: boolean;
+
+	/** Optional target project type override for this transform (defaults to Document root projectType). */
+	projectType?: ProjectType;
 }
 
 const ATLAS_DEFAULTS: Required<
@@ -159,6 +163,7 @@ const ATLAS_DEFAULTS: Required<
 		| 'readFileRaw'
 		| 'preparedMovieClips'
 		| 'onFileWritten'
+		| 'projectType'
 	>
 > = {
 	maxSize: 2048,

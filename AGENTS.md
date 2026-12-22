@@ -58,6 +58,6 @@
 
 ## 参考资料与取证
 
-`references.json` 只登记三个公开 fixture 子模块的用途与探针；URL 只从 `.gitmodules` 读取，提交只从 Git gitlink 读取，不复制一份版本锁。`pnpm refs:sync` 获取这些固定版本，`pnpm refs:verify` 检查其完整性与工作区状态。
+`references.json` 只登记八个公开 fixture 子模块的用途与探针；URL 只从 `.gitmodules` 读取，提交只从 Git gitlink 读取，不复制一份版本锁。`pnpm refs:sync` 获取这些固定版本，`pnpm refs:verify` 检查其完整性与工作区状态。
 
 协议修改必须有可核验的来源、对应版本及测试证据。缺少能确定字段归属、默认值、发布命名或封包规则的必要证据时，明确标为未验证，停止该项协议判断并说明缺失材料；不猜测、不把跳过算作通过，可继续不依赖该结论的工作。资料职责与获取办法见[开发指南](docs/guide/development.md#参考资料与取证)。

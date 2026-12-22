@@ -114,7 +114,7 @@ Notes:
 
 `updatePackageSettings` accepts a complete single-package snapshot containing `compressPNG`, `jpegQuality`, and the complete `publish` object. Fields are removed by submitting a new complete snapshot, and an identical snapshot is rejected as `package_settings_unchanged`. As a UAM transaction safety boundary, package names and output paths must be safe relative paths without `..` traversal segments (even though raw editor `package.xml` files may contain `../` relative paths). JPEG quality is limited to 1-100, package atlas maximum size to 1-16384, and `maxAtlasIndex` to 0-255. Sparse atlas indices must be unique and no greater than that limit. `excludedResourceIds` stores CSV-safe resource IDs and may retain IDs absent from the current project; reads and writes do not misclassify them as dangling references.
 
-During publishing, explicit call overrides take precedence over package atlas settings, which in turn take precedence over global settings when `useGlobal=false`; `extractAlpha` and `maxAtlasIndex` always read the package-level values. Package settings control max size, `pot / npot / mof`, squareness, rotation, and paging, with Layabox forcing rotation off. CocosCreator, Cocos2dx, and Egret use editor `rotationDir = 1` (+90° CW atlas pixels with unrotated sprite `w/h` in Block 2), whereas Unity and other engines use `rotationDir = 0` (-90° CCW atlas pixels with swapped sprite `w/h`). Resources with empty or `"default"` `atlas` inherit the nearest ancestor `folder@atlas`; images with `duplicatePadding` extrude 1px border pixels around their packed rects; images with `disableTrim` skip transparent-edge trimming even when `trimImage=true`; fixed-page groups honor `multiPage` and share pages across branches when `seperatedAtlasForBranch=false`; standalone atlases (`alone`, `alone_npot`, `alone_mof`) use `atlas_<itemId>` IDs and raster output extensions. `excludedResourceIds` removes resources from the publish closure, which is traced transitively only from `exported="true"` roots. `extractAlpha` for Unity and Cocos2dx emits an RGB main atlas plus a `!a.png` alpha atlas. `package.xml` write-back omits default `atlas="default"` and `qualityOption="default"`.
+During publishing, explicit call overrides take precedence over package atlas settings, which in turn take precedence over global settings when `useGlobal=false`; `extractAlpha` and `maxAtlasIndex` always read the package-level values. Package settings control max size, `pot / npot / mof`, squareness, rotation, and paging, with Layabox and ThreeJS forcing rotation off. CocosCreator, Cocos2dx, and Egret use editor `rotationDir = 1` (+90° CW atlas pixels with unrotated sprite `w/h` in Block 2), whereas Unity and other engines use `rotationDir = 0` (-90° CCW atlas pixels with swapped sprite `w/h`). Resources with empty or `"default"` `atlas` inherit the nearest ancestor `folder@atlas`; images with `duplicatePadding` extrude 1px border pixels around their packed rects; images with `disableTrim` skip transparent-edge trimming even when `trimImage=true`; fixed-page groups honor `multiPage` and share pages across branches when `seperatedAtlasForBranch=false`; standalone atlases (`alone`, `alone_npot`, `alone_mof`) use `atlas_<itemId>` IDs and raster output extensions. `excludedResourceIds` removes resources from the publish closure, which is traced transitively only from `exported="true"` roots. `extractAlpha` for Unity and Cocos2dx emits an RGB main atlas plus a `!a.png` alpha atlas. `package.xml` write-back omits default `atlas="default"` and `qualityOption="default"`.
 
 ## List cleanup and property overrides in component XML
 
@@ -228,7 +228,7 @@ The selected relative path resolves against the project root. If none is configu
 
 Project and package `path` / `branchPath` first replace `{publish_file_name}` (without extension) and `{branch_name}` (active branch name, or empty string on main), then replace `{name}` in `CustomProperties.json` property order before resolving relative paths. For non-main active-branch publishes, `/<branch>` is appended to the resolved output directory whenever the selected template does not already contain `{branch_name}` (matching FairyGUI Editor `PublishHandler`). Unknown variables remain literal; explicit `output` is used directly as the caller's path. Project and package `codePath` also expand custom variables.
 
-Browser Laya publishing never uses project or package desktop output paths beneath an explicit `output`. Explicit `branch`, `packages`, `compressed`, and `atlas` parameters also remain authoritative. Without an explicit override, persisted compression, atlas, and safe file-extension settings directly drive output. The current browser host does not provide code generation. If global settings allow it and any selected package enables `genCode`, publishing rejects with `unsupported_publish_setting`, including `setting` and `path`, before Canvas checks or file writes. On failure, `files` contains only files whose `writeFileRaw` completed. Therefore, `success=false` with a non-empty list means built-in output was written partially; hosts requiring atomic publication must provide a transactional or staging output filesystem.
+Browser publishing (`publishBrowser`) currently supports the `layabox`, `cocoscreator`, `unity`, `threejs`, and `egret` targets (`projectType` is optional; when omitted it uses the loaded Document root's `projectType`, unsupported targets are rejected with `unsupported_publish_setting` before Canvas checks or file writes, and explicit target overrides never mutate the in-memory `Document`). Browser publishing never uses project or package desktop output paths beneath an explicit `output`. Explicit `branch`, `packages`, `compressed`, and `atlas` parameters also remain authoritative. Without an explicit override, persisted compression, atlas, and safe file-extension settings drive output according to the target profile (`unity` always uses `bytes` / `_fui.bytes`, and `unity`, `cocoscreator`, and `threejs` reject compressed descriptor data). The current browser host does not provide code generation. If global settings allow it and any selected package enables `genCode`, publishing rejects with `unsupported_publish_setting`, including `setting` and `path`, before Canvas checks or file writes. On failure, `files` contains only files whose `writeFileRaw` completed. Therefore, `success=false` with a non-empty list means built-in output was written partially; hosts requiring atomic publication must provide a transactional or staging output filesystem.
 
 ## Current publish completeness requirements
 
@@ -261,7 +261,9 @@ OpenFairyGUI has integrated code generation into the existing `publish` workflow
 | Package `publish@codePath` is set | Uses the package code-output path |
 | Package `publish@codePath` is empty | Falls back to global `codeGeneration.codePath` |
 | Unity project with an empty `codeType` | Generates Unity-style `.cs` code |
-| Laya / Cocos Creator project | Generates shared `fgui` TypeScript code |
+| Laya / Cocos Creator / ThreeJS / Egret project | Generates shared `fgui` TypeScript code |
+| Cocos2dx project with an empty `codeType` | Generates Cocos2d-x C++ `.h` / `.cpp` code (`fairygui::`, `CREATE_FUNC`, C++11 nested namespaces) |
+| Unreal project with an empty `codeType` | Generates Unreal C++ `.h` / `.cpp` code (`UCLASS`, `GENERATED_BODY`, `U`/`F` prefixes, final `.generated.h` include) |
 | Other project types | Currently unimplemented; generation is skipped |
 
 The current formal code-generation contract is:
@@ -274,17 +276,23 @@ Chinese characters in package, component, and member names become character-by-c
 | Unity + empty `codeType` | Component classes | One `.cs` class per exported component |
 | Unity + empty `codeType` | Binder | One `<PackageName>Binder.cs` per package |
 | Unity + empty `codeType` | Cleanup | Removes only old `.cs` files carrying the FairyGUI generated marker from the current package output directory |
-| Shared `fgui` TypeScript (Layabox / Cocos Creator) | Output directory | `codePath/<normalized-package-name>/` |
-| Shared `fgui` TypeScript (Layabox / Cocos Creator) | Component classes | One `.ts` class per exported component |
-| Shared `fgui` TypeScript (Layabox / Cocos Creator) | Binder | One `<PackageName>Binder.ts` per package |
-| Shared `fgui` TypeScript (Layabox / Cocos Creator) | Runtime contract | Uses `fgui` and `UIObjectFactory.setExtension(...)` |
-| Shared `fgui` TypeScript (Layabox / Cocos Creator) | Cleanup | Removes only old `.ts` files carrying the FairyGUI generated marker from the current package output directory |
+| Shared `fgui` TypeScript (Layabox / Cocos Creator / ThreeJS / Egret) | Output directory | `codePath/<normalized-package-name>/` |
+| Shared `fgui` TypeScript (Layabox / Cocos Creator / ThreeJS / Egret) | Component classes | One `.ts` class per exported component |
+| Shared `fgui` TypeScript (Layabox / Cocos Creator / ThreeJS / Egret) | Binder | One `<PackageName>Binder.ts` per package |
+| Shared `fgui` TypeScript (Layabox / Cocos Creator / ThreeJS / Egret) | Runtime contract | Uses `fgui` and `UIObjectFactory.setExtension(...)` |
+| Shared `fgui` TypeScript (Layabox / Cocos Creator / ThreeJS / Egret) | Cleanup | Removes only old `.ts` files carrying the FairyGUI generated marker from the current package output directory |
+| Cocos2dx C++ (empty `codeType`) | Output files | `<ClassName>.h` / `<ClassName>.cpp` per exported component and `<PackageName>Binder.h` / `<PackageName>Binder.cpp` per package |
+| Cocos2dx C++ (empty `codeType`) | Runtime contract | Uses `fairygui::`, `CREATE_FUNC`, `GController`, `UIObjectFactory::setPackageItemExtension(...)`, and C++11 nested namespaces split on `::` |
+| Cocos2dx C++ (empty `codeType`) | Cleanup | Removes only old `.h` / `.cpp` files carrying the FairyGUI generated marker from the current package output directory |
+| Unreal C++ (empty `codeType`) | Output files | `<ClassName>.h` / `<ClassName>.cpp` (`U<ClassName>`) per exported component and `<PackageName>Binder.h` / `<PackageName>Binder.cpp` (`F<PackageName>Binder`) per package |
+| Unreal C++ (empty `codeType`) | Runtime contract | Follows UHT rules (no C++ `namespace`, final `.generated.h` include, `UPROPERTY(Transient)`, `UG*` / `UGController` / `UTransition`, `FUIObjectFactory::SetExtension(...)`) |
+| Unreal C++ (empty `codeType`) | Cleanup | Removes only old `.h` / `.cpp` files carrying the FairyGUI generated marker from the current package output directory |
 
 Notes:
 
 - This is the behavior currently implemented by OpenFairyGUI, not support for every project type and `codeType` template available in FairyGUI Editor.
-- The `fgui` TypeScript generation path no longer branches on `codeType`; Layabox and Cocos Creator share this TS lane.
-- The `publish` workflow also allows OpenFairyGUI publish plugins to take over code generation. See [Publish Plugins](./publish-plugins.md) for plugin directories, lifecycle, failure fallback, and the distinction from FairyGUI Editor plugins.
+- The `fgui` TypeScript generation path no longer branches on `codeType`; Layabox, Cocos Creator, ThreeJS, and Egret share the TypeScript emitter backend: Cocos Creator imports `fairygui-cc`, ThreeJS imports `fairygui-three`, Layabox emits ES modules against host-provided global `fgui`, and Egret emits import-free `namespace <packageNamespace>` declarations against ambient `fgui`.
+- The `publish` workflow supports extending code generation via `CodegenEmitter`: OpenFairyGUI publish plugins can either take over with a full `genCode` hook or export lightweight `codegenEmitters` to reuse built-in package planning, identifier normalization, safe filename validation, and stale-file cleanup. See [Publish Plugins](./publish-plugins.md) for plugin directories, lifecycle, failure fallback, and the distinction from FairyGUI Editor plugins.
 
 ## Actual package atlas properties
 
@@ -338,6 +346,7 @@ The current OpenFairyGUI implementation of `fileExtension` does not reproduce th
 | Cocos Creator project without explicit `fileExtension` | Defaults to `bin` |
 | Other non-Unity project with explicit `fileExtension` | Uses the configured value (no `_fui` suffix) |
 | Other non-Unity project without explicit `fileExtension` | Falls back to `fui` |
+| `Flash`, `Starling`, and `Haxe` projects | Project XML / UAM I/O only; modern V7 binary publishing is unsupported and fails closed in `resolvePublishOptions` / `publish` |
 
 ### Explicit CLI target overrides
 
@@ -348,12 +357,16 @@ The current OpenFairyGUI implementation of `fileExtension` does not reproduce th
 
 Layabox-supported settings such as `includeHighResolution`, compression, atlas size, paging, and trimming continue to default to project configuration. To override the high-resolution bitmask at publish time without modifying `Publish.json`, pass `--include-high-resolution <0..7>` or `--no-high-resolution` (equivalent to `0`; mutually exclusive) on the CLI, or pass `includeHighResolution` (`0..7`) to `resolvePublishOptions()`, `publish()`, `publishNode()`, or `publishBrowser()`. Without `--project-type`, the project-setting rules in the table above remain unchanged.
 
-The Unity and Cocos Creator runtimes do not inflate binary descriptors, so those targets always emit uncompressed data. An explicit API or CLI request for `compressed=true` / `--compressed` fails publishing, and persisted `compressDesc` cannot override this target constraint. Layabox continues to use the project's compression setting.
+The Unity, Cocos Creator, ThreeJS, Cocos2dx, and Unreal runtimes do not inflate binary descriptors, so those targets always emit uncompressed data. An explicit API or CLI request for `compressed=true` / `--compressed` fails publishing, and persisted `compressDesc` cannot override this target constraint. Layabox and Egret continue to use the project's compression setting.
 
-The non-Unity binary publish contracts formally covered by the repository include:
+The non-Unity binary publish contracts formally covered and verified against pinned paired sample fixtures in the repository include:
 
-- Layabox: sample projects use `binaryFormat=true` and `fileExtension="fui"`, producing `<package-name>.fui`.
-- Cocos Creator: without explicit `fileExtension`, publishing defaults to `<package-name>.bin`.
+- Layabox: sample projects use `binaryFormat=true` and `fileExtension="fui"`, producing `<package-name>.fui` with atlas rotation forced off.
+- Cocos Creator: sample projects use `binaryFormat=true`, uncompressed descriptors (`compressDesc=false`), default `fileExtension="bin"`, and clockwise atlas rotation (`rotationDir = 1`), producing `<package-name>.bin`.
+- ThreeJS: sample projects use `binaryFormat=true`, uncompressed descriptors (`compressDesc=false`), and default `fileExtension="fui"`, producing `<package-name>.fui` with atlas rotation forced off (avoiding an upstream UV-rotation loop defect in pinned `FairyGUI-threejs` `NGraphics`).
+- Egret: sample projects use `binaryFormat=true`, optional compression (`Zlib.RawInflate`), default `fileExtension="fui"`, and clockwise atlas rotation (`rotationDir = 1`), producing `<package-name>.fui`.
+- Cocos2dx: sample projects use `binaryFormat=true`, uncompressed descriptors (no runtime inflate), default `fileExtension="fui"`, clockwise atlas rotation (`rotationDir = 1`), and `!a` alpha-channel extraction, producing `<package-name>.fui`.
+- Unreal: sample projects use `binaryFormat=true`, uncompressed descriptors (no runtime inflate), default `fileExtension="fui"`, and counter-clockwise atlas rotation (`rotationDir = 0`), producing `<package-name>.fui`.
 
 Default extensions for other project types documented by the editor must not be treated as implemented OpenFairyGUI behavior. If a project-type rule is not implemented in the repository, it should be absent from the current implementation documentation or explicitly marked unimplemented.
 
