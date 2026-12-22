@@ -1,7 +1,7 @@
 import type { UamDisplayNode, UamTextInputProperties, UamTextProperties, UamPlainTextProperties } from '../model.js';
 import { hasExactKeys, isFiniteUamPoint, isUamColor } from './values.js';
 
-const TEXT_PROPERTY_KEYS = [
+export const TEXT_PROPERTY_KEYS = [
 	'text',
 	'font',
 	'fontSize',
@@ -28,12 +28,12 @@ const TEXT_PROPERTY_KEYS = [
 	'shadowOffset',
 ] as const satisfies readonly (keyof UamTextProperties)[];
 
-const PLAIN_TEXT_PROPERTY_KEYS = [
+export const PLAIN_TEXT_PROPERTY_KEYS = [
 	...TEXT_PROPERTY_KEYS,
 	'demoText',
 ] as const satisfies readonly (keyof UamPlainTextProperties)[];
 
-const TEXT_INPUT_PROPERTY_KEYS = [
+export const TEXT_INPUT_PROPERTY_KEYS = [
 	'promptText',
 	'maxLength',
 	'restrict',

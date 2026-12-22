@@ -15,7 +15,7 @@ import {
 import { NodeIO } from '@openfairygui/core/node';
 import { createUamDisplayNodeBase } from '@openfairygui/test-utils';
 import { BackendRuntime, disposeBackendRuntime } from '../src/index.js';
-import { createNodeBackendRuntime } from '../src/node.js';
+import { createNodeBackendFileSystem, createNodeBackendRuntime } from '../src/node.js';
 import { createBackendFixtureProject } from './helpers.js';
 
 const TINY_PNG = new Uint8Array(
@@ -107,6 +107,7 @@ async function createTempDirProject(project: UamProject) {
 		rootDir: tmpDir,
 		fairyPath,
 		async cleanup() {
+			await fs.rm(createNodeBackendFileSystem().getSessionLockPath!(tmpDir), { force: true });
 			await fs.rm(path.join(path.dirname(tmpDir), `.${path.basename(tmpDir)}.openfairygui.backend.lock`), {
 				force: true,
 			});

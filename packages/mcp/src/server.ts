@@ -12,8 +12,10 @@ import { compactToolListOutputSchema, compactToolSchema, CONTRACT_SNAPSHOT } fro
 import {
 	executeOpenFairyGuiBackendTool,
 	type OpenFairyGuiBackendRuntime,
+	type OpenFairyGuiMcpTextContentMode,
 	type OpenFairyGuiMcpToolPolicy,
 } from './tool-handler.js';
+import { resolveTextMirrorOptions } from './text-mirror.js';
 import { OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS, type OpenFairyGuiBackendToolName } from './tool-definitions.js';
 
 const require = createRequire(import.meta.url);
@@ -69,9 +71,14 @@ export interface CreateOpenFairyGuiMcpServerOptions {
 	instructions?: string;
 	/** Per-tool Host failures do not change the canonical Backend contracts. */
 	toolPolicies?: Partial<Record<OpenFairyGuiBackendToolName, OpenFairyGuiMcpToolPolicy>>;
+	/** Controls how `backendResult` is mirrored into `content[].text`. Defaults to `'json'`. */
+	textContentMode?: OpenFairyGuiMcpTextContentMode;
+	/** Maximum UTF-8 byte budget for the mirrored `content[].text` block in `'json'` mode. Defaults to 256 KiB. */
+	textContentMaxBytes?: number;
 }
 
 export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServerOptions = {}): McpServer {
+	const textMirror = resolveTextMirrorOptions(options);
 	for (const name of Object.keys(options.toolPolicies ?? {})) {
 		if (!OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.some((definition) => definition.name === name)) {
 			throw new RangeError(`Unknown OpenFairyGUI backend MCP tool policy: ${name}`);
@@ -147,6 +154,8 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 			async (args: Record<string, unknown>) => {
 				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {
 					prevalidatedInput: true,
+					textContentMode: textMirror.mode,
+					textContentMaxBytes: textMirror.maxBytes,
 				});
 				if (!ownedRuntime && !result.isError) {
 					const backendResult = (

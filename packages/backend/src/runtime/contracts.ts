@@ -80,6 +80,23 @@ export const BACKEND_SESSION_READ_LIMITS = {
 	resourceBytes: 1048576,
 } as const;
 
+export interface BackendSessionModelReadLimits {
+	maxBytes: number;
+	maxDepth: number;
+	maxNodes: number;
+}
+
+export interface BackendSessionReadLimitsOptions {
+	/** Maximum compact UTF-8 JSON bytes for `readSessionState`. Defaults to 4 MiB (`4194304`). */
+	modelMaxBytes?: number;
+	/** Maximum JSON nesting depth for `readSessionState`. Defaults to `64`. */
+	modelMaxDepth?: number;
+	/** Maximum traversed JSON nodes for `readSessionState`. Defaults to `500000`. */
+	modelMaxNodes?: number;
+	/** Maximum byte length for `readResourceBytes`. Defaults to 1 MiB (`1048576`). */
+	resourceMaxBytes?: number;
+}
+
 /** The public UAM model, excluding only each asset resource's primary sourceBytes. */
 export type BackendSessionResourceModel =
 	| UamComponentResource
@@ -95,6 +112,8 @@ export interface BackendSessionProjectModel extends Omit<UamProject, 'packages'>
 export interface ReadSessionStateInput {
 	sessionId: string;
 	expectedRevision?: number;
+	/** Optional package ID to return only that package in `project.packages` instead of serializing the entire project. */
+	packageId?: string;
 }
 export interface ReadResourceBytesInput {
 	sessionId: string;
@@ -106,6 +125,8 @@ export interface BackendSessionStateSnapshot
 		BackendSessionSnapshot,
 		'sessionId' | 'revision' | 'lastSavedRevision' | 'dirty' | 'uamFidelity' | 'uamFidelityReport'
 	> {
+	/** Present when `readSessionState` was scoped to a single `packageId`. */
+	packageId?: string;
 	project: BackendSessionProjectModel;
 	readDiagnostics: import('@openfairygui/core').ProjectDiagnostic[];
 	/** Source-read completeness, not a guarantee of resource bytes or downstream usability. */
@@ -379,7 +400,7 @@ export interface BackendFileSystem {
 	caseSensitivePaths?: boolean;
 	/** Optional host validation before a project is read. Node rejects links in project-owned assets, settings and project files. */
 	validateProjectRoot?(projectRoot: string): Promise<void>;
-	/** Optional host-specific lock location. Node keeps it beside the project. */
+	/** Optional host-specific lock location. Node defaults to a per-user local lock directory. */
 	getSessionLockPath?(canonicalProjectPath: string): string;
 	/** Stages project writes. On failure, throw ProjectWriteTransactionError to report rollback and recovery paths. */
 	runProjectWriteTransaction?(
@@ -482,11 +503,15 @@ export interface BackendCapabilities {
 			sourceBytes: false;
 			limits: typeof BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS;
 		};
-		sessionState: { sourceBytes: false; limits: typeof BACKEND_SESSION_READ_LIMITS.model };
+		sessionState: {
+			sourceBytes: false;
+			packageFilter: true;
+			limits: BackendSessionModelReadLimits;
+		};
 		resourceBytes: {
 			expectedRevisionRequired: true;
 			hydration: false;
-			maxBytes: typeof BACKEND_SESSION_READ_LIMITS.resourceBytes;
+			maxBytes: number;
 		};
 		projectValidation: true;
 	};
@@ -876,6 +901,76 @@ export interface MaterializeSessionInput {
 	reason?: string;
 }
 
+export type BackendSessionEventKind =
+	| 'opened'
+	| 'transactionApplied'
+	| 'saved'
+	| 'materialized'
+	| 'reverted'
+	| 'checkpointRestored'
+	| 'closed'
+	| 'idleExpired';
+
+export interface BackendSessionEvent {
+	kind: BackendSessionEventKind;
+	sessionId: string;
+	canonicalProjectPath: string;
+	revision: number;
+	lastSavedRevision: number;
+	dirty: boolean;
+	lockHeld: boolean;
+	/** Present when `kind` is `'checkpointRestored'`. */
+	checkpointId?: string;
+}
+
+export interface RevertBackendSessionInput {
+	sessionId: string;
+	expectedRevision?: number;
+}
+
+export interface CreateBackendSessionCheckpointInput {
+	sessionId: string;
+	expectedRevision?: number;
+	label?: string;
+}
+
+export interface ListBackendSessionCheckpointsInput {
+	sessionId: string;
+}
+
+export interface RestoreBackendSessionCheckpointInput {
+	sessionId: string;
+	checkpointId: string;
+	expectedRevision?: number;
+}
+
+export interface DiscardBackendSessionCheckpointInput {
+	sessionId: string;
+	checkpointId: string;
+}
+
+export interface BackendSessionCheckpointSnapshot {
+	checkpointId: string;
+	sessionId: string;
+	revision: number;
+	dirty: boolean;
+	createdAt: string;
+	label?: string;
+}
+
+export interface CheckpointNotFoundError {
+	code: 'checkpoint_not_found';
+	message: string;
+	sessionId: string;
+	checkpointId: string;
+}
+
+export interface CheckpointDisabledError {
+	code: 'checkpoints_disabled';
+	message: string;
+	sessionId: string;
+}
+
 export interface BackendRuntimeOptions {
 	fileSystem?: BackendFileSystem;
 	host?: BackendHostAdapter;
@@ -887,4 +982,16 @@ export interface BackendRuntimeOptions {
 	idleSessionTimeoutMs?: number;
 	/** Host-supplied data-only custom component extension registrations. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+	/** Override per-runtime budgets for `readSessionState` and `readResourceBytes`. Defaults to `BACKEND_SESSION_READ_LIMITS`. */
+	sessionReadLimits?: BackendSessionReadLimitsOptions;
+	/**
+	 * Optional in-process lifecycle observer fired after session state transitions commit.
+	 * Listener exceptions are isolated so host callbacks never disrupt locking or commits.
+	 */
+	onSessionEvent?: (event: BackendSessionEvent) => void;
+	/**
+	 * Maximum in-memory checkpoints retained per session (oldest evicted on overflow).
+	 * Defaults to `16`; set to `0` to disable in-session checkpoints.
+	 */
+	maxSessionCheckpoints?: number;
 }

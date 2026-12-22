@@ -1,6 +1,39 @@
-import type { UamDisplayNode } from './model.js';
-import type { UamDisplayNodePropsUpdate } from './transaction-contracts.js';
+import type { UamDisplayNode, UamImageResourceProperties } from './model.js';
+import type { UamDisplayNodePropsUpdate, UamImageResourcePropsUpdate } from './transaction-contracts.js';
 import { PAGE_CONTROLLER_DISPLAY_NODE_KINDS, TEXT_DISPLAY_NODE_KINDS } from './transaction-shared.js';
+
+export function mergeDefinedProperties<T extends object>(target: T, patch: Partial<Record<keyof T, unknown>>): T {
+	const record = target as Record<string, unknown>;
+	for (const [key, value] of Object.entries(patch)) {
+		if (value !== undefined) {
+			record[key] = structuredClone(value);
+		}
+	}
+	return target;
+}
+
+const FULL_IMAGE_RESOURCE_REQUIRED_KEYS = [
+	'textureSetMode',
+	'qualityOption',
+	'quality',
+	'smoothing',
+	'duplicatePadding',
+	'scaleOption',
+	'scale9Grid',
+	'tileGridIndice',
+] as const;
+
+export function applyImageResourcePropsUpdate(
+	current: UamImageResourceProperties,
+	patch: UamImageResourcePropsUpdate,
+): UamImageResourceProperties {
+	const isFullSnapshot = FULL_IMAGE_RESOURCE_REQUIRED_KEYS.every((key) => patch[key] !== undefined);
+	const merged = mergeDefinedProperties(structuredClone(current), patch);
+	if ((isFullSnapshot && patch.disableTrim === undefined) || patch.disableTrim === false) {
+		delete merged.disableTrim;
+	}
+	return merged;
+}
 
 type UamTextLikeDisplayNode = Extract<UamDisplayNode, { kind: 'text' | 'richText' | 'textInput' }>;
 type UamPageControllerDisplayNode = Extract<
@@ -53,13 +86,13 @@ export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisp
 		if (!isTextLikeDisplayNode(node)) {
 			throw new Error(`Text display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.textProperties));
+		mergeDefinedProperties(node, props.textProperties as Partial<Record<keyof typeof node, unknown>>);
 	}
 	if (props.textInputProperties !== undefined) {
 		if (node.kind !== 'textInput') {
 			throw new Error(`Text input display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, {
+		mergeDefinedProperties(node, {
 			promptText: props.textInputProperties.promptText,
 			maxLength: props.textInputProperties.maxLength,
 			restrict: props.textInputProperties.restrict,
@@ -85,44 +118,44 @@ export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisp
 		if (node.kind !== 'graph') {
 			throw new Error(`Graph display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.graphProperties));
+		mergeDefinedProperties(node, props.graphProperties);
 	}
 	if (props.groupProperties !== undefined) {
 		if (node.kind !== 'group') {
 			throw new Error(`Group display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.groupProperties));
+		mergeDefinedProperties(node, props.groupProperties);
 	}
 	if (props.imageProperties !== undefined) {
 		if (node.kind !== 'image') {
 			throw new Error(`Image display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.imageProperties));
+		mergeDefinedProperties(node, props.imageProperties);
 	}
 	if (props.movieClipProperties !== undefined) {
 		if (node.kind !== 'movieClip') {
 			throw new Error(`MovieClip display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.movieClipProperties));
+		mergeDefinedProperties(node, props.movieClipProperties);
 	}
 	if (props.loaderProperties !== undefined) {
 		if (node.kind !== 'loader') {
 			throw new Error(`Loader display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.loaderProperties));
+		mergeDefinedProperties(node, props.loaderProperties);
 	}
 	if (props.listProperties !== undefined) {
 		if (node.kind !== 'list' && node.kind !== 'tree') {
 			throw new Error(`List display props are not supported on display node kind "${node.kind}".`);
 		}
-		Object.assign(node, structuredClone(props.listProperties));
+		mergeDefinedProperties(node, props.listProperties as Partial<Record<keyof typeof node, unknown>>);
 	}
 	if (props.loader3DProperties !== undefined) {
 		if (node.kind !== 'loader3D') {
 			throw new Error(`Loader3D display props are not supported on display node kind "${node.kind}".`);
 		}
 		const properties = props.loader3DProperties;
-		Object.assign(node, {
+		mergeDefinedProperties(node, {
 			url: properties.url,
 			fill: properties.fill,
 			shrinkOnly: properties.shrinkOnly,

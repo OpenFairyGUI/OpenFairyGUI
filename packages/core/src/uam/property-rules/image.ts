@@ -1,7 +1,7 @@
 import type { UamImageProperties, UamMovieClipProperties } from '../model.js';
 import { hasExactKeys, isUamColor } from './values.js';
 
-const IMAGE_PROPERTY_KEYS = [
+export const IMAGE_PROPERTY_KEYS = [
 	'color',
 	'flip',
 	'fillMethod',
@@ -33,7 +33,7 @@ export function isValidUamImageProperties(value: unknown): value is UamImageProp
 	);
 }
 
-const MOVIE_CLIP_PROPERTY_KEYS = [
+export const MOVIE_CLIP_PROPERTY_KEYS = [
 	'playing',
 	'frame',
 	'color',

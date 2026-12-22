@@ -1,7 +1,17 @@
 import { type FileSystem, ProjectReader } from '@openfairygui/core/project-io';
-import { liftDocumentToUamProject, normalizeUamProject } from '@openfairygui/core/uam';
+import {
+	liftDocumentToUamProject,
+	materializeUamProject,
+	normalizeUamProject,
+	staleBranchDirectories,
+	staleResourceFolders,
+	staleSourceFiles,
+	validateUamProject,
+	type UamProject,
+} from '@openfairygui/core/uam';
 import {
 	assertProjectPathContained,
+	classifyProjectOpenFailure,
 	createProjectReadFailure,
 	normalizeComparablePath,
 	resolveCanonicalProjectRoot,
@@ -9,21 +19,46 @@ import {
 import type {
 	AdvisoryLockConflictError,
 	BackendCapabilityUnavailableError,
+	BackendFailure,
 	BackendResult,
+	BackendSessionCheckpointSnapshot,
 	BackendSessionLock,
 	BackendSessionSnapshot,
+	CheckpointDisabledError,
+	CheckpointNotFoundError,
+	CreateBackendSessionCheckpointInput,
+	DiscardBackendSessionCheckpointInput,
 	InProcessLockConflictError,
+	ListBackendSessionCheckpointsInput,
+	MaterializeValidationFailedError,
 	OpenProjectSessionInput,
+	ProjectOpenFailedError,
 	ProjectRootNotAllowedError,
+	RestoreBackendSessionCheckpointInput,
+	RevertBackendSessionInput,
 	SessionIdConflictError,
 	SessionLimitExceededError,
 	SessionNotFoundError,
 	SessionCloseFailedError,
+	SessionStaleWriteError,
+	UamFidelityUnsupportedError,
 } from '../runtime/contracts.js';
-import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
+import {
+	type BackendContext,
+	type BackendSessionCheckpointRecord,
+	type BackendSessionState,
+	createMeta,
+	emitSessionEvent,
+	failure,
+	success,
+} from './context.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
-import { createSessionNotFoundError, toSessionSnapshot } from './session-utils.js';
-import { evaluateUamFidelity } from './uam-fidelity.js';
+import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
+import {
+	createUamFidelityDiagnostics,
+	evaluateUamFidelity,
+	formatUamFidelityUnsupportedMessage,
+} from './uam-fidelity.js';
 
 function randomId(): string {
 	return crypto.randomUUID();
@@ -94,11 +129,113 @@ function extractFairyFileName(fairyPath: string): string {
 	return fairyPath.replace(/\\/g, '/').split('/').at(-1) || 'Project.fairy';
 }
 
+/** Clone UAM model metadata while sharing immutable primary `sourceBytes` Uint8Array buffers by reference. */
+function cloneUamProjectSharingBytes(project: UamProject): UamProject {
+	return {
+		projectId: project.projectId,
+		projectType: project.projectType,
+		version: project.version,
+		branches: [...project.branches],
+		settings: structuredClone(project.settings),
+		packages: project.packages.map((pkg) => ({
+			id: pkg.id,
+			name: pkg.name,
+			compressPNG: pkg.compressPNG,
+			jpegQuality: pkg.jpegQuality,
+			publish: pkg.publish ? structuredClone(pkg.publish) : null,
+			branchNames: [...pkg.branchNames],
+			folders: structuredClone(pkg.folders),
+			resources: pkg.resources.map((resource) => {
+				if (resource.kind === 'component') return structuredClone(resource);
+				const { sourceBytes, ...rest } = resource;
+				const cloned = structuredClone(rest);
+				return sourceBytes instanceof Uint8Array
+					? ({ ...cloned, sourceBytes } as typeof resource)
+					: sourceBytes === null
+						? ({ ...cloned, sourceBytes: null } as typeof resource)
+						: (cloned as typeof resource);
+			}),
+		})),
+	};
+}
+
+function toCheckpointSnapshot(
+	sessionId: string,
+	record: BackendSessionCheckpointRecord,
+): BackendSessionCheckpointSnapshot {
+	return {
+		checkpointId: record.checkpointId,
+		sessionId,
+		revision: record.revision,
+		dirty: record.dirty,
+		createdAt: record.createdAt,
+		...(record.label !== undefined ? { label: record.label } : {}),
+	};
+}
+
+function cloneMap<V>(source: Map<string, V>): Map<string, V> {
+	const copy = new Map<string, V>();
+	for (const [key, value] of source.entries()) {
+		copy.set(key, structuredClone(value));
+	}
+	return copy;
+}
+
+function hostFailure<E extends { code: string; message: string }>(
+	stage: 'runtime' | 'authoring' | 'read',
+	startedAt: number,
+	error: E,
+	session?: BackendSessionSnapshot,
+	options?: { sessionId?: string; revision?: number },
+): { ok: false; meta: ReturnType<typeof createMeta>; error: E; session?: BackendSessionSnapshot } {
+	return {
+		ok: false,
+		meta: createMeta(stage, startedAt, {
+			...options,
+			diagnostics: [{ code: error.code as never, message: error.message, severity: 'error' }],
+		}),
+		error,
+		session,
+	};
+}
+
+export interface SessionDirtyError {
+	code: 'session_dirty';
+	message: string;
+	sessionId: string;
+	revision: number;
+	lastSavedRevision: number;
+}
+
+export interface CapturedSessionPublishSnapshot {
+	sessionId: string;
+	revision: number;
+	lastSavedRevision: number;
+	dirty: boolean;
+	canonicalProjectPath: string;
+	fairyPath: string;
+	isFileBacked: boolean;
+	document: ReturnType<typeof materializeUamProject>;
+	project: UamProject;
+	staleSourceFiles: import('@openfairygui/core/project-io').ProjectSourceFile[];
+}
+
 export class RuntimeService {
 	public constructor(
 		private readonly context: BackendContext,
 		private readonly sessionOperations: SessionOperationQueue,
 	) {}
+
+	public listSessions(): BackendSessionSnapshot[] {
+		const snapshots: BackendSessionSnapshot[] = [];
+		for (const sessionId of this.context.sessions.listSessionIds()) {
+			const session = this.context.sessions.peek(sessionId);
+			if (session && !session.closed) {
+				snapshots.push(toSessionSnapshot(session));
+			}
+		}
+		return snapshots;
+	}
 
 	public async expireIdleSession(sessionId: string, activity: number): Promise<void> {
 		const sessions = this.context.sessions;
@@ -113,7 +250,7 @@ export class RuntimeService {
 				sessions.touch(sessionId);
 				return;
 			}
-			const result = await this.closeSession({ sessionId });
+			const result = await this.closeSession({ sessionId }, { reason: 'idleExpired' });
 			if (!result.ok) sessions.touch(sessionId);
 		});
 	}
@@ -226,6 +363,8 @@ export class RuntimeService {
 				...(fidelity.uamFidelity === 'unsupported' ? { uamFidelityReport: fidelity.report } : {}),
 				revision: 0,
 				lastSavedRevision: 0,
+				saveEpoch: 0,
+				checkpoints: [],
 				pendingStaleSourceFiles: new Map(),
 				pendingStaleResourceFolders: new Map(),
 				pendingStaleBranchDirectories: new Map(),
@@ -234,6 +373,7 @@ export class RuntimeService {
 				closed: false,
 			};
 			reservation.commit(session);
+			emitSessionEvent(this.context, 'opened', session);
 
 			return success('runtime', startedAt, toSessionSnapshot(session), {
 				sessionId: session.sessionId,
@@ -310,6 +450,8 @@ export class RuntimeService {
 			uamFidelity: 'full',
 			revision: 0,
 			lastSavedRevision: 0,
+			saveEpoch: 0,
+			checkpoints: [],
 			pendingStaleSourceFiles: new Map(),
 			pendingStaleResourceFolders: new Map(),
 			pendingStaleBranchDirectories: new Map(),
@@ -318,6 +460,7 @@ export class RuntimeService {
 			closed: false,
 		};
 		reservation.commit(session);
+		emitSessionEvent(this.context, 'opened', session);
 
 		return success('runtime', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,
@@ -325,9 +468,10 @@ export class RuntimeService {
 		});
 	}
 
-	public async closeSession(input: {
-		sessionId: string;
-	}): Promise<BackendResult<{ sessionId: string; closed: true }, SessionNotFoundError | SessionCloseFailedError>> {
+	public async closeSession(
+		input: { sessionId: string },
+		options?: { reason?: 'closed' | 'idleExpired' },
+	): Promise<BackendResult<{ sessionId: string; closed: true }, SessionNotFoundError | SessionCloseFailedError>> {
 		const startedAt = Date.now();
 		const session = this.context.sessions.get(input.sessionId);
 		if (!session || session.closed) {
@@ -353,7 +497,9 @@ export class RuntimeService {
 		session.sessionLock = null;
 		session.lockHeld = false;
 		session.closed = true;
+		session.checkpoints.length = 0;
 		this.context.sessions.remove(session);
+		emitSessionEvent(this.context, options?.reason ?? 'closed', session);
 
 		return success(
 			'runtime',
@@ -364,5 +510,453 @@ export class RuntimeService {
 			},
 			{ sessionId: session.sessionId, revision: session.revision },
 		);
+	}
+
+	public async revertSession(
+		input: RevertBackendSessionInput,
+	): Promise<
+		BackendResult<
+			BackendSessionSnapshot,
+			SessionNotFoundError | SessionStaleWriteError | BackendCapabilityUnavailableError | ProjectOpenFailedError
+		>
+	> {
+		const captured = { ...input };
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('runtime', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const meta = { sessionId: session.sessionId, revision: session.revision };
+			if (captured.expectedRevision !== undefined && captured.expectedRevision !== session.revision) {
+				return failure(
+					'runtime',
+					startedAt,
+					createStaleWriteError(session, captured.expectedRevision),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			if (!session.fileSystem) {
+				return failure(
+					'runtime',
+					startedAt,
+					createCapabilityUnavailableError('fileSystem'),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			try {
+				await session.fileSystem.validateProjectRoot?.(session.canonicalProjectPath);
+				const reader = new ProjectReader(
+					createProjectReaderFileSystem(session.fileSystem, session.canonicalProjectPath),
+				);
+				const read = await reader.readDetailed(session.fairyPath, { hydrateResourceBytes: true });
+				if (!read.document) throw createProjectReadFailure(read.diagnostics[0]?.message);
+				const project = liftDocumentToUamProject(read.document);
+				const fidelity = await evaluateUamFidelity(read.document, project, {
+					readComplete: read.complete,
+					readDiagnostics: read.diagnostics,
+					fairyFileName: extractFairyFileName(session.fairyPath),
+				});
+				session.project = project;
+				session.readDiagnostics = read.diagnostics;
+				session.readComplete = read.complete;
+				session.uamFidelity = fidelity.uamFidelity;
+				if (fidelity.uamFidelity === 'unsupported') {
+					session.uamFidelityReport = fidelity.report;
+				} else {
+					delete session.uamFidelityReport;
+				}
+				session.pendingStaleSourceFiles.clear();
+				session.pendingStaleResourceFolders.clear();
+				session.pendingStaleBranchDirectories.clear();
+				session.revision += 1;
+				session.lastSavedRevision = session.revision;
+				session.saveEpoch += 1;
+				session.dirty = false;
+				emitSessionEvent(this.context, 'reverted', session);
+				return success('runtime', startedAt, toSessionSnapshot(session), {
+					sessionId: session.sessionId,
+					revision: session.revision,
+				});
+			} catch (error) {
+				return failure(
+					'runtime',
+					startedAt,
+					{
+						code: 'project_open_failed',
+						...classifyProjectOpenFailure(error),
+						projectPath: session.fairyPath,
+					},
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+		});
+	}
+
+	public async createCheckpoint(
+		input: CreateBackendSessionCheckpointInput,
+	): Promise<
+		| ReturnType<typeof success<BackendSessionCheckpointSnapshot>>
+		| BackendFailure<SessionNotFoundError | SessionStaleWriteError>
+		| ReturnType<typeof hostFailure<CheckpointDisabledError>>
+	> {
+		const captured = { ...input };
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('runtime', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const meta = { sessionId: session.sessionId, revision: session.revision };
+			if (captured.expectedRevision !== undefined && captured.expectedRevision !== session.revision) {
+				return failure(
+					'runtime',
+					startedAt,
+					createStaleWriteError(session, captured.expectedRevision),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			if (this.context.maxSessionCheckpoints <= 0) {
+				return hostFailure(
+					'runtime',
+					startedAt,
+					{
+						code: 'checkpoints_disabled',
+						message:
+							'In-session checkpoints are disabled on this BackendRuntime (maxSessionCheckpoints is 0).',
+						sessionId: session.sessionId,
+					},
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			const label =
+				typeof captured.label === 'string' && captured.label.length > 0
+					? captured.label.slice(0, 256)
+					: undefined;
+			const record: BackendSessionCheckpointRecord = {
+				checkpointId: randomId(),
+				revision: session.revision,
+				dirty: session.dirty,
+				saveEpoch: session.saveEpoch,
+				createdAt: new Date().toISOString(),
+				...(label !== undefined ? { label } : {}),
+				project: cloneUamProjectSharingBytes(session.project),
+				readDiagnostics: structuredClone(session.readDiagnostics),
+				readComplete: session.readComplete,
+				uamFidelity: session.uamFidelity,
+				...(session.uamFidelityReport !== undefined
+					? { uamFidelityReport: structuredClone(session.uamFidelityReport) }
+					: {}),
+				pendingStaleSourceFiles: cloneMap(session.pendingStaleSourceFiles),
+				pendingStaleResourceFolders: cloneMap(session.pendingStaleResourceFolders),
+				pendingStaleBranchDirectories: cloneMap(session.pendingStaleBranchDirectories),
+			};
+			session.checkpoints.push(record);
+			while (session.checkpoints.length > this.context.maxSessionCheckpoints) {
+				session.checkpoints.shift();
+			}
+			return success('runtime', startedAt, toCheckpointSnapshot(session.sessionId, record), meta);
+		});
+	}
+
+	public listCheckpoints(
+		input: ListBackendSessionCheckpointsInput,
+	): BackendResult<BackendSessionCheckpointSnapshot[], SessionNotFoundError> {
+		const startedAt = Date.now();
+		const session = this.context.sessions.peek(input.sessionId);
+		if (!session || session.closed) {
+			return failure('runtime', startedAt, createSessionNotFoundError(input.sessionId));
+		}
+		return success(
+			'runtime',
+			startedAt,
+			session.checkpoints.map((record) => toCheckpointSnapshot(session.sessionId, record)),
+			{ sessionId: session.sessionId, revision: session.revision },
+		);
+	}
+
+	public async restoreCheckpoint(
+		input: RestoreBackendSessionCheckpointInput,
+	): Promise<
+		| ReturnType<typeof success<BackendSessionSnapshot>>
+		| BackendFailure<SessionNotFoundError | SessionStaleWriteError>
+		| ReturnType<typeof hostFailure<CheckpointNotFoundError>>
+	> {
+		const captured = { ...input };
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('runtime', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const meta = { sessionId: session.sessionId, revision: session.revision };
+			if (captured.expectedRevision !== undefined && captured.expectedRevision !== session.revision) {
+				return failure(
+					'runtime',
+					startedAt,
+					createStaleWriteError(session, captured.expectedRevision),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			const checkpoint = session.checkpoints.find((entry) => entry.checkpointId === captured.checkpointId);
+			if (!checkpoint) {
+				return hostFailure(
+					'runtime',
+					startedAt,
+					{
+						code: 'checkpoint_not_found',
+						message: `Checkpoint was not found: ${captured.checkpointId}`,
+						sessionId: session.sessionId,
+						checkpointId: captured.checkpointId,
+					},
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			const restoredProject = cloneUamProjectSharingBytes(checkpoint.project);
+			if (checkpoint.saveEpoch === session.saveEpoch) {
+				session.pendingStaleSourceFiles = cloneMap(checkpoint.pendingStaleSourceFiles);
+				session.pendingStaleResourceFolders = cloneMap(checkpoint.pendingStaleResourceFolders);
+				session.pendingStaleBranchDirectories = cloneMap(checkpoint.pendingStaleBranchDirectories);
+			} else if (session.fileSystem) {
+				const previousProject = session.project;
+				for (const source of staleSourceFiles(previousProject, restoredProject)) {
+					session.pendingStaleSourceFiles.set(
+						[source.branch, source.packageName, source.path, source.fileName].join('\0'),
+						source,
+					);
+				}
+				for (const source of staleSourceFiles(restoredProject, previousProject)) {
+					session.pendingStaleSourceFiles.delete(
+						[source.branch, source.packageName, source.path, source.fileName].join('\0'),
+					);
+				}
+				for (const folder of staleResourceFolders(previousProject, restoredProject)) {
+					session.pendingStaleResourceFolders.set(
+						[folder.branch, folder.packageName, folder.path].join('\0'),
+						folder,
+					);
+				}
+				for (const folder of staleResourceFolders(restoredProject, previousProject)) {
+					session.pendingStaleResourceFolders.delete(
+						[folder.branch, folder.packageName, folder.path].join('\0'),
+					);
+				}
+				for (const directory of staleBranchDirectories(previousProject, restoredProject)) {
+					session.pendingStaleBranchDirectories.set(
+						[directory.branch, directory.packageName ?? ''].join('\0'),
+						directory,
+					);
+				}
+				for (const directory of staleBranchDirectories(restoredProject, previousProject)) {
+					session.pendingStaleBranchDirectories.delete(
+						[directory.branch, directory.packageName ?? ''].join('\0'),
+					);
+				}
+			}
+			session.project = restoredProject;
+			session.readDiagnostics = structuredClone(checkpoint.readDiagnostics);
+			session.readComplete = checkpoint.readComplete;
+			session.uamFidelity = checkpoint.uamFidelity;
+			if (checkpoint.uamFidelityReport !== undefined) {
+				session.uamFidelityReport = structuredClone(checkpoint.uamFidelityReport);
+			} else {
+				delete session.uamFidelityReport;
+			}
+			session.revision += 1;
+			if (checkpoint.saveEpoch === session.saveEpoch && !checkpoint.dirty) {
+				session.dirty = false;
+				session.lastSavedRevision = session.revision;
+			} else {
+				session.dirty = true;
+			}
+			emitSessionEvent(this.context, 'checkpointRestored', session, { checkpointId: checkpoint.checkpointId });
+			return success('runtime', startedAt, toSessionSnapshot(session), {
+				sessionId: session.sessionId,
+				revision: session.revision,
+			});
+		});
+	}
+
+	public async discardCheckpoint(
+		input: DiscardBackendSessionCheckpointInput,
+	): Promise<
+		| ReturnType<typeof success<{ sessionId: string; checkpointId: string; discarded: true }>>
+		| BackendFailure<SessionNotFoundError>
+		| ReturnType<typeof hostFailure<CheckpointNotFoundError>>
+	> {
+		const captured = { ...input };
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('runtime', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const index = session.checkpoints.findIndex((entry) => entry.checkpointId === captured.checkpointId);
+			if (index < 0) {
+				return hostFailure(
+					'runtime',
+					startedAt,
+					{
+						code: 'checkpoint_not_found',
+						message: `Checkpoint was not found: ${captured.checkpointId}`,
+						sessionId: session.sessionId,
+						checkpointId: captured.checkpointId,
+					},
+					toSessionSnapshot(session),
+					{ sessionId: session.sessionId, revision: session.revision },
+				);
+			}
+			session.checkpoints.splice(index, 1);
+			return success(
+				'runtime',
+				startedAt,
+				{ sessionId: session.sessionId, checkpointId: captured.checkpointId, discarded: true },
+				{ sessionId: session.sessionId, revision: session.revision },
+			);
+		});
+	}
+
+	public async captureSessionForPublish(input: {
+		sessionId: string;
+		expectedRevision: number;
+		allowDirty?: boolean;
+	}): Promise<
+		| ReturnType<typeof success<CapturedSessionPublishSnapshot>>
+		| BackendFailure<
+				| SessionNotFoundError
+				| SessionStaleWriteError
+				| UamFidelityUnsupportedError
+				| MaterializeValidationFailedError
+		  >
+		| ReturnType<typeof hostFailure<SessionDirtyError>>
+	> {
+		const captured = { ...input };
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('read', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const meta = { sessionId: session.sessionId, revision: session.revision };
+			if (captured.expectedRevision !== session.revision) {
+				return failure(
+					'read',
+					startedAt,
+					createStaleWriteError(session, captured.expectedRevision),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			if (!captured.allowDirty && session.dirty) {
+				return hostFailure(
+					'read',
+					startedAt,
+					{
+						code: 'session_dirty',
+						message:
+							'Session has unsaved edits. Save the session first or pass allowDirty: true to materialize/publish unsaved changes.',
+						sessionId: session.sessionId,
+						revision: session.revision,
+						lastSavedRevision: session.lastSavedRevision,
+					},
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+			if (session.uamFidelity === 'unsupported' || !session.readComplete) {
+				const report = session.uamFidelityReport;
+				const error: UamFidelityUnsupportedError = {
+					code: 'uam_fidelity_unsupported',
+					message: formatUamFidelityUnsupportedMessage(report),
+					sessionId: session.sessionId,
+					canonicalPathKey: session.canonicalPathKey,
+					...(report ? { fidelityReport: structuredClone(report) } : {}),
+				};
+				return failure('read', startedAt, error, toSessionSnapshot(session), {
+					...meta,
+					diagnostics: createUamFidelityDiagnostics(report, error.message),
+				});
+			}
+			const issues = validateUamProject(session.project);
+			if (issues.length > 0) {
+				const diagnostics = issues.map((issue) => ({
+					code: 'materialize_validation_failed' as const,
+					message: issue.message,
+					severity: 'error' as const,
+					path: issue.path,
+					operationKind: 'materializeSession',
+				}));
+				return failure(
+					'read',
+					startedAt,
+					{
+						code: 'materialize_validation_failed',
+						message: `UAM materialize validation failed with ${diagnostics.length} issue(s).`,
+						sessionId: session.sessionId,
+						canonicalPathKey: session.canonicalPathKey,
+						issueCount: diagnostics.length,
+						diagnostics,
+					},
+					toSessionSnapshot(session),
+					{ ...meta, diagnostics },
+				);
+			}
+			let document: ReturnType<typeof materializeUamProject>;
+			try {
+				document = materializeUamProject(session.project);
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				const diagnostics = [
+					{
+						code: 'materialize_validation_failed' as const,
+						message,
+						severity: 'error' as const,
+						operationKind: 'materializeSession',
+					},
+				];
+				return failure(
+					'read',
+					startedAt,
+					{
+						code: 'materialize_validation_failed',
+						message,
+						sessionId: session.sessionId,
+						canonicalPathKey: session.canonicalPathKey,
+						issueCount: 1,
+						diagnostics,
+					},
+					toSessionSnapshot(session),
+					{ ...meta, diagnostics },
+				);
+			}
+			const isFileBacked = Boolean(session.fileSystem && !session.canonicalProjectPath.startsWith('memory://'));
+			if (isFileBacked) {
+				document.setProjectDir(session.canonicalProjectPath);
+			}
+			return success(
+				'read',
+				startedAt,
+				{
+					sessionId: session.sessionId,
+					revision: session.revision,
+					lastSavedRevision: session.lastSavedRevision,
+					dirty: session.dirty,
+					canonicalProjectPath: session.canonicalProjectPath,
+					fairyPath: session.fairyPath,
+					isFileBacked,
+					document,
+					project: cloneUamProjectSharingBytes(session.project),
+					staleSourceFiles: [...session.pendingStaleSourceFiles.values()].map((entry) => ({ ...entry })),
+				},
+				meta,
+			);
+		});
 	}
 }

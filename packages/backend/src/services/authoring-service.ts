@@ -16,7 +16,7 @@ import type {
 	SessionStaleWriteError,
 	TransactionPreviewError,
 } from '../runtime/contracts.js';
-import { type BackendContext, type BackendSessionState, failure, success } from './context.js';
+import { type BackendContext, type BackendSessionState, emitSessionEvent, failure, success } from './context.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import { PreviewBudgetError, previewTransactionImpact } from './transaction-preview.js';
@@ -91,7 +91,7 @@ function detachSharedByteViews(value: unknown, seen = new WeakSet<object>()): vo
 
 export class AuthoringService {
 	public constructor(
-		private readonly context: Pick<BackendContext, 'capabilities' | 'componentExtensions'> & {
+		private readonly context: Pick<BackendContext, 'capabilities' | 'componentExtensions' | 'onSessionEvent'> & {
 			sessions: Pick<BackendContext['sessions'], 'get'>;
 		},
 		private readonly sessionOperations: SessionOperationQueue,
@@ -227,6 +227,7 @@ export class AuthoringService {
 		session.project = result.project;
 		session.revision += 1;
 		session.dirty = true;
+		emitSessionEvent(this.context, 'transactionApplied', session);
 
 		return success('authoring', startedAt, toSessionSnapshot(session), {
 			sessionId: session.sessionId,

@@ -1169,3 +1169,159 @@ test('preview snapshots queued input and shared bytes before waiting for the ses
 		await runtime.closeSession({ sessionId });
 	}
 });
+
+test('BackendRuntimeOptions.sessionReadLimits configures readSessionState and readResourceBytes caps and reflects them in capabilities', async (t) => {
+	const customLimits = {
+		modelMaxBytes: 8 * 1024 * 1024,
+		modelMaxDepth: 80,
+		modelMaxNodes: 1_000_000,
+		resourceMaxBytes: 4 * 1024 * 1024,
+	};
+	const runtime = createBackendRuntime({ sessionReadLimits: customLimits });
+	const caps = runtime.getCapabilities();
+	assert(caps.ok);
+	t.deepEqual(caps.data.read.sessionState.limits, {
+		maxBytes: customLimits.modelMaxBytes,
+		maxDepth: customLimits.modelMaxDepth,
+		maxNodes: customLimits.modelMaxNodes,
+	});
+	t.is(caps.data.read.resourceBytes.maxBytes, customLimits.resourceMaxBytes);
+
+	const project = createBackendFixtureProject();
+	const image = project.packages[0]!.resources[0]!;
+	assert(image.kind === 'image');
+	const twoMiB = new Uint8Array(2 * 1024 * 1024);
+	twoMiB[0] = 0x89;
+	twoMiB[twoMiB.length - 1] = 0x42;
+	image.sourceBytes = twoMiB;
+	project.settings.customProperties = { largeModel: 'm'.repeat(5 * 1024 * 1024) };
+
+	const opened = runtime.openProjectSession({ project });
+	assert(opened.ok);
+	const sessionId = opened.data.sessionId;
+	try {
+		const state = runtime.readSessionState({ sessionId });
+		assert(state.ok);
+		t.is(
+			(state.data.project.settings.customProperties as { largeModel: string }).largeModel.length,
+			5 * 1024 * 1024,
+		);
+
+		const bytes = runtime.readResourceBytes({
+			sessionId,
+			expectedRevision: 0,
+			selector: { packageId: 'pkg001', resourceId: 'img001' },
+		});
+		assert(bytes.ok);
+		t.is(bytes.data.sourceBytes.byteLength, twoMiB.byteLength);
+		t.is(bytes.data.sourceBytes[0], 0x89);
+		t.is(bytes.data.sourceBytes[bytes.data.sourceBytes.length - 1], 0x42);
+
+		// Exceeding the configured resource cap still rejects cleanly.
+		const session = (runtime as unknown as { context: BackendContext }).context.sessions.get(sessionId)!;
+		const sessionImage = session.project.packages[0]!.resources[0]!;
+		assert(sessionImage.kind === 'image');
+		sessionImage.sourceBytes = new Uint8Array(customLimits.resourceMaxBytes + 1);
+		const tooLarge = runtime.readResourceBytes({
+			sessionId,
+			expectedRevision: 0,
+			selector: { packageId: 'pkg001', resourceId: 'img001' },
+		});
+		assert(!tooLarge.ok && tooLarge.error.code === 'session_read_failed');
+		t.is(tooLarge.error.reason, 'response_budget_exceeded');
+	} finally {
+		await runtime.closeSession({ sessionId });
+	}
+
+	// Default runtime still rejects >1 MiB resource reads and invalid limits throw RangeError.
+	const defaultRuntime = new BackendRuntime();
+	const openedDefault = defaultRuntime.openProjectSession({ project });
+	assert(openedDefault.ok);
+	try {
+		const rejectedState = defaultRuntime.readSessionState({ sessionId: openedDefault.data.sessionId });
+		assert(!rejectedState.ok && rejectedState.error.code === 'session_read_failed');
+		t.is(rejectedState.error.reason, 'response_budget_exceeded');
+
+		const rejectedBytes = defaultRuntime.readResourceBytes({
+			sessionId: openedDefault.data.sessionId,
+			expectedRevision: 0,
+			selector: { packageId: 'pkg001', resourceId: 'img001' },
+		});
+		assert(!rejectedBytes.ok && rejectedBytes.error.code === 'session_read_failed');
+		t.is(rejectedBytes.error.reason, 'response_budget_exceeded');
+	} finally {
+		await defaultRuntime.closeSession({ sessionId: openedDefault.data.sessionId });
+	}
+
+	for (const bad of [
+		null,
+		[],
+		{ modelMaxBytes: 512 },
+		{ modelMaxBytes: 512 * 1024 * 1024 + 1 },
+		{ modelMaxDepth: 4 },
+		{ modelMaxNodes: 50 },
+		{ resourceMaxBytes: 0 },
+		{ resourceMaxBytes: 1.5 },
+	]) {
+		t.throws(() => new BackendRuntime({ sessionReadLimits: bad as never }), { instanceOf: RangeError });
+	}
+});
+
+test('readSessionState supports packageId filtering to read multi-package projects incrementally', async (t) => {
+	const project = createBackendFixtureProject();
+	const heavyPackage = structuredClone(project.packages[0]!);
+	heavyPackage.id = 'pkg002';
+	heavyPackage.name = 'Heavy';
+	const heavyComponent = heavyPackage.resources.find((resource) => resource.kind === 'component');
+	assert(heavyComponent && heavyComponent.kind === 'component');
+	heavyComponent.component.customData = 'z'.repeat(120_000);
+	project.packages.push(heavyPackage);
+
+	// Tight model cap fits pkg001 alone, but not both packages together.
+	const runtime = new BackendRuntime({ sessionReadLimits: { modelMaxBytes: 32_768 } });
+	const opened = runtime.openProjectSession({ project });
+	assert(opened.ok);
+	const sessionId = opened.data.sessionId;
+	try {
+		const full = runtime.readSessionState({ sessionId });
+		assert(!full.ok && full.error.code === 'session_read_failed');
+		t.is(full.error.reason, 'response_budget_exceeded');
+
+		const scoped = runtime.readSessionState({ sessionId, expectedRevision: 0, packageId: 'pkg001' });
+		assert(scoped.ok);
+		t.is(scoped.data.packageId, 'pkg001');
+		t.deepEqual(
+			scoped.data.project.packages.map((pkg) => pkg.id),
+			['pkg001'],
+		);
+
+		const missing = runtime.readSessionState({ sessionId, packageId: 'missing' });
+		assert(!missing.ok && missing.error.code === 'session_read_failed');
+		t.is(missing.error.reason, 'not_found');
+
+		for (const invalidInput of [
+			{ sessionId, packageId: '' },
+			{ sessionId, packageId: 'x'.repeat(257) },
+			{ sessionId, packageId: 123 as never },
+			{ sessionId, extra: true } as never,
+		]) {
+			const invalid = runtime.readSessionState(invalidInput);
+			assert(!invalid.ok && invalid.error.code === 'session_read_failed');
+			t.is(invalid.error.reason, 'invalid_query');
+		}
+
+		const stale = runtime.readSessionState({ sessionId, expectedRevision: 9, packageId: 'pkg001' });
+		assert(!stale.ok);
+		t.is(stale.error.code, 'stale_read');
+
+		// Ambiguous package IDs report ambiguous cleanly.
+		const session = (runtime as unknown as { context: BackendContext }).context.sessions.get(sessionId)!;
+		const duplicate = structuredClone(session.project.packages[0]!);
+		session.project.packages.push(duplicate);
+		const ambiguous = runtime.readSessionState({ sessionId, packageId: 'pkg001' });
+		assert(!ambiguous.ok && ambiguous.error.code === 'session_read_failed');
+		t.is(ambiguous.error.reason, 'ambiguous');
+	} finally {
+		await runtime.closeSession({ sessionId });
+	}
+});

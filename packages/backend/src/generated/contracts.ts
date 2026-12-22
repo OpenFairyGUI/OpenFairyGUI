@@ -4,7 +4,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
 		"BACKEND_CONTRACT_VERSION": "5.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 20
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 21
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -930,7 +930,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"name": "openfairygui_backend_read_session_state",
 			"backendMethod": "readSessionState",
 			"title": "Read Session State",
-			"description": "Read a detached copy of the currently committed public UAM model without primary asset sourceBytes, with revision, dirty state and source-read diagnostics. Optional expectedRevision rejects stale reads. Does not hydrate, write, reserve history or guarantee downstream usability. Complete tool response is limited to 16 MiB.",
+			"description": "Read a detached copy of the currently committed public UAM model (or a single package when packageId is specified) without primary asset sourceBytes, with revision, dirty state and source-read diagnostics. Optional expectedRevision rejects stale reads. Does not hydrate, write, reserve history or guarantee downstream usability. Complete tool response is limited to 16 MiB.",
 			"maxResponseBytes": 16777216,
 			"annotations": {
 				"readOnlyHint": true,
@@ -947,6 +947,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"expectedRevision": {
 						"type": "integer",
 						"minimum": 0
+					},
+					"packageId": {
+						"type": "string"
 					}
 				},
 				"required": [
@@ -2542,7 +2545,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"additionalProperties": false
 				},
 				"props": {
-					"$ref": "#/$defs/UamImageResourceProperties_cfb7584659_wire"
+					"$ref": "#/$defs/Partial_67e88ba9e7_wire"
 				},
 				"opId": {
 					"type": "string",
@@ -2557,7 +2560,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"UamImageResourceProperties_cfb7584659_wire": {
+		"Partial_67e88ba9e7_wire": {
 			"type": "object",
 			"properties": {
 				"textureSetMode": {
@@ -2570,10 +2573,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"smoothing": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"duplicatePadding": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"disableTrim": {
 					"$ref": "#/$defs/Shape_6b49a92435_wire"
@@ -2586,25 +2589,16 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					]
 				},
 				"scale9Grid": {
-					"$ref": "#/$defs/Shape_901551dc98_wire"
+					"$ref": "#/$defs/Shape_7ae8f5a80a_wire"
 				},
 				"tileGridIndice": {
 					"type": "number"
 				}
 			},
-			"required": [
-				"textureSetMode",
-				"qualityOption",
-				"quality",
-				"smoothing",
-				"duplicatePadding",
-				"scaleOption",
-				"scale9Grid",
-				"tileGridIndice"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"Shape_901551dc98_wire": {
+		"Shape_7ae8f5a80a_wire": {
 			"anyOf": [
 				{
 					"type": "null"
@@ -2911,6 +2905,63 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"height"
 			],
 			"additionalProperties": false
+		},
+		"UamImageResourceProperties_cfb7584659_wire": {
+			"type": "object",
+			"properties": {
+				"textureSetMode": {
+					"type": "string"
+				},
+				"qualityOption": {
+					"type": "string"
+				},
+				"quality": {
+					"type": "number"
+				},
+				"smoothing": {
+					"type": "boolean"
+				},
+				"duplicatePadding": {
+					"type": "boolean"
+				},
+				"disableTrim": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"scaleOption": {
+					"enum": [
+						0,
+						2,
+						1
+					]
+				},
+				"scale9Grid": {
+					"$ref": "#/$defs/Shape_901551dc98_wire"
+				},
+				"tileGridIndice": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"textureSetMode",
+				"qualityOption",
+				"quality",
+				"smoothing",
+				"duplicatePadding",
+				"scaleOption",
+				"scale9Grid",
+				"tileGridIndice"
+			],
+			"additionalProperties": false
+		},
+		"Shape_901551dc98_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"$ref": "#/$defs/Shape_208406a252_wire"
+				}
+			]
 		},
 		"Shape_2fab1e7cbb_wire": {
 			"anyOf": [
@@ -9292,31 +9343,31 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"textProperties": {
-					"$ref": "#/$defs/Shape_5c221494f2_wire"
+					"$ref": "#/$defs/Partial_e1e7121d43_wire"
 				},
 				"textInputProperties": {
-					"$ref": "#/$defs/UamTextInputProperties_85c6b03b2c_wire"
+					"$ref": "#/$defs/Partial_e2a035c68d_wire"
 				},
 				"imageProperties": {
-					"$ref": "#/$defs/UamImageProperties_66bcc49f97_wire"
+					"$ref": "#/$defs/Partial_57025cec96_wire"
 				},
 				"movieClipProperties": {
-					"$ref": "#/$defs/UamMovieClipProperties_253f34a65d_wire"
+					"$ref": "#/$defs/Partial_4b3fd84465_wire"
 				},
 				"graphProperties": {
-					"$ref": "#/$defs/UamGraphProperties_0a044441cd_wire"
+					"$ref": "#/$defs/Partial_2180f30771_wire"
 				},
 				"groupProperties": {
-					"$ref": "#/$defs/UamGroupProperties_1273674ebf_wire"
+					"$ref": "#/$defs/Partial_ecac5a9535_wire"
 				},
 				"loaderProperties": {
-					"$ref": "#/$defs/UamLoaderProperties_f29e6e51c5_wire"
+					"$ref": "#/$defs/Partial_213d7e42f0_wire"
 				},
 				"listProperties": {
-					"$ref": "#/$defs/Shape_f4494435d4_wire"
+					"$ref": "#/$defs/Partial_5a112f8666_wire"
 				},
 				"loader3DProperties": {
-					"$ref": "#/$defs/UamLoader3DProperties_69b589262a_wire"
+					"$ref": "#/$defs/Partial_bf52ee67c7_wire"
 				},
 				"componentInstanceProperties": {
 					"$ref": "#/$defs/Shape_b629728baf_wire"
@@ -9334,17 +9385,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [],
 			"additionalProperties": false
 		},
-		"Shape_5c221494f2_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamPlainTextProperties_9989a51ba0_wire"
-				},
-				{
-					"$ref": "#/$defs/UamTextProperties_91f2ba990e_wire"
-				}
-			]
-		},
-		"UamPlainTextProperties_9989a51ba0_wire": {
+		"Partial_e1e7121d43_wire": {
 			"type": "object",
 			"properties": {
 				"demoText": {
@@ -9378,13 +9419,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"singleLine": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"autoClearText": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"templateVarsEnabled": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"faceDilate": {
 					"type": "number"
@@ -9396,167 +9437,37 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"ubbEnabled": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"underline": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"italic": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"bold": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"strikethrough": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+					"$ref": "#/$defs/Shape_416ae97aa3_wire"
 				},
 				"strokeSize": {
 					"type": "number"
 				},
 				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+					"$ref": "#/$defs/Shape_416ae97aa3_wire"
 				},
 				"shadowOffset": {
 					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
 				}
 			},
-			"required": [
-				"demoText",
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"templateVarsEnabled",
-				"faceDilate",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamTextProperties_91f2ba990e_wire": {
-			"type": "object",
-			"properties": {
-				"text": {
-					"type": "string"
-				},
-				"font": {
-					"type": "string"
-				},
-				"fontSize": {
-					"type": "number"
-				},
-				"color": {
-					"type": "string"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"leading": {
-					"type": "number"
-				},
-				"letterSpacing": {
-					"type": "number"
-				},
-				"autoSize": {
-					"type": "number"
-				},
-				"singleLine": {
-					"type": "boolean"
-				},
-				"autoClearText": {
-					"type": "boolean"
-				},
-				"templateVarsEnabled": {
-					"type": "boolean"
-				},
-				"faceDilate": {
-					"type": "number"
-				},
-				"outlineSoftness": {
-					"type": "number"
-				},
-				"underlaySoftness": {
-					"type": "number"
-				},
-				"ubbEnabled": {
-					"type": "boolean"
-				},
-				"underline": {
-					"type": "boolean"
-				},
-				"italic": {
-					"type": "boolean"
-				},
-				"bold": {
-					"type": "boolean"
-				},
-				"strikethrough": {
-					"type": "boolean"
-				},
-				"strokeColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
-				},
-				"strokeSize": {
-					"type": "number"
-				},
-				"shadowColor": {
-					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
-				},
-				"shadowOffset": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
-				}
-			},
-			"required": [
-				"text",
-				"font",
-				"fontSize",
-				"color",
-				"align",
-				"vAlign",
-				"leading",
-				"letterSpacing",
-				"autoSize",
-				"singleLine",
-				"autoClearText",
-				"templateVarsEnabled",
-				"faceDilate",
-				"outlineSoftness",
-				"underlaySoftness",
-				"ubbEnabled",
-				"underline",
-				"italic",
-				"bold",
-				"strikethrough",
-				"strokeColor",
-				"strokeSize",
-				"shadowColor",
-				"shadowOffset"
-			],
-			"additionalProperties": false
-		},
-		"UamTextInputProperties_85c6b03b2c_wire": {
+		"Partial_e2a035c68d_wire": {
 			"type": "object",
 			"properties": {
 				"promptText": {
@@ -9569,22 +9480,16 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"password": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"keyboardType": {
 					"type": "number"
 				}
 			},
-			"required": [
-				"promptText",
-				"maxLength",
-				"restrict",
-				"password",
-				"keyboardType"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamImageProperties_66bcc49f97_wire": {
+		"Partial_57025cec96_wire": {
 			"type": "object",
 			"properties": {
 				"color": {
@@ -9600,27 +9505,20 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"fillClockwise": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"fillAmount": {
 					"type": "number"
 				}
 			},
-			"required": [
-				"color",
-				"flip",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamMovieClipProperties_253f34a65d_wire": {
+		"Partial_4b3fd84465_wire": {
 			"type": "object",
 			"properties": {
 				"playing": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"frame": {
 					"type": "number"
@@ -9629,14 +9527,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				}
 			},
-			"required": [
-				"playing",
-				"frame",
-				"color"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamGraphProperties_0a044441cd_wire": {
+		"Partial_2180f30771_wire": {
 			"type": "object",
 			"properties": {
 				"graphType": {
@@ -9652,10 +9546,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"cornerRadius": {
-					"$ref": "#/$defs/Shape_901551dc98_wire"
+					"$ref": "#/$defs/Shape_7ae8f5a80a_wire"
 				},
 				"points": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc_wire"
+					"$ref": "#/$defs/Shape_33524f8b61_wire"
 				},
 				"sides": {
 					"type": "number"
@@ -9664,23 +9558,23 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"distances": {
-					"$ref": "#/$defs/Shape_3bb3fc0cfc_wire"
+					"$ref": "#/$defs/Shape_33524f8b61_wire"
 				}
 			},
-			"required": [
-				"graphType",
-				"lineSize",
-				"lineColor",
-				"fillColor",
-				"cornerRadius",
-				"points",
-				"sides",
-				"startAngle",
-				"distances"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamGroupProperties_1273674ebf_wire": {
+		"Shape_33524f8b61_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"$ref": "#/$defs/Array_84dc8cbe6b_wire"
+				}
+			]
+		},
+		"Partial_ecac5a9535_wire": {
 			"type": "object",
 			"properties": {
 				"layout": {
@@ -9693,30 +9587,22 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"advanced": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"excludeInvisibles": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"autoSizeDisabled": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"mainGridIndex": {
 					"type": "number"
 				}
 			},
-			"required": [
-				"layout",
-				"lineGap",
-				"columnGap",
-				"advanced",
-				"excludeInvisibles",
-				"autoSizeDisabled",
-				"mainGridIndex"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamLoaderProperties_f29e6e51c5_wire": {
+		"Partial_213d7e42f0_wire": {
 			"type": "object",
 			"properties": {
 				"url": {
@@ -9726,16 +9612,16 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"shrinkOnly": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"autoSize": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"useResize": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"showErrorSign": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"align": {
 					"type": "number"
@@ -9747,7 +9633,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"playing": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"color": {
 					"type": "string"
@@ -9759,182 +9645,23 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"fillClockwise": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"fillAmount": {
 					"type": "number"
 				},
 				"clearOnPublish": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				}
 			},
-			"required": [
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"useResize",
-				"showErrorSign",
-				"align",
-				"vAlign",
-				"frame",
-				"playing",
-				"color",
-				"fillMethod",
-				"fillOrigin",
-				"fillClockwise",
-				"fillAmount",
-				"clearOnPublish"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"Shape_f4494435d4_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/UamListProperties_a207b11856_wire"
-				},
-				{
-					"$ref": "#/$defs/UamTreeProperties_b126d94b04_wire"
-				}
-			]
-		},
-		"UamListProperties_a207b11856_wire": {
-			"type": "object",
-			"properties": {
-				"layout": {
-					"type": "number"
-				},
-				"align": {
-					"type": "number"
-				},
-				"vAlign": {
-					"type": "number"
-				},
-				"lineGap": {
-					"type": "number"
-				},
-				"columnGap": {
-					"type": "number"
-				},
-				"lineCount": {
-					"type": "number"
-				},
-				"columnCount": {
-					"type": "number"
-				},
-				"selectionMode": {
-					"type": "number"
-				},
-				"defaultItem": {
-					"type": "string"
-				},
-				"autoResizeItem": {
-					"type": "boolean"
-				},
-				"childrenRenderOrder": {
-					"type": "number"
-				},
-				"apexIndex": {
-					"type": "number"
-				},
-				"src": {
-					"type": "string"
-				},
-				"overflow": {
-					"type": "number"
-				},
-				"scrollType": {
-					"type": "number"
-				},
-				"scrollBarDisplay": {
-					"type": "number"
-				},
-				"scrollBarFlags": {
-					"type": "number"
-				},
-				"scrollBarMargin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
-				},
-				"vtScrollBarRes": {
-					"type": "string"
-				},
-				"hzScrollBarRes": {
-					"type": "string"
-				},
-				"headerRes": {
-					"type": "string"
-				},
-				"footerRes": {
-					"type": "string"
-				},
-				"margin": {
-					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
-				},
-				"clipSoftness": {
-					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
-				},
-				"scrollItemToViewOnClick": {
-					"type": "boolean"
-				},
-				"foldInvisibleItems": {
-					"type": "boolean"
-				},
-				"autoClearItems": {
-					"type": "boolean"
-				},
-				"listItems": {
-					"$ref": "#/$defs/Array_4178092e1f_wire"
-				},
-				"pageController": {
-					"type": "string"
-				},
-				"controllerOverrides": {
-					"type": "string"
-				},
-				"selectionController": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
-			"additionalProperties": false
-		},
-		"UamTreeProperties_b126d94b04_wire": {
+		"Partial_5a112f8666_wire": {
 			"type": "object",
 			"properties": {
 				"treeView": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"indent": {
 					"type": "number"
@@ -9970,7 +9697,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"autoResizeItem": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"childrenRenderOrder": {
 					"type": "number"
@@ -10015,13 +9742,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
 				},
 				"scrollItemToViewOnClick": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"foldInvisibleItems": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"autoClearItems": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"listItems": {
 					"$ref": "#/$defs/Array_4178092e1f_wire"
@@ -10036,45 +9763,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				}
 			},
-			"required": [
-				"treeView",
-				"indent",
-				"clickToExpand",
-				"layout",
-				"align",
-				"vAlign",
-				"lineGap",
-				"columnGap",
-				"lineCount",
-				"columnCount",
-				"selectionMode",
-				"defaultItem",
-				"autoResizeItem",
-				"childrenRenderOrder",
-				"apexIndex",
-				"src",
-				"overflow",
-				"scrollType",
-				"scrollBarDisplay",
-				"scrollBarFlags",
-				"scrollBarMargin",
-				"vtScrollBarRes",
-				"hzScrollBarRes",
-				"headerRes",
-				"footerRes",
-				"margin",
-				"clipSoftness",
-				"scrollItemToViewOnClick",
-				"foldInvisibleItems",
-				"autoClearItems",
-				"listItems",
-				"pageController",
-				"controllerOverrides",
-				"selectionController"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
-		"UamLoader3DProperties_69b589262a_wire": {
+		"Partial_bf52ee67c7_wire": {
 			"type": "object",
 			"properties": {
 				"url": {
@@ -10084,10 +9776,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"shrinkOnly": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"autoSize": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"align": {
 					"type": "number"
@@ -10102,36 +9794,22 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "string"
 				},
 				"playing": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"frame": {
 					"type": "number"
 				},
 				"loop": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"color": {
 					"type": "string"
 				},
 				"clearOnPublish": {
-					"type": "boolean"
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				}
 			},
-			"required": [
-				"url",
-				"fill",
-				"shrinkOnly",
-				"autoSize",
-				"align",
-				"vAlign",
-				"animationName",
-				"skinName",
-				"playing",
-				"frame",
-				"loop",
-				"color",
-				"clearOnPublish"
-			],
+			"required": [],
 			"additionalProperties": false
 		},
 		"Shape_b629728baf_wire": {
@@ -11265,7 +10943,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 20
+					"const": 21
 				}
 			},
 			"required": [
@@ -11617,7 +11295,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 20
+					"const": 21
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -11635,7 +11313,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Shape_58e3718e52_wire"
 				},
 				"read": {
-					"$ref": "#/$defs/__type_1fbc4e64fc_wire"
+					"$ref": "#/$defs/__type_56e724797e_wire"
 				},
 				"authoring": {
 					"$ref": "#/$defs/__type_69f6b4a059_wire"
@@ -11749,7 +11427,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"maxItems": 18,
 			"items": false
 		},
-		"__type_1fbc4e64fc_wire": {
+		"__type_56e724797e_wire": {
 			"type": "object",
 			"properties": {
 				"capabilitySnapshot": {
@@ -11780,10 +11458,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/__type_e1d68a2dd3_wire"
 				},
 				"sessionState": {
-					"$ref": "#/$defs/__type_21fe9bfc0c_wire"
+					"$ref": "#/$defs/__type_a9fa8e430d_wire"
 				},
 				"resourceBytes": {
-					"$ref": "#/$defs/__type_0e06fdec06_wire"
+					"$ref": "#/$defs/__type_ce7ec59b0c_wire"
 				},
 				"projectValidation": {
 					"type": "boolean",
@@ -12094,37 +11772,39 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_21fe9bfc0c_wire": {
+		"__type_a9fa8e430d_wire": {
 			"type": "object",
 			"properties": {
 				"sourceBytes": {
 					"type": "boolean",
 					"const": false
 				},
+				"packageFilter": {
+					"type": "boolean",
+					"const": true
+				},
 				"limits": {
-					"$ref": "#/$defs/__object_27165daf3c_wire"
+					"$ref": "#/$defs/BackendSessionModelReadLimits_654b6289d7_wire"
 				}
 			},
 			"required": [
 				"sourceBytes",
+				"packageFilter",
 				"limits"
 			],
 			"additionalProperties": false
 		},
-		"__object_27165daf3c_wire": {
+		"BackendSessionModelReadLimits_654b6289d7_wire": {
 			"type": "object",
 			"properties": {
 				"maxBytes": {
-					"type": "number",
-					"const": 4194304
+					"type": "number"
 				},
 				"maxDepth": {
-					"type": "number",
-					"const": 64
+					"type": "number"
 				},
 				"maxNodes": {
-					"type": "number",
-					"const": 500000
+					"type": "number"
 				}
 			},
 			"required": [
@@ -12134,7 +11814,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_0e06fdec06_wire": {
+		"__type_ce7ec59b0c_wire": {
 			"type": "object",
 			"properties": {
 				"expectedRevisionRequired": {
@@ -12146,8 +11826,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"const": false
 				},
 				"maxBytes": {
-					"type": "number",
-					"const": 1048576
+					"type": "number"
 				}
 			},
 			"required": [
@@ -15281,6 +14960,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"BackendSessionStateSnapshot_1d8780daea_wire": {
 			"type": "object",
 			"properties": {
+				"packageId": {
+					"type": "string"
+				},
 				"project": {
 					"$ref": "#/$defs/BackendSessionProjectModel_6724369185_wire"
 				},
@@ -26940,5 +26622,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26"
+	"digest": "859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3"
 };

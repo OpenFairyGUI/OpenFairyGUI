@@ -41,10 +41,12 @@ test('createOpenFairyGuiMcpServer exposes backend P2 tools over MCP transport', 
 			CallToolResultSchema,
 		);
 		t.false(capabilities.isError ?? false);
-		t.truthy((capabilities.structuredContent as { backendResult?: unknown } | undefined)?.backendResult);
+		const backendResult = (capabilities.structuredContent as { backendResult?: unknown } | undefined)
+			?.backendResult;
+		t.truthy(backendResult);
 		const [content] = capabilities.content as Array<{ type: string; text?: string }>;
 		const text = content?.type === 'text' ? (content.text ?? '') : '';
-		t.is(text, 'Result available in structuredContent.backendResult.');
+		t.deepEqual(JSON.parse(text), backendResult);
 	} finally {
 		await client.close();
 		await server.close();

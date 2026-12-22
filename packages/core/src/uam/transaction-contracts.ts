@@ -12,7 +12,6 @@ import type {
 	UamGroupProperties,
 	UamImageProperties,
 	UamImageResourceProperties,
-	UamListProperties,
 	UamLoaderProperties,
 	UamMovieClipProperties,
 	UamLoader3DProperties,
@@ -23,7 +22,6 @@ import type {
 	UamProject,
 	UamRelation,
 	UamTextInputProperties,
-	UamTextProperties,
 	UamTreeProperties,
 	UamValidationIssue,
 } from './model.js';
@@ -105,15 +103,15 @@ export interface UamDisplayNodePropsUpdate {
 	font?: string;
 	fontSize?: number;
 	color?: string;
-	textProperties?: UamTextProperties | UamPlainTextProperties;
-	textInputProperties?: UamTextInputProperties;
-	imageProperties?: UamImageProperties;
-	movieClipProperties?: UamMovieClipProperties;
-	graphProperties?: UamGraphProperties;
-	groupProperties?: UamGroupProperties;
-	loaderProperties?: UamLoaderProperties;
-	listProperties?: UamListProperties | UamTreeProperties;
-	loader3DProperties?: UamLoader3DProperties;
+	textProperties?: Partial<UamPlainTextProperties>;
+	textInputProperties?: Partial<UamTextInputProperties>;
+	imageProperties?: Partial<UamImageProperties>;
+	movieClipProperties?: Partial<UamMovieClipProperties>;
+	graphProperties?: Partial<UamGraphProperties>;
+	groupProperties?: Partial<UamGroupProperties>;
+	loaderProperties?: Partial<UamLoaderProperties>;
+	listProperties?: Partial<UamTreeProperties>;
+	loader3DProperties?: Partial<UamLoader3DProperties>;
 	componentInstanceProperties?: UamComponentInstanceProperties | null;
 	propertyOverrides?: UamComponentPropertyOverride[];
 	controllerOverrides?: string;
@@ -202,10 +200,12 @@ export interface RemoveResourceFolderOperation extends UamTransactionOperationBa
 	selector: UamResourceFolderSelector;
 }
 
+export type UamImageResourcePropsUpdate = Partial<UamImageResourceProperties>;
+
 export interface SetImageResourcePropsOperation extends UamTransactionOperationBase {
 	kind: 'setImageResourceProps';
 	selector: UamResourceSelector;
-	props: UamImageResourceProperties;
+	props: UamImageResourcePropsUpdate;
 }
 
 export interface UamMovieClipResourcePropsUpdate {

@@ -1,9 +1,123 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { constants as fsConstants } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { normalizeComparablePath } from './path-policy.js';
 import type { BackendSessionLock } from './runtime/contracts.js';
+
+export type NodeSessionLockStrategy = 'user-local' | 'beside-project';
+
+export interface NodeBackendFileSystemOptions {
+	/**
+	 * Where Node session lock files are placed when `lockDir` is not explicitly set.
+	 * - `'user-local'` (default): centralized OS-appropriate per-user local directory, keeping project parent directories clean.
+	 * - `'beside-project'`: `<parent>/.<project>.openfairygui.backend.lock` beside the project (useful for multi-host shared drives).
+	 */
+	lockStrategy?: NodeSessionLockStrategy;
+	/** Explicit directory for hashed `<sha256>.lock` files; overrides `lockStrategy` and `OPENFAIRYGUI_LOCK_DIR`. */
+	lockDir?: string;
+}
+
+export interface ResolvedNodeSessionLockConfig {
+	strategy: NodeSessionLockStrategy;
+	lockDir?: string;
+}
+
+export interface NodeLockDirEnvironment {
+	platform?: NodeJS.Platform;
+	env?: NodeJS.ProcessEnv;
+	homedir?: string;
+	tmpdir?: string;
+	uid?: number | null;
+}
+
+const VALID_LOCK_STRATEGIES = new Set<NodeSessionLockStrategy>(['user-local', 'beside-project']);
+const LOCK_HASH_HEX_LENGTH = 24;
+
+function readNonEmptyPath(value: string | undefined): string | undefined {
+	const trimmed = value?.trim();
+	return trimmed ? trimmed : undefined;
+}
+
+function resolveUserTmpScope(uid: number | null | undefined): string {
+	if (typeof uid === 'number' && Number.isInteger(uid) && uid >= 0) return `openfairygui-locks-${uid}`;
+	return 'openfairygui-locks';
+}
+
+/** Resolve the default OS-appropriate per-user local lock directory for Node sessions. */
+export function resolveDefaultNodeSessionLockDir(context: NodeLockDirEnvironment = {}): string {
+	const platform = context.platform ?? process.platform;
+	const env = context.env ?? process.env;
+	const home = readNonEmptyPath(context.homedir !== undefined ? context.homedir : os.homedir());
+	const tmp = readNonEmptyPath(context.tmpdir !== undefined ? context.tmpdir : os.tmpdir()) ?? '.';
+	const pathImpl = platform === 'win32' ? path.win32 : path.posix;
+
+	if (platform === 'win32') {
+		const localAppData = readNonEmptyPath(env.LOCALAPPDATA);
+		if (localAppData) return pathImpl.join(localAppData, 'openfairygui', 'locks');
+		if (home) return pathImpl.join(home, 'AppData', 'Local', 'openfairygui', 'locks');
+		return pathImpl.join(tmp, 'openfairygui-locks');
+	}
+
+	const uid =
+		context.uid !== undefined ? context.uid : typeof process.getuid === 'function' ? process.getuid() : null;
+	if (platform === 'darwin') {
+		if (home) return pathImpl.join(home, 'Library', 'Caches', 'openfairygui', 'locks');
+		return pathImpl.join(tmp, resolveUserTmpScope(uid));
+	}
+
+	const xdgStateHome = readNonEmptyPath(env.XDG_STATE_HOME);
+	if (xdgStateHome) return pathImpl.join(xdgStateHome, 'openfairygui', 'locks');
+	if (home) return pathImpl.join(home, '.local', 'state', 'openfairygui', 'locks');
+	const xdgRuntimeDir = readNonEmptyPath(env.XDG_RUNTIME_DIR);
+	if (xdgRuntimeDir) return pathImpl.join(xdgRuntimeDir, 'openfairygui', 'locks');
+	return pathImpl.join(tmp, resolveUserTmpScope(uid));
+}
+
+export function resolveNodeSessionLockConfig(
+	options: NodeBackendFileSystemOptions = {},
+	context: NodeLockDirEnvironment = {},
+): ResolvedNodeSessionLockConfig {
+	const strategy = options.lockStrategy ?? 'user-local';
+	if (!VALID_LOCK_STRATEGIES.has(strategy)) {
+		throw new RangeError(
+			`Unsupported Node session lockStrategy: ${String(strategy)}. Expected "user-local" or "beside-project".`,
+		);
+	}
+	if (options.lockDir !== undefined) {
+		const explicitDir = typeof options.lockDir === 'string' ? options.lockDir.trim() : '';
+		if (!explicitDir) {
+			throw new RangeError('lockDir must be a non-empty directory path.');
+		}
+		return { strategy: 'user-local', lockDir: path.resolve(explicitDir) };
+	}
+	if (strategy === 'beside-project') {
+		return { strategy: 'beside-project' };
+	}
+	const env = context.env ?? process.env;
+	const envLockDir = readNonEmptyPath(env.OPENFAIRYGUI_LOCK_DIR);
+	if (envLockDir) {
+		return { strategy: 'user-local', lockDir: path.resolve(envLockDir) };
+	}
+	return { strategy: 'user-local', lockDir: resolveDefaultNodeSessionLockDir(context) };
+}
+
+export function resolveNodeSessionLockPath(
+	canonicalProjectPath: string,
+	config: ResolvedNodeSessionLockConfig,
+	platform: NodeJS.Platform = process.platform,
+): string {
+	if (config.strategy === 'beside-project') {
+		return path.join(
+			path.dirname(canonicalProjectPath),
+			`.${path.basename(canonicalProjectPath)}.openfairygui.backend.lock`,
+		);
+	}
+	const comparableKey = normalizeComparablePath(canonicalProjectPath, platform !== 'win32');
+	const digest = createHash('sha256').update(comparableKey).digest('hex').slice(0, LOCK_HASH_HEX_LENGTH);
+	return path.join(config.lockDir!, `${digest}.lock`);
+}
 
 const PROCESS_START_TIME = Math.trunc(Date.now() - process.uptime() * 1000);
 /** A creator writes metadata right after creating the lock; an unwritten lock this old was left by a crash. */
@@ -184,6 +298,7 @@ async function createExclusiveLockFile(filePath: string, owner: NodeLockMetadata
 export async function acquireNodeSessionLock(filePath: string): Promise<BackendSessionLock> {
 	const lockKey = path.resolve(filePath);
 	return serializeInProcess(lockKey, async () => {
+		await retryLockIo(() => fs.mkdir(path.dirname(filePath), { recursive: true, mode: 0o700 }));
 		const owner: NodeLockMetadata = {
 			schemaVersion: 3,
 			pid: process.pid,

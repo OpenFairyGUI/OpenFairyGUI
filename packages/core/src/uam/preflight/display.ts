@@ -2,16 +2,35 @@ import type {
 	UamDisplayNode,
 	UamGraphProperties,
 	UamGroupProperties,
+	UamImageProperties,
 	UamListItemData,
 	UamListProperties,
 	UamLoader3DProperties,
 	UamLoaderProperties,
+	UamMovieClipProperties,
+	UamPlainTextProperties,
 	UamProject,
+	UamTextInputProperties,
+	UamTextProperties,
 	UamTreeProperties,
 } from '../model.js';
+import { createDefaultUamPlainTextProperties, createDefaultUamTextProperties } from '../normalize.js';
 import { isFiniteUamPoint, isUamColor as isColor } from '../property-rules/values.js';
-import { isValidUamTextInputProperties, isValidUamTextProperties } from '../property-rules/text.js';
-import { isValidUamImageProperties, isValidUamMovieClipProperties } from '../property-rules/image.js';
+import {
+	isValidUamTextInputProperties,
+	isValidUamTextProperties,
+	PLAIN_TEXT_PROPERTY_KEYS,
+	TEXT_INPUT_PROPERTY_KEYS,
+	TEXT_PROPERTY_KEYS,
+	textInputPropertiesFromNode,
+	textPropertiesFromNode,
+} from '../property-rules/text.js';
+import {
+	IMAGE_PROPERTY_KEYS,
+	isValidUamImageProperties,
+	isValidUamMovieClipProperties,
+	MOVIE_CLIP_PROPERTY_KEYS,
+} from '../property-rules/image.js';
 import {
 	hasUniqueUamComponentPropertyOverrides,
 	isValidUamComponentInstanceProperties,
@@ -56,7 +75,7 @@ const COMMON_DISPLAY_PROP_KEYS = new Set<keyof UamDisplayNodePropsUpdate>([
 
 const TEXT_DISPLAY_PROP_KEYS = new Set<keyof UamDisplayNodePropsUpdate>(['text', 'font', 'fontSize', 'color']);
 
-const LOADER_3D_PROPERTY_KEYS = new Set<keyof UamLoader3DProperties>([
+const LOADER_3D_PROPERTY_KEY_LIST = [
 	'url',
 	'fill',
 	'shrinkOnly',
@@ -70,7 +89,9 @@ const LOADER_3D_PROPERTY_KEYS = new Set<keyof UamLoader3DProperties>([
 	'loop',
 	'color',
 	'clearOnPublish',
-]);
+] as const satisfies readonly (keyof UamLoader3DProperties)[];
+
+const LOADER_3D_PROPERTY_KEYS = new Set<keyof UamLoader3DProperties>(LOADER_3D_PROPERTY_KEY_LIST);
 
 const GRAPH_PROPERTY_KEYS = [
 	'graphType',
@@ -390,14 +411,178 @@ function isValidLoader3DProperties(value: unknown): value is UamLoader3DProperti
 	);
 }
 
+function pickNodeProperties<T extends object>(node: object, keys: readonly (keyof T)[]): T {
+	const record = node as Record<string, unknown>;
+	const picked: Record<string, unknown> = {};
+	for (const key of keys) {
+		picked[String(key)] = record[String(key)];
+	}
+	return picked as T;
+}
+
+function defaultGraphProperties(): UamGraphProperties {
+	return {
+		graphType: 0,
+		lineSize: 1,
+		lineColor: '#ff000000',
+		fillColor: '#ffffffff',
+		cornerRadius: null,
+		points: null,
+		sides: 0,
+		startAngle: 0,
+		distances: null,
+	};
+}
+
+function defaultGroupProperties(): UamGroupProperties {
+	return {
+		layout: 0,
+		lineGap: 0,
+		columnGap: 0,
+		advanced: false,
+		excludeInvisibles: false,
+		autoSizeDisabled: false,
+		mainGridIndex: -1,
+	};
+}
+
+function defaultImageProperties(): UamImageProperties {
+	return {
+		color: '#ffffff',
+		flip: 0,
+		fillMethod: 0,
+		fillOrigin: 0,
+		fillClockwise: true,
+		fillAmount: 1,
+	};
+}
+
+function defaultMovieClipProperties(): UamMovieClipProperties {
+	return {
+		playing: true,
+		frame: 0,
+		color: '#ffffff',
+	};
+}
+
+function defaultLoaderProperties(): UamLoaderProperties {
+	return {
+		url: '',
+		fill: 0,
+		shrinkOnly: false,
+		autoSize: false,
+		useResize: false,
+		showErrorSign: true,
+		align: 0,
+		vAlign: 0,
+		frame: 0,
+		playing: true,
+		color: '#ffffff',
+		fillMethod: 0,
+		fillOrigin: 0,
+		fillClockwise: true,
+		fillAmount: 1,
+		clearOnPublish: false,
+	};
+}
+
+function defaultLoader3DProperties(): UamLoader3DProperties {
+	return {
+		url: '',
+		fill: 0,
+		shrinkOnly: false,
+		autoSize: false,
+		align: 0,
+		vAlign: 0,
+		animationName: '',
+		skinName: '',
+		playing: true,
+		frame: 0,
+		loop: true,
+		color: '#ffffff',
+		clearOnPublish: false,
+	};
+}
+
+function defaultTextInputProperties(): UamTextInputProperties {
+	return {
+		promptText: '',
+		maxLength: 0,
+		restrict: '',
+		password: false,
+		keyboardType: 0,
+	};
+}
+
+function defaultListProperties(tree: boolean): UamListProperties | UamTreeProperties {
+	const base: UamListProperties = {
+		layout: 0,
+		align: 0,
+		vAlign: 0,
+		lineGap: 0,
+		columnGap: 0,
+		lineCount: 0,
+		columnCount: 0,
+		selectionMode: 0,
+		defaultItem: '',
+		autoResizeItem: true,
+		childrenRenderOrder: 0,
+		apexIndex: 0,
+		src: '',
+		overflow: 0,
+		scrollType: 0,
+		scrollBarDisplay: 0,
+		scrollBarFlags: 0,
+		scrollBarMargin: { top: 0, bottom: 0, left: 0, right: 0 },
+		vtScrollBarRes: '',
+		hzScrollBarRes: '',
+		headerRes: '',
+		footerRes: '',
+		margin: { top: 0, bottom: 0, left: 0, right: 0 },
+		clipSoftness: { x: 0, y: 0 },
+		scrollItemToViewOnClick: false,
+		foldInvisibleItems: false,
+		autoClearItems: false,
+		listItems: [],
+		pageController: '',
+		controllerOverrides: '',
+		selectionController: '',
+	};
+	return tree ? { ...base, treeView: true, indent: 15, clickToExpand: 0 } : base;
+}
+
+function isValidPartialPropertyBlock<T extends object>(
+	patch: unknown,
+	allowedKeys: readonly (keyof T)[],
+	current: T | null,
+	fallback: () => T,
+	validateFull: (value: unknown) => value is T,
+): boolean {
+	if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return false;
+	const allowed = new Set<string>(allowedKeys as readonly string[]);
+	const definedEntries: Array<[string, unknown]> = [];
+	for (const [key, value] of Object.entries(patch as Record<string, unknown>)) {
+		if (value === undefined) continue;
+		if (!allowed.has(key)) return false;
+		definedEntries.push([key, value]);
+	}
+	if (definedEntries.length === 0) return false;
+	const merged = structuredClone(current ?? fallback()) as Record<string, unknown>;
+	for (const [key, value] of definedEntries) {
+		merged[key] = structuredClone(value);
+	}
+	return validateFull(merged);
+}
+
 export function validateDisplayPropsPayload(
 	op: SetDisplayNodePropsOperation,
 	project: UamProject,
 	path: string,
 	issues: UamTransactionSupportIssue[],
-): void {
+	projectedNode?: UamDisplayNode | null,
+): UamDisplayNode | null {
 	const initialIssueCount = issues.length;
-	const node = findDisplayNodeSpec(project, op.selector);
+	const node = projectedNode !== undefined ? projectedNode : findDisplayNodeSpec(project, op.selector);
 	const nodeKind = node?.kind;
 	const hasTextProperties = op.props.textProperties !== undefined;
 	const hasTextOverrides = [...TEXT_DISPLAY_PROP_KEYS].some((key) => op.props[key] !== undefined);
@@ -564,12 +749,20 @@ export function validateDisplayPropsPayload(
 					'Graph properties are only supported on graph display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidGraphProperties(op.props.graphProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamGraphProperties>(
+					op.props.graphProperties,
+					GRAPH_PROPERTY_KEYS,
+					node?.kind === 'graph' ? pickNodeProperties<UamGraphProperties>(node, GRAPH_PROPERTY_KEYS) : null,
+					defaultGraphProperties,
+					isValidGraphProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.graphProperties`,
-					'Graph properties must be a complete valid graph property snapshot.',
+					'Graph properties must be a non-empty valid graph property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -584,12 +777,20 @@ export function validateDisplayPropsPayload(
 					'Group properties are only supported on group display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidGroupProperties(op.props.groupProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamGroupProperties>(
+					op.props.groupProperties,
+					GROUP_PROPERTY_KEYS,
+					node?.kind === 'group' ? pickNodeProperties<UamGroupProperties>(node, GROUP_PROPERTY_KEYS) : null,
+					defaultGroupProperties,
+					isValidGroupProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.groupProperties`,
-					'Group properties must be a complete valid group property snapshot.',
+					'Group properties must be a non-empty valid group property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -604,12 +805,20 @@ export function validateDisplayPropsPayload(
 					'Image properties are only supported on image display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidUamImageProperties(op.props.imageProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamImageProperties>(
+					op.props.imageProperties,
+					IMAGE_PROPERTY_KEYS,
+					node?.kind === 'image' ? pickNodeProperties<UamImageProperties>(node, IMAGE_PROPERTY_KEYS) : null,
+					defaultImageProperties,
+					isValidUamImageProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.imageProperties`,
-					'Image properties must be a complete valid image property snapshot.',
+					'Image properties must be a non-empty valid image property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -624,12 +833,22 @@ export function validateDisplayPropsPayload(
 					'MovieClip properties are only supported on movieClip display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidUamMovieClipProperties(op.props.movieClipProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamMovieClipProperties>(
+					op.props.movieClipProperties,
+					MOVIE_CLIP_PROPERTY_KEYS,
+					node?.kind === 'movieClip'
+						? pickNodeProperties<UamMovieClipProperties>(node, MOVIE_CLIP_PROPERTY_KEYS)
+						: null,
+					defaultMovieClipProperties,
+					isValidUamMovieClipProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.movieClipProperties`,
-					'MovieClip properties must be a complete valid MovieClip property snapshot.',
+					'MovieClip properties must be a non-empty valid MovieClip property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -644,12 +863,22 @@ export function validateDisplayPropsPayload(
 					'Loader properties are only supported on loader display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidLoaderProperties(op.props.loaderProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamLoaderProperties>(
+					op.props.loaderProperties,
+					LOADER_PROPERTY_KEYS,
+					node?.kind === 'loader'
+						? pickNodeProperties<UamLoaderProperties>(node, LOADER_PROPERTY_KEYS)
+						: null,
+					defaultLoaderProperties,
+					isValidLoaderProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.loaderProperties`,
-					'Loader properties must be a complete valid loader property snapshot.',
+					'Loader properties must be a non-empty valid loader property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -664,14 +893,40 @@ export function validateDisplayPropsPayload(
 					'List properties are only supported on list or tree display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidListProperties(op.props.listProperties, nodeKind)) {
-				pushSupportIssue(
-					issues,
-					'invalid_display_node_payload',
-					`${path}.props.listProperties`,
-					'List properties must be a complete snapshot matching the target list or tree node.',
-					{ operationKind: op.kind, nodeKind, field: key },
-				);
+			} else {
+				const isTreeTarget =
+					nodeKind === 'tree' ||
+					(nodeKind === undefined &&
+						op.props.listProperties !== null &&
+						typeof op.props.listProperties === 'object' &&
+						('treeView' in op.props.listProperties ||
+							'indent' in op.props.listProperties ||
+							'clickToExpand' in op.props.listProperties));
+				const allowedKeys = isTreeTarget ? TREE_PROPERTY_KEYS : LIST_PROPERTY_KEYS;
+				const currentList =
+					node?.kind === 'tree'
+						? pickNodeProperties<UamTreeProperties>(node, TREE_PROPERTY_KEYS)
+						: node?.kind === 'list'
+							? pickNodeProperties<UamListProperties>(node, LIST_PROPERTY_KEYS)
+							: null;
+				if (
+					!isValidPartialPropertyBlock<UamListProperties | UamTreeProperties>(
+						op.props.listProperties,
+						allowedKeys as readonly (keyof (UamListProperties | UamTreeProperties))[],
+						currentList,
+						() => defaultListProperties(isTreeTarget),
+						(value): value is UamListProperties | UamTreeProperties =>
+							isValidListProperties(value, isTreeTarget ? 'tree' : 'list'),
+					)
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_display_node_payload',
+						`${path}.props.listProperties`,
+						'List properties must be a non-empty valid update matching the target list or tree node.',
+						{ operationKind: op.kind, nodeKind, field: key },
+					);
+				}
 			}
 			continue;
 		}
@@ -684,12 +939,22 @@ export function validateDisplayPropsPayload(
 					'Loader3D properties are only supported on loader3D display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidLoader3DProperties(op.props.loader3DProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamLoader3DProperties>(
+					op.props.loader3DProperties,
+					LOADER_3D_PROPERTY_KEY_LIST,
+					node?.kind === 'loader3D'
+						? pickNodeProperties<UamLoader3DProperties>(node, LOADER_3D_PROPERTY_KEY_LIST)
+						: null,
+					defaultLoader3DProperties,
+					isValidLoader3DProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.loader3DProperties`,
-					'Loader3D properties must be a complete valid Loader3D property snapshot.',
+					'Loader3D properties must be a non-empty valid Loader3D property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -794,12 +1059,20 @@ export function validateDisplayPropsPayload(
 					'Text input properties are only supported on textInput display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (!isValidUamTextInputProperties(op.props.textInputProperties)) {
+			} else if (
+				!isValidPartialPropertyBlock<UamTextInputProperties>(
+					op.props.textInputProperties,
+					TEXT_INPUT_PROPERTY_KEYS,
+					node?.kind === 'textInput' ? textInputPropertiesFromNode(node) : null,
+					defaultTextInputProperties,
+					isValidUamTextInputProperties,
+				)
+			) {
 				pushSupportIssue(
 					issues,
 					'invalid_display_node_payload',
 					`${path}.props.textInputProperties`,
-					'Text input properties must be a complete valid textInput property snapshot.',
+					'Text input properties must be a non-empty valid textInput property update.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
 			}
@@ -814,18 +1087,39 @@ export function validateDisplayPropsPayload(
 					'Text properties are only supported on text, richText, or textInput display nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (
-				nodeKind &&
-				TEXT_DISPLAY_NODE_KINDS.has(nodeKind) &&
-				!isValidUamTextProperties(op.props.textProperties, nodeKind as 'text' | 'richText' | 'textInput')
-			) {
-				pushSupportIssue(
-					issues,
-					'invalid_display_node_payload',
-					`${path}.props.textProperties`,
-					'Text properties must be a complete valid snapshot matching the target text node kind.',
-					{ operationKind: op.kind, nodeKind, field: key },
-				);
+			} else {
+				const targetTextKind =
+					nodeKind && TEXT_DISPLAY_NODE_KINDS.has(nodeKind)
+						? (nodeKind as 'text' | 'richText' | 'textInput')
+						: 'text';
+				const allowedKeys = targetTextKind === 'richText' ? TEXT_PROPERTY_KEYS : PLAIN_TEXT_PROPERTY_KEYS;
+				const currentText =
+					node && TEXT_DISPLAY_NODE_KINDS.has(node.kind)
+						? textPropertiesFromNode(
+								node as Extract<UamDisplayNode, { kind: 'text' | 'richText' | 'textInput' }>,
+							)
+						: null;
+				if (
+					!isValidPartialPropertyBlock<UamTextProperties | UamPlainTextProperties>(
+						op.props.textProperties,
+						allowedKeys as readonly (keyof (UamTextProperties | UamPlainTextProperties))[],
+						currentText,
+						() =>
+							targetTextKind === 'richText'
+								? createDefaultUamTextProperties()
+								: createDefaultUamPlainTextProperties(),
+						(value): value is UamTextProperties | UamPlainTextProperties =>
+							isValidUamTextProperties(value, targetTextKind),
+					)
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_display_node_payload',
+						`${path}.props.textProperties`,
+						'Text properties must be a non-empty valid update matching the target text node kind.',
+						{ operationKind: op.kind, nodeKind, field: key },
+					);
+				}
 			}
 			continue;
 		}
@@ -861,6 +1155,9 @@ export function validateDisplayPropsPayload(
 				'setDisplayNodeProps must change at least one display node property.',
 				{ operationKind: op.kind, nodeKind },
 			);
+			return node;
 		}
+		return projected;
 	}
+	return node ?? null;
 }

@@ -2,6 +2,7 @@ export {
 	publishNode,
 	type PublishNodeOptions,
 	type PublishNodeResult,
+	type PublishSourceBytesResolver,
 } from './adapters/node/publish.js';
 export {
 	restoreNode,

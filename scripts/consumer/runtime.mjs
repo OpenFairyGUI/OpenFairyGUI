@@ -265,13 +265,16 @@ async function sessionReadSmoke() {
 			const name = OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.find((entry) => entry.backendMethod === method).name;
 			const result = await client.callTool({ name, arguments: input });
 			const backend = result.structuredContent.backendResult;
+			const mirrored = JSON.parse(result.content[0].text);
+			assert.equal(mirrored.ok, backend.ok);
 			if (backend.ok) {
-				assert.equal(result.content[0].text, 'Result available in structuredContent.backendResult.');
+				if (method === 'readResourceBytes' && backend.data.sourceBytes.length > 256) {
+					assert.match(mirrored.data.sourceBytes, /^\[base64 omitted from text mirror:/);
+				} else {
+					assert.deepEqual(mirrored, backend);
+				}
 			} else {
-				const summary = JSON.parse(result.content[0].text);
-				assert.equal(summary.ok, false);
-				assert.equal(summary.error.code, backend.error.code);
-				assert.equal(summary.fullResult, 'structuredContent.backendResult');
+				assert.equal(mirrored.error.code, backend.error.code);
 			}
 			assert.equal(Boolean(result.isError), !backend.ok);
 			return backend;

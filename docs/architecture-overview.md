@@ -32,7 +32,7 @@ flowchart TD
 
 工程读取、UAM 检查和宿主源数据解码分层；invalid 是确定错误，incomplete 是能力或数据不足。保存仅处理工程拥有的文件，使用暂存、身份复核和回滚，保留不相关根目录内容；清理失败报告备份位置。路径授权、真实文件身份和锁归 Backend/宿主，MCP 注解不是授权。
 
-发布由 Functions 的 Node/Web 宿主执行。MCP 默认不开启发布；显式注入的 publish 回调拥有路径授权、输出范围与插件策略，不改变 Backend 方法集合。CLI tx 每次打开新会话，在同一锁内预演、提交、验证、保存并关闭；跨进程预演不保留会话 revision。
+发布由 Functions 的 Node/Web 宿主执行。`@openfairygui/backend/node` 提供显式宿主桥接 `materializeSessionDocument` 与 `publishBackendSession`，按 revision 原子捕获会话快照并通过内存源字节覆写层发布（含 `allowDirty: true` 时的未保存修改与资源；默认跳过项目插件与代码生成），不向 `BackendRuntime` 新增协议方法，也不破坏根入口的 browser-safe 边界。MCP 默认不开启发布；显式注入的 publish 回调拥有路径授权、输出范围与插件策略，不改变 Backend 方法集合。CLI tx 每次打开新会话，在同一锁内预演、提交、验证、保存并关闭；跨进程预演不保留会话 revision。
 
 事务预校验先由 `preflight/operation-shape.ts` 检查操作外形及 selector 字面量；外形表受正式事务类型约束。`payload-schema.ts` 按生成的 `uam/generated/operation-payload-schema.ts` 逐字段检查快照载荷的类型、必填与未声明字段、有限数值、固定长度数组、字节和循环引用，报告具体字段路径及所属领域诊断码，不引入 MCP 传输上限。任一结构错误停止后续领域语义检查。诊断文本通过 `describeValue` 避免转换调用方对象，执行中的意外异常转为 `execution_failure`。
 
@@ -40,6 +40,6 @@ flowchart TD
 
 ## 契约与文档事实源
 
-Core/Backend/CLI 的 TypeScript 类型生成 operation/schema/CLI envelope；Backend/docs 分发安装版本语料。MCP 按需编译并缓存完整校验器，输入预算先于深层结构解析；`tools/list` 提供精简输出信封（保留方法错误码与宿主策略分支），服务端运行仍按完整生成契约校验输出。正式二进制输入与输出均采用 base64，完整 payload 只放 structuredContent。扩展 JSON 不改写成字节。Host policy 在输入校验后、Backend 调用前执行。
+Core/Backend/CLI 的 TypeScript 类型生成 operation/schema/CLI envelope；Backend/docs 分发安装版本语料。MCP 按需编译并缓存完整校验器，输入预算先于深层结构解析；`tools/list` 提供精简输出信封（保留方法错误码与宿主策略分支），服务端运行仍按完整生成契约校验输出。正式二进制输入与输出均采用 base64，完整 payload 保留在 structuredContent；`content[].text` 默认镜像有界 JSON（省略大二进制与超长字符串叶子，可通过 `textContentMode` 切至 `summary` 或 `placeholder`）。扩展 JSON 不改写成字节。Host policy 在输入校验后、Backend 调用前执行。
 
 精确字段、限制和恢复流程见[契约](./guide/contracts.md)、[工程验证](./project-validation.md)、[诊断](./guide/diagnostics.md)、[安装文档](./guide/installed-docs.md)、[发布设置](./editor-publish-settings.md)、[二进制协议](./fairygui-binary-package-format.md)和[插件](./publish-plugins.md)。修改入口见[任务指引](./guide/task-recipes.md)，验证见[开发指南](./guide/development.md)。

@@ -659,10 +659,7 @@ test('closeSession waits for an in-flight save before releasing its lock', async
 		});
 		await Promise.resolve();
 		t.false(closeSettled);
-		const lockPath = path.join(
-			path.dirname(fixture.rootDir),
-			`.${path.basename(fixture.rootDir)}.openfairygui.backend.lock`,
-		);
+		const lockPath = createNodeBackendFileSystem().getSessionLockPath!(fixture.rootDir);
 		await fs.stat(lockPath);
 
 		releaseWrite();

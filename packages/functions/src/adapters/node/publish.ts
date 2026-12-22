@@ -22,6 +22,14 @@ export interface PublishNodeResult {
 	files: Array<{ path: string; size: number }>;
 }
 
+/**
+ * Optional in-memory source-byte overlay for `publishNode()`.
+ * - Return a `Uint8Array` to supply file bytes directly from memory without reading disk.
+ * - Return `null` to treat the path as missing (raises `ENOENT` instead of falling back to disk).
+ * - Return `undefined` to fall back to the default Node filesystem read.
+ */
+export type PublishSourceBytesResolver = (filePath: string) => Uint8Array | null | undefined;
+
 export interface PublishNodeOptions extends Omit<PublishOptions, 'atlas' | 'basePath' | 'encoder' | 'fs' | 'plugins'> {
 	document: Document;
 	/**
@@ -41,10 +49,24 @@ export interface PublishNodeOptions extends Omit<PublishOptions, 'atlas' | 'base
 	 * Ignored when `plugins` is explicitly supplied. Default: true.
 	 */
 	allowProjectPlugins?: boolean;
+	/**
+	 * Optional in-memory source-byte overlay consulted before reading project asset files from disk.
+	 */
+	resolveSourceBytes?: PublishSourceBytesResolver;
 	atlas?: Omit<NonNullable<PublishOptions['atlas']>, 'readFileRaw'>;
 }
 
-async function createNodePublishFileSystem(files: Set<string>): Promise<NodePublishFileSystem> {
+function createSourceNotFoundError(filePath: string): NodeJS.ErrnoException {
+	const error = new Error(`ENOENT: no such file or directory, open '${filePath}'`) as NodeJS.ErrnoException;
+	error.code = 'ENOENT';
+	error.path = filePath;
+	return error;
+}
+
+async function createNodePublishFileSystem(
+	files: Set<string>,
+	resolveSourceBytes?: PublishSourceBytesResolver,
+): Promise<NodePublishFileSystem> {
 	const [fs, path] = await Promise.all([
 		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
 		importNative<typeof import('node:path')>('node:path'),
@@ -52,6 +74,13 @@ async function createNodePublishFileSystem(files: Set<string>): Promise<NodePubl
 
 	return {
 		async readFileRaw(filePath: string): Promise<Uint8Array> {
+			const resolved = resolveSourceBytes?.(filePath);
+			if (resolved === null) {
+				throw createSourceNotFoundError(filePath);
+			}
+			if (resolved instanceof Uint8Array) {
+				return new Uint8Array(resolved);
+			}
 			const data = await fs.readFile(filePath);
 			return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
 		},
@@ -114,7 +143,31 @@ function sanitizeSvgForNodeRaster(bytes: Uint8Array): Buffer {
 	return Buffer.from(validateSafeSvgSource(bytes), 'utf8');
 }
 
-async function loadSharpBackend(): Promise<AtlasRasterBackend | undefined> {
+function wrapEncoderWithSourceBytes(
+	encoder: AtlasRasterBackend,
+	resolveSourceBytes: PublishSourceBytesResolver,
+): AtlasRasterBackend {
+	return (input: AtlasRasterInput): AtlasRasterPipeline => {
+		if (typeof input === 'string') {
+			const resolved = resolveSourceBytes(input);
+			if (resolved === null) {
+				throw createSourceNotFoundError(input);
+			}
+			if (resolved instanceof Uint8Array) {
+				const safeInput =
+					/\.svg$/i.test(input) || isPotentialSvgBytes(resolved)
+						? sanitizeSvgForNodeRaster(resolved)
+						: new Uint8Array(resolved);
+				return encoder(safeInput);
+			}
+		}
+		return encoder(input);
+	};
+}
+
+async function loadSharpBackend(
+	resolveSourceBytes?: PublishSourceBytesResolver,
+): Promise<AtlasRasterBackend | undefined> {
 	try {
 		const [loaded, fsSync] = await Promise.all([
 			importNative<typeof import('sharp')>('sharp'),
@@ -130,6 +183,17 @@ async function loadSharpBackend(): Promise<AtlasRasterBackend | undefined> {
 				return rawSharp(safeInput, { limitInputPixels: MAX_IMAGE_PIXELS });
 			}
 			if (typeof input === 'string') {
+				const resolved = resolveSourceBytes?.(input);
+				if (resolved === null) {
+					throw createSourceNotFoundError(input);
+				}
+				if (resolved instanceof Uint8Array) {
+					const safeInput =
+						/\.svg$/i.test(input) || isPotentialSvgBytes(resolved)
+							? sanitizeSvgForNodeRaster(resolved)
+							: resolved;
+					return rawSharp(safeInput, { limitInputPixels: MAX_IMAGE_PIXELS });
+				}
 				if (/\.svg$/i.test(input)) {
 					const bytes = fsSync.readFileSync(input);
 					const safeBytes = sanitizeSvgForNodeRaster(
@@ -244,6 +308,7 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 		encoder: configuredEncoder,
 		plugins: configuredPlugins,
 		allowProjectPlugins = true,
+		resolveSourceBytes,
 		...publishOptions
 	} = options;
 	const files = new Set<string>();
@@ -252,11 +317,17 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 		importNative<typeof import('node:path')>('node:path'),
 	]);
 	const [fileSystem, assetsPath] = await Promise.all([
-		createNodePublishFileSystem(files),
+		createNodePublishFileSystem(files, resolveSourceBytes),
 		resolveNodeAssetsPath(document, configuredAssetsPath),
 	]);
 	const [encoder, plugins] = await Promise.all([
-		configuredEncoder === undefined ? loadSharpBackend() : Promise.resolve(configuredEncoder),
+		configuredEncoder === undefined
+			? loadSharpBackend(resolveSourceBytes)
+			: Promise.resolve(
+					resolveSourceBytes
+						? wrapEncoderWithSourceBytes(configuredEncoder, resolveSourceBytes)
+						: configuredEncoder,
+				),
 		configuredPlugins !== undefined
 			? Promise.resolve(configuredPlugins)
 			: allowProjectPlugins

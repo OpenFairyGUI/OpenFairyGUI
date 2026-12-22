@@ -1,4 +1,4 @@
-import type { UamPackageSettings, UamProject } from './model.js';
+import type { UamDisplayNode, UamPackageSettings, UamProject } from './model.js';
 import {
 	resolveComponentExtensionRegistry,
 	validateUamComponentExtensions,
@@ -53,6 +53,7 @@ function validateOperationPayloads(
 	const usesSequentialDisplayProjection = requiresSequentialDisplayProjection(operations);
 	let projectedSettings = canonicalProjectSettings(project.settings);
 	const projectedPackageSettings = new Map<string, UamPackageSettings>();
+	const projectedDisplayNodes = new Map<string, UamDisplayNode>();
 	for (const [operationIndex, operation] of operations.entries()) {
 		const operationPath = `operations[${operationIndex}]`;
 		switch (operation.kind) {
@@ -225,7 +226,7 @@ function validateOperationPayloads(
 				}
 				break;
 			}
-			case 'setDisplayNodeProps':
+			case 'setDisplayNodeProps': {
 				if (usesSequentialDisplayProjection) break;
 				validateTouchedDisplayNodeKind(
 					project,
@@ -234,8 +235,18 @@ function validateOperationPayloads(
 					issues,
 					operation.kind,
 				);
-				validateDisplayPropsPayload(operation, project, operationPath, issues);
+				const nodeKey = `${operation.selector.packageId}\u0000${operation.selector.componentResourceId}\u0000${operation.selector.displayNodeId}`;
+				const previousNode = projectedDisplayNodes.get(nodeKey);
+				const nextNode = validateDisplayPropsPayload(
+					operation,
+					project,
+					operationPath,
+					issues,
+					previousNode !== undefined ? previousNode : undefined,
+				);
+				if (nextNode) projectedDisplayNodes.set(nodeKey, nextNode);
 				break;
+			}
 			case 'attachDisplayNode':
 				if (usesSequentialDisplayProjection) break;
 				if (!Number.isInteger(operation.atIndex) || operation.atIndex < 0) {

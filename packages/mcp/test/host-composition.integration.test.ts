@@ -142,6 +142,8 @@ for (const [method, name] of [
 			const pending = await client.callTool({ name, arguments: input });
 			t.true(pending.isError);
 			t.deepEqual(pending.structuredContent, { backendResult: approvalFailure(sessionId, 1) });
+			const pendingText = (pending.content as Array<{ type: string; text: string }>)[0]?.text ?? '';
+			t.deepEqual(JSON.parse(pendingText), approvalFailure(sessionId, 1));
 			t.true(output.safeParse(pending.structuredContent).success);
 			t.false(output.safeParse({ backendResult: { ok: false, error: { code: 'undeclared' } } }).success);
 			const other = z.fromJSONSchema(
