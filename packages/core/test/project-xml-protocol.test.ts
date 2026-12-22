@@ -58,9 +58,15 @@ async function walkXmlFiles(dirPath: string): Promise<string[]> {
 	return xmlFiles;
 }
 
+const OPEN_TAG_ATTRS_BODY = '(?:[^>"\']|"[^"]*"|\'[^\']*\')*';
+
+function createOpenTagPattern(tagName: string, flags = ''): RegExp {
+	return new RegExp(`<${tagName}\\b${OPEN_TAG_ATTRS_BODY}>`, flags);
+}
+
 async function collectTagAttrNames(filePath: string, tagName: string): Promise<Set<string>> {
 	const content = await fs.readFile(filePath, 'utf-8');
-	const tagPattern = new RegExp(`<${tagName}\\b[^>]*>`, 'g');
+	const tagPattern = createOpenTagPattern(tagName, 'g');
 	const attrPattern = /(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=(?:"[^"]*"|'[^']*')/g;
 	const attrNames = new Set<string>();
 
@@ -147,7 +153,7 @@ async function collectRootExtensionChildren(
 
 async function collectRootComponentAttrNames(filePath: string): Promise<Set<string>> {
 	const content = await fs.readFile(filePath, 'utf-8');
-	const match = content.match(/<component\b[^>]*>/);
+	const match = content.match(createOpenTagPattern('component'));
 	if (!match) return new Set();
 
 	const attrPattern = /(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=(?:"[^"]*"|'[^']*')/g;
@@ -160,7 +166,7 @@ async function collectRootComponentAttrNames(filePath: string): Promise<Set<stri
 
 async function collectRootTagAttrNames(filePath: string, tagName: string): Promise<Set<string>> {
 	const content = await fs.readFile(filePath, 'utf-8');
-	const match = content.match(new RegExp(`<${tagName}\\b[^>]*>`));
+	const match = content.match(createOpenTagPattern(tagName));
 	if (!match) return new Set();
 
 	const attrPattern = /(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=(?:"[^"]*"|'[^']*')/g;
@@ -173,7 +179,7 @@ async function collectRootTagAttrNames(filePath: string, tagName: string): Promi
 
 async function collectNestedComponentAttrNames(filePath: string): Promise<Set<string>> {
 	const content = await fs.readFile(filePath, 'utf-8');
-	const matches = [...content.matchAll(/<component\b[^>]*>/g)];
+	const matches = [...content.matchAll(createOpenTagPattern('component', 'g'))];
 	const attrPattern = /(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=(?:"[^"]*"|'[^']*')/g;
 	const attrNames = new Set<string>();
 
@@ -288,8 +294,8 @@ async function collectContextualChildTagAttrNames(
 	childTagName: string,
 ): Promise<Set<string>> {
 	const content = await fs.readFile(filePath, 'utf-8');
-	const parentPattern = new RegExp(`<${parentTagName}\\b[^>]*>([\\s\\S]*?)</${parentTagName}>`, 'g');
-	const childPattern = new RegExp(`<${childTagName}\\b[^>]*>`, 'g');
+	const parentPattern = new RegExp(`<${parentTagName}\\b${OPEN_TAG_ATTRS_BODY}>([\\s\\S]*?)</${parentTagName}>`, 'g');
+	const childPattern = createOpenTagPattern(childTagName, 'g');
 	const attrPattern = /(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=(?:"[^"]*"|'[^']*')/g;
 	const attrNames = new Set<string>();
 
