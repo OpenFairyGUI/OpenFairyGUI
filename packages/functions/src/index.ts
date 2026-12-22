@@ -9,6 +9,13 @@ export { atlas, type AtlasOptions } from './atlas.js';
 export {
 	publishCodeGeneration,
 	AUTO_GENERATED_CODE_MARK,
+	BUILTIN_CODEGEN_EMITTERS,
+	createFguiTypescriptCodegenEmitter,
+	resolveCodegenEmitter,
+	type CodegenEmitContext,
+	type CodegenEmitter,
+	type CodegenOutputFile,
+	type FguiTypescriptEmitterVariant,
 	type PublishCodeGenerationOptions,
 	type ResolvedPackageCodegenPlan,
 	resolvePackageCodegenPlan,
@@ -50,6 +57,13 @@ export {
 	type RestoreOptions,
 	type RestoreResult,
 } from './restore.js';
+export {
+	PUBLISH_TARGET_PROFILES,
+	assertPublishableTargetProfile,
+	getPublishTargetProfile,
+	type PublishTargetProfile,
+	type PublishTargetSupportTier,
+} from './publish/target-profiles.js';
 export {
 	publish,
 	resolvePublishOptions,

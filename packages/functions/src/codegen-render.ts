@@ -1,18 +1,23 @@
-import { type Document, ProjectType } from '@openfairygui/core';
 import {
 	AUTO_GENERATED_CODE_MARK,
 	FGUI_TYPESCRIPT_BINDER_TEMPLATE,
 	FGUI_TYPESCRIPT_COMPONENT_TEMPLATE,
+	FGUI_TYPESCRIPT_NAMESPACE_BINDER_TEMPLATE,
+	FGUI_TYPESCRIPT_NAMESPACE_COMPONENT_TEMPLATE,
 	UNITY_BINDER_TEMPLATE,
 	UNITY_COMPONENT_TEMPLATE,
 } from './codegen-templates.js';
 import type { CodegenClass, CodegenMember } from './codegen-model.js';
 import type { ResolvedPackageCodegenPlan } from './codegen-settings.js';
 
-interface FguiTypescriptVariant {
-	binderMethod: 'setExtension';
-	runtimeNamespace: 'fgui';
-	runtimeImport: string;
+export interface FguiTypescriptRenderVariant {
+	readonly binderMethod: string;
+	readonly runtimeNamespace: string;
+	readonly runtimeImport: string;
+	readonly castStyle?: 'angle-any' | 'as';
+	/** Emit ES modules (`export default class`, default) or ambient TypeScript `namespace` blocks (used by Egret). */
+	readonly moduleStyle?: 'esm' | 'namespace';
+	readonly generatedMark?: string;
 }
 
 const FGUI_TYPESCRIPT_RUNTIME_TYPES = new Set([
@@ -39,45 +44,45 @@ const FGUI_TYPESCRIPT_RUNTIME_TYPES = new Set([
 	'Transition',
 ]);
 
-const LAYABOX_TYPESCRIPT_VARIANT: FguiTypescriptVariant = {
-	binderMethod: 'setExtension',
-	runtimeNamespace: 'fgui',
-	runtimeImport: '',
-};
-
-const COCOS_CREATOR_TYPESCRIPT_VARIANT: FguiTypescriptVariant = {
-	...LAYABOX_TYPESCRIPT_VARIANT,
-	runtimeImport: 'import * as fgui from "fairygui-cc";',
-};
-
-export function resolveFguiTypescriptVariant(doc: Document): FguiTypescriptVariant | null {
-	const projectType = doc.getRoot().getProjectType();
-	if (projectType === ProjectType.LayaBox) return LAYABOX_TYPESCRIPT_VARIANT;
-	if (projectType === ProjectType.CocosCreator) return COCOS_CREATOR_TYPESCRIPT_VARIANT;
-	return null;
-}
-
-export function* renderCodegenFiles(
-	classes: CodegenClass[],
+export function* renderUnityCodegenFiles(
+	classes: readonly CodegenClass[],
 	plan: ResolvedPackageCodegenPlan,
-	variant: FguiTypescriptVariant | null,
+	generatedMark = AUTO_GENERATED_CODE_MARK,
 ): Generator<{ name: string; content: string }> {
-	const extension = variant ? '.ts' : '.cs';
 	for (const classInfo of classes) {
 		yield {
-			name: classInfo.encodedClassName + extension,
-			content: variant
-				? renderFguiTypescriptComponentClass(classInfo, plan, variant)
-				: renderUnityComponentClass(classInfo, plan),
+			name: `${classInfo.encodedClassName}.cs`,
+			content: renderUnityComponentClass(classInfo, plan, generatedMark),
 		};
 	}
 	yield {
-		name: plan.binderClassName + extension,
-		content: variant ? renderFguiTypescriptBinder(classes, plan, variant) : renderUnityBinder(classes, plan),
+		name: `${plan.binderClassName}.cs`,
+		content: renderUnityBinder(classes, plan, generatedMark),
 	};
 }
 
-function renderUnityComponentClass(classInfo: CodegenClass, plan: ResolvedPackageCodegenPlan): string {
+export function* renderFguiTypescriptCodegenFiles(
+	classes: readonly CodegenClass[],
+	plan: ResolvedPackageCodegenPlan,
+	variant: FguiTypescriptRenderVariant,
+): Generator<{ name: string; content: string }> {
+	for (const classInfo of classes) {
+		yield {
+			name: `${classInfo.encodedClassName}.ts`,
+			content: renderFguiTypescriptComponentClass(classInfo, plan, variant),
+		};
+	}
+	yield {
+		name: `${plan.binderClassName}.ts`,
+		content: renderFguiTypescriptBinder(classes, plan, variant),
+	};
+}
+
+function renderUnityComponentClass(
+	classInfo: CodegenClass,
+	plan: ResolvedPackageCodegenPlan,
+	generatedMark: string,
+): string {
 	const variableLines = classInfo.members
 		.filter((member) => !member.ignored)
 		.map((member) => `\t\tpublic ${member.type} ${member.name};`)
@@ -92,7 +97,7 @@ function renderUnityComponentClass(classInfo: CodegenClass, plan: ResolvedPackag
 		className: classInfo.encodedClassName,
 		componentName: escapeCSharpString(classInfo.className),
 		componentType: classInfo.componentType,
-		generatedMark: AUTO_GENERATED_CODE_MARK,
+		generatedMark,
 		namespaceName: plan.packageNamespace,
 		packageName: escapeCSharpString(classInfo.packageName),
 		url: escapeCSharpString(classInfo.url),
@@ -100,7 +105,11 @@ function renderUnityComponentClass(classInfo: CodegenClass, plan: ResolvedPackag
 	});
 }
 
-function renderUnityBinder(classes: CodegenClass[], plan: ResolvedPackageCodegenPlan): string {
+function renderUnityBinder(
+	classes: readonly CodegenClass[],
+	plan: ResolvedPackageCodegenPlan,
+	generatedMark: string,
+): string {
 	const bindLines = classes
 		.map(
 			(classInfo) =>
@@ -111,7 +120,7 @@ function renderUnityBinder(classes: CodegenClass[], plan: ResolvedPackageCodegen
 	return renderTemplate(UNITY_BINDER_TEMPLATE, {
 		binderClassName: plan.binderClassName,
 		bindLines: bindLines ? `${bindLines}\n` : '',
-		generatedMark: AUTO_GENERATED_CODE_MARK,
+		generatedMark,
 		namespaceName: plan.packageNamespace,
 	});
 }
@@ -119,43 +128,78 @@ function renderUnityBinder(classes: CodegenClass[], plan: ResolvedPackageCodegen
 function renderFguiTypescriptComponentClass(
 	classInfo: CodegenClass,
 	plan: ResolvedPackageCodegenPlan,
-	variant: FguiTypescriptVariant,
+	variant: FguiTypescriptRenderVariant,
 ): string {
+	const isNamespace = variant.moduleStyle === 'namespace';
+	const fieldIndent = isNamespace ? '\t\t' : '\t';
+	const bodyIndent = isNamespace ? '\t\t\t' : '\t\t';
 	const variableLines = classInfo.members
 		.filter((member) => !member.ignored)
-		.map((member) => `\tpublic ${member.name}:${translateFguiTypescriptType(member.type, variant)};`)
+		.map((member) => `${fieldIndent}public ${member.name}:${translateFguiTypescriptType(member.type, variant)};`)
 		.join('\n');
 	const assignmentLines = classInfo.members
-		.map((member) => renderFguiTypescriptMemberAssignment(member, plan.settings.getMemberByName, variant))
+		.map((member) =>
+			renderFguiTypescriptMemberAssignment(member, plan.settings.getMemberByName, variant, bodyIndent),
+		)
 		.filter((line): line is string => Boolean(line))
 		.join('\n');
+	const generatedMark = variant.generatedMark ?? AUTO_GENERATED_CODE_MARK;
+	const createExpression = `${variant.runtimeNamespace}.UIPackage.createObject("${escapeTypeScriptString(classInfo.packageName)}","${escapeTypeScriptString(classInfo.componentName)}")`;
+	const createInstanceReturn =
+		variant.castStyle === 'as'
+			? `(${createExpression}) as ${classInfo.encodedClassName}`
+			: `<${classInfo.encodedClassName}><any>(${createExpression})`;
+
+	if (isNamespace) {
+		return renderTemplate(FGUI_TYPESCRIPT_NAMESPACE_COMPONENT_TEMPLATE, {
+			assignmentLines: assignmentLines ? `${assignmentLines}\n` : '',
+			className: classInfo.encodedClassName,
+			componentType: translateFguiTypescriptType(classInfo.componentType, variant),
+			createInstanceReturn,
+			generatedMark,
+			namespaceName: plan.packageNamespace,
+			url: escapeTypeScriptString(classInfo.url),
+			variableLines: variableLines ? `${variableLines}\n` : '',
+		});
+	}
+
 	const importLines = collectFguiTypescriptImports(classInfo, variant);
 
 	return renderTemplate(FGUI_TYPESCRIPT_COMPONENT_TEMPLATE, {
 		assignmentLines: assignmentLines ? `${assignmentLines}\n` : '',
 		className: classInfo.encodedClassName,
-		componentName: escapeTypeScriptString(classInfo.className),
 		componentType: translateFguiTypescriptType(classInfo.componentType, variant),
-		generatedMark: AUTO_GENERATED_CODE_MARK,
+		createInstanceReturn,
+		generatedMark,
 		importLines,
-		packageName: escapeTypeScriptString(classInfo.packageName),
-		runtimeNamespace: variant.runtimeNamespace,
 		url: escapeTypeScriptString(classInfo.url),
 		variableLines: variableLines ? `${variableLines}\n` : '',
 	});
 }
 
 function renderFguiTypescriptBinder(
-	classes: CodegenClass[],
+	classes: readonly CodegenClass[],
 	plan: ResolvedPackageCodegenPlan,
-	variant: FguiTypescriptVariant,
+	variant: FguiTypescriptRenderVariant,
 ): string {
+	const isNamespace = variant.moduleStyle === 'namespace';
+	const bindIndent = isNamespace ? '\t\t\t' : '\t\t';
 	const bindLines = classes
 		.map(
 			(classInfo) =>
-				`\t\t${variant.runtimeNamespace}.UIObjectFactory.${variant.binderMethod}(${classInfo.encodedClassName}.URL, ${classInfo.encodedClassName});`,
+				`${bindIndent}${variant.runtimeNamespace}.UIObjectFactory.${variant.binderMethod}(${classInfo.encodedClassName}.URL, ${classInfo.encodedClassName});`,
 		)
 		.join('\n');
+
+	if (isNamespace) {
+		return renderTemplate(FGUI_TYPESCRIPT_NAMESPACE_BINDER_TEMPLATE, {
+			binderClassName: plan.binderClassName,
+			bindLines: bindLines ? `${bindLines}\n` : '',
+			generatedMark: variant.generatedMark ?? AUTO_GENERATED_CODE_MARK,
+			namespaceName: plan.packageNamespace,
+		});
+	}
+
 	const classImports = classes
 		.map((classInfo) => `import ${classInfo.encodedClassName} from "./${classInfo.encodedClassName}";`)
 		.join('\n');
@@ -164,7 +208,7 @@ function renderFguiTypescriptBinder(
 	return renderTemplate(FGUI_TYPESCRIPT_BINDER_TEMPLATE, {
 		binderClassName: plan.binderClassName,
 		bindLines: bindLines ? `${bindLines}\n` : '',
-		generatedMark: AUTO_GENERATED_CODE_MARK,
+		generatedMark: variant.generatedMark ?? AUTO_GENERATED_CODE_MARK,
 		importLines: importLines ? `${importLines}\n\n` : '',
 	});
 }
@@ -189,26 +233,31 @@ function renderMemberAssignment(member: CodegenMember, getMemberByName: boolean)
 function renderFguiTypescriptMemberAssignment(
 	member: CodegenMember,
 	getMemberByName: boolean,
-	variant: FguiTypescriptVariant,
+	variant: FguiTypescriptRenderVariant,
+	indent = '\t\t',
 ): string | null {
 	if (member.ignored) return null;
 	if (member.type === 'Controller') {
 		return getMemberByName
-			? `\t\tthis.${member.name} = this.getController("${escapeTypeScriptString(member.originalName)}");`
-			: `\t\tthis.${member.name} = this.getControllerAt(${member.index});`;
+			? `${indent}this.${member.name} = this.getController("${escapeTypeScriptString(member.originalName)}");`
+			: `${indent}this.${member.name} = this.getControllerAt(${member.index});`;
 	}
 	if (member.type === 'Transition') {
 		return getMemberByName
-			? `\t\tthis.${member.name} = this.getTransition("${escapeTypeScriptString(member.originalName)}");`
-			: `\t\tthis.${member.name} = this.getTransitionAt(${member.index});`;
+			? `${indent}this.${member.name} = this.getTransition("${escapeTypeScriptString(member.originalName)}");`
+			: `${indent}this.${member.name} = this.getTransitionAt(${member.index});`;
 	}
 	const translatedType = translateFguiTypescriptType(member.type, variant);
-	return getMemberByName
-		? `\t\tthis.${member.name} = <${translatedType}><any>(this.getChild("${escapeTypeScriptString(member.originalName)}"));`
-		: `\t\tthis.${member.name} = <${translatedType}><any>(this.getChildAt(${member.index}));`;
+	const childCall = getMemberByName
+		? `this.getChild("${escapeTypeScriptString(member.originalName)}")`
+		: `this.getChildAt(${member.index})`;
+	if (variant.castStyle === 'as') {
+		return `${indent}this.${member.name} = ${childCall} as ${translatedType};`;
+	}
+	return `${indent}this.${member.name} = <${translatedType}><any>(${childCall});`;
 }
 
-function collectFguiTypescriptImports(classInfo: CodegenClass, variant: FguiTypescriptVariant): string {
+function collectFguiTypescriptImports(classInfo: CodegenClass, variant: FguiTypescriptRenderVariant): string {
 	const imports = new Set<string>();
 	if (variant.runtimeImport) imports.add(variant.runtimeImport);
 	for (const member of classInfo.members) {
@@ -221,7 +270,7 @@ function collectFguiTypescriptImports(classInfo: CodegenClass, variant: FguiType
 	return imports.size > 0 ? `${[...imports].sort().join('\n')}\n\n` : '';
 }
 
-function translateFguiTypescriptType(typeName: string, variant: FguiTypescriptVariant): string {
+function translateFguiTypescriptType(typeName: string, variant: FguiTypescriptRenderVariant): string {
 	if (FGUI_TYPESCRIPT_RUNTIME_TYPES.has(typeName)) {
 		return `${variant.runtimeNamespace}.${typeName}`;
 	}

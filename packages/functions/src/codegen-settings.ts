@@ -1,4 +1,5 @@
-import { type Document, type Package, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
+import type { Document, Package, ProjectType, UamComponentExtensionRegistryInput } from '@openfairygui/core';
+import type { CodegenEmitter } from './codegen-emitters.js';
 import type { LoadedPlugin } from './plugins/types.js';
 import { dirname, expandPathVariables, isAbsolutePathLike, trimTrailingSlashes } from './path-utils.js';
 import type { PublishFileSystem } from './publish/contracts.js';
@@ -13,6 +14,10 @@ export interface PublishCodeGenerationOptions {
 	fs: PublishFileSystem;
 	packages: Package[];
 	plugins?: LoadedPlugin[];
+	/** Optional target project type override (defaults to Document root projectType). */
+	projectType?: ProjectType;
+	/** Optional custom emitters evaluated before plugin and built-in emitters. */
+	emitters?: readonly CodegenEmitter[];
 	/** Optional host-injected custom component extension registry. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
 }
@@ -60,6 +65,7 @@ export function resolvePackageCodegenPlan(
 	settings: Required<CliCodeGenerationSettings>,
 	options: PublishCodeGenerationOptions,
 	customProperties: Record<string, unknown> = {},
+	namespaceSeparator = '.',
 ): ResolvedPackageCodegenPlan | null {
 	const rawCodePath = expandPathVariables(pkg.getCodePath() || settings.codePath || '', customProperties).trim();
 	if (!rawCodePath) return null;
@@ -72,7 +78,13 @@ export function resolvePackageCodegenPlan(
 			`codegen: Invalid packageName "${settings.packageName}"; expected dot-separated ASCII identifiers.`,
 		);
 	}
-	const packageNamespace = rawPackageName ? `${rawPackageName}.${packageFolderName}` : packageFolderName;
+	const formattedPackageName =
+		rawPackageName && namespaceSeparator !== '.'
+			? rawPackageName.split('.').join(namespaceSeparator)
+			: rawPackageName;
+	const packageNamespace = formattedPackageName
+		? `${formattedPackageName}${namespaceSeparator}${packageFolderName}`
+		: packageFolderName;
 
 	return {
 		outputDir,
@@ -81,13 +93,6 @@ export function resolvePackageCodegenPlan(
 		binderClassName: `${packageFolderName}Binder`,
 		settings,
 	};
-}
-
-export function supportsCodeGenerationLane(doc: Document, codeType: string): boolean {
-	const projectType = doc.getRoot().getProjectType();
-	if (projectType === ProjectType.Unity) return codeType === '';
-	if (projectType === ProjectType.LayaBox || projectType === ProjectType.CocosCreator) return true;
-	return false;
 }
 
 function resolveCodePath(codePath: string, basePath: string | undefined, fs: Pick<PublishFileSystem, 'join'>): string {

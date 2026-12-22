@@ -1,13 +1,26 @@
-import { type Document, type ILogger, ProjectType, type UamComponentExtensionRegistryInput } from '@openfairygui/core';
+import {
+	type Document,
+	type ILogger,
+	type ProjectType,
+	type UamComponentExtensionRegistryInput,
+	formatFairyProjectType,
+} from '@openfairygui/core';
 import type { AtlasOptions } from '../../atlas.js';
 import { resolveCodeGenerationSettings } from '../../codegen.js';
 import { publish } from '../../publish.js';
 import { validateDocumentComponentExtensions } from '../../publish/component-extensions.js';
 import type { PublishFileSystem, PublishOutputFileSystem, PublishSourceFileSystem } from '../../publish/contracts.js';
 import { resolvePublishOptions } from '../../publish/options.js';
+import {
+	BROWSER_PUBLISH_PROJECT_TYPES,
+	type BrowserPublishProjectType,
+	getPublishTargetProfile,
+	resolveBrowserPublishProjectType,
+} from '../../publish/target-profiles.js';
+import type { CliPublishSettings, RootProjectSettings } from '../../shared-types.js';
 import { assertBrowserImageSupport, createBrowserImageEncoder } from './raster.js';
 
-export type BrowserPublishProjectType = 'layabox';
+export { BROWSER_PUBLISH_PROJECT_TYPES, type BrowserPublishProjectType };
 
 export type BrowserPublishAtlasOptions = Pick<
 	AtlasOptions,
@@ -32,7 +45,11 @@ export interface BrowserPublishOptions {
 	document: Document;
 	sourceFileSystem: BrowserPublishSourceFileSystem;
 	outputFileSystem: BrowserPublishOutputFileSystem;
-	projectType: BrowserPublishProjectType;
+	/**
+	 * Target project type for browser publishing.
+	 * When omitted, uses the loaded Document root's `projectType` if browser-publishable.
+	 */
+	projectType?: BrowserPublishProjectType;
 	output: string;
 	compressed?: boolean;
 	/**
@@ -133,31 +150,71 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 	const files = new Map<string, number>();
 	const diagnostics: BrowserPublishDiagnostic[] = [];
 	const root = options.document.getRoot();
-	const previousProjectType = root.getProjectType();
 	const previousLogger = options.document.getLogger();
 	options.document.setLogger(createDiagnosticLogger(previousLogger, diagnostics));
 
 	try {
-		if (options.projectType !== 'layabox') {
-			throw new Error(`publishBrowser: unsupported project type "${String(options.projectType)}".`);
+		let targetProjectType: ProjectType;
+		if (options.projectType !== undefined) {
+			const resolvedProjectType = resolveBrowserPublishProjectType(options.projectType);
+			if (resolvedProjectType === undefined) {
+				diagnostics.push(
+					unsupportedSetting(
+						'projectType',
+						'projectType',
+						`publishBrowser: unsupported project type "${String(options.projectType)}".`,
+					),
+				);
+				return toResult(false, files, diagnostics);
+			}
+			targetProjectType = resolvedProjectType;
+		} else {
+			const docProjectType = root.getProjectType();
+			const docProfile = getPublishTargetProfile(docProjectType);
+			if (!docProfile.browserPublishable) {
+				const typeName = formatFairyProjectType(docProjectType) ?? String(docProjectType);
+				diagnostics.push(
+					unsupportedSetting(
+						'projectType',
+						'projectType',
+						`publishBrowser: project type "${typeName}" is not supported for browser publishing.`,
+					),
+				);
+				return toResult(false, files, diagnostics);
+			}
+			targetProjectType = docProjectType;
 		}
-		root.setProjectType(ProjectType.LayaBox);
+
+		const profile = getPublishTargetProfile(targetProjectType);
+		const settings = (root.getSettings?.() ?? {}) as RootProjectSettings;
+		const publishSettings: CliPublishSettings = settings.publish ?? {};
+		const configuredFileExtension =
+			typeof publishSettings.fileExtension === 'string' && publishSettings.fileExtension.trim()
+				? publishSettings.fileExtension
+				: undefined;
+		const browserFileExtension = profile.binary.allowCustomExtension
+			? (configuredFileExtension ?? profile.binary.defaultExtension)
+			: profile.binary.defaultExtension;
+
+		if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(browserFileExtension)) {
+			diagnostics.push(
+				unsupportedSetting(
+					'fileExtension',
+					'settings.publish.fileExtension',
+					`publishBrowser: unsupported fileExtension "${browserFileExtension}".`,
+				),
+			);
+			return toResult(false, files, diagnostics);
+		}
+
 		const resolved = resolvePublishOptions(options.document, {
+			targetProjectType,
+			fileExtension: browserFileExtension,
 			compressed: options.compressed,
 			includeHighResolution: options.includeHighResolution,
 			packages: options.packages,
 			atlas: options.atlas,
 		});
-		if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(resolved.fileExtension)) {
-			diagnostics.push(
-				unsupportedSetting(
-					'fileExtension',
-					'settings.publish.fileExtension',
-					`publishBrowser: unsupported fileExtension "${resolved.fileExtension}".`,
-				),
-			);
-			return toResult(false, files, diagnostics);
-		}
 		const selectedPackageNames = options.packages?.length ? new Set(options.packages) : null;
 		const selectedPackages = root
 			.listPackages()
@@ -207,6 +264,7 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 		await options.document.transform(
 			publish({
 				output: options.output,
+				targetProjectType,
 				compressed: resolved.compressed,
 				fileExtension: resolved.fileExtension,
 				includeHighResolution: resolved.includeHighResolution,
@@ -236,7 +294,6 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 		});
 		return toResult(false, files, diagnostics);
 	} finally {
-		root.setProjectType(previousProjectType);
 		options.document.setLogger(previousLogger);
 	}
 }

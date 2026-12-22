@@ -73,6 +73,17 @@ export {
 	type Nullable,
 	type RelationDef,
 } from './constants.js';
+export {
+	PROJECT_TYPE_DESCRIPTORS,
+	formatFairyProjectType,
+	getProjectTypeDescriptor,
+	isValidProjectType,
+	resolveFairyProjectType,
+	resolveProjectTypeAlias,
+	usesClockwiseAtlasRotation,
+	type AtlasRotationDirection,
+	type ProjectTypeDescriptor,
+} from './project-types.js';
 
 // Properties
 export {

@@ -40,6 +40,7 @@ export function buildCodegenClasses(
 	pkg: Package,
 	plan: ResolvedPackageCodegenPlan,
 	componentExtensions?: UamComponentExtensionRegistry,
+	extraReservedKeywords?: ReadonlySet<string>,
 ): CodegenClass[] {
 	const codegenComponents = pkg
 		.listComponents()
@@ -70,7 +71,7 @@ export function buildCodegenClasses(
 	for (const component of codegenComponents) {
 		const classInfo = generatedById.get(component.getId());
 		if (!classInfo) continue;
-		classInfo.members = buildCodegenMembers(doc, pkg, component, plan, generatedById);
+		classInfo.members = buildCodegenMembers(doc, pkg, component, plan, generatedById, extraReservedKeywords);
 	}
 
 	for (const [componentId, classInfo] of generatedById) {
@@ -82,7 +83,7 @@ export function buildCodegenClasses(
 	for (const component of codegenComponents) {
 		const classInfo = generatedById.get(component.getId());
 		if (!classInfo) continue;
-		classInfo.members = buildCodegenMembers(doc, pkg, component, plan, generatedById);
+		classInfo.members = buildCodegenMembers(doc, pkg, component, plan, generatedById, extraReservedKeywords);
 	}
 
 	return [...generatedById.values()];
@@ -94,6 +95,7 @@ function buildCodegenMembers(
 	component: Component,
 	plan: ResolvedPackageCodegenPlan,
 	generatedById: Map<string, CodegenClass>,
+	extraReservedKeywords?: ReadonlySet<string>,
 ): CodegenMember[] {
 	const members: CodegenMember[] = [];
 	const ownerType = resolveComponentBaseType(component);
@@ -103,7 +105,16 @@ function buildCodegenMembers(
 
 	for (const controller of component.listControllers()) {
 		members.push(
-			createMember(ownerType, 'controller', 'Controller', controller.getName(), controllerIndex++, plan),
+			createMember(
+				ownerType,
+				'controller',
+				'Controller',
+				controller.getName(),
+				controllerIndex++,
+				plan,
+				undefined,
+				extraReservedKeywords,
+			),
 		);
 	}
 
@@ -120,13 +131,23 @@ function buildCodegenMembers(
 				index,
 				plan,
 				resolvedChild.referencedComponent,
+				extraReservedKeywords,
 			),
 		);
 	}
 
 	for (const transition of component.listTransitions()) {
 		members.push(
-			createMember(ownerType, 'transition', 'Transition', transition.getName(), transitionIndex++, plan),
+			createMember(
+				ownerType,
+				'transition',
+				'Transition',
+				transition.getName(),
+				transitionIndex++,
+				plan,
+				undefined,
+				extraReservedKeywords,
+			),
 		);
 	}
 
@@ -151,12 +172,13 @@ function createMember(
 	index: number,
 	plan: ResolvedPackageCodegenPlan,
 	referencedComponent?: CodegenReferencedComponent,
+	extraReservedKeywords?: ReadonlySet<string>,
 ): CodegenMember {
 	const ignored = plan.settings.ignoreNoname && isDefaultMemberName(ownerType, kind, originalName);
 	return {
 		index,
 		kind,
-		name: applyMemberNamePrefix(originalName, plan.settings.memberNamePrefix),
+		name: applyMemberNamePrefix(originalName, plan.settings.memberNamePrefix, extraReservedKeywords),
 		originalName,
 		type,
 		ignored,
@@ -359,11 +381,11 @@ function sanitizeIdentifierPrefix(prefix: string, fieldName: string): string {
 	return prefix;
 }
 
-function applyMemberNamePrefix(name: string, prefix: string): string {
+function applyMemberNamePrefix(name: string, prefix: string, extraReservedKeywords?: ReadonlySet<string>): string {
 	const safePrefix = sanitizeIdentifierPrefix(prefix, 'memberNamePrefix');
 	const normalized = normalizeMemberName(name) || 'member';
 	const combined = safePrefix ? `${safePrefix}${normalized}` : normalized;
-	return RESERVED_CODEGEN_KEYWORDS.has(combined) ? `_${combined}` : combined;
+	return RESERVED_CODEGEN_KEYWORDS.has(combined) || extraReservedKeywords?.has(combined) ? `_${combined}` : combined;
 }
 
 function claimName(base: string, used: Set<string>, ignoreCase = false): string {

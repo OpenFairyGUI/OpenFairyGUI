@@ -5,7 +5,8 @@ import type { Document } from '../document.js';
 import type { Atlas } from '../properties/atlas.js';
 import type { Package } from '../properties/package.js';
 import type { ImageResource } from '../properties/image-resource.js';
-import { FGUI_MAGIC, ProjectType } from '../constants.js';
+import { FGUI_MAGIC, type ProjectType } from '../constants.js';
+import { usesClockwiseAtlasRotation } from '../project-types.js';
 import { WriteBuffer } from './write-buffer.js';
 import { encodeComponent } from './component-encoder.js';
 import type { FileSystem } from './file-system.js';
@@ -184,6 +185,8 @@ export interface BinaryWriterOptions {
 	version?: number;
 	/** Index of the package to serialize (0-based). Default: 0. */
 	packageIndex?: number;
+	/** Optional target project type override for this write (defaults to Document root projectType). */
+	projectType?: ProjectType;
 }
 
 /**
@@ -217,11 +220,8 @@ export class BinaryWriter {
 		const compressed = options.compressed ?? false;
 		const packageId = pkg.getId();
 		const packageName = pkg.getName();
-		const projectType = doc.getRoot().getProjectType();
-		const clockwiseAtlasRotation =
-			projectType === ProjectType.CocosCreator ||
-			projectType === ProjectType.Cocos2dx ||
-			projectType === ProjectType.Egret;
+		const projectType = options.projectType ?? doc.getRoot().getProjectType();
+		const clockwiseAtlasRotation = usesClockwiseAtlasRotation(projectType);
 
 		// --- Phase 1: collect all strings and build blocks into a data buffer ---
 		const data = new WriteBuffer(65536);

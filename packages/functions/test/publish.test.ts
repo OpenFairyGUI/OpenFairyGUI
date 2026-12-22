@@ -1018,7 +1018,7 @@ test('publish: misc resources use runtime-prefixed item-id file names', async (t
 
 test('publish: SWF resources keep their binary type and runtime-prefixed file', async (t) => {
 	const doc = new Document();
-	doc.getRoot().setProjectType(1);
+	doc.getRoot().setProjectType(ProjectType.LayaBox);
 	const pkg = doc.createPackage('DemoSwf').setId('demoswf1').setPublishName('DemoSwf');
 	pkg.addResource(
 		doc.createSwfResource('movie').setId('swf001').setPath('/movies/').setFile('movie.swf').setExported(true),

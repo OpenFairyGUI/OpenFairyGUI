@@ -2,6 +2,7 @@ import { BinaryFormatError } from './errors.js';
 import { Inflate } from 'pako';
 import { Document } from '../document.js';
 import { FGUI_MAGIC } from '../constants.js';
+import { usesClockwiseAtlasRotation } from '../project-types.js';
 import type { ImageResource } from '../properties/image-resource.js';
 import type { Package } from '../properties/package.js';
 import { ByteBuffer } from './byte-buffer.js';
@@ -16,6 +17,12 @@ export interface BinaryReadLimits {
 
 export interface BinaryReaderOptions {
 	limits?: Partial<BinaryReadLimits>;
+	/**
+	 * Optional target {@link ProjectType} used to decode uncropped rotated Block 2 sprites.
+	 * Clockwise-rotation targets (`CocosCreator`, `Cocos2dx`, `Egret`) store unrotated `w/h`
+	 * in Block 2, whereas counter-clockwise targets (`Unity`, `Unreal`, etc.) store swapped atlas `w/h`.
+	 */
+	projectType?: number;
 }
 
 const DEFAULT_BINARY_READ_LIMITS: BinaryReadLimits = {
@@ -243,10 +250,13 @@ function decodeFontGlyphs(doc: Document, resource: ReturnType<Document['createFo
 export class BinaryReader {
 	private readonly _fs: FileSystem;
 	private readonly _limits: BinaryReadLimits;
+	private readonly _clockwiseAtlasRotation: boolean;
 
 	constructor(fs: FileSystem, options: BinaryReaderOptions = {}) {
 		this._fs = fs;
 		this._limits = readLimits(options);
+		this._clockwiseAtlasRotation =
+			options.projectType !== undefined && usesClockwiseAtlasRotation(options.projectType);
 	}
 
 	async read(filePath: string): Promise<Document> {
@@ -568,8 +578,8 @@ export class BinaryReader {
 			const rotated = buf.readBool();
 			let offsetX = 0;
 			let offsetY = 0;
-			let originalWidth = rotated ? h : w;
-			let originalHeight = rotated ? w : h;
+			let originalWidth = rotated && !this._clockwiseAtlasRotation ? h : w;
+			let originalHeight = rotated && !this._clockwiseAtlasRotation ? w : h;
 			if (ver2 && buf.readBool()) {
 				offsetX = buf.getInt32();
 				offsetY = buf.getInt32();

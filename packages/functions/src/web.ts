@@ -1,4 +1,5 @@
 export {
+	BROWSER_PUBLISH_PROJECT_TYPES,
 	publishBrowser,
 	type BrowserPublishedFile,
 	type BrowserPublishAtlasOptions,
