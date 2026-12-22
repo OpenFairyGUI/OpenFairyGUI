@@ -6,7 +6,7 @@ Core's `UamTransactionOperation` and UAM models own parameter structure and tran
 
 ## Read the current session model and resource bytes
 
-Use `readSessionState({ sessionId, expectedRevision? })` to consume the complete current UAM, or `queryEntity` below for selected properties. The complete read returns a detached copy of state committed at the instant of the call: `project`, actual `revision`, `dirty`, `lastSavedRevision`, `readComplete`, `readDiagnostics`, `uamFidelity`, and a bounded `uamFidelityReport` when `uamFidelity === 'unsupported'`.
+Use `readSessionState({ sessionId, expectedRevision?, packageId? })` to consume the complete current UAM (or pass `packageId` to read a single package incrementally in large multi-package projects), or `queryEntity` below for selected properties. The complete read returns a detached copy of state committed at the instant of the call: `project`, actual `revision`, `dirty`, `lastSavedRevision`, `readComplete`, `readDiagnostics`, `uamFidelity`, and a bounded `uamFidelityReport` when `uamFidelity === 'unsupported'`.
 
 `project` derives directly from Core's public UAM types, excluding only the formal `sourceBytes` field on each asset resource. It retains `sourcePath`, complete components and Reader-retained JSON extensions. Extension properties named `sourceBytes` are not recursively removed. Only this complete read-model output schema accepts unnamed object fields; declared fields retain their formal types, and transaction inputs and existing query contracts are unchanged. Reads do not revalidate references, normalize or repair projects, or expose internal Documents, locks, filesystems, caches or cleanup queues.
 
@@ -29,9 +29,9 @@ Every resource read must carry the model's revision. `stale_read` returns both `
 
 | Budget | Limit |
 |---|---|
-| `read.sessionState.limits` | 4 MiB of compact JSON UTF-8 for complete `data`, depth 64, 500000 nodes; checked before cloning |
-| `read.resourceBytes.maxBytes` | 1 MiB per primary file, checked before copying; empty byte arrays are readable |
-| Both new MCP tools | 16 MiB per complete JSON-serialized `CallToolResult` (including text summary and structuredContent); excess returns `mcp_response_budget_exceeded` without changing Backend budgets or other tools |
+| `read.sessionState.limits` | Defaults to 4 MiB of compact JSON UTF-8 for complete `data`, depth 64, 500000 nodes (configurable per runtime via `BackendRuntimeOptions.sessionReadLimits` and reflected in `getCapabilities()`); checked before cloning |
+| `read.resourceBytes.maxBytes` | Defaults to 1 MiB per primary file (configurable via `BackendRuntimeOptions.sessionReadLimits.resourceMaxBytes`), checked before copying; empty byte arrays are readable |
+| Both new MCP tools | 16 MiB per complete JSON-serialized `CallToolResult` (including text mirror and structuredContent); excess returns `mcp_response_budget_exceeded` without changing Backend budgets or other tools |
 
 Historical baseline measurements using the repository's pinned fixtures follow (bytes; model means `readSessionState.data`, response reflects the earlier full-text + integer-array `CallToolResult` baseline; current base64 output and short text summaries are smaller, and request-ID length or metadata can slightly change totals). These informed separate model/resource reads, not a promise of unlimited project size.
 
@@ -92,6 +92,8 @@ Queries leave the project, revision, and dirty state unchanged. Results are deep
 
 `updateController` and `updateTransition` accept complete snapshots, not partial patches. Copy queried `entity.properties` and change only requested fields; preserve page IDs/order/remarks, actions, item order and target references. Submit the original selector and queried revision. Updates preserve untouched page remarks and the transition's position in its component. After stale_write, query and replan the complete snapshot instead of blindly substituting a revision. A successful query does not prove references are valid; preview and validation remain separate. Gears already come with displayNode queries and need no separate tool.
 
+By contrast, `setDisplayNodeProps` sub-property blocks (`textProperties`, `textInputProperties`, `imageProperties`, `movieClipProperties`, `graphProperties`, `groupProperties`, `loaderProperties`, `listProperties`, `loader3DProperties`) and `setImageResourceProps.props` accept partial patches: supply only the fields to change and preflight/apply merges them against current node or resource state before re-checking cross-field invariants, preserving untouched sibling fields while still rejecting empty blocks and fields unsupported by the target node kind.
+
 Transition item `startValue` / `endValue` retain Core's `unknown[]`; queries do not infer action types or coerce numbers. The current XML reader reads CSV values as string arrays: numeric `[120, 64]` saves and rereads as `["120", "64"]`. Preserve untouched representations and compare acceptance against the authoritative saved/reread result.
 
 Compact JSON `data` is limited to 262144 UTF-8 bytes, traversal depth 32 and 100000 nodes, advertised under `read.entityQuery.limits`. Properties are never truncated: excess returns `response_budget_exceeded`, and non-JSON values return `non_json_value`, as `entity_query_failed.reason`. Checks run before cloning; MCP envelopes and text copies are outside this data budget.
@@ -147,7 +149,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
+SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -209,7 +211,7 @@ SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
 | `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
-| `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?` | `true` |
+| `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |
 | `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations` | `true` |
@@ -243,8 +245,8 @@ SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
 
 Unsupported TypeScript constructs fail generation instead of becoming arbitrary payloads. New methods must appear in both Backend capabilities and MCP metadata; operations come directly from the Core union. After editing, run `pnpm contracts:generate` and `pnpm check:ci`. See the [development guide](./development.md) for verification scope.
 
-One-shot CLI transactions: `ofgui tx preflight <project> --ops ops.json --expected-revision 0 --json` previews; `ofgui tx apply <project> --ops ops.json --expected-revision 0 --json` previews, applies, fully validates, saves and closes under one lock. Each invocation starts a fresh session at revision 0; a prior command revision is not a disk version token. Use Backend/MCP for persistent sessions. Failed validation prevents saving; exit discards in-memory edits. Save recovery paths remain in result.save. MCP uses base64 for both binary input and output fields, and complete results remain in structuredContent.backendResult.
+One-shot CLI transactions: `ofgui tx preflight <project> --ops ops.json --expected-revision 0 --json` previews; `ofgui tx apply <project> --ops ops.json --expected-revision 0 --json` previews, applies, fully validates, saves and closes under one lock. Each invocation starts a fresh session at revision 0; a prior command revision is not a disk version token. Use Backend/MCP for persistent sessions. Failed validation prevents saving; exit discards in-memory edits. Save recovery paths remain in result.save. MCP uses base64 for both binary input and output fields, and complete results remain in `structuredContent.backendResult`.
 
-Failed MCP calls include a bounded text summary of the primary error code, message and nested diagnostic codes for clients that omit structured errors; the complete result remains in `structuredContent.backendResult`.
+By default (`textContentMode: 'json'`), MCP tools mirror bounded JSON of `backendResult` into `content[].text` for clients that read only the text channel: oversized declared binary outputs (such as `read_resource_bytes`) and oversized string leaves are omitted or truncated in text only, and payloads exceeding `textContentMaxBytes` (256 KiB default) or approaching the complete response byte limit collapse cleanly into valid truncated JSON; failed calls retain actionable diagnostics and Host `toolPolicies` error fields. Hosts that rely solely on `structuredContent` can opt into `textContentMode: 'summary'` or `'placeholder'`.
 
 Labels and Label component instances use inputSettings for the full input override: null means no input block; an object retains nullable promptText/restrict, maxLength, keyboardType and password. getInstancePromptText/setInstancePromptText are convenience accessors over this formal object.

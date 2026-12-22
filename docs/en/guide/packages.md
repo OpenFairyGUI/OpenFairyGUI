@@ -32,8 +32,8 @@ The root re-exports the complete `/uam` API. `BinaryReader` and `BinaryWriter` a
 | `@openfairygui/functions/uam` | Application-oriented structured results for UAM transaction failures. |
 | `@openfairygui/functions/node` | Node adapters `validateProjectNode()`, `publishNode()`, and `restoreNode()`; Node publish plugins are loaded only here. |
 | `@openfairygui/functions/web` | Browser adapters `validateProjectWeb()` and `publishBrowser()`; it does not load Node plugins. |
-| `@openfairygui/backend` | Host-injected backend runtime, sessions, storage, and capability contracts. |
-| `@openfairygui/backend/node` | Default Node filesystem, lock, and backend runtime adapters. |
+| `@openfairygui/backend` | Host-injected backend runtime, sessions, storage, capability contracts, and in-process host session helpers (session listing, lifecycle observer, in-place revert, and checkpoints). |
+| `@openfairygui/backend/node` | Default Node filesystem, lock, backend runtime adapters, and session Document/publish bridges (`materializeSessionDocument`, `publishBackendSession`). |
 | `@openfairygui/backend/docs` | Independent browser-safe installed documentation, operation/method schemas and diagnostics shared by CLI/MCP; see [installed docs](./installed-docs.md). |
 | `@openfairygui/mcp` | MCP server, tools, resources, and prompts adapter for the backend runtime. |
 | `@openfairygui/mcp/stdio` | Local MCP stdio transport entrypoint. |

@@ -13,7 +13,17 @@ import {
 } from './tool-definitions.js';
 
 import { decodeToolBytes, focusContractIssues, CONTRACT_SNAPSHOT } from './contract-schema.js';
+import {
+	failureSummaryText,
+	formatBackendResultText,
+	PLACEHOLDER_SUCCESS_TEXT,
+	resolveTextMirrorOptions,
+	type OpenFairyGuiMcpTextContentMode,
+	type ResolvedTextMirrorOptions,
+} from './text-mirror.js';
 import type { McpUnhandledFailure, McpResponseBudgetFailure } from './tool-metadata.js';
+
+export type { OpenFairyGuiMcpTextContentMode };
 
 export type OpenFairyGuiBackendRuntime = Pick<BackendRuntime, BackendMethodName>;
 
@@ -27,37 +37,50 @@ export interface OpenFairyGuiMcpToolPolicy {
 	): { ok: false } | undefined | Promise<{ ok: false } | undefined>;
 }
 
-// Some clients omit structuredContent for failed calls. Keep actionable codes in
-// bounded text without duplicating arbitrary diagnostics or binary payloads.
-function failureText(payload: unknown): string {
-	const record = (value: unknown): Record<string, unknown> =>
-		value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-	const root = record(payload),
-		error = record(root.error),
-		meta = record(root.meta);
-	const bounded = (value: unknown, limit: number) => (typeof value === 'string' ? value.slice(0, limit) : undefined);
-	const codes = new Set<string>();
-	let truncated = false;
-	for (const entries of [error.issues, error.diagnostics, meta.diagnostics]) {
-		if (!Array.isArray(entries)) continue;
-		for (const entry of entries) {
-			const code = bounded(record(entry).code, 128);
-			if (!code || codes.has(code)) continue;
-			if (codes.size === 32) {
-				truncated = true;
-				break;
-			}
-			codes.add(code);
-		}
+function measureCallToolResultBytes(contentText: string, payloadBytes: number, isError: boolean): number {
+	const wrapperBytes =
+		Buffer.byteLength(
+			JSON.stringify({
+				content: [{ type: 'text', text: contentText }],
+				structuredContent: { backendResult: null },
+				isError,
+			}),
+			'utf8',
+		) - 4;
+	return wrapperBytes + payloadBytes;
+}
+
+function fitContentTextToResponseBudget(
+	wirePayload: unknown,
+	isError: boolean,
+	paths: readonly string[][],
+	mirrorOptions: ResolvedTextMirrorOptions,
+	payloadBytes: number,
+	maxResponseBytes: number,
+): string {
+	const emptyBytes = measureCallToolResultBytes('', payloadBytes, isError);
+	if (emptyBytes >= maxResponseBytes) {
+		return isError ? failureSummaryText(wirePayload) : PLACEHOLDER_SUCCESS_TEXT;
 	}
-	return JSON.stringify({
-		ok: false,
-		error: { code: bounded(error.code, 128), message: bounded(error.message, 1024) },
-		diagnosticCodes: [...codes],
-		...(truncated ? { diagnosticCodesTruncated: true } : {}),
-		requestId: bounded(meta.requestId, 128),
-		fullResult: 'structuredContent.backendResult',
-	});
+	const availableWireBytes = maxResponseBytes - emptyBytes;
+	// Shrink text mirror budget without failing an otherwise valid structuredContent payload.
+	let candidateMaxBytes = Math.min(mirrorOptions.maxBytes, availableWireBytes);
+	for (let attempt = 0; attempt < 6 && candidateMaxBytes >= 64; attempt += 1) {
+		const candidate = formatBackendResultText(wirePayload, isError, paths, {
+			...mirrorOptions,
+			maxBytes: candidateMaxBytes,
+		});
+		if (measureCallToolResultBytes(candidate, payloadBytes, isError) <= maxResponseBytes) {
+			return candidate;
+		}
+		candidateMaxBytes = Math.floor(candidateMaxBytes / 2);
+	}
+	const fallback = isError ? failureSummaryText(wirePayload) : PLACEHOLDER_SUCCESS_TEXT;
+	if (measureCallToolResultBytes(fallback, payloadBytes, isError) <= maxResponseBytes) {
+		return fallback;
+	}
+	const tiny = isError ? '{"ok":false,"truncated":true}' : '{"ok":true,"truncated":true}';
+	return measureCallToolResultBytes(tiny, payloadBytes, isError) <= maxResponseBytes ? tiny : fallback;
 }
 
 function encodeBytesAlongPath(value: unknown, parts: readonly string[]): unknown {
@@ -99,6 +122,8 @@ function jsonResult(
 	payload: unknown,
 	isError = false,
 	paths: readonly string[][] = [],
+	mirrorOptions: ResolvedTextMirrorOptions = resolveTextMirrorOptions(),
+	maxResponseBytes?: number,
 ): { result: CallToolResult; serializedBytes: number } {
 	let encodedPayload: unknown = payload;
 	if (paths.length > 0) {
@@ -107,15 +132,31 @@ function jsonResult(
 		encodedPayload = (envelope as { backendResult: unknown }).backendResult;
 	}
 	const text = JSON.stringify(encodedPayload);
+	const payloadBytes = Buffer.byteLength(text, 'utf8');
 	const wirePayload = JSON.parse(text) as unknown;
+	let contentText = formatBackendResultText(wirePayload, isError, paths, mirrorOptions);
+	let serializedBytes = measureCallToolResultBytes(contentText, payloadBytes, isError);
+	if (maxResponseBytes !== undefined && serializedBytes > maxResponseBytes) {
+		const fitted = fitContentTextToResponseBudget(
+			wirePayload,
+			isError,
+			paths,
+			mirrorOptions,
+			payloadBytes,
+			maxResponseBytes,
+		);
+		const fittedBytes = measureCallToolResultBytes(fitted, payloadBytes, isError);
+		if (fittedBytes < serializedBytes) {
+			contentText = fitted;
+			serializedBytes = fittedBytes;
+		}
+	}
 	const content: CallToolResult['content'] = [
 		{
 			type: 'text',
-			text: isError ? failureText(wirePayload) : 'Result available in structuredContent.backendResult.',
+			text: contentText,
 		},
 	];
-	const wrapperBytes =
-		Buffer.byteLength(JSON.stringify({ content, structuredContent: { backendResult: null }, isError }), 'utf8') - 4;
 	return {
 		result: {
 			content,
@@ -124,7 +165,7 @@ function jsonResult(
 			},
 			isError,
 		},
-		serializedBytes: wrapperBytes + Buffer.byteLength(text, 'utf8'),
+		serializedBytes,
 	};
 }
 
@@ -151,7 +192,14 @@ function unhandledBackendFailure(startedAt: number): McpUnhandledFailure {
 	};
 }
 
-export interface ExecuteOpenFairyGuiBackendToolOptions {
+export interface CallOpenFairyGuiBackendToolOptions {
+	/** Controls how `backendResult` is mirrored into `content[].text`. Defaults to `'json'`. */
+	textContentMode?: OpenFairyGuiMcpTextContentMode;
+	/** Maximum UTF-8 byte budget for the mirrored `content[].text` block in `'json'` mode. Defaults to 256 KiB. */
+	textContentMaxBytes?: number;
+}
+
+export interface ExecuteOpenFairyGuiBackendToolOptions extends CallOpenFairyGuiBackendToolOptions {
 	prevalidatedInput?: boolean;
 }
 
@@ -164,6 +212,7 @@ export async function executeOpenFairyGuiBackendTool(
 ): Promise<CallToolResult> {
 	const definition = OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.find((entry) => entry.name === name);
 	if (!definition) throw new RangeError(`Unknown OpenFairyGUI backend MCP tool: ${name}`);
+	const mirrorOptions = resolveTextMirrorOptions(options);
 	const bytePaths = CONTRACT_SNAPSHOT.tools[definition.backendMethod].bytePaths;
 	let parsed: Record<string, unknown>;
 	if (options.prevalidatedInput) {
@@ -194,6 +243,8 @@ export async function executeOpenFairyGuiBackendTool(
 			result,
 			isBackendFailure(result),
 			CONTRACT_SNAPSHOT.tools[definition.backendMethod].outputBytePaths,
+			mirrorOptions,
+			definition.maxResponseBytes,
 		);
 		if (definition.maxResponseBytes !== undefined && encoded.serializedBytes > definition.maxResponseBytes) {
 			encoded = jsonResult(
@@ -206,6 +257,8 @@ export async function executeOpenFairyGuiBackendTool(
 					},
 				} satisfies McpResponseBudgetFailure,
 				true,
+				[],
+				mirrorOptions,
 			);
 			hostFailure = undefined;
 		}
@@ -216,7 +269,7 @@ export async function executeOpenFairyGuiBackendTool(
 		const failure = unhandledBackendFailure(startedAt);
 		// Callers get a stable envelope without internals; the host keeps the cause on stderr, which stdio leaves free.
 		console.error(`[openfairygui-mcp] ${name} failed (requestId ${failure.meta.requestId}):`, error);
-		return jsonResult(failure, true).result;
+		return jsonResult(failure, true, [], mirrorOptions).result;
 	}
 }
 
@@ -225,6 +278,7 @@ export async function callOpenFairyGuiBackendTool(
 	name: OpenFairyGuiBackendToolName,
 	input: Record<string, unknown>,
 	policy?: OpenFairyGuiMcpToolPolicy,
+	options?: CallOpenFairyGuiBackendToolOptions,
 ): Promise<CallToolResult> {
-	return executeOpenFairyGuiBackendTool(runtime, name, input, policy);
+	return executeOpenFairyGuiBackendTool(runtime, name, input, policy, options);
 }

@@ -10,4 +10,4 @@
 - 默认是本地 stdio，不假设 HTTP 端口。stdout 只能承载协议消息；日志使用 stderr。
 - 运行 `pnpm check:fast --base origin/main` 覆盖 MCP；`packages/mcp/test/stdio-smoke.integration.test.ts` 检查构建入口，不代表已安装 tarball 的消费者测试。
 
-MCP 默认握手给出文档 → outline → query → preflight → apply → validate → save → close 的顺序。openfairygui_docs_read 供只支持工具的客户端读取安装语料。正式二进制输入与输出均采用 base64 编码，文本仅给摘要。显式注入 publish 回调才注册 openfairygui_host_publish，路径授权、输出范围和插件策略归宿主；默认 stdio 不开启发布。
+MCP 默认握手给出文档 → outline → query → preflight → apply → validate → save → close 的顺序。openfairygui_docs_read 供只支持工具的客户端读取安装语料。正式二进制输入与输出均采用 base64 编码；默认将有界 JSON 镜像到 `content[].text`（大二进制与超长字符串叶子仅在文本中省略，完整结果保留在 `structuredContent.backendResult`），并支持通过 `textContentMode` 切换为 `summary` 或 `placeholder`。显式注入 publish 回调才注册 openfairygui_host_publish，路径授权、输出范围和插件策略归宿主；默认 stdio 不开启发布。

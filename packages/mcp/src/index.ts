@@ -5,7 +5,9 @@ export {
 export { connectOpenFairyGuiMcpStdio } from './stdio.js';
 export {
 	callOpenFairyGuiBackendTool,
+	type CallOpenFairyGuiBackendToolOptions,
 	type OpenFairyGuiBackendRuntime,
+	type OpenFairyGuiMcpTextContentMode,
 	type OpenFairyGuiMcpToolPolicy,
 } from './tool-handler.js';
 export {

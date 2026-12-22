@@ -39,9 +39,17 @@ test('text-only error clients can identify missing source bytes without mutating
 		});
 		t.true(result.isError);
 		const content = result.content as { type: string; text: string }[];
-		const summary = JSON.parse(content[0].text);
-		t.is(summary.error.code, 'transaction_unsupported');
-		t.true(summary.diagnosticCodes.includes('unavailable_resource_source_bytes'));
+		const mirrored = JSON.parse(content[0].text) as {
+			ok: boolean;
+			error: { code: string; issues?: Array<{ code?: string; path?: string; message?: string }> };
+			meta: { diagnostics?: Array<{ code?: string }> };
+		};
+		t.false(mirrored.ok);
+		t.is(mirrored.error.code, 'transaction_unsupported');
+		t.true(
+			mirrored.error.issues?.some((issue) => issue.code === 'unavailable_resource_source_bytes' && issue.path),
+		);
+		t.true(mirrored.meta.diagnostics?.some((entry) => entry.code === 'unavailable_resource_source_bytes'));
 		const after = runtime.readSessionState({ sessionId, expectedRevision: 0 });
 		assert(before.ok && after.ok);
 		t.deepEqual(after.data, before.data);

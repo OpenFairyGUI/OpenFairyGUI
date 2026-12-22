@@ -120,7 +120,7 @@ export const OPENFAIRYGUI_BACKEND_TOOL_METADATA = [
 		backendMethod: 'readSessionState',
 		title: 'Read Session State',
 		description:
-			'Read a detached copy of the currently committed public UAM model without primary asset sourceBytes, with revision, dirty state and source-read diagnostics. Optional expectedRevision rejects stale reads. Does not hydrate, write, reserve history or guarantee downstream usability. Complete tool response is limited to 16 MiB.',
+			'Read a detached copy of the currently committed public UAM model (or a single package when packageId is specified) without primary asset sourceBytes, with revision, dirty state and source-read diagnostics. Optional expectedRevision rejects stale reads. Does not hydrate, write, reserve history or guarantee downstream usability. Complete tool response is limited to 16 MiB.',
 		maxResponseBytes: 16777216,
 		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 	},

@@ -176,7 +176,7 @@ test('MCP session reads expose current unsaved state and primary bytes at one re
 		t.false(definition.outputSchema.safeParse({ backendResult: invalid }).success);
 		const text = (result.content as Array<{ type: string; text: string }>)[0];
 		assert(text.type === 'text');
-		t.is(text.text, 'Result available in structuredContent.backendResult.');
+		t.deepEqual(JSON.parse(text.text), backend);
 		const selector = { packageId: 'pkg001', resourceId: 'img001' };
 		const bytes = await client.callTool({
 			name: 'openfairygui_backend_read_resource_bytes',
@@ -185,10 +185,23 @@ test('MCP session reads expose current unsaved state and primary bytes at one re
 		t.false(bytes.isError);
 		const source = runtime.readResourceBytes({ sessionId, expectedRevision: 1, selector });
 		assert(source.ok);
+		const expectedBase64 = Buffer.from(source.data.sourceBytes).toString('base64');
 		t.deepEqual((bytes.structuredContent as { backendResult: { data: unknown } }).backendResult.data, {
 			...source.data,
-			sourceBytes: Buffer.from(source.data.sourceBytes).toString('base64'),
+			sourceBytes: expectedBase64,
 		});
+		const bytesText = (bytes.content as Array<{ type: string; text: string }>)[0];
+		assert(bytesText.type === 'text');
+		const mirroredBytes = JSON.parse(bytesText.text) as {
+			ok: boolean;
+			data: { sessionId: string; revision: number; selector: unknown; sourceBytes: string };
+		};
+		t.true(mirroredBytes.ok);
+		t.is(mirroredBytes.data.sessionId, sessionId);
+		t.is(mirroredBytes.data.revision, 1);
+		t.deepEqual(mirroredBytes.data.selector, selector);
+		t.regex(mirroredBytes.data.sourceBytes, /^\[base64 omitted from text mirror: \d+ bytes;/);
+		t.false(bytesText.text.includes(expectedBase64));
 		for (const method of ['read_session_state', 'read_resource_bytes']) {
 			const stale = await client.callTool({
 				name: `openfairygui_backend_${method}`,
@@ -950,5 +963,154 @@ test('MCP query_display_nodes disambiguates same-name nodes in one call under ge
 		await server.close();
 		if (sessionId) await runtime.closeSession({ sessionId });
 		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('MCP exposes custom runtime sessionReadLimits in capabilities and supports package-scoped read_session_state', async (t) => {
+	const project = createMcpFixtureProject();
+	const secondPkg = structuredClone(project.packages[0]!);
+	secondPkg.id = 'pkg002';
+	secondPkg.name = 'Second';
+	project.packages.push(secondPkg);
+
+	const runtime = new BackendRuntime({
+		sessionReadLimits: {
+			modelMaxBytes: 12 * 1024 * 1024,
+			resourceMaxBytes: 4 * 1024 * 1024,
+		},
+	});
+	const opened = runtime.openProjectSession({ project });
+	assert(opened.ok);
+	const sessionId = opened.data.sessionId;
+	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+	const server = createOpenFairyGuiMcpServer({ runtime });
+	const client = createMcpTestClient('configurable-read-limits');
+	await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+	try {
+		await client.listTools();
+		const capsTool = await client.callTool({
+			name: 'openfairygui_backend_get_capabilities',
+			arguments: {},
+		});
+		t.false(capsTool.isError);
+		const caps = (
+			capsTool.structuredContent as {
+				backendResult: {
+					ok: boolean;
+					data: {
+						read: {
+							sessionState: { packageFilter: boolean; limits: { maxBytes: number } };
+							resourceBytes: { maxBytes: number };
+						};
+					};
+				};
+			}
+		).backendResult;
+		assert(caps.ok);
+		t.true(caps.data.read.sessionState.packageFilter);
+		t.is(caps.data.read.sessionState.limits.maxBytes, 12 * 1024 * 1024);
+		t.is(caps.data.read.resourceBytes.maxBytes, 4 * 1024 * 1024);
+
+		const scopedTool = await client.callTool({
+			name: 'openfairygui_backend_read_session_state',
+			arguments: { sessionId, expectedRevision: 0, packageId: 'pkg002' },
+		});
+		t.false(scopedTool.isError);
+		const scoped = (scopedTool.structuredContent as { backendResult: BackendResult<BackendSessionStateSnapshot> })
+			.backendResult;
+		assert(scoped.ok);
+		t.is(scoped.data.packageId, 'pkg002');
+		t.deepEqual(
+			scoped.data.project.packages.map((pkg) => pkg.id),
+			['pkg002'],
+		);
+	} finally {
+		await runtime.closeSession({ sessionId });
+		await client.close();
+		await server.close();
+	}
+});
+
+test('MCP preflight_transaction and apply_transaction accept partial *Properties and partial setImageResourceProps', async (t) => {
+	const project = createMcpFixtureProject();
+	const pkg = project.packages[0]!;
+	const img = pkg.resources.find((resource) => resource.kind === 'image');
+	const cmp = pkg.resources.find((resource) => resource.kind === 'component');
+	assert(img && img.kind === 'image' && cmp && cmp.kind === 'component');
+	const textNode = cmp.component.displayList.find((node) => node.kind === 'text');
+	assert(textNode && textNode.kind === 'text');
+
+	const runtime = new BackendRuntime();
+	const opened = runtime.openProjectSession({ project });
+	assert(opened.ok);
+	const sessionId = opened.data.sessionId;
+	const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+	const server = createOpenFairyGuiMcpServer({ runtime });
+	const client = createMcpTestClient('partial-props-patch');
+	await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+	try {
+		await client.listTools();
+		const operations = [
+			{
+				kind: 'setDisplayNodeProps',
+				selector: { packageId: pkg.id, componentResourceId: cmp.id, displayNodeId: textNode.id },
+				props: { textProperties: { color: '#00ff00', bold: true } },
+			},
+			{
+				kind: 'setImageResourceProps',
+				selector: { packageId: pkg.id, resourceId: img.id },
+				props: { scaleOption: 1, scale9Grid: [2, 2, 4, 4] },
+			},
+		];
+		const preflight = await client.callTool({
+			name: 'openfairygui_backend_preflight_transaction',
+			arguments: { sessionId, expectedRevision: 0, operations },
+		});
+		t.false(preflight.isError);
+		const applied = await client.callTool({
+			name: 'openfairygui_backend_apply_transaction',
+			arguments: { sessionId, expectedRevision: 0, operations },
+		});
+		t.false(applied.isError);
+
+		const queriedNode = await client.callTool({
+			name: 'openfairygui_backend_query_entity',
+			arguments: {
+				sessionId,
+				target: {
+					kind: 'displayNode',
+					selector: { packageId: pkg.id, componentResourceId: cmp.id, displayNodeId: textNode.id },
+				},
+			},
+		});
+		t.false(queriedNode.isError);
+		const nodeRes = (queriedNode.structuredContent as { backendResult: BackendResult<BackendEntitySnapshot> })
+			.backendResult;
+		assert(
+			nodeRes.ok && nodeRes.data.entity.kind === 'displayNode' && nodeRes.data.entity.properties.kind === 'text',
+		);
+		t.is(nodeRes.data.entity.properties.color, '#00ff00');
+		t.is(nodeRes.data.entity.properties.bold, true);
+		t.is(nodeRes.data.entity.properties.text, textNode.text);
+		t.is(nodeRes.data.entity.properties.fontSize, textNode.fontSize);
+
+		const queriedImg = await client.callTool({
+			name: 'openfairygui_backend_query_entity',
+			arguments: {
+				sessionId,
+				target: { kind: 'resource', selector: { packageId: pkg.id, resourceId: img.id } },
+			},
+		});
+		t.false(queriedImg.isError);
+		const imgRes = (queriedImg.structuredContent as { backendResult: BackendResult<BackendEntitySnapshot> })
+			.backendResult;
+		assert(imgRes.ok && imgRes.data.entity.kind === 'resource' && imgRes.data.entity.properties.kind === 'image');
+		t.is(imgRes.data.entity.properties.image.scaleOption, 1);
+		t.deepEqual(imgRes.data.entity.properties.image.scale9Grid, [2, 2, 4, 4]);
+		t.is(imgRes.data.entity.properties.image.quality, img.image.quality);
+	} finally {
+		await runtime.closeSession({ sessionId });
+		await client.close();
+		await server.close();
 	}
 });

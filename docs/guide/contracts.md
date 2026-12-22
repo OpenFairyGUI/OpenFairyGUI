@@ -6,7 +6,7 @@ Core 的 `UamTransactionOperation` 与 UAM 模型拥有参数结构和事务语�
 
 ## 读取当前会话模型与资源字节
 
-需要消费当前完整 UAM 时，调用 `readSessionState({ sessionId, expectedRevision? })`；只需局部属性时使用下文的 `queryEntity`。完整读取返回本次调用时已提交状态的独立副本，包含 `project`、实际 `revision`、`dirty`、`lastSavedRevision`、`readComplete`、`readDiagnostics`、`uamFidelity`，以及在 `uamFidelity === 'unsupported'` 时提供的有界 `uamFidelityReport`。
+需要消费当前完整 UAM 时，调用 `readSessionState({ sessionId, expectedRevision?, packageId? })`（传入 `packageId` 可按单包增量读取，避免全量序列化大型多包工程）；只需局部属性时使用下文的 `queryEntity`。完整读取返回本次调用时已提交状态的独立副本，包含 `project`、实际 `revision`、`dirty`、`lastSavedRevision`、`readComplete`、`readDiagnostics`、`uamFidelity`，以及在 `uamFidelity === 'unsupported'` 时提供的有界 `uamFidelityReport`。
 
 `project` 直接派生自 Core 的公开 UAM 类型，只移除每个 asset resource 的正式 `sourceBytes` 字段，保留 `sourcePath`、组件完整内容及 Reader 保留的 JSON 扩展字段。不会按属性名递归删除扩展数据中的 `sourceBytes`。只有这份完整只读模型的输出 schema 允许未列名的对象字段；已列名字段仍保留正式类型，事务输入及现有查询契约不变。读取不重新验证引用、不规范化或修复工程，也不返回内部 Document、锁、文件系统、缓存或清理队列。
 
@@ -29,9 +29,9 @@ if (!bytes.ok) throw new Error(bytes.error.code);
 
 | 预算 | 上限 |
 |---|---|
-| `read.sessionState.limits` | 完整 `data` 的紧凑 JSON UTF-8 为 4 MiB，深度 64，节点 500000；克隆前检查 |
-| `read.resourceBytes.maxBytes` | 单个主文件 1 MiB；复制前检查，空字节数组可以读取 |
-| 两个新 MCP 工具 | 每个完整 `CallToolResult` 序列化为 JSON 后为 16 MiB（含文本摘要与 structuredContent）；超限返回 `mcp_response_budget_exceeded`，不改变 Backend 预算或其他工具 |
+| `read.sessionState.limits` | 完整 `data` 的紧凑 JSON UTF-8 默认 4 MiB、深度 64、节点 500000（进程内宿主可通过 `BackendRuntimeOptions.sessionReadLimits` 调整，生效值由 `getCapabilities()` 声明）；克隆前检查 |
+| `read.resourceBytes.maxBytes` | 单个主文件默认 1 MiB（进程内宿主可通过 `BackendRuntimeOptions.sessionReadLimits.resourceMaxBytes` 调整）；复制前检查，空字节数组可以读取 |
+| 两个新 MCP 工具 | 每个完整 `CallToolResult` 序列化为 JSON 后为 16 MiB（含文本镜像与 structuredContent）；超限返回 `mcp_response_budget_exceeded`，不改变 Backend 预算或其他工具 |
 
 仓库固定 fixture 的历史基线规模如下（字节；模型为 `readSessionState.data`，响应为早期完整文本 + 数字数组格式下的 `CallToolResult`，当前 base64 输出与短文本摘要更紧凑；请求 ID 长度等可造成小幅变化）。这决定了模型与资源分开读取的粒度；不是无限工程大小的承诺。
 
@@ -92,6 +92,8 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 `updateController` 和 `updateTransition` 接收完整快照，而非局部 patch。复制查询的 `entity.properties`，仅修改请求字段；保留页面 ID、顺序、备注、actions、动画 items 顺序及目标引用，使用原 selector 和查询 revision 提交。事务更新保留未修改页面备注及动画在组件内的顺序。出现 stale_write 后重新查询、重新规划完整快照，不盲目替换 revision。读取成功不代表引用有效；预演与正式校验仍独立执行。gears 已随 displayNode 返回，不需要独立查询工具。
 
+相比之下，`setDisplayNodeProps` 的子属性块（如 `textProperties`、`textInputProperties`、`imageProperties`、`movieClipProperties`、`graphProperties`、`groupProperties`、`loaderProperties`、`listProperties`、`loader3DProperties`）以及 `setImageResourceProps.props` 均支持局部 patch：只传入待修改字段即可与节点/资源当前值合并并重新校验跨字段不变量，保留未提及的兄弟字段；空对象或该节点类型不支持的字段仍会被预检拒绝。
+
 动画 item 的 `startValue` / `endValue` 沿用 Core 的 `unknown[]`，查询不会猜测动作类型或强制数值化。当前 XML 读取器将 CSV 值读为字符串数组；例如数值 `[120, 64]` 写入后回读为 `["120", "64"]`。修改时保留未授权字段的原始表示，验收按正式保存回读结果比较。
 
 `data` 的紧凑 JSON UTF-8 大小不得超过 262144 字节，遍历深度不得超过 32，节点数不得超过 100000；边界已在 `read.entityQuery.limits` 中声明。不截断属性：超限返回 `response_budget_exceeded`，非 JSON 值返回 `non_json_value`，均位于 `entity_query_failed.reason`。预算在克隆前检查，MCP envelope 和文本副本不计入此数据预算。
@@ -147,7 +149,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
+SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -209,7 +211,7 @@ SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
 | `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
-| `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?` | `true` |
+| `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |
 | `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations` | `true` |
@@ -243,8 +245,8 @@ SHA-256: `e0d0a83bf2ba6b6d7fb4cd6fc494911b966457618117b4fdcde6a7d2097d5b26`
 
 新增不支持的 TypeScript 构造会使生成失败，不能降级成任意 payload。新增方法必须同时进入 Backend capability 列表和 MCP 元数据；新增 operation 自动来自 Core union。修改后运行 `pnpm contracts:generate`、`pnpm check:ci`，验证范围见[开发指南](./development.md)。
 
-CLI 一次性事务：`ofgui tx preflight <project> --ops ops.json --expected-revision 0 --json` 预演；`ofgui tx apply <project> --ops ops.json --expected-revision 0 --json` 在同一锁内预演、提交、完整验证、保存并关闭。每次调用从新会话 revision 0 开始，不能把前一次命令的 revision 当作磁盘版本令牌；跨调用持久会话请用 Backend/MCP。验证失败不保存，进程退出会丢弃内存编辑；保存错误的恢复路径在 result.save 中保留。MCP 二进制输入与输出均采用 base64 编码，完整结果只在 structuredContent.backendResult。
+CLI 一次性事务：`ofgui tx preflight <project> --ops ops.json --expected-revision 0 --json` 预演；`ofgui tx apply <project> --ops ops.json --expected-revision 0 --json` 在同一锁内预演、提交、完整验证、保存并关闭。每次调用从新会话 revision 0 开始，不能把前一次命令的 revision 当作磁盘版本令牌；跨调用持久会话请用 Backend/MCP。验证失败不保存，进程退出会丢弃内存编辑；保存错误的恢复路径在 result.save 中保留。MCP 二进制输入与输出均采用 base64 编码，完整结果保留在 `structuredContent.backendResult`。
 
-MCP 失败调用的文本包含有界的主错误码、消息和嵌套诊断码摘要，供不展示结构化错误的客户端使用；完整结果保留在 `structuredContent.backendResult`。
+MCP 工具默认（`textContentMode: 'json'`）将有界 JSON 镜像到 `content[].text` 以兼容只消费文本通道的客户端：正式大二进制输出（如 `read_resource_bytes`）与超长字符串叶子仅在文本镜像中省略或截断，超过 `textContentMaxBytes`（默认 256 KiB）或接近完整响应上限时自动收敛为合法截断 JSON；失败调用同时保留可操作诊断细节与宿主 `toolPolicies` 自定义错误字段。严格依赖结构化通道的宿主可通过 `textContentMode` 切换为 `'summary'` 或 `'placeholder'`。
 
 Label 与 Label 组件实例使用 inputSettings 表达完整输入覆盖：null 表示无输入块，对象保留可空 promptText/restrict、maxLength、keyboardType 和 password。getInstancePromptText/setInstancePromptText 是该正式对象的便捷访问器。
