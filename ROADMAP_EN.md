@@ -2,7 +2,7 @@
 
 [中文](./ROADMAP.md)
 
-> **Status: proposal, not a release commitment.** This document reflects the repository state at v0.12.0 (2026-12-21) on the `main` trunk. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, and plans are recorded only in this file.
+> **Status: proposal, not a release commitment.** This document reflects the repository state at v0.13.1 (2026-12-23) on the `main` trunk. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, and plans are recorded only in this file.
 
 ## Versioning and release rules
 
@@ -18,31 +18,25 @@
 
 The repository uses a single-trunk model: features and fixes merge into `main` via PR (with source branches deleted automatically on merge) and releases are tagged directly on `main` to trigger the [release workflow](./.github/workflows/release.yml) (see the [development guide](./docs/en/guide/development.md#release-runbook) for the full runbook). Only create a temporary `release/0.x` branch from a tag when patching an already-released minor while `main` carries unpublished breaking changes; land the fix on `main` first, then cherry-pick it over.
 
-## Now: v0.13.0 (theme: dual-client baselines, visual verification feasibility, and codegen expansion)
+## Now: v0.14.0 (theme: dual-client baselines and visual verification feasibility)
 
-### 1. Complete dual-client real-model evaluation baselines and expand task coverage (deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0)
+### 1. Complete dual-client real-model evaluation baselines and expand task coverage (deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0 / v0.13.1)
 
 - Current state: On the v0.8.0 candidate, Codex completed a full 11/11 real-model baseline run, while the Claude runner under `--bare` isolation does not read local subscription OAuth credentials (requiring dedicated API/provider credentials; see the [evaluation guide](./docs/en/guide/agent-evaluations.md)) and therefore does not yet have a scored baseline; meanwhile, the evaluation suite does not yet cover image editing, complex components, or browser interactions.
-- Approach: Run the full Claude task suite in an isolated environment with valid API/provider credentials and archive a comparable baseline summary alongside Codex; add 1–2 real-consumer evaluation tasks exercising new v0.8.0–v0.12.0 capabilities (prioritizing image/resource property edits or complex component changes).
+- Approach: Run the full Claude task suite in an isolated environment with valid API/provider credentials and archive a comparable baseline summary alongside Codex; add 1–2 real-consumer evaluation tasks exercising new v0.8.0–v0.13.1 capabilities (prioritizing image/resource property edits or complex component changes).
 - Acceptance: One complete, version-comparable run recorded for each of Codex and Claude (with raw evidence and product / host / client attribution for any failure); new tasks gate in the `reference` runner and run in real-model baselines.
 
-### 2. Visual verification feasibility assessment (deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0)
+### 2. Visual verification feasibility assessment (deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0 / v0.13.1)
 
 - Current state: Agents cannot see the rendered result of layout or styling edits, so verification stops at the XML/UAM/binary data layer (related feedback: [#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)).
 - Approach: Evaluate the smallest viable read-only component preview/screenshot approach—checking runtime rendering boundaries, browser/headless host dependencies, compatibility with `browser-safe` entrypoints, and MCP response budgets—to produce a clear architecture and prototype conclusion without committing to shipping a full renderer in this release.
 - Acceptance: A documented feasibility conclusion covering dependency constraints, rendering fidelity boundaries, and minimal prototype findings that decides whether to add a dedicated preview tool or keep visual rendering in external hosts.
 
-### 3. Broaden code generation coverage (time permitting, deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0)
-
-- Current state: [`codegen-settings.ts`](./packages/functions/src/codegen-settings.ts) currently supports only LayaBox, Cocos Creator, and Unity with an empty `codeType`.
-- Approach: Prioritize the next target based on downstream project demand and verifiable pinned-version fixtures, then add code generation, cleanup semantics, and bilingual documentation.
-- Acceptance: The new target is backed by pinned fixture evidence and idempotent cleanup regression tests; defer to the next release if incomplete or lacking fixture evidence by the cutoff.
-
 ## Later: unscheduled
 
 | Item | Current state and scheduling criteria |
 |---|---|
-| Visual verification implementation | Depends on the v0.13.0 feasibility assessment ([#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)); schedule only after host boundaries and rendering fidelity costs are established. |
+| Visual verification implementation | Depends on the v0.14.0 feasibility assessment ([#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)); schedule only after host boundaries and rendering fidelity costs are established. |
 | Browser interaction and complex component evals | Expand into OPFS browser interaction and multi-package complex component evaluation tasks after baseline coverage grows. |
 | 1.0 stable surface | With contract slimming shipped in v0.10.0 and Inspector transaction contracts upgraded to `5.0.0` in v0.12.0, define frozen versus experimental API boundaries for 1.0 and leave a migration window for hosts. |
 

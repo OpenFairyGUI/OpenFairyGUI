@@ -4,6 +4,31 @@
 
 ## 未发布
 
+## v0.13.x
+
+### v0.13.1（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.13.1)）
+
+多引擎发布与代码生成扩展、UAM 局部属性补丁与宿主集成增强（`BACKEND_CONTRACT_VERSION = 5.0.0`、Capability Schema `21`）：集中化 18 种官方 `ProjectType` 元数据与声明式发布目标配置，将 CocosCreator、ThreeJS、Egret、Cocos2dx 与 Unreal 提升为 Tier 1 验证支持并引入可插拔 TS/C++ 代码生成器（[#200](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/200)）；同时解决 6 项 Backend / MCP / UAM 易用性与宿主集成问题，涵盖用户级本地会话锁（[#193](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/193)）、MCP 有界 JSON 文本镜像（[#194](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/194)）、可配置会话读取上限与按包读取（[#195](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/195)）、进程内宿主会话枚举/观测/原地回滚/检查点（[#196](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/196)）、UAM 局部属性更新（[#197](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/197)）以及 Node 会话 `Document` 物化与内存覆写发布桥接（[#198](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/198)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）。
+
+新功能：
+
+- core、functions、cli（[#200](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/200)）：新增 `PROJECT_TYPE_DESCRIPTORS` 与 `PUBLISH_TARGET_PROFILES` 统一维护全部 18 种官方 `ProjectType` 元数据与发布目标规则，将 CocosCreator、ThreeJS、Egret、Cocos2dx 与 Unreal 纳入 Tier 1 实测支持，将 `publishBrowser()` 扩展至 `layabox` / `cocoscreator` / `unity` / `threejs` / `egret`，并在 `BinaryReader` / `BinaryWriter` 中统一顺/逆时针图集旋转编解码。
+- functions（[#200](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/200)）：新增可插拔 `CodegenEmitter` 契约（供内置生成器与 `Plugin.codegenEmitters` 复用），提供共享 TypeScript 生成器变体（支持 Layabox、CocosCreator、Egret、ThreeJS）以及内置 C++ 代码生成器（Cocos2dx、Unreal 与 `CPP_RESERVED_KEYWORDS`），继承统一的工程规划、标识符规范化与幂等文件清理。
+- core、backend、mcp（[#197](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/197)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：将 `setDisplayNodeProps` 的全部 9 个子属性块（`textProperties`、`textInputProperties`、`imageProperties`、`movieClipProperties`、`graphProperties`、`groupProperties`、`loaderProperties`、`listProperties`、`loader3DProperties`）与 `setImageResourceProps.props` 放宽为局部补丁更新；预检与执行基于当前态或同批前序投影态合并后再校验完整跨字段不变量，继续拒绝空对象及节点类型不支持的字段。
+- backend、mcp（[#195](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/195)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：在 `BackendRuntimeOptions` 新增可配置 `sessionReadLimits`（`modelMaxBytes`、`modelMaxDepth`、`modelMaxNodes`、`resourceMaxBytes`，生效值通过 `getCapabilities()` 暴露，Capability Schema 升至 `21`、`BACKEND_CONTRACT_VERSION` 保持 `5.0.0`），并为 `readSessionState` 增加可选 `packageId` 单包过滤读取。
+- backend（[#196](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/196)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：在不改变 `BackendRuntime` 正式 18 方法面的前提下，以独立 `WeakMap` 宿主辅助导出 `listBackendSessions`（不重置空闲过期计时器）、`BackendRuntimeOptions.onSessionEvent`（异常隔离的全生命周期事件回调）、`revertBackendSession`（保持 `sessionId` 与已持有锁原地从磁盘重载并单调推进 `revision`）以及有界内存检查点（`createBackendSessionCheckpoint` / `listBackendSessionCheckpoints` / `restoreBackendSessionCheckpoint` / `discardBackendSessionCheckpoint`，零拷贝共享不可变 `sourceBytes`）。
+- functions、backend（[#198](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/198)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：为 `@openfairygui/functions/node` 的 `publishNode()` 新增可选 `resolveSourceBytes` 内存源字节覆写钩子；在 `@openfairygui/backend/node` 新增 `materializeSessionDocument` 与 `publishBackendSession`（保持 `@openfairygui/backend` 根入口 browser-safe），按 `expectedRevision` 原子捕获会话并直接发布未保存修改、替换/新增资源或纯内存会话（默认 `allowDirty: false`、`allowProjectPlugins: false`、`codeGeneration: false`）。
+
+修复：
+
+- backend（[#193](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/193)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：将 `@openfairygui/backend/node` 的默认独占会话锁迁移至操作系统级每用户本地锁目录（`lockStrategy: 'user-local'`，按规范项目路径哈希命名，避免污染项目父目录并兼容只读父目录与云同步目录；保留 `lockStrategy: 'beside-project'`、`lockDir` 与 `OPENFAIRYGUI_LOCK_DIR` 覆盖）。
+- mcp（[#194](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/194)、[#199](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/199)）：将 `@openfairygui/mcp` 默认 `textContentMode` 调整为 `'json'`，在 `content[].text` 中镜像有界 JSON（默认 `256 KiB`，仅在文本侧省略超 256 字符的声明 base64 字节及超 16,384 字符字符串叶子，保持 `structuredContent.backendResult` 完整无损，并支持切换回 `'summary'` 或 `'placeholder'`），使仅消费文本内容的 MCP 客户端可直接获取工具输出。
+
+其他：
+
+- 参考样本与文档（[#200](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/200)）：在 `.gitmodules`、`references.json`、`AGENTS.md` 与双语开发指南中新增登记 5 个固定版本官方参考子模块（`FairyGUI-cocos2dx`、`FairyGUI-cocoscreator`、`FairyGUI-egret`、`FairyGUI-threejs`、`FairyGUI-unreal-example`，总计 8 个），并同步更新双语 `editor-publish-settings.md` 与 `publish-plugins.md`。
+- 发布、契约与路线图：将五个发布包及 `examples/package.json` 统一升至 `0.13.1`，按 `BACKEND_CONTRACT_VERSION = 5.0.0` / Capability Schema `21` 重新生成 Core/Backend 契约快照与随包离线文档，更新消费端冒烟验证（`scripts/consumer/{runtime,agent-eval}.mjs`），并在 `ROADMAP.md` / `ROADMAP_EN.md` 中移除已交付的代码生成扩展项、将未完计划顺延至 `v0.14.0`。
+
 ## v0.12.x
 
 ### v0.12.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.12.0)）
