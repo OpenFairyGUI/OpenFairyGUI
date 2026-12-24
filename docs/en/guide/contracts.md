@@ -80,7 +80,7 @@ Projections are fixed, without arbitrary field expressions. Supported kinds are 
 |---|---|---|
 | `project` | No selector; target is only `{ "kind": "project" }` | `projectId` and complete project `settings` |
 | `package` | `packageId` | Package `id`, `name` and complete `settings` (`compressPNG`, `jpegQuality`, `publish`) |
-| `resource` | `packageId`, `resourceId` | Identity, name, path, export/favorite/branch fields, plus existing filenames, dimensions and image/movieClip/font (`textureId`, `renderMode`, `samplePointSize`) properties; no source bytes, sourcePath, arbitrary metadata or component contents |
+| `resource` | `packageId`, `resourceId` | Identity, name, path, export/favorite/branch fields, plus existing filenames, dimensions and strongly typed image/movieClip/font (`UamFontResourceProperties`)/skeleton (`UamSkeletonResourceProperties`) properties; no source bytes, sourcePath, arbitrary metadata or component contents |
 | `component` | `packageId`, `componentResourceId` | Component `size`, `properties`, `customData`, and root `relations` (when present); excludes displayList, controllers and transitions |
 | `displayNode` | `packageId`, `componentResourceId`, `displayNodeId` | Formal UAM node properties, including modeled references, relations and gears |
 | `controller` | `packageId`, `componentResourceId`, `controllerName` | Complete `UamControllerModel`, including selection, home-page settings, pages (IDs/names/remarks) and actions |
@@ -92,7 +92,7 @@ Queries leave the project, revision, and dirty state unchanged. Results are deep
 
 `updateController` and `updateTransition` accept complete snapshots, not partial patches. Copy queried `entity.properties` and change only requested fields; preserve page IDs/order/remarks, actions, item order and target references. Submit the original selector and queried revision. Updates preserve untouched page remarks and the transition's position in its component. After stale_write, query and replan the complete snapshot instead of blindly substituting a revision. A successful query does not prove references are valid; preview and validation remain separate. Gears already come with displayNode queries and need no separate tool.
 
-By contrast, `setDisplayNodeProps` sub-property blocks (`textProperties`, `textInputProperties`, `imageProperties`, `movieClipProperties`, `graphProperties`, `groupProperties`, `loaderProperties`, `listProperties`, `loader3DProperties`) and `setImageResourceProps.props` accept partial patches: supply only the fields to change and preflight/apply merges them against current node or resource state before re-checking cross-field invariants, preserving untouched sibling fields while still rejecting empty blocks and fields unsupported by the target node kind.
+By contrast, `setDisplayNodeProps` sub-property blocks (`textProperties`, `textInputProperties`, `imageProperties`, `movieClipProperties`, `graphProperties`, `groupProperties`, `loaderProperties`, `listProperties`, `loader3DProperties`, `componentInstanceProperties`), `setComponentProps.props.properties`, `setImageResourceProps.props`, and `setSkeletonResourceProps.props` accept partial patches: supply only the fields to change and preflight/apply merges them against current node, component, or resource state before re-checking cross-field invariants, preserving untouched sibling fields while still rejecting empty blocks, mismatched `extensionType`, and fields unsupported by the target node kind.
 
 Transition item `startValue` / `endValue` retain Core's `unknown[]`; queries do not infer action types or coerce numbers. The current XML reader reads CSV values as string arrays: numeric `[120, 64]` saves and rereads as `["120", "64"]`. Preserve untouched representations and compare acceptance against the authoritative saved/reread result.
 
@@ -112,7 +112,7 @@ Results are bound to the current `revision` and return `target`, `totalMatched`,
 
 ## Preview a transaction
 
-`preflightTransaction` / `openfairygui_backend_preflight_transaction` accepts the same `{ sessionId, expectedRevision, operations }` as `applyTransaction`. This is not merely a support check: Backend's `AuthoringService` checks the revision in its existing per-session exclusive queue, deeply copies the project and source bytes, calls the authoritative `applyUamTransactionAppAsync`, then discards the resulting project.
+`preflightTransaction` / `openfairygui_backend_preflight_transaction` accepts the same `{ sessionId, expectedRevision, operations, noopPolicy? }` as `applyTransaction`. This is not merely a support check: Backend's `AuthoringService` checks the revision in its existing per-session exclusive queue, deeply copies the project and source bytes, calls the authoritative `applyUamTransactionAppAsync`, then discards the resulting project.
 
 Success returns `ok: true` with `data` containing `sessionId`, `baseRevision`, `projectedRevision` (after applying, not reserved), `mode: 'execute-and-discard'`, `impact` and `persistence`. Failures preserve transaction `error.code`, `stage`, operation locations and `meta.diagnostics`. `meta.revision` identifies the evaluated baseline; missing/closed sessions return `session_not_found`, and revision mismatches return `stale_write`. Inputs are copied before queuing, including detachment of SharedArrayBuffer-backed bytes.
 
@@ -124,7 +124,7 @@ Neither success nor failure changes the authoritative project, revision, dirty s
 
 The existing pre-transaction snapshot may contain the invalid reference being repaired; its materialization is used only for in-memory comparison. The projected snapshot remains strictly validated. Core `materializeUamProject` validates by default; explicit `{ validate: false }` is for inspecting invalid snapshots only. `writeProjectFromUam`, Backend Save, and Materialize never skip validation. Snapshots that cannot be represented or serialized still return `projection_failed`.
 
-`persistence.requiredAfterApply` is true (even an empty SDK batch advances revision and marks dirty). Storage-bound sessions suggest `saveSession`; memory sessions with only a runtime adapter need explicit host-supplied `materializeSession.storage`; unavailable adapters or unsupported UAM fidelity require `host-action`. `writeVerified` is always false. In-memory serialization failures return `transaction_preview_failed.reason: projection_failed`; more than 2000 impact entries or 262144 UTF-8 bytes of compact `data` JSON returns `response_budget_exceeded`. No truncated success is returned.
+Under the default `noopPolicy: 'error'`, `persistence.requiredAfterApply` is `true` (even an empty SDK batch advances revision and marks dirty). When `noopPolicy: 'ignore'` produces no model change across the batch, `projectedRevision` stays equal to `baseRevision`, `applyTransaction` preserves the existing `dirty` state without incrementing `revision`, and `persistence.requiredAfterApply` reflects the session's current `dirty` flag. Storage-bound sessions suggest `saveSession`; memory sessions with only a runtime adapter need explicit host-supplied `materializeSession.storage`; unavailable adapters or unsupported UAM fidelity require `host-action`. `writeVerified` is always false. In-memory serialization failures return `transaction_preview_failed.reason: projection_failed`; more than 2000 impact entries or 262144 UTF-8 bytes of compact `data` JSON returns `response_budget_exceeded`. No truncated success is returned.
 
 Recommended flow: discover IDs with the outline → queryEntity for current properties and revision → preflightTransaction → applyTransaction with the same batch → validateSession → saveSession. See the executable [revision-checked edit, save and reread example](./examples.md#revision-checked-edit-save-and-reread).
 
@@ -142,14 +142,15 @@ A preview reserves no revision and does not guarantee later apply/save or public
 - Structural validity does not replace Core checks for references, resource content, field applicability, or legal operation batches, and does not guarantee execution or saving. MCP adds no second transaction kernel; preview only maps the authoritative Backend entrypoint.
 - The same contract snapshot also generates Core's payload table (`packages/core/src/uam/generated/operation-payload-schema.ts`), so SDK transactions accept the same snapshot structure as MCP; transport limits belong to MCP only.
 - Method-specific outputs preserve Backend error categories. Unhandled adapter errors use `backend_unhandled_error` without exposing internal exceptions. Structural schemas do not promise response budgets or diagnostic recovery policies.
-- The MCP factory's `toolPolicies` declare a Host `failureSchema` and `beforeCall` check for selected tools. Checks receive detached validated wire input; returning `undefined` invokes Backend once with the original input, while a declared `ok: false` branch stops the call. Tool response budgets also apply to Host failures; Backend results always use the canonical schema. SDK discovery includes subsequently registered Host tools and policy output extensions, marked by `openfairygui/hostPolicy` metadata. The fixed contract digest and installed corpus describe only the Backend branch.
+- The MCP factory's `toolPolicies` declare a Host `failureSchema`, `beforeCall` check, and monotonic `requiredFields` narrowing (tightening existing optional canonical inputs in both `tools/list` schemas and runtime validation without inventing or relaxing fields); `createOpenFairyGuiMcpServer` also supports `stripClientMetadataKeys` and `beforeValidate` to strip host-forwarded client metadata before input validation. `beforeCall` checks receive detached validated wire input; returning `undefined` invokes Backend once with the original input, while a declared `ok: false` branch stops the call. Tool response budgets also apply to Host failures; Backend results always use the canonical schema. SDK discovery includes subsequently registered Host tools and policy output extensions, marked by `openfairygui/hostPolicy` metadata. The fixed contract digest and installed corpus describe only the Backend branch.
+- Host-oriented helpers for dirty-diff summaries, async SHA-256 resource digests, batch byte reads, and disk path resolution live on `createBackendHostController(runtime)` (browser-safe root), `createNodeBackendHostController(runtime)` (`@openfairygui/backend/node`), and `BackendRuntimeOptions.onMethodCall`, keeping `BackendRuntime`'s formal protocol method surface unchanged.
 
 ## Generated catalog
 
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
+SHA-256: `abe8e2f0678cdc991441ca3ac74923f4898efeef89ec155580f162a7948ea208`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -168,6 +169,7 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
 | `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
 | `setFontResourceProps` | `selector`, `props`, `opId?` |
+| `setSkeletonResourceProps` | `selector`, `props`, `opId?` |
 | `retargetResourceReferences` | `from`, `to`, `paths?`, `expectedReferenceCount?`, `opId?` |
 | `addResource` | `selector`, `resource`, `atIndex?`, `opId?` |
 | `addBranch` | `branch`, `opId?` |
@@ -179,7 +181,7 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `addComponent` | `selector`, `component`, `atIndex`, `opId?` |
 | `removeComponent` | `selector`, `opId?` |
 | `moveComponent` | `selector`, `toPackageId`, `toIndex`, `opId?` |
-| `replaceResourceBytes` | `selector`, `sourceBytes`, `opId?` |
+| `replaceResourceBytes` | `selector`, `sourceBytes`, `fileName?`, `opId?` |
 | `removeResource` | `selector`, `opId?` |
 | `setDisplayNodeProps` | `selector`, `props`, `opId?` |
 | `setComponentProps` | `selector`, `props`, `opId?` |
@@ -214,18 +216,19 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |
-| `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations` | `true` |
-| `applyTransaction` | `openfairygui_backend_apply_transaction` | `sessionId`, `expectedRevision`, `operations` | `false` |
+| `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations`, `noopPolicy?` | `true` |
+| `applyTransaction` | `openfairygui_backend_apply_transaction` | `sessionId`, `expectedRevision`, `operations`, `noopPolicy?` | `false` |
 | `saveSession` | `openfairygui_backend_save_session` | `sessionId`, `expectedRevision?`, `targetPath?`, `force?`, `mode?` | `false` |
 | `materializeSession` | `openfairygui_backend_materialize_session` | `sessionId`, `expectedRevision?`, `mode?`, `reason?` | `false` |
 | `closeSession` | `openfairygui_backend_close_session` | `sessionId` | `false` |
 
 | CLI command | Installed output schema |
 |---|---|
+| `manifest` | `cli/manifest` |
 | `publish` | `cli/publish` |
-| `validate` | `cli/validate` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
 | `tx preflight` | `cli/tx preflight` |

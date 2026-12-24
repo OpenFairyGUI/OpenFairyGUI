@@ -86,9 +86,9 @@ Choose checks for daily changes in the [development guide](./docs/en/guide/devel
 [MIT](./LICENSE)
 
 <!-- product-facts:start -->
-Package: `0.13.1` · Backend contract: `5.0.0` · Capability schema: `21`
+Package: `0.13.1` · Backend contract: `6.0.0` · Capability schema: `22`
 
-Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
+Operations: 46 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 110
 <!-- product-facts:end -->
 
 [Contributing](./CONTRIBUTING.md)

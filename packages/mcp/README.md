@@ -71,7 +71,7 @@ ofgui-mcp
 
 Pass `instructions` to the factory to publish Host guidance in the SDK initialize handshake.
 
-Use `toolPolicies` to gate selected tools before Backend executes. Each policy declares a synchronous Zod `failureSchema` and a `beforeCall` callback. The callback receives a detached copy of the validated wire input and may be async. Returning `undefined` invokes the original Backend method once with the original input; returning a declared `ok: false` envelope stops the call and produces a bounded text diagnostic summary and the complete `structuredContent.backendResult` with `isError: true`.
+Use `toolPolicies` to gate selected tools before Backend executes. Each policy declares a synchronous Zod `failureSchema`, an optional `beforeCall` callback, and optional monotonic `requiredFields` (tightening existing optional canonical inputs in both `tools/list` schemas and runtime validation without inventing or relaxing fields). `createOpenFairyGuiMcpServer` also supports `stripClientMetadataKeys` and `beforeValidate` to strip host-forwarded client metadata prior to strict schema validation. The `beforeCall` callback receives a detached copy of the validated wire input and may be async. Returning `undefined` invokes the original Backend method once with the original input; returning a declared `ok: false` envelope stops the call and produces a bounded text diagnostic summary and the complete `structuredContent.backendResult` with `isError: true`.
 
 ```ts
 import { createOpenFairyGuiMcpServer, type OpenFairyGuiMcpToolPolicy } from '@openfairygui/mcp';
@@ -136,7 +136,7 @@ When running from a workspace checkout before publishing, point the command at t
 The default handshake explains docs → outline → query → preflight → apply → validate → save → close. `openfairygui_docs_read` exposes installed documentation to tool-only clients. Backend binary input and output fields use base64 strings; successful text content is a short pointer, and failed calls include bounded primary and nested diagnostic codes plus the error message for text-only error clients. `createOpenFairyGuiMcpServer({ publish })` explicitly adds `openfairygui_host_publish`; the injected host owns authorization, output confinement and plugin policy. Default stdio does not enable publishing.
 
 <!-- product-facts:start -->
-Package: `0.13.1` · Backend contract: `5.0.0` · Capability schema: `21`
+Package: `0.13.1` · Backend contract: `6.0.0` · Capability schema: `22`
 
-Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
+Operations: 46 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 110
 <!-- product-facts:end -->

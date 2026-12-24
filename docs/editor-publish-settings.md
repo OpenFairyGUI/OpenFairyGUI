@@ -181,7 +181,7 @@ ProjectWriter 会为每个工程分支保留 `assets_<branch>/`，并为包内�
 
 `package.xml` 与 `package_branch.xml` 的 `image` 资源属性由 UAM `resource.image` 完整快照承载，包括纹理集模式、质量选项与自定义质量、平滑、边缘复制、禁用裁边（`disableTrim`）、缩放模式、九宫格和 tile-grid 位掩码。公开事务 `setImageResourceProps` 只替换这份正式属性快照，不修改图片 source bytes；非图片 selector、不完整快照、非法缩放模式、九宫格或位掩码会在写回前被拒绝。
 
-图片 source bytes 通过 `replaceResourceBytes` 更新时，当前只支持 PNG 与常见 8-bit Huffman JPEG。preflight 会检查 PNG 的 chunk CRC、zlib/scanline 边界和容器顺序；JPEG 除检查 quantization/Huffman table、frame/scan 顺序及编码约束外，还会完成像素解码。两者都会核对实际格式与操作时、最终文件扩展名；畸形或不匹配返回 `invalid_resource_bytes`，SVG、WebP、GIF、PSD、TGA 等未支持格式返回 `unsupported_resource_mutation`。浏览器 backend 通过 `applyUamTransactionAsync` 在包内 Web Worker 中执行相同的严格校验，browser 环境误用同步入口会直接拒绝而不会在主线程扫描或解码。消费端 bundler 必须把公开入口 `@openfairygui/core/image-validation-worker` 再打成与主 bundle 相邻的 self-contained ESM `image-validation-worker.js`；仅重打主入口或只复制 worker 文件不会带上其解码 chunk。Worker 无响应会在 10 秒后终止。浏览器 source 上限为 8 MiB，decoded raster 上限为 8,388,608 pixels；Node/CLI 同步校验的 source/PNG decoded bytes 上限为 128 MiB，JPEG 严格解码另限 8,388,608 pixels 与 64 MiB。
+图片 source bytes 通过 `replaceResourceBytes` 更新时，当前只支持 PNG 与常见 8-bit Huffman JPEG；需要执行 PNG ↔ JPEG 格式迁移时，可同时传入可选 `fileName` 原子更新主文件名并按目标扩展名校验字节，旧路径会纳入保存清理列表。preflight 会检查 PNG 的 chunk CRC、zlib/scanline 边界和容器顺序；JPEG 除检查 quantization/Huffman table、frame/scan 顺序及编码约束外，还会完成像素解码。两者都会核对实际格式与操作时、最终文件扩展名；畸形或不匹配返回 `invalid_resource_bytes`，SVG、WebP、GIF、PSD、TGA 等未支持格式返回 `unsupported_resource_mutation`。浏览器 backend 通过 `applyUamTransactionAsync` 在包内 Web Worker 中执行相同的严格校验，browser 环境误用同步入口会直接拒绝而不会在主线程扫描或解码。消费端 bundler 必须把公开入口 `@openfairygui/core/image-validation-worker` 再打成与主 bundle 相邻的 self-contained ESM `image-validation-worker.js`；仅重打主入口或只复制 worker 文件不会带上其解码 chunk。Worker 无响应会在 10 秒后终止。浏览器 source 上限为 8 MiB，decoded raster 上限为 8,388,608 pixels；Node/CLI 同步校验的 source/PNG decoded bytes 上限为 128 MiB，JPEG 严格解码另限 8,388,608 pixels 与 64 MiB。
 
 有效替换会从 bytes 派生新的 raster 宽高，并在同一内存 transaction 中原子投影到 UAM 与 Document。后续 Node Backend Save 在同级 staging 中完成全工程写回，并仅在全部成功后切换目录；浏览器 storage 是否具备同等级别的文件系统原子性由 adapter 的 `runProjectWriteTransaction` 能力决定。`ProjectReader` 在请求 `hydrateResourceBytes` 时以可解析且字段合法的 PNG IHDR / JPEG SOF header 覆盖陈旧 XML 尺寸，不在批量水合时扫描完整容器或重复执行像素解码；SVG 继续使用工程声明尺寸。
 
@@ -199,18 +199,18 @@ ProjectWriter 会为每个工程分支保留 `assets_<branch>/`，并为包内�
 
 `package.xml` 与 `package_branch.xml` 中的 `<font>` 节点不具有 `atlas` 属性：位图字体（`.fnt`）通过 `texture` 绑定同包 `ImageResource`（图集归属由关联图片或独立字形图片的 `textureSetMode` / 目录图集决定），外部引擎字体（`.ttf` / `.ttc` / `.otf`）仅承载 `renderMode`（`""` / `"smooth"` / `"smooth_hinted"` / `"raster_hinted"` / `"sdfaa"`）与 `samplePointSize`（非负整数，0 省略写回），不进入 FairyGUI 图集装箱。
 
-公开事务 `setFontResourceProps` 仅更新上述 XML 拥有字段（至少提供一个字段）：位图字体仅允许更新 `textureId`（空字符串清除绑定；非空值在投影状态中必须指向同包有效 `image` 资源，修改不改写 `.fnt` 源字节），外部引擎字体仅允许更新 `renderMode` 与 `samplePointSize`。`queryEntity` / `queryEntities` 对 `font` 资源返回结构化的 `font: { textureId, renderMode, samplePointSize }` 投影，不暴露任意 `metadata`。
+公开事务 `setFontResourceProps` 仅更新上述 XML 拥有字段（至少提供一个字段）：位图字体仅允许更新 `textureId`（空字符串清除绑定；非空值在投影状态中必须指向同包有效 `image` 资源，修改不改写 `.fnt` 源字节），外部引擎字体仅允许更新 `renderMode` 与 `samplePointSize`。UAM 通过强类型 `UamFontResource.font` 承载全部 10 项字体属性（`textureId`、`renderMode`、`samplePointSize` 及由 `ProjectReader` 水合和快照规范化从文本/BMF v3 `.fnt` 自动派生的 `ttf`、`tint`、`autoScale`、`hasChannel`、`fontSize`、`xAdvance`、`lineHeight`），不再使用旧式 `metadata`。对于 `spine` / `dragonBones` 骨骼资源，UAM 通过强类型 `UamSkeletonResource.skeleton`（`anchorX`、`anchorY`、`requireIds`、`atlasNames`）与 `dimensions` 承载正式属性，`setSkeletonResourceProps` 支持局部更新并对 `requireIds` 执行同包目标校验。`queryEntity` / `queryEntities` 直接投影强类型 `font` 与 `skeleton` 属性，不暴露任意 `metadata`。
 
 ## 资源引用重指向（重复资源合并）
 
-Core 通过统一的引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）和正式事务 `retargetResourceReferences`（`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`）支持原子重写指向单个资源的工程级入向引用。扫描与重写覆盖工程 `settings.common`（`font`、`fontScheme`、`buttonClickSound`、`tipsRes`、`scrollBars`）、包 `publish.excludedResourceIds`、字体 `metadata.textureId`、骨骼 `metadata.requireIds`、组件属性（含逗号格式的 `hitTest="<imageId>,<x>,<y>"`，不改写单段子节点 ID 形式的 `hitTest`）、显示节点 `resource`/`src`/`url`/`font`/列表项与属性覆盖/组件实例属性/直接 `icon`/`selectedIcon`/`icons`/`sound`、内嵌 UBB 文本字段（`text`、`tooltips`、`title`/`selectedTitle`、`instanceProperties.title`/`selectedTitle` 与 ComboBox 项 `title`、`listItems[].title`/`selectedTitle`、`propertyOverrides[].value`、`gearText`、`gearIcon`）、gears 与 transitions；跨包/同包切换时同步规范化 `displayNode.resource` 的 `packageId` 与 `fileName`。
+Core 通过统一的引用扫描与规划器（`collectInboundResourceReferences` / `planResourceReferenceRetarget`）和正式事务 `retargetResourceReferences`（`{ kind: 'retargetResourceReferences', from, to, paths?, expectedReferenceCount? }`）支持原子重写指向单个资源的工程级入向引用。扫描与重写覆盖工程 `settings.common`（`font`、`fontScheme`、`buttonClickSound`、`tipsRes`、`scrollBars`）、包 `publish.excludedResourceIds`、字体 `font.textureId`、骨骼 `skeleton.requireIds`、组件属性（含逗号格式的 `hitTest="<imageId>,<x>,<y>"`，不改写单段子节点 ID 形式的 `hitTest`）、显示节点 `resource`/`src`/`url`/`font`/列表项与属性覆盖/组件实例属性/直接 `icon`/`selectedIcon`/`icons`/`sound`、内嵌 UBB 文本字段（`text`、`tooltips`、`title`/`selectedTitle`、`instanceProperties.title`/`selectedTitle` 与 ComboBox 项 `title`、`listItems[].title`/`selectedTitle`、`propertyOverrides[].value`、`gearText`、`gearIcon`）、gears 与 transitions；跨包/同包切换时同步规范化 `displayNode.resource` 的 `packageId` 与 `fileName`。
 
 `retargetResourceReferences` 按顺序参与事务投影（包含同批前置的 `setComponentProps`、`setFontResourceProps`、`updateProjectSettings`、`updatePackageSettings` 等引用变更），可在同一原子批次内组合 `[retargetResourceReferences, removeResource]` / `[retargetResourceReferences, removeComponent]`（重复资源合并），或组合 `[addResource, retargetResourceReferences(paths)]` / `[addComponent, retargetResourceReferences(paths)]`（当目标资源原本已有其他引用时，通过确定性 `paths` 子集实现精确 Undo）。若合并前 `publish.excludedResourceIds` 同时包含 `from` 与 `to`（例如 `[dup, keep]`），重指向会将其就地去重为 `[keep]`；此场景下宿主执行 Undo 时应通过 `updatePackageSettings` 恢复原 `publish.excludedResourceIds`，而非仅按位置路径 `excludedResourceIds[i]` 反向重指向。
 
 安全边界如下：
 
 - `from` 与 `to` 必须存在、不相同、资源 `kind` 相同且所属 `branch` 相同；若提供 `expectedReferenceCount`，必须与本次匹配（或 `paths` 选中）的引用数完全一致。
-- 仅限同包的引用槽位（`font.metadata.textureId`、逗号模式 `hitTest`、骨骼 `metadata.requireIds`、`publish.excludedResourceIds`）拒绝跨包重指向，返回 `invalid_resource_reference`。
+- 仅限同包的引用槽位（`font.textureId`、逗号模式 `hitTest`、`skeleton.requireIds`、`publish.excludedResourceIds`）拒绝跨包重指向，返回 `invalid_resource_reference`。
 - 位图字体 `.fnt` 中的字形 `img=<id>` 引用会以 `retargetable: false` 报告并在重指向时以 `unsupported_resource_mutation` 失败关闭，不改写 `.fnt` 源字节；若对 `image` 执行全量重指向时同包存在未水合 `sourceBytes` 的 `.fnt` 字体，会以 `unavailable_resource_source_bytes` 失败关闭并在 `uninspectedBitmapFonts` 中列出。
 
 ## 自定义组件扩展注册表
@@ -298,6 +298,7 @@ OpenFairyGUI 当前已经把“代码生成”接入现有 `publish` 流程，�
 - 这里描述的是 OpenFairyGUI 当前已实现行为，不等同于 FairyGUI 编辑器所有项目类型 / `codeType` 模板都已支持。
 - 这里的 `fgui` TypeScript 代码生成口径已经不再依赖 `codeType` 字段分流；Layabox、Cocos Creator、ThreeJS 与 Egret 共用 TS 发射器底座：Cocos Creator 生成文件显式导入 `fairygui-cc`，ThreeJS 显式导入 `fairygui-three`，Layabox 使用宿主提供的全局 `fgui` 并输出 ES 模块，Egret 输出包裹在 `namespace <包命名空间>` 中的无导入类并消费全局 `fgui`。
 - `publish` 流程支持通过 `CodegenEmitter` 扩展代码生成：OpenFairyGUI publish 插件既可使用全量 `genCode` hook 接管代码生成，也可导出轻量的 `codegenEmitters` 复用内置的包规划、标识符归一化、安全文件名校验与旧文件清理。插件目录、生命周期、失败降级，以及与 FairyGUI 编辑器插件的关系见 [Publish 插件](./publish-plugins.md)。
+- `publishCodeGeneration` 支持非破坏性 `overrides`（`publish` / `publishNode` / `publishBackendSession` 也可通过 `codeGeneration: boolean | PublishCodeGenerationOverrides` 在不修改源 `Document` 或 `Publish.json` 的前提下覆盖 `codePath`、`codeType`、前缀、`packageName`、`forceAllPackages` 等配置），并返回 `{ emitterId?, packages, files, deletedFiles }`；`publishNode` 与 `publishBackendSession` 在触发代码生成时同步在结果中返回 `codeFiles`、`deletedCodeFiles` 与 `codeEmitterId`，显式指定 `codePath` 时通过 `codeGenerationFs` 实施路径防逃逸与符号链接限制。
 
 ## 包级图集设置真实属性
 
