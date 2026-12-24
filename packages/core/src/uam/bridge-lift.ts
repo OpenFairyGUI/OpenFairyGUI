@@ -261,7 +261,7 @@ function liftAssetResource(resource: LiftableAssetResource): UamAssetResource {
 		return {
 			...baseAssetResource('font', font),
 			fileName: font.getFileName(),
-			metadata: {
+			font: {
 				textureId: font.getTextureId(),
 				renderMode: font.getRenderMode(),
 				samplePointSize: font.getSamplePointSize(),
@@ -290,11 +290,11 @@ function liftAssetResource(resource: LiftableAssetResource): UamAssetResource {
 				width: skeleton.getWidth(),
 				height: skeleton.getHeight(),
 			},
-			metadata: {
-				requireIds: skeleton.getRequireIds(),
-				atlasNames: skeleton.getAtlasNames(),
+			skeleton: {
 				anchorX: skeleton.getAnchorX(),
 				anchorY: skeleton.getAnchorY(),
+				requireIds: skeleton.getRequireIds(),
+				atlasNames: skeleton.getAtlasNames(),
 			},
 		};
 	}

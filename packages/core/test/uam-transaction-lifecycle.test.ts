@@ -739,11 +739,12 @@ test('component lifecycle atomically rewrites inbound display references', async
 		},
 	]);
 	t.true(unsafeRemove.some((issue) => issue.code === 'component_referenced'));
+	// Deferred commit-boundary referential checks (#211): removing and re-adding the same component ID in one atomic batch is valid.
 	const implicitReplace = validateTransactionSupport(restored, [
 		{ kind: 'removeComponent', selector: { packageId: 'pkg002', componentResourceId: 'cmp002' } },
 		{ kind: 'addComponent', selector: { packageId: 'pkg002' }, component: restoredTarget, atIndex: 0 },
 	]);
-	t.true(implicitReplace.some((issue) => issue.code === 'component_referenced'));
+	t.deepEqual(implicitReplace, []);
 
 	const removed = await roundTripCommittedProject(
 		applyUamTransaction(restored, [

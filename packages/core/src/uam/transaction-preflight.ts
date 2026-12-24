@@ -1,29 +1,28 @@
-import type { UamDisplayNode, UamPackageSettings, UamProject } from './model.js';
+import type { UamComponentProperties, UamDisplayNode, UamPackageSettings, UamProject } from './model.js';
 import {
 	resolveComponentExtensionRegistry,
 	validateUamComponentExtensions,
 	type UamComponentExtensionRegistry,
 } from './component-extensions.js';
 import { applyUamNativeOperations } from './transaction-uam-apply.js';
-import { isValidUamComponentProperties } from './validate.js';
 import {
 	UamTransactionError,
+	type UamTransactionNoopPolicy,
 	type UamTransactionOperation,
 	type UamTransactionOptions,
 	type UamTransactionSupportIssue,
 } from './transaction-contracts.js';
-import { findComponentSpec } from './transaction-shared.js';
+import { findComponentSpec, isLifecycleOperation } from './transaction-shared.js';
 import {
 	pushSupportIssue,
 	validateDisplayNodePayload,
 	validateBaselineSupport,
 	validateTouchedDisplayNodeKind,
 	validateLifecyclePackageSelector,
-	validateLifecycleComponentSelector,
 } from './preflight/support.js';
 import { validateBehaviorOperation } from './preflight/behaviors.js';
 import { validateDisplayPropsPayload } from './preflight/display.js';
-import { hasExactKeys, isIntegerBetween, stableJson } from './preflight/values.js';
+import { stableJson } from './preflight/values.js';
 import {
 	validateProjectSettingsPayload,
 	validatePackageSettingsPayload,
@@ -38,6 +37,7 @@ import {
 	validateLifecycleBatchCompatibility,
 	requiresSequentialDisplayProjection,
 } from './preflight/lifecycle.js';
+import { validateSetComponentPropsOperation } from './preflight/lifecycle-validators.js';
 import {
 	validateProjectedGroupState,
 	validateProjectedInspectorState,
@@ -49,10 +49,13 @@ function validateOperationPayloads(
 	project: UamProject,
 	operations: UamTransactionOperation[],
 	issues: UamTransactionSupportIssue[],
+	noopPolicy: UamTransactionNoopPolicy = 'error',
 ): void {
+	if (operations.some(isLifecycleOperation)) return;
 	const usesSequentialDisplayProjection = requiresSequentialDisplayProjection(operations);
 	let projectedSettings = canonicalProjectSettings(project.settings);
 	const projectedPackageSettings = new Map<string, UamPackageSettings>();
+	const projectedComponentProperties = new Map<string, UamComponentProperties>();
 	const projectedDisplayNodes = new Map<string, UamDisplayNode>();
 	for (const [operationIndex, operation] of operations.entries()) {
 		const operationPath = `operations[${operationIndex}]`;
@@ -63,13 +66,15 @@ function validateOperationPayloads(
 				if (issues.length === issueCount) {
 					const nextSettings = canonicalProjectSettings(operation.settings);
 					if (stableJson(nextSettings) === stableJson(projectedSettings)) {
-						pushSupportIssue(
-							issues,
-							'project_settings_unchanged',
-							`${operationPath}.settings`,
-							'updateProjectSettings must change the complete settings snapshot.',
-							{ operationKind: operation.kind },
-						);
+						if (noopPolicy !== 'ignore') {
+							pushSupportIssue(
+								issues,
+								'project_settings_unchanged',
+								`${operationPath}.settings`,
+								'updateProjectSettings must change the complete settings snapshot.',
+								{ operationKind: operation.kind },
+							);
+						}
 					} else {
 						projectedSettings = nextSettings;
 					}
@@ -94,13 +99,15 @@ function validateOperationPayloads(
 					const current = projectedPackageSettings.get(pkg.id) ?? packageSettingsSnapshot(pkg);
 					const next = canonicalPackageSettings(operation.settings);
 					if (stableJson(next) === stableJson(current)) {
-						pushSupportIssue(
-							issues,
-							'package_settings_unchanged',
-							`${operationPath}.settings`,
-							'updatePackageSettings must change the complete settings snapshot.',
-							{ operationKind: operation.kind },
-						);
+						if (noopPolicy !== 'ignore') {
+							pushSupportIssue(
+								issues,
+								'package_settings_unchanged',
+								`${operationPath}.settings`,
+								'updatePackageSettings must change the complete settings snapshot.',
+								{ operationKind: operation.kind },
+							);
+						}
 					} else {
 						projectedPackageSettings.set(pkg.id, next);
 					}
@@ -114,6 +121,7 @@ function validateOperationPayloads(
 			case 'setImageResourceProps':
 			case 'setMovieClipResourceProps':
 			case 'setFontResourceProps':
+			case 'setSkeletonResourceProps':
 			case 'addResource':
 			case 'replaceResourceBytes':
 			case 'removeResource':
@@ -139,91 +147,15 @@ function validateOperationPayloads(
 			case 'removeResourceFolder':
 				break;
 			case 'setComponentProps': {
-				validateLifecycleComponentSelector(
+				const compKey = `${operation.selector.packageId}\u0000${operation.selector.componentResourceId}`;
+				const nextProperties = validateSetComponentPropsOperation(
 					project,
-					operation.selector,
-					`${operationPath}.selector`,
+					operation,
+					operationPath,
 					issues,
-					operation.kind,
+					projectedComponentProperties.get(compKey),
 				);
-				const keys = Object.keys(operation.props);
-				if (
-					keys.length === 0 ||
-					keys.some(
-						(key) => key !== 'size' && key !== 'properties' && key !== 'customData' && key !== 'relations',
-					)
-				) {
-					pushSupportIssue(
-						issues,
-						'invalid_component_payload',
-						`${operationPath}.props`,
-						'setComponentProps.props must contain at least one of: size, properties, customData, relations.',
-						{ operationKind: operation.kind },
-					);
-				}
-				if (operation.props.size !== undefined) {
-					const size = operation.props.size;
-					if (
-						!size ||
-						typeof size !== 'object' ||
-						Object.keys(size).length !== 2 ||
-						!Number.isFinite(size.width) ||
-						size.width < 0 ||
-						!Number.isFinite(size.height) ||
-						size.height < 0
-					) {
-						pushSupportIssue(
-							issues,
-							'invalid_component_payload',
-							`${operationPath}.props.size`,
-							'Component size must contain finite non-negative width and height values.',
-							{ operationKind: operation.kind },
-						);
-					}
-				}
-				if (
-					operation.props.properties !== undefined &&
-					!isValidUamComponentProperties(operation.props.properties)
-				) {
-					pushSupportIssue(
-						issues,
-						'invalid_component_payload',
-						`${operationPath}.props.properties`,
-						'Component properties must be a complete valid property snapshot.',
-						{ operationKind: operation.kind },
-					);
-				}
-				if (operation.props.customData !== undefined && typeof operation.props.customData !== 'string') {
-					pushSupportIssue(
-						issues,
-						'invalid_component_payload',
-						`${operationPath}.props.customData`,
-						'Component customData must be a string.',
-						{ operationKind: operation.kind },
-					);
-				}
-				if (operation.props.relations !== undefined) {
-					const relations = operation.props.relations;
-					const valid =
-						Array.isArray(relations) &&
-						relations.every(
-							(entry) =>
-								hasExactKeys(entry, ['targetNodeId', 'type', 'usePercent']) &&
-								typeof entry.targetNodeId === 'string' &&
-								entry.targetNodeId.length > 0 &&
-								isIntegerBetween(entry.type, 0, 24) &&
-								typeof entry.usePercent === 'boolean',
-						);
-					if (!valid) {
-						pushSupportIssue(
-							issues,
-							'invalid_component_payload',
-							`${operationPath}.props.relations`,
-							'Component relations must be an array of { targetNodeId (non-empty), type (0..24), usePercent } entries.',
-							{ operationKind: operation.kind },
-						);
-					}
-				}
+				if (nextProperties) projectedComponentProperties.set(compKey, nextProperties);
 				break;
 			}
 			case 'setDisplayNodeProps': {
@@ -243,6 +175,7 @@ function validateOperationPayloads(
 					operationPath,
 					issues,
 					previousNode !== undefined ? previousNode : undefined,
+					noopPolicy,
 				);
 				if (nextNode) projectedDisplayNodes.set(nodeKey, nextNode);
 				break;
@@ -430,10 +363,11 @@ function runTransactionSupportChecks(
 		return { issues };
 	}
 	if (!validateOperationShapes(operations, issues)) return { issues };
+	const noopPolicy = options?.noopPolicy ?? 'error';
 	const lifecycleOnly = validateLifecycleBatchCompatibility(operations, issues);
-	validateOperationPayloads(project, operations, issues);
+	validateOperationPayloads(project, operations, issues, noopPolicy);
 	if (lifecycleOnly && requiresSequentialDisplayProjection(operations)) {
-		validateLifecycleOperationPayloads(project, operations, issues);
+		validateLifecycleOperationPayloads(project, operations, issues, noopPolicy);
 	}
 	validateProjectedGroupState(project, operations, issues, { baselineNormalized });
 	validateProjectedInspectorState(project, operations, issues);

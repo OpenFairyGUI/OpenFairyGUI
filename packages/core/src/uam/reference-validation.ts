@@ -51,16 +51,16 @@ export function validateUamReferences(project: UamProject): UamValidationIssue[]
 			const resourcePath = `packages[${packageIndex}].resources[${resourceIndex}]`;
 			const owner = { packageId: pkg.id, resourceId: resource.id };
 			if (resource.kind === 'font') {
-				const textureId = `${resource.metadata?.textureId ?? ''}`;
-				if (textureId) pushMissing(`${resourcePath}.metadata.textureId`, pkg.id, textureId, ['image'], owner);
+				const textureId = resource.font?.textureId ?? '';
+				if (textureId) pushMissing(`${resourcePath}.font.textureId`, pkg.id, textureId, ['image'], owner);
 			}
 			if (resource.kind === 'spine' || resource.kind === 'dragonBones') {
-				const requireIds = Array.isArray(resource.metadata?.requireIds)
-					? resource.metadata.requireIds.filter((value): value is string => typeof value === 'string')
+				const requireIds = Array.isArray(resource.skeleton?.requireIds)
+					? resource.skeleton.requireIds.filter((value): value is string => typeof value === 'string')
 					: [];
 				for (const [requireIndex, requireId] of requireIds.entries()) {
 					pushMissing(
-						`${resourcePath}.metadata.requireIds[${requireIndex}]`,
+						`${resourcePath}.skeleton.requireIds[${requireIndex}]`,
 						pkg.id,
 						requireId,
 						binaryKinds,

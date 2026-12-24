@@ -119,7 +119,18 @@ function createRichReferenceProject(): UamProject {
 			branch: '',
 			branchItemIds: [],
 			fileName: 'HudFont.fnt',
-			metadata: { textureId: 'imgDup', renderMode: '', samplePointSize: 0 },
+			font: {
+				textureId: 'imgDup',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
 			sourceBytes: new Uint8Array(CLEAN_FNT),
 		},
 		{
@@ -131,8 +142,9 @@ function createRichReferenceProject(): UamProject {
 			favorite: false,
 			branch: '',
 			branchItemIds: [],
-			fileName: 'hero.skel',
-			metadata: { requireIds: ['imgDup'] },
+			file: 'hero.skel',
+			dimensions: { width: 0, height: 0 },
+			skeleton: { anchorX: 0, anchorY: 0, requireIds: ['imgDup'], atlasNames: [] },
 			sourceBytes: new Uint8Array([1, 2, 3]),
 		},
 	);
@@ -624,7 +636,18 @@ test('retargetResourceReferences projects preceding property/settings updates se
 			branch: '',
 			branchItemIds: [],
 			fileName: 'KeepFont.fnt',
-			metadata: { textureId: 'imgKeep', renderMode: '', samplePointSize: 0 },
+			font: {
+				textureId: 'imgKeep',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
 			sourceBytes: new Uint8Array(CLEAN_FNT),
 		},
 		{
@@ -637,7 +660,18 @@ test('retargetResourceReferences projects preceding property/settings updates se
 			branch: '',
 			branchItemIds: [],
 			fileName: 'ThirdFont.fnt',
-			metadata: { textureId: '', renderMode: '', samplePointSize: 0 },
+			font: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 0,
+				xAdvance: 0,
+				lineHeight: 0,
+			},
 			sourceBytes: new Uint8Array(CLEAN_FNT),
 		},
 	);
@@ -700,7 +734,7 @@ test('retargetResourceReferences projects preceding property/settings updates se
 	t.deepEqual(validateTransactionSupport(normalized, fontBatch), []);
 	const fontApplied = applyUamTransaction(normalized, fontBatch);
 	const fntThirdAfter = fontApplied.packages[0]!.resources.find((r) => r.id === 'fntThird')!;
-	t.true(fntThirdAfter.kind === 'font' && fntThirdAfter.metadata?.textureId === 'imgDup');
+	t.true(fntThirdAfter.kind === 'font' && fntThirdAfter.font.textureId === 'imgDup');
 
 	// 3. updateProjectSettings updates settings.common.font -> fntKeep, then retargetResourceReferences(fntKeep -> fntThird) sees it
 	const settingsBatch: UamTransactionOperation[] = [
@@ -763,7 +797,18 @@ test('resource-references covers settings.common.font/fontScheme and embedded UB
 		branch: '',
 		branchItemIds: [],
 		fileName: 'HudFontKeep.fnt',
-		metadata: { textureId: 'imgKeep', renderMode: '', samplePointSize: 0 },
+		font: {
+			textureId: 'imgKeep',
+			renderMode: '',
+			samplePointSize: 0,
+			ttf: false,
+			tint: false,
+			autoScale: false,
+			hasChannel: false,
+			fontSize: 0,
+			xAdvance: 0,
+			lineHeight: 0,
+		},
 		sourceBytes: new Uint8Array(CLEAN_FNT),
 	});
 	project.settings.common = {

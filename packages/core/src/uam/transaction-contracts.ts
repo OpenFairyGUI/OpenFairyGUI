@@ -1,11 +1,12 @@
 import type {
 	UamAssetResource,
-	UamComponentInstanceProperties,
+	UamComponentInstanceComboItem,
 	UamComponentModel,
 	UamComponentProperties,
 	UamComponentPropertyOverride,
 	UamComponentResource,
 	UamControllerModel,
+	UamDimensions,
 	UamDisplayNode,
 	UamGearBinding,
 	UamGraphProperties,
@@ -25,13 +26,22 @@ import type {
 	UamTreeProperties,
 	UamValidationIssue,
 } from './model.js';
+import type { LabelInputSettings } from '../properties/g-component.js';
 import type { ProjectSettings } from '../types/settings.js';
 import type { UAM_SUPPORTED_TRANSACTION_SCOPE } from './model.js';
 import type { UamComponentExtensionRegistryInput } from './component-extensions.js';
 
+export type UamTransactionNoopPolicy = 'error' | 'ignore';
+
 export interface UamTransactionOptions {
 	/** Optional host-injected registry validating custom component extension IDs and built-in base types. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+	/**
+	 * Controls how no-op / unchanged updates (`display_node_props_unchanged`, `project_settings_unchanged`,
+	 * `package_settings_unchanged`, `resource_folder_atlas_unchanged`) are handled.
+	 * Defaults to `'error'`.
+	 */
+	noopPolicy?: UamTransactionNoopPolicy;
 }
 
 export interface UamResourceSelector {
@@ -75,6 +85,70 @@ export interface UamGearSelector extends UamDisplayNodeSelector {
 	controllerName: string;
 }
 
+export type UamComponentPropertiesUpdate = Partial<UamComponentProperties>;
+
+/**
+ * Partial or full component instance extension properties update.
+ * When the target component node already has `instanceProperties` with the same `extensionType`,
+ * only the provided fields are merged; when creating new instance properties or switching
+ * `extensionType`, a complete extension snapshot is required.
+ */
+export type UamComponentInstancePropertiesUpdate =
+	| {
+			extensionType: 'Button';
+			title?: string;
+			selectedTitle?: string;
+			icon?: string;
+			selectedIcon?: string;
+			titleColor?: string;
+			titleFontSize?: number;
+			controller?: string;
+			page?: string;
+			checked?: boolean;
+			sound?: string;
+			soundVolumeScale?: number;
+	  }
+	| {
+			extensionType: 'Label';
+			title?: string;
+			icon?: string;
+			titleColor?: string;
+			titleFontSize?: number;
+			inputSettings?: LabelInputSettings | null;
+			sound?: string;
+			soundVolumeScale?: number;
+	  }
+	| {
+			extensionType: 'ComboBox';
+			title?: string;
+			icon?: string;
+			titleColor?: string;
+			popupDirection?: number;
+			sound?: string;
+			soundVolumeScale?: number;
+			visibleItemCount?: number;
+			selectionController?: string;
+			autoClearItems?: boolean;
+			items?: UamComponentInstanceComboItem[];
+	  }
+	| {
+			extensionType: 'ProgressBar';
+			value?: number;
+			max?: number;
+			min?: number;
+			sound?: string;
+			soundVolumeScale?: number;
+	  }
+	| {
+			extensionType: 'Slider';
+			value?: number;
+			max?: number;
+			min?: number;
+	  }
+	| {
+			extensionType: 'ScrollBar';
+	  };
+
 export interface UamDisplayNodePropsUpdate {
 	name?: string;
 	position?: UamDisplayNode['position'];
@@ -112,7 +186,7 @@ export interface UamDisplayNodePropsUpdate {
 	loaderProperties?: Partial<UamLoaderProperties>;
 	listProperties?: Partial<UamTreeProperties>;
 	loader3DProperties?: Partial<UamLoader3DProperties>;
-	componentInstanceProperties?: UamComponentInstanceProperties | null;
+	componentInstanceProperties?: UamComponentInstancePropertiesUpdate | null;
 	propertyOverrides?: UamComponentPropertyOverride[];
 	controllerOverrides?: string;
 	pageController?: string;
@@ -237,6 +311,25 @@ export interface SetFontResourcePropsOperation extends UamTransactionOperationBa
 	props: UamFontResourcePropsUpdate;
 }
 
+export interface UamSkeletonResourcePropsUpdate {
+	/** Skeleton bounding dimensions in pixels (finite non-negative numbers). */
+	dimensions?: UamDimensions;
+	/** Skeleton anchor X coordinate (finite number). */
+	anchorX?: number;
+	/** Skeleton anchor Y coordinate (finite number). */
+	anchorY?: number;
+	/** Same-package binary resource IDs required by this skeleton (for example, atlas and texture files). */
+	requireIds?: string[];
+	/** Atlas file names associated with this skeleton. */
+	atlasNames?: string[];
+}
+
+export interface SetSkeletonResourcePropsOperation extends UamTransactionOperationBase {
+	kind: 'setSkeletonResourceProps';
+	selector: UamResourceSelector;
+	props: UamSkeletonResourcePropsUpdate;
+}
+
 export interface RetargetResourceReferencesOperation extends UamTransactionOperationBase {
 	kind: 'retargetResourceReferences';
 	from: UamResourceSelector;
@@ -313,6 +406,11 @@ export interface ReplaceResourceBytesOperation extends UamTransactionOperationBa
 	kind: 'replaceResourceBytes';
 	selector: UamResourceSelector;
 	sourceBytes: Uint8Array;
+	/**
+	 * Optional replacement primary file name for image resources when migrating formats
+	 * (PNG <-> JPEG), atomically updating `fileName`, `name`, `dimensions`, and stale-file tracking.
+	 */
+	fileName?: string;
 }
 
 export interface RemoveResourceOperation extends UamTransactionOperationBase {
@@ -331,7 +429,7 @@ export interface SetComponentPropsOperation extends UamTransactionOperationBase 
 	selector: UamComponentSelector;
 	props: {
 		size?: UamComponentModel['size'];
-		properties?: UamComponentProperties;
+		properties?: UamComponentPropertiesUpdate;
 		customData?: string;
 		relations?: UamRelation[];
 	};
@@ -439,6 +537,7 @@ export type UamTransactionOperation =
 	| SetImageResourcePropsOperation
 	| SetMovieClipResourcePropsOperation
 	| SetFontResourcePropsOperation
+	| SetSkeletonResourcePropsOperation
 	| RetargetResourceReferencesOperation
 	| AddResourceOperation
 	| AddBranchOperation

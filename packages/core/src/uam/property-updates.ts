@@ -1,5 +1,15 @@
-import type { UamDisplayNode, UamImageResourceProperties } from './model.js';
-import type { UamDisplayNodePropsUpdate, UamImageResourcePropsUpdate } from './transaction-contracts.js';
+import type {
+	UamComponentInstanceProperties,
+	UamComponentProperties,
+	UamDisplayNode,
+	UamImageResourceProperties,
+} from './model.js';
+import type {
+	UamComponentInstancePropertiesUpdate,
+	UamComponentPropertiesUpdate,
+	UamDisplayNodePropsUpdate,
+	UamImageResourcePropsUpdate,
+} from './transaction-contracts.js';
 import { PAGE_CONTROLLER_DISPLAY_NODE_KINDS, TEXT_DISPLAY_NODE_KINDS } from './transaction-shared.js';
 
 export function mergeDefinedProperties<T extends object>(target: T, patch: Partial<Record<keyof T, unknown>>): T {
@@ -10,6 +20,26 @@ export function mergeDefinedProperties<T extends object>(target: T, patch: Parti
 		}
 	}
 	return target;
+}
+
+export function applyComponentPropertiesUpdate(
+	current: UamComponentProperties,
+	patch: UamComponentPropertiesUpdate,
+): UamComponentProperties {
+	return mergeDefinedProperties(structuredClone(current), patch);
+}
+
+export function applyComponentInstancePropertiesUpdate(
+	current: UamComponentInstanceProperties | undefined,
+	patch: UamComponentInstancePropertiesUpdate,
+): UamComponentInstanceProperties {
+	if (current && current.extensionType === patch.extensionType) {
+		return mergeDefinedProperties(
+			structuredClone(current) as Record<string, unknown>,
+			patch as Record<string, unknown>,
+		) as unknown as UamComponentInstanceProperties;
+	}
+	return structuredClone(patch) as UamComponentInstanceProperties;
 }
 
 const FULL_IMAGE_RESOURCE_REQUIRED_KEYS = [
@@ -178,7 +208,10 @@ export function applyDisplayNodePropsUpdate(node: UamDisplayNode, props: UamDisp
 		if (props.componentInstanceProperties === null) {
 			delete node.instanceProperties;
 		} else {
-			node.instanceProperties = structuredClone(props.componentInstanceProperties);
+			node.instanceProperties = applyComponentInstancePropertiesUpdate(
+				node.instanceProperties,
+				props.componentInstanceProperties,
+			);
 		}
 	}
 	if (props.propertyOverrides !== undefined) {

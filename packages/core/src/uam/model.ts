@@ -162,15 +162,62 @@ export interface UamMovieClipResource extends UamAssetResourceBase {
 	movieClip: UamMovieClipResourceProperties;
 }
 
+export interface UamFontResourceProperties {
+	textureId: string;
+	renderMode: string;
+	samplePointSize: number;
+	ttf: boolean;
+	tint: boolean;
+	autoScale: boolean;
+	hasChannel: boolean;
+	fontSize: number;
+	xAdvance: number;
+	lineHeight: number;
+}
+
+export interface UamFontResource extends UamAssetResourceBase {
+	kind: 'font';
+	fileName?: string;
+	font: UamFontResourceProperties;
+}
+
+export interface UamSkeletonResourceProperties {
+	anchorX: number;
+	anchorY: number;
+	requireIds: string[];
+	atlasNames: string[];
+}
+
+interface UamSkeletonResourceBase extends UamAssetResourceBase {
+	file?: string;
+	dimensions: UamDimensions;
+	skeleton: UamSkeletonResourceProperties;
+}
+
+export interface UamSpineResource extends UamSkeletonResourceBase {
+	kind: 'spine';
+}
+
+export interface UamDragonBonesResource extends UamSkeletonResourceBase {
+	kind: 'dragonBones';
+}
+
+export type UamSkeletonResource = UamSpineResource | UamDragonBonesResource;
+
 export interface UamGenericAssetResource extends UamAssetResourceBase {
-	kind: Exclude<UamAssetResourceKind, 'image' | 'movieClip'>;
+	kind: Exclude<UamAssetResourceKind, 'image' | 'movieClip' | 'font' | 'spine' | 'dragonBones'>;
 	fileName?: string;
 	file?: string;
 	dimensions?: UamDimensions | null;
 	metadata?: Record<string, unknown> | null;
 }
 
-export type UamAssetResource = UamImageResource | UamMovieClipResource | UamGenericAssetResource;
+export type UamAssetResource =
+	| UamImageResource
+	| UamMovieClipResource
+	| UamFontResource
+	| UamSkeletonResource
+	| UamGenericAssetResource;
 
 export interface UamComponentResource {
 	kind: 'component';

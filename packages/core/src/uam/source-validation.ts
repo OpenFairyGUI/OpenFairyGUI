@@ -11,7 +11,11 @@ export interface UamSourceValidationResult {
 }
 
 function assetFileName(resource: UamAssetResource): string {
-	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? resource.name;
+	return (
+		('fileName' in resource ? resource.fileName : undefined) ??
+		('file' in resource ? resource.file : undefined) ??
+		resource.name
+	);
 }
 
 function sourceExtension(resource: UamAssetResource): string {
