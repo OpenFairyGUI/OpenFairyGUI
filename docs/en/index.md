@@ -31,7 +31,15 @@ Ask an agent to configure a three-state reward panel, coordinating button text, 
 
 For scripts and editor integrations, choose CLI, Backend, or SDK entrypoints in [Packages and Tools](/en/guide/packages). Explore formats and public symbols through the [documentation index](/en/README) and <a href="/api/" target="_self">API Reference</a>.
 
-## Recommended Project
+## Recommended Projects
+
+### FairyGUI Maker
+
+**[FairyGUI Maker](https://maker.fairygui.dev/en/)** is an AI-native local studio and Agent toolkit built on OpenFairyGUI. It provides a zero-CLI Desktop Studio, live canvas preview, `.psd` / Figma Design Hand-off, AI UI asset generation, local MCP integration, and native runtime verification with visual baseline regressions.
+
+[Website & Live Demo](https://maker.fairygui.dev/en/) · [GitHub repository](https://github.com/OpenFairyGUI/FairyGUI-Maker)
+
+### FairyGUI Editor Online
 
 **[FairyGUI Editor Online](https://editor.fairygui.dev/)** turns OpenFairyGUI into a ready-to-use browser-based FairyGUI project editor. It imports projects from local folders or ZIP files and supports editing, saving, publishing, and previewing directly in the browser.
 

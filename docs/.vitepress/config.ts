@@ -33,6 +33,13 @@ export default withMermaid(
 						{ text: '指南', link: '/guide/getting-started' },
 						{ text: '参考文档', link: '/architecture-overview' },
 						{ text: 'API', link: '/api/', target: '_self' },
+						{
+							text: '生态项目',
+							items: [
+								{ text: 'FairyGUI Maker', link: 'https://maker.fairygui.dev/' },
+								{ text: 'FairyGUI Editor Online', link: 'https://editor.fairygui.dev/' },
+							],
+						},
 					],
 					sidebar: {
 						'/guide/': [
@@ -83,6 +90,13 @@ export default withMermaid(
 						{ text: 'Guide', link: '/en/guide/getting-started' },
 						{ text: 'Reference', link: '/en/architecture-overview' },
 						{ text: 'API', link: '/api/', target: '_self' },
+						{
+							text: 'Ecosystem',
+							items: [
+								{ text: 'FairyGUI Maker', link: 'https://maker.fairygui.dev/en/' },
+								{ text: 'FairyGUI Editor Online', link: 'https://editor.fairygui.dev/' },
+							],
+						},
 					],
 					sidebar: {
 						'/en/guide/': [

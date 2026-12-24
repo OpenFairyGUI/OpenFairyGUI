@@ -18,7 +18,7 @@
 
 采用单主干模型：功能和修复均以 PR 合入 `main`（合并后自动删除源分支），直接从 `main` 打 tag 触发[发布工作流](./.github/workflows/release.yml)发布（完整步骤见[开发指南](./docs/guide/development.md#发布流程)）。只有需要给已发布的 minor 打补丁、而 `main` 已有未发布的破坏性变更时，才从对应 tag 临时开 `release/0.x`；修复先合入 `main`，再 cherry-pick 过去。
 
-## Now：v0.15.0（主题：双客户端评测基线与视觉验证评估）
+## Now：v0.15.0（主题：双客户端评测基线与评测覆盖扩展）
 
 ### 1. 补齐双客户端真实模型评测基线并扩展评测覆盖（v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0 / v0.13.1 / v0.14.0 顺延）
 
@@ -26,17 +26,12 @@
 - 做法：在具备可用 API / provider 凭据的隔离环境中完成 Claude 全量任务运行并沉淀可按版本横向对比的基线汇总；结合 v0.8.0–v0.14.0 能力，新增 1–2 个真实消费者评测任务（优先图片/资源属性编辑或复杂组件改动）。
 - 验收：Codex 与 Claude 两种客户端各有一次可按版本对比的完整运行记录（失败项保留原始证据与产品 / 宿主 / 客户端归因）；新增任务进入 `reference` 门禁并在真实模型基线中运行。
 
-### 2. 视觉验证可行性评估（v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0 / v0.13.1 / v0.14.0 顺延）
-
-- 现状：v0.14.0 已交付零 Sharp、浏览器安全的单组件内存 `.fui` 预览编译器 `compileComponentPreview`（[#214](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/214)），但 Agent 修改组件布局与样式后仍看不到渲染截图结果，验收停留在 XML/UAM/二进制数据层（相关反馈：[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）。
-- 做法：基于 `compileComponentPreview` 评估最小可行的只读组件渲染/截图方案，核对运行时渲染边界、浏览器/无头宿主依赖、与 `browser-safe` 入口及 MCP 响应预算的兼容关系，形成明确的架构边界与原型结论，不承诺在本版本交付完整渲染器。
-- 验收：产出包含依赖约束、渲染一致性边界与最小可行验证结果的评估结论，决定后续是纳入独立预览工具还是维持外部宿主集成。
-
 ## Later：未排期
+
+> 注：原视觉预览与像素级渲染验证议题（[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）已由下游项目 [FairyGUI Maker](https://github.com/OpenFairyGUI/FairyGUI-Maker)（[官网](https://maker.fairygui.dev/)）承接实现；OpenFairyGUI 继续聚焦无头工具链与 `compileComponentPreview` 等底层契约，不再在核心仓库重复建设完整渲染器。
 
 | 事项 | 现状与排期条件 |
 |---|---|
-| 视觉验证落地 | 取决于 v0.15.0 可行性评估结论（[#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)）；仅在明确宿主边界与渲染一致性成本后再排期。 |
 | 浏览器交互与复杂组件评测 | 在基础评测覆盖扩展后，按需继续补齐 OPFS 浏览器端交互与多包复杂组件任务。 |
 | 1.0 稳定面 | 已在 v0.10.0 完成契约瘦身、在 v0.12.0 将 Inspector 事务契约升级至 5.0.0，并在 v0.14.0 将字体/骨骼强类型模型升级至 6.0.0，待进入 1.0 冻结与实验面边界规划，并给宿主留迁移窗口。 |
 

@@ -5,6 +5,7 @@ OpenFairyGUI 为 Agent、脚本与编辑器宿主提供 FairyGUI 工程能力。
 | 目标 | 入口 |
 |---|---|
 | 让 Agent 查询、预演和编辑工程 | MCP 与安装版本文档，按本页从安装开始 |
+| 需要实时画布预览、设计稿导入与视觉验收的 AI 工作台 | [FairyGUI Maker](https://maker.fairygui.dev/)（[GitHub](https://github.com/OpenFairyGUI/FairyGUI-Maker)）：基于 OpenFairyGUI 的桌面端 Studio 与预览工作区 |
 | 在终端或 CI 中检查、发布工程 | [CLI](#终端工作流) |
 | 将工程能力接入自己的工具 | [TypeScript SDK](#typescript-sdk) 与[包与工具](./packages.md) |
 
