@@ -4,6 +4,36 @@
 
 ## 未发布
 
+## v0.14.x
+
+### v0.14.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.14.0)）
+
+宿主集成增强、强类型资源契约、内存预览编译与工程清单发布（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `22`）：一次性落地 11 项议题（[#204](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/204)–[#214](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/214)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)），涵盖字体/骨骼强类型模型、`setSkeletonResourceProps` 与 PNG↔JPEG 替换（[#205](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/205)）、组件属性局部补丁与 `noopPolicy`（[#206](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/206)）、提交边界引用完整性校验（[#211](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/211)）、`ProjectReader` `AbortSignal` 快速中止传播（[#212](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/212)）、JTA/fnt/sidecar/`strings.xml` 编解码工具（[#210](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/210)）、可选 UI 工艺静态诊断（[#213](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/213)）、规范化 `ProjectManifestV1` 与 `ofgui manifest`（[#204](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/204)）、非破坏性代码生成覆盖（[#208](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/208)）、零 Sharp 浏览器安全单组件内存 `.fui` 预览编译器（[#214](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/214)）、统一收口的 `createBackendHostController` / `onMethodCall` 宿主能力（[#207](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/207)、[#209](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/209)），以及 MCP 前置元数据剥离与无元组 Schema 守卫（[#209](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/209)）。
+
+破坏性变更：
+
+- core、backend、mcp（[#205](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/205)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：以强类型 `UamFontResource`（`font: UamFontResourceProperties`）与 `UamSkeletonResource`（`UamSpineResource | UamDragonBonesResource`，含 `dimensions` 与 `skeleton: UamSkeletonResourceProperties`）取代 `font` / `spine` / `dragonBones` 资源上无类型的 `metadata` 承载，将 `UamGenericAssetResource` 收窄为 `'sound' | 'misc' | 'swf'`，在 `BACKEND_RESOURCE_QUERY_FIELDS` / `BackendResourceSnapshot` 中直接投影 `font` 与 `skeleton`，并将 `BACKEND_CONTRACT_VERSION` 从 `5.0.0` 升至 `6.0.0`、`BACKEND_CAPABILITY_SCHEMA_VERSION` 从 `21` 升至 `22`（46 个 UAM 操作 / 18 个 Backend 方法 / 19 个 MCP 工具 / 20 个 CLI 命令 / 110 条诊断码）。迁移说明：读写或构造 `font` / `spine` / `dragonBones` UAM 资源的调用方需迁移至 `resource.font` / `resource.skeleton`（及 `resource.dimensions`），并将锁定的契约/能力版本断言更新至 `6.0.0` / `22`。
+
+新功能：
+
+- core、backend、mcp（[#205](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/205)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增第 46 个正式 UAM 操作 `setSkeletonResourceProps`、`.fnt` 水合与规范化自动推导，以及支持 PNG↔JPEG 图片格式迁移的 `replaceResourceBytes.fileName`。
+- core、functions、backend、mcp（[#206](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/206)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：放宽 `setComponentProps.props.properties` 与 `componentInstanceProperties` 支持局部补丁更新，并在 Core、Functions、Backend 与 MCP 全链路新增 `noopPolicy: 'error' | 'ignore'`（`'ignore'` 模式下整批全为 no-op 时保持原有 `dirty` 状态且不递增 `revision`）。
+- core（[#210](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/210)、[#212](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/212)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：在 `ProjectReader` 与 I/O 加载器全链路传播 `AbortSignal` 与 `shouldAbortOnError` 快速中止控制；导出 `encodeJta()`、共享 `.fnt` 文本与 BMF v3 二进制解析/格式化器、对齐官方 `TranslationHelper` 的 `strings.xml` 工具（`extractTranslationStrings`、`parseStringsXml`、`serializeStringsXml`）及 Spine/DragonBones sidecar 解析器（`parseSpineAtlas`、`parseSpineJson`、`probeSpineSkelVersion`、`parseDragonBonesTexJson`）。
+- core、functions、cli（[#213](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/213)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增可选 `lintUamProject()` 与 4 条已登记 UI 工艺告警码（`craft_css_stretch_trap`、`craft_relation_cycle`、`craft_button_scale_pivot_zero`、`craft_scaled_node_pivot_zero`）、悬空 relation 的名称/ID 误用提示、`validateProject({ includeCraftWarnings })`、`validateProjectNode({ includeCraftWarnings })` 与 `ofgui validate --craft`（正式诊断目录由 106 扩充至 110 条）。
+- core、functions、cli（[#204](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/204)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增浏览器安全 `ProjectManifestV1`（`parseProjectManifest`、`validateProjectManifest`，兼容 `@2x`/`@3x`/`@4x` 高清资源路径）、`generateProjectManifestNode`（按工程语义扫描、执行全仓禁符号链接策略、大小写冲突检测与原子写入）以及第 20 个 CLI 命令 `ofgui manifest`（`cli/manifest` Schema、与 `validate` 对齐的退出码和 `snake_case` 错误码）。
+- functions、cli（[#208](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/208)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增非破坏性 `PublishCodeGenerationOverrides`、结构化 `PublishCodeGenerationResult`（`{ emitterId?, packages, files, deletedFiles }`）、`codeGenerationFs` 路径与符号链接越界约束、`publishNode()` / `publishBackendSession()` 单快照代码生成返回以及重构后的 `ofgui codegen`。
+- core、functions、backend（[#214](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/214)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增纯内存 `BinaryWriter.encode()`、零 Sharp 浏览器安全单组件传递依赖闭包预览编译器 `compileComponentPreview()`（1:1 原始图片/JTA 精灵、位图字体 `font.id` 精灵绑定、UBB 与 `settings.common` 依赖闭包、包拓扑排序及 `nodeMap`）以及 `compileBackendSessionComponentPreview()`（默认 `allowDirty: true`）。
+- backend（[#207](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/207)、[#209](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/209)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：将宿主查询与预览辅助统一收口至浏览器安全 `createBackendHostController(runtime)`（`getDirtySummary`、基于 `WeakMap` 缓存的异步 SHA-256 `getResourceDigests`、`readResourceBytesBatch`、`compileComponentPreview`）、Node 侧 `createNodeBackendHostController(runtime)`（`resolveResourceDiskPath`）及 `BackendRuntimeOptions.onMethodCall`，保持 `keyof BackendRuntime` 与 18 个正式 MCP 方法严格 1:1 映射不膨胀。
+- mcp（[#209](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/209)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：新增 `stripClientMetadataKeys`、`beforeValidate`、单调收窄的 `toolPolicies.requiredFields` 以及确保 `tools/list` JSON Schema 不含数组元组（`!Array.isArray(items)`）的 CI 守卫。
+
+修复：
+
+- core、backend（[#211](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/211)、[#215](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/215)）：在多操作事务中落实提交边界引用完整性校验——保留 `removeBranch` 应用前 `mappedResources` 校验、允许同批删后再建与混合生命周期操作，并在提交边界校验 `[removeController, removeGear / removeLookGear]` 的同时维持缺失/悬空控制器的执行阶段错误契约。
+
+其他：
+
+- 发布、契约与路线图：将五个发布包及 `examples/package.json` 统一升至 `0.14.0`，按 `BACKEND_CONTRACT_VERSION = 6.0.0` / Capability Schema `22` 重新生成 Core/Backend 契约快照与随包离线文档，同步更新双语架构、校验、发布设置、契约、诊断与入门文档，并在 `ROADMAP.md` / `ROADMAP_EN.md` 中将未完计划顺延至 `v0.15.0`。
+
 ## v0.13.x
 
 ### v0.13.1（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.13.1)）
