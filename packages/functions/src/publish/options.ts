@@ -1,5 +1,6 @@
 import type { Document, ProjectType, UamComponentExtensionRegistryInput } from '@openfairygui/core';
 import type { AtlasOptions } from '../atlas.js';
+import type { PublishCodeGenerationOverrides, PublishCodeGenerationResult } from '../codegen-settings.js';
 import type { LoadedPlugin } from '../plugins/types.js';
 import type { CliPublishSettings, RootProjectSettings } from '../shared-types.js';
 import type { AtlasRasterBackend, PublishFileSystem } from './contracts.js';
@@ -79,8 +80,20 @@ export interface PublishOptions {
 
 	/**
 	 * Run generic code generation after runtime artifacts. Default: true.
+	 * Pass an object to enable code generation with explicit non-destructive overrides.
 	 */
-	codeGeneration?: boolean;
+	codeGeneration?: boolean | PublishCodeGenerationOverrides;
+
+	/**
+	 * Optional dedicated filesystem used exclusively for code generation output
+	 * (for example, to enforce explicit staging-directory containment).
+	 */
+	codeGenerationFs?: PublishFileSystem;
+
+	/**
+	 * Optional callback receiving the structured result of `publishCodeGeneration()`.
+	 */
+	onCodeGenerationResult?: (result: PublishCodeGenerationResult) => void;
 
 	/**
 	 * Optional target project type override for this publish run.

@@ -507,14 +507,20 @@ export function publish(options: PublishOptions): Transform {
 		}
 
 		if (options.codeGeneration !== false) {
-			await publishCodeGeneration(doc, {
+			const codegenOverrides =
+				typeof options.codeGeneration === 'object' && options.codeGeneration !== null
+					? options.codeGeneration
+					: undefined;
+			const codegenResult = await publishCodeGeneration(doc, {
 				basePath: options.basePath,
-				fs: options.fs,
+				fs: options.codeGenerationFs ?? options.fs,
 				packages: allPackages,
 				plugins,
 				projectType: resolved.projectType,
 				...(componentExtensions ? { componentExtensions } : {}),
+				...(codegenOverrides ? { overrides: codegenOverrides } : {}),
 			});
+			options.onCodeGenerationResult?.(codegenResult);
 		}
 
 		const publishedTargets = [

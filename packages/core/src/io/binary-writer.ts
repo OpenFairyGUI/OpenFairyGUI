@@ -198,20 +198,30 @@ export interface BinaryWriterOptions {
  * @category I/O
  */
 export class BinaryWriter {
-	private readonly _fs: FileSystem;
+	private readonly _fs?: FileSystem;
 
-	constructor(fs: FileSystem) {
+	constructor(fs?: FileSystem) {
 		this._fs = fs;
 	}
 
-	async write(doc: Document, filePath: string, options: BinaryWriterOptions = {}): Promise<void> {
+	/** Serialize one package directly to an in-memory `.fui` byte array without requiring a FileSystem. */
+	encode(doc: Document, options: BinaryWriterOptions = {}): Uint8Array {
 		const packages = doc.getRoot().listPackages();
 		if (packages.length === 0) throw new BinaryFormatError('Document has no packages to write.');
 
 		const idx = options.packageIndex ?? 0;
 		const pkg = packages[idx];
 		if (!pkg) throw new BinaryFormatError(`Package index ${idx} out of range (${packages.length} packages).`);
-		const data = this._serializePackage(doc, pkg, options);
+		return this._serializePackage(doc, pkg, options);
+	}
+
+	async write(doc: Document, filePath: string, options: BinaryWriterOptions = {}): Promise<void> {
+		if (!this._fs) {
+			throw new BinaryFormatError(
+				'BinaryWriter.write() requires a FileSystem instance; use encode() for in-memory output.',
+			);
+		}
+		const data = this.encode(doc, options);
 		await this._fs.writeFileRaw(filePath, data);
 	}
 

@@ -178,7 +178,7 @@ function addFontReferences(
 	}
 }
 
-function collectComponentReferences(
+export function collectComponentReferences(
 	target: PackageResourceReferences,
 	ownerPackageId: string,
 	component: Component,

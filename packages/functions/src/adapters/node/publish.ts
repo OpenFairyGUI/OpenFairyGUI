@@ -1,5 +1,9 @@
 import { type Document, validateSafeSvgSource } from '@openfairygui/core';
-import { resolveProjectBasePath } from '../../codegen.js';
+import {
+	type PublishCodeGenerationOverrides,
+	type PublishCodeGenerationResult,
+	resolveProjectBasePath,
+} from '../../codegen.js';
 import type { LoadedPlugin } from '../../plugins/types.js';
 import type {
 	AtlasRasterBackend,
@@ -20,7 +24,15 @@ interface NodePublishFileSystem extends PublishFileSystem {
 export interface PublishNodeResult {
 	/** Files written through the publish filesystem or atlas writer; final absolute paths and byte sizes. */
 	files: Array<{ path: string; size: number }>;
+	/** Code generation files emitted when code generation runs; final absolute paths and byte sizes. */
+	codeFiles?: Array<{ path: string; size: number }>;
+	/** Previously auto-generated code files deleted during cleanup. */
+	deletedCodeFiles?: string[];
+	/** Matched codegen emitter ID when code generation ran with a single emitter. */
+	codeEmitterId?: string;
 }
+
+export type { PublishCodeGenerationOverrides, PublishCodeGenerationResult };
 
 /**
  * Optional in-memory source-byte overlay for `publishNode()`.
@@ -30,7 +42,11 @@ export interface PublishNodeResult {
  */
 export type PublishSourceBytesResolver = (filePath: string) => Uint8Array | null | undefined;
 
-export interface PublishNodeOptions extends Omit<PublishOptions, 'atlas' | 'basePath' | 'encoder' | 'fs' | 'plugins'> {
+export interface PublishNodeOptions
+	extends Omit<
+		PublishOptions,
+		'atlas' | 'basePath' | 'codeGenerationFs' | 'encoder' | 'fs' | 'onCodeGenerationResult' | 'plugins'
+	> {
 	document: Document;
 	/**
 	 * Assets directory. Defaults to `<document project dir>/assets` when available.
@@ -293,6 +309,71 @@ async function assertNoSymlinks(
 	}
 }
 
+async function createContainedNodeCodegenFileSystem(
+	baseFs: NodePublishFileSystem,
+	allowedRoot: string,
+): Promise<PublishFileSystem> {
+	const [fs, path] = await Promise.all([
+		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
+		importNative<typeof import('node:path')>('node:path'),
+	]);
+	const resolvedRoot = path.resolve(allowedRoot);
+
+	const assertContained = async (targetPath: string): Promise<string> => {
+		const resolvedTarget = path.resolve(targetPath);
+		const relative = path.relative(resolvedRoot, resolvedTarget);
+		if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
+			throw new Error(`publishNode: codegen path "${targetPath}" escapes configured codePath "${resolvedRoot}".`);
+		}
+		// Reject symlinks along existing segments inside allowedRoot.
+		let current = resolvedRoot;
+		const rootStat = await fs.lstat(current).catch((error: NodeJS.ErrnoException) => {
+			if (error.code === 'ENOENT') return null;
+			throw error;
+		});
+		if (rootStat?.isSymbolicLink()) {
+			throw new Error(`publishNode: symbolic links are not supported in codegen directories: ${current}`);
+		}
+		if (relative) {
+			for (const segment of relative.split(path.sep)) {
+				current = path.join(current, segment);
+				const stat = await fs.lstat(current).catch((error: NodeJS.ErrnoException) => {
+					if (error.code === 'ENOENT') return null;
+					throw error;
+				});
+				if (stat?.isSymbolicLink()) {
+					throw new Error(`publishNode: symbolic links are not supported in codegen directories: ${current}`);
+				}
+			}
+		}
+		return resolvedTarget;
+	};
+
+	return {
+		join: (...parts) => baseFs.join(...parts),
+		async mkdir(dirPath: string): Promise<void> {
+			const safe = await assertContained(dirPath);
+			await baseFs.mkdir(safe);
+		},
+		async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
+			const safe = await assertContained(filePath);
+			await baseFs.writeFileRaw(safe, data);
+		},
+		async readdir(dirPath: string): Promise<string[]> {
+			const safe = await assertContained(dirPath);
+			return baseFs.readdir!(safe);
+		},
+		async readFileRaw(filePath: string): Promise<Uint8Array> {
+			const safe = await assertContained(filePath);
+			return baseFs.readFileRaw(safe);
+		},
+		async deleteFile(filePath: string): Promise<void> {
+			const safe = await assertContained(filePath);
+			await baseFs.deleteFile!(safe);
+		},
+	};
+}
+
 /**
  * Publish a FairyGUI project through the standard Node host adapter.
  *
@@ -339,6 +420,23 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 		throw new Error('publishNode: Sharp is required for a complete publish. Install sharp or provide an encoder.');
 	}
 
+	const codegenOverrides =
+		typeof publishOptions.codeGeneration === 'object' && publishOptions.codeGeneration !== null
+			? publishOptions.codeGeneration
+			: undefined;
+	let codeGenerationFs: PublishFileSystem | undefined;
+	if (codegenOverrides?.codePath && codegenOverrides.codePath.trim()) {
+		const rawCodePath = codegenOverrides.codePath.trim();
+		const projectBase = assetsPath ? resolveProjectBasePath(assetsPath) : '';
+		const resolvedCodeRoot = path.isAbsolute(rawCodePath)
+			? path.resolve(rawCodePath)
+			: projectBase
+				? path.resolve(projectBase, rawCodePath)
+				: path.resolve(rawCodePath);
+		codeGenerationFs = await createContainedNodeCodegenFileSystem(fileSystem, resolvedCodeRoot);
+	}
+
+	let codegenResult: PublishCodeGenerationResult | undefined;
 	const result: PublishNodeResult = { files: [] };
 	const run = async (output: string | undefined): Promise<void> => {
 		await document.transform(
@@ -356,6 +454,10 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 					},
 				},
 				fs: fileSystem,
+				...(codeGenerationFs ? { codeGenerationFs } : {}),
+				onCodeGenerationResult(res) {
+					codegenResult = res;
+				},
 				plugins,
 			}),
 		);
@@ -374,6 +476,22 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 				};
 			}),
 		);
+		if (
+			codegenResult &&
+			(codegenOverrides !== undefined ||
+				codegenResult.files.length > 0 ||
+				codegenResult.deletedFiles.length > 0 ||
+				codegenResult.emitterId !== undefined)
+		) {
+			result.codeFiles = codegenResult.files.map((entry) => ({
+				path: path.resolve(entry.path),
+				size: entry.size,
+			}));
+			result.deletedCodeFiles = codegenResult.deletedFiles.map((entry) => path.resolve(entry));
+			if (codegenResult.emitterId !== undefined) {
+				result.codeEmitterId = codegenResult.emitterId;
+			}
+		}
 	};
 	if (publishOptions.output) {
 		await publishToStagedOutput(publishOptions.output, run);

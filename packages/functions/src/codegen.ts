@@ -2,8 +2,10 @@ import { type ProjectType, resolveComponentExtensionRegistry, type Document } fr
 import { BUILTIN_CODEGEN_EMITTERS, type CodegenEmitter, validateCodegenEmitter } from './codegen-emitters.js';
 import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from './plugins/types.js';
 import { generatePackageCode } from './codegen-output.js';
+import type { PublishFileSystem } from './publish/contracts.js';
 import {
 	type PublishCodeGenerationOptions,
+	type PublishCodeGenerationResult,
 	resolveCodeGenerationSettings,
 	resolvePackageCodegenPlan,
 } from './codegen-settings.js';
@@ -27,6 +29,8 @@ export {
 } from './codegen-model.js';
 export {
 	type PublishCodeGenerationOptions,
+	type PublishCodeGenerationOverrides,
+	type PublishCodeGenerationResult,
 	type ResolvedPackageCodegenPlan,
 	resolveCodeGenerationSettings,
 	resolvePackageCodegenPlan,
@@ -73,19 +77,46 @@ function collectEmitterCandidates(
 	return candidates;
 }
 
-export async function publishCodeGeneration(doc: Document, options: PublishCodeGenerationOptions): Promise<void> {
+export async function publishCodeGeneration(
+	doc: Document,
+	options: PublishCodeGenerationOptions,
+): Promise<PublishCodeGenerationResult> {
 	const logger = doc.getLogger();
-	const settings = resolveCodeGenerationSettings(doc);
-	if (!settings.allowGenCode) return;
+	const settings = resolveCodeGenerationSettings(doc, options.overrides);
+	if (!settings.allowGenCode) {
+		return { packages: [], files: [], deletedFiles: [] };
+	}
+
+	const writtenFiles = new Map<string, number>();
+	const deletedFiles = new Set<string>();
+	const emittedPackages: string[] = [];
+	const emitterIds = new Set<string>();
 
 	const plugins = options.plugins ?? [];
 	if (plugins.length > 0) {
+		const trackedPluginFs: PublishFileSystem = {
+			...options.fs,
+			async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
+				await options.fs.writeFileRaw(filePath, data);
+				writtenFiles.set(filePath, data.byteLength);
+				deletedFiles.delete(filePath);
+			},
+			...(options.fs.deleteFile
+				? {
+						async deleteFile(filePath: string): Promise<void> {
+							await options.fs.deleteFile!(filePath);
+							writtenFiles.delete(filePath);
+							deletedFiles.add(filePath);
+						},
+					}
+				: {}),
+		};
 		let handled = false;
 		for (const plugin of plugins) {
 			const genCode = plugin.plugin.genCode;
 			if (!genCode) continue;
 			try {
-				await genCode(doc, settings, options);
+				await genCode(doc, settings, { ...options, fs: trackedPluginFs });
 				handled = true;
 				logger.info(`publish: Generated code using plugin "${plugin.name}"`);
 			} catch (error) {
@@ -95,7 +126,15 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 			}
 		}
 		if (handled) {
-			return;
+			return {
+				packages: options.packages
+					.filter((pkg) => options.overrides?.forcePackageGenCode || pkg.getGenCode())
+					.map((pkg) => pkg.getName()),
+				files: [...writtenFiles.entries()]
+					.sort(([a], [b]) => a.localeCompare(b))
+					.map(([filePath, size]) => ({ path: filePath, size })),
+				deletedFiles: [...deletedFiles].sort((a, b) => a.localeCompare(b)),
+			};
 		}
 	}
 
@@ -113,7 +152,7 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 	const candidates = collectEmitterCandidates(options, plugins, logger);
 
 	for (const pkg of options.packages) {
-		if (!pkg.getGenCode()) continue;
+		if (!options.overrides?.forcePackageGenCode && !pkg.getGenCode()) continue;
 
 		const basePlan = resolvePackageCodegenPlan(pkg, settings, options, customProperties);
 		if (!basePlan) {
@@ -151,7 +190,7 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 					: basePlan;
 
 			try {
-				await generatePackageCode(
+				const pkgResult = await generatePackageCode(
 					doc,
 					pkg,
 					plan,
@@ -160,6 +199,16 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 					projectType,
 					componentExtensions,
 				);
+				for (const deleted of pkgResult.deletedFiles) {
+					deletedFiles.add(deleted);
+					writtenFiles.delete(deleted);
+				}
+				for (const file of pkgResult.files) {
+					writtenFiles.set(file.path, file.size);
+					deletedFiles.delete(file.path);
+				}
+				emittedPackages.push(pkg.getName());
+				emitterIds.add(candidate.emitter.id);
 				emitted = true;
 				logger.info(
 					candidate.plugin
@@ -184,4 +233,14 @@ export async function publishCodeGeneration(doc: Document, options: PublishCodeG
 			);
 		}
 	}
+
+	const emitterId = emitterIds.size === 1 ? [...emitterIds][0] : undefined;
+	return {
+		...(emitterId !== undefined ? { emitterId } : {}),
+		packages: emittedPackages,
+		files: [...writtenFiles.entries()]
+			.sort(([a], [b]) => a.localeCompare(b))
+			.map(([filePath, size]) => ({ path: filePath, size })),
+		deletedFiles: [...deletedFiles].sort((a, b) => a.localeCompare(b)),
+	};
 }

@@ -15,19 +15,11 @@ interface CodegenCommandOptions {
 	json?: boolean;
 }
 
-function createTrackedNodeCodegenFs(): {
-	fs: PublishFileSystem;
-	written: Array<{ path: string; size: number }>;
-	deleted: string[];
-} {
-	const written = new Map<string, number>();
-	const deleted = new Set<string>();
-	const adapter: PublishFileSystem = {
+function createNodeCodegenFs(): PublishFileSystem {
+	return {
 		async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
 			await fs.mkdir(path.dirname(filePath), { recursive: true });
 			await fs.writeFile(filePath, data);
-			written.set(filePath, data.byteLength);
-			deleted.delete(filePath);
 		},
 		async mkdir(dirPath: string): Promise<void> {
 			await fs.mkdir(dirPath, { recursive: true });
@@ -52,18 +44,6 @@ function createTrackedNodeCodegenFs(): {
 		},
 		async deleteFile(filePath: string): Promise<void> {
 			await fs.unlink(filePath);
-			deleted.add(filePath);
-		},
-	};
-	return {
-		fs: adapter,
-		get written() {
-			return [...written.entries()]
-				.sort(([a], [b]) => a.localeCompare(b))
-				.map(([filePath, size]) => ({ path: filePath, size }));
-		},
-		get deleted() {
-			return [...deleted].sort();
 		},
 	};
 }
@@ -111,28 +91,28 @@ export function registerCodegenCommand(program: Command): void {
 				}
 			}
 
-			if (options.output !== undefined) {
-				const resolvedOut = path.resolve(options.output);
-				for (const pkg of selectedPackages) {
-					pkg.setCodePath(resolvedOut);
-					if (options.packages && options.packages.length > 0) {
-						pkg.setGenCode(true);
-					}
-				}
-			}
+			const overrides =
+				options.output !== undefined
+					? {
+							codePath: path.resolve(options.output),
+							ignorePackageCodePath: true,
+							...(options.packages && options.packages.length > 0 ? { forcePackageGenCode: true } : {}),
+						}
+					: undefined;
 
-			const tracked = createTrackedNodeCodegenFs();
-			await publishCodeGeneration(doc, {
+			const codegenResult = await publishCodeGeneration(doc, {
 				basePath: path.join(projectRootDir, 'assets'),
-				fs: tracked.fs,
+				fs: createNodeCodegenFs(),
 				packages: selectedPackages,
+				...(options.projectType !== undefined ? { projectType: options.projectType } : {}),
+				...(overrides ? { overrides } : {}),
 			});
 
 			const report: CodegenReport = {
 				projectPath: fairyPath,
-				packages: selectedPackages.filter((pkg) => pkg.getGenCode()).map((pkg) => pkg.getName()),
-				files: tracked.written,
-				deletedFiles: tracked.deleted,
+				packages: codegenResult.packages,
+				files: codegenResult.files,
+				deletedFiles: codegenResult.deletedFiles,
 			};
 
 			if (options.json) {
