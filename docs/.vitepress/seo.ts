@@ -7,6 +7,8 @@ type SitemapItem = Parameters<NonNullable<NonNullable<UserConfig['sitemap']>['tr
 export const DEFAULT_SITE_URL = 'https://fairygui.dev';
 export const SITE_NAME = 'OpenFairyGUI';
 export const REPOSITORY_URL = 'https://github.com/OpenFairyGUI/OpenFairyGUI';
+export const MAKER_URL = 'https://maker.fairygui.dev/';
+export const MAKER_REPOSITORY_URL = 'https://github.com/OpenFairyGUI/FairyGUI-Maker';
 export const EDITOR_URL = 'https://editor.fairygui.dev/';
 export const OFFICIAL_FAIRYGUI_URL = 'https://fairygui.com/';
 
@@ -45,10 +47,11 @@ export const SEO_PAGES: Record<string, PageSeoMetadata> = {
 			'FairyGUI CLI',
 			'FairyGUI SDK',
 			'FairyGUI 自动化',
+			'FairyGUI Maker',
 			'FairyGUI 在线编辑器',
 		],
 		llmsLabel: '首页',
-		llmsSummary: '项目定位、核心能力、快速入口与 FairyGUI Editor Online 介绍。',
+		llmsSummary: '项目定位、核心能力、快速入口与 FairyGUI Maker / FairyGUI Editor Online 推荐项目介绍。',
 	},
 	'en/index.md': {
 		locale: 'en-US',
@@ -63,10 +66,11 @@ export const SEO_PAGES: Record<string, PageSeoMetadata> = {
 			'FairyGUI CLI',
 			'FairyGUI TypeScript SDK',
 			'FairyGUI automation',
+			'FairyGUI Maker',
 			'FairyGUI online editor',
 		],
 		llmsLabel: 'Home',
-		llmsSummary: 'Overview of OpenFairyGUI capabilities, entrypoints, and FairyGUI Editor Online.',
+		llmsSummary: 'Overview of OpenFairyGUI capabilities, entrypoints, FairyGUI Maker, and FairyGUI Editor Online.',
 	},
 	'README.md': {
 		locale: 'zh-CN',
@@ -660,7 +664,7 @@ function buildJsonLd(
 					description: meta.description,
 					license: 'https://opensource.org/licenses/MIT',
 					codeRepository: REPOSITORY_URL,
-					sameAs: [REPOSITORY_URL, EDITOR_URL],
+					sameAs: [REPOSITORY_URL, MAKER_URL, EDITOR_URL],
 					offers: {
 						'@type': 'Offer',
 						price: '0',
@@ -860,6 +864,7 @@ export function generateLlmsTxt(siteUrl: string, base = '/'): string {
 		'',
 		`Official documentation site: ${absoluteUrl(effectiveOrigin, '/')}`,
 		`English home: ${absoluteUrl(effectiveOrigin, '/en/')}`,
+		`AI-native local studio & visual preview toolkit powered by OpenFairyGUI: ${MAKER_URL} (${MAKER_REPOSITORY_URL})`,
 		`Browser editor powered by OpenFairyGUI: ${EDITOR_URL}`,
 		`Source repository: ${REPOSITORY_URL}`,
 		`Relationship notice: OpenFairyGUI is an unofficial open-source project and is not affiliated with FairyGUI official products (${OFFICIAL_FAIRYGUI_URL}).`,

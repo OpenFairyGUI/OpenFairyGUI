@@ -50,7 +50,13 @@ See the [setup guide](./docs/en/guide/getting-started.md#install-and-check-versi
 
 MCP provides Backend session editing. Publishing saved projects and limited recovery of trusted local artifacts run through CLI / Node workflows. See [Packages and Tools](./docs/en/guide/packages.md) for SDK entrypoints and host boundaries, and the [runnable examples](./docs/en/guide/examples.md) for publishing and recovery scope.
 
-## Recommended Project
+## Recommended Projects
+
+### FairyGUI Maker
+
+[FairyGUI Maker](https://maker.fairygui.dev/en/) is an AI-native local studio and Agent toolkit built on OpenFairyGUI. It adds a zero-CLI Desktop Studio, live canvas preview, `.psd` / Figma Design Hand-off, AI UI asset generation, a local Streamable HTTP MCP server, and native runtime verification with visual baseline regressions for workflows that need a visual feedback loop beyond headless editing.
+
+[Website & Live Demo](https://maker.fairygui.dev/en/) · [GitHub repository](https://github.com/OpenFairyGUI/FairyGUI-Maker)
 
 ### FairyGUI Editor Online
 

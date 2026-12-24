@@ -5,6 +5,7 @@ OpenFairyGUI provides FairyGUI project capabilities for agents, scripts, and edi
 | Goal | Entrypoint |
 |---|---|
 | Let an agent query, preview, and edit projects | MCP and installed documentation; start with installation below |
+| Use an AI studio with live visual preview and design hand-off | [FairyGUI Maker](https://maker.fairygui.dev/en/) ([GitHub](https://github.com/OpenFairyGUI/FairyGUI-Maker)): desktop studio and preview workspace built on OpenFairyGUI |
 | Inspect or publish from a terminal or CI | [CLI](#terminal-workflows) |
 | Add project capabilities to your own tools | [TypeScript SDKs](#typescript-sdks) and [Packages and Tools](./packages.md) |
 

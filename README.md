@@ -52,6 +52,12 @@ MCP 提供 Backend 会话编辑能力；发布已保存工程与可信本地产�
 
 ## 推荐项目
 
+### FairyGUI Maker
+
+[FairyGUI Maker](https://maker.fairygui.dev/) 是基于 OpenFairyGUI 构建的 AI 原生本地工作台与 Agent 工具集，提供零终端门槛桌面端 Studio、实时画布预览、`.psd` / Figma 设计稿 Hand-off、AI UI 素材生成、本地 Streamable HTTP MCP 以及原生运行时发布验收与视觉基线回归，用于补齐纯无头编辑缺少视觉反馈闭环的场景。
+
+[官网与在线示例](https://maker.fairygui.dev/) · [GitHub 仓库](https://github.com/OpenFairyGUI/FairyGUI-Maker)
+
 ### FairyGUI Editor Online
 
 [FairyGUI Editor Online](https://editor.fairygui.dev/) 是基于 OpenFairyGUI 构建的浏览器端 FairyGUI 工程编辑器，支持从本地文件夹或 ZIP 导入工程，并在浏览器中编辑、保存、发布与预览。
