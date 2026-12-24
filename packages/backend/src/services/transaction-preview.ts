@@ -78,6 +78,10 @@ function equal(left: unknown, right: unknown, depth = 0): boolean {
 	);
 }
 
+export function areUamProjectsEqual(left: UamProject, right: UamProject): boolean {
+	return equal(left, right);
+}
+
 export class PreviewBudgetError extends Error {}
 
 /** No host filesystem, cache, event or session mutation is involved in the projection. */
@@ -85,6 +89,7 @@ export async function previewTransactionImpact(
 	session: BackendSessionState,
 	project: UamProject,
 	fileSystemAvailable: boolean,
+	options?: { noopPolicy?: 'error' | 'ignore' },
 ): Promise<BackendTransactionPreview> {
 	const impact: BackendTransactionPreview['impact'] = { entities: [], files: [] };
 	const before = entities(session.project),
@@ -156,14 +161,19 @@ export async function previewTransactionImpact(
 		impact.files.push(change);
 	}
 	impact.files.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : a.kind.localeCompare(b.kind)));
+	const isIgnoredNoop =
+		options?.noopPolicy === 'ignore' &&
+		impact.entities.length === 0 &&
+		impact.files.length === 0 &&
+		areUamProjectsEqual(session.project, project);
 	const preview: BackendTransactionPreview = {
 		sessionId: session.sessionId,
 		baseRevision: session.revision,
-		projectedRevision: session.revision + 1,
+		projectedRevision: isIgnoredNoop ? session.revision : session.revision + 1,
 		mode: 'execute-and-discard',
 		impact,
 		persistence: {
-			requiredAfterApply: true,
+			requiredAfterApply: isIgnoredNoop ? session.dirty : true,
 			fileSystemAvailable,
 			uamFidelity: session.uamFidelity,
 			writeVerified: false,

@@ -451,17 +451,6 @@ export class ReadService {
 					record[key],
 				]),
 			) as Record<string, unknown>;
-			if (resource.kind === 'font') {
-				const metadata = resource.metadata;
-				properties.font = {
-					textureId: typeof metadata?.textureId === 'string' ? metadata.textureId : '',
-					renderMode: typeof metadata?.renderMode === 'string' ? metadata.renderMode : '',
-					samplePointSize:
-						typeof metadata?.samplePointSize === 'number' && Number.isFinite(metadata.samplePointSize)
-							? metadata.samplePointSize
-							: 0,
-				};
-			}
 			return {
 				ok: true,
 				entity: {

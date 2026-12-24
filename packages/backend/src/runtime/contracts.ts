@@ -14,6 +14,10 @@ import type {
 	UamResourceSelector,
 	UamImageResource,
 	UamMovieClipResource,
+	UamFontResource,
+	UamFontResourceProperties,
+	UamSkeletonResource,
+	UamSkeletonResourceProperties,
 	UamGenericAssetResource,
 	UamComponentResource,
 	UamProject,
@@ -21,6 +25,7 @@ import type {
 	UamPackageSettings,
 	UamPackageSelector,
 	UamResource,
+	UamTransactionNoopPolicy,
 	UamTransactionOperation,
 } from '@openfairygui/core/uam';
 import type { ApplyUamTransactionAppError } from '@openfairygui/functions/uam';
@@ -102,6 +107,8 @@ export type BackendSessionResourceModel =
 	| UamComponentResource
 	| Omit<UamImageResource, 'sourceBytes'>
 	| Omit<UamMovieClipResource, 'sourceBytes'>
+	| Omit<UamFontResource, 'sourceBytes'>
+	| Omit<UamSkeletonResource, 'sourceBytes'>
 	| Omit<UamGenericAssetResource, 'sourceBytes'>;
 export interface BackendSessionPackageModel extends Omit<UamPackage, 'resources'> {
 	resources: BackendSessionResourceModel[];
@@ -175,25 +182,20 @@ export const BACKEND_RESOURCE_QUERY_FIELDS = [
 	'dimensions',
 	'image',
 	'movieClip',
+	'font',
+	'skeleton',
 ] as const;
 type ResourceQueryFields<T> = Pick<T, Extract<keyof T, (typeof BACKEND_RESOURCE_QUERY_FIELDS)[number]>>;
-type GenericAssetQueryFields = Omit<ResourceQueryFields<UamGenericAssetResource>, 'kind'>;
-export interface BackendFontResourceProperties {
-	textureId: string;
-	renderMode: string;
-	samplePointSize: number;
-}
-export interface BackendFontResourceSnapshot extends GenericAssetQueryFields {
-	kind: 'font';
-	font: BackendFontResourceProperties;
-}
-export interface BackendOtherAssetResourceSnapshot extends GenericAssetQueryFields {
-	kind: Exclude<UamGenericAssetResource['kind'], 'font'>;
-}
+export type BackendFontResourceProperties = UamFontResourceProperties;
+export type BackendFontResourceSnapshot = ResourceQueryFields<UamFontResource>;
+export type BackendSkeletonResourceProperties = UamSkeletonResourceProperties;
+export type BackendSkeletonResourceSnapshot = ResourceQueryFields<UamSkeletonResource>;
+export type BackendOtherAssetResourceSnapshot = ResourceQueryFields<UamGenericAssetResource>;
 export type BackendResourceSnapshot =
 	| ResourceQueryFields<UamImageResource>
 	| ResourceQueryFields<UamMovieClipResource>
 	| BackendFontResourceSnapshot
+	| BackendSkeletonResourceSnapshot
 	| BackendOtherAssetResourceSnapshot
 	| ResourceQueryFields<UamComponentResource>;
 export type BackendComponentSnapshot = Pick<UamComponentModel, 'size' | 'properties' | 'customData' | 'relations'>;
@@ -817,6 +819,11 @@ export interface ApplySessionTransactionInput {
 	sessionId: string;
 	expectedRevision: number;
 	operations: UamTransactionOperation[];
+	/**
+	 * Controls how no-op / unchanged operations are handled (`'error'` by default).
+	 * Under `'ignore'`, an all-noop batch succeeds without incrementing `revision` or marking a clean session `dirty`.
+	 */
+	noopPolicy?: UamTransactionNoopPolicy;
 }
 
 export interface BackendTransactionPreview {
@@ -832,7 +839,7 @@ export interface BackendTransactionPreview {
 		files: Array<{ path: string; kind: 'file' | 'directory'; change: 'added' | 'removed' | 'updated' }>;
 	};
 	persistence: {
-		requiredAfterApply: true;
+		requiredAfterApply: boolean;
 		nextAction: 'saveSession' | 'materializeSession' | 'host-action';
 		fileSystemAvailable: boolean;
 		uamFidelity: BackendSessionSnapshot['uamFidelity'];
@@ -971,6 +978,90 @@ export interface CheckpointDisabledError {
 	sessionId: string;
 }
 
+export interface GetBackendSessionDirtySummaryInput {
+	sessionId: string;
+}
+
+export interface BackendSessionDirtyPackageChange {
+	packageId: string;
+	packageName: string;
+	change: 'added' | 'removed' | 'updated';
+}
+
+export interface BackendSessionDirtyResourceChange {
+	packageId: string;
+	resourceId: string;
+	resourceName: string;
+	kind: UamResource['kind'];
+	change: 'added' | 'removed' | 'updated';
+}
+
+export interface BackendSessionDirtySummary {
+	sessionId: string;
+	revision: number;
+	lastSavedRevision: number;
+	dirty: boolean;
+	projectSettingsChanged: boolean;
+	branchesChanged: boolean;
+	changedPackages: BackendSessionDirtyPackageChange[];
+	changedResources: BackendSessionDirtyResourceChange[];
+}
+
+export interface ListBackendResourceDigestsInput {
+	sessionId: string;
+	expectedRevision?: number;
+	packageId?: string;
+	/** Whether to compute cached SHA-256 hex digests in addition to byteLength. Default: true. */
+	includeSha256?: boolean;
+}
+
+export interface BackendResourceDigestEntry {
+	packageId: string;
+	resourceId: string;
+	name: string;
+	kind: Exclude<UamResource['kind'], 'component'>;
+	fileName?: string;
+	byteLength: number | null;
+	sha256?: string | null;
+}
+
+export interface BackendResourceDigestsSnapshot {
+	sessionId: string;
+	revision: number;
+	resources: BackendResourceDigestEntry[];
+}
+
+export interface ReadResourceBytesBatchInput {
+	sessionId: string;
+	expectedRevision: number;
+	selectors: readonly UamResourceSelector[];
+	/** Optional shared total byte budget for this batch. */
+	maxTotalBytes?: number;
+}
+
+export interface BackendResourceBytesBatchItem {
+	selector: UamResourceSelector;
+	byteLength: number;
+	sourceBytes: Uint8Array;
+}
+
+export interface BackendResourceBytesBatchSnapshot {
+	sessionId: string;
+	revision: number;
+	totalBytes: number;
+	items: BackendResourceBytesBatchItem[];
+}
+
+export interface BackendMethodCallEvent {
+	method: BackendMethodName;
+	phase: 'before' | 'after';
+	sessionId?: string;
+	revision?: number;
+	ok?: boolean;
+	errorCode?: string;
+	durationMs?: number;
+}
+
 export interface BackendRuntimeOptions {
 	fileSystem?: BackendFileSystem;
 	host?: BackendHostAdapter;
@@ -989,6 +1080,11 @@ export interface BackendRuntimeOptions {
 	 * Listener exceptions are isolated so host callbacks never disrupt locking or commits.
 	 */
 	onSessionEvent?: (event: BackendSessionEvent) => void;
+	/**
+	 * Optional in-process observer notified before and after every formal `BackendRuntime` method call,
+	 * eliminating the need to wrap `BackendRuntime` in a `Proxy`. Listener exceptions are isolated.
+	 */
+	onMethodCall?: (event: BackendMethodCallEvent) => void;
 	/**
 	 * Maximum in-memory checkpoints retained per session (oldest evicted on overflow).
 	 * Defaults to `16`; set to `0` to disable in-session checkpoints.

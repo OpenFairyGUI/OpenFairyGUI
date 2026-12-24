@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Document } from '@openfairygui/core';
 import type { UamAssetResource } from '@openfairygui/core/uam';
@@ -11,7 +12,9 @@ import type { BackendResponseMeta } from './contracts.js';
 import { normalizeComparablePath } from './path-policy.js';
 import {
 	captureBackendSessionForPublish,
+	inspectBackendResourceLocation,
 	type BackendFailure,
+	type BackendResult,
 	type BackendRuntime,
 	type BackendSessionSnapshot,
 	type BackendSuccess,
@@ -19,6 +22,7 @@ import {
 	type MaterializeValidationFailedError,
 	type SessionDirtyError,
 	type SessionNotFoundError,
+	type SessionReadError,
 	type SessionStaleWriteError,
 	type UamFidelityUnsupportedError,
 } from './runtime.js';
@@ -125,7 +129,7 @@ function resolveAssetFileName(resource: UamAssetResource): string {
 	if (resource.kind === 'font') {
 		return resource.fileName || (/\.fnt$/i.test(resource.name) ? resource.name : `${resource.name}.fnt`);
 	}
-	return resource.file ?? resource.fileName ?? resource.name;
+	return resource.file ?? ('fileName' in resource ? resource.fileName : undefined) ?? resource.name;
 }
 
 function createSessionSourceBytesResolver(
@@ -196,6 +200,69 @@ function createPublishFailure(
 		error,
 		...(session !== undefined ? { session } : {}),
 	};
+}
+
+export interface ResolveBackendResourceDiskPathInput {
+	sessionId: string;
+	packageId: string;
+	resourceId?: string;
+}
+
+export interface ResolvedBackendResourceDiskPath {
+	sessionId: string;
+	revision: number;
+	canonicalProjectPath: string;
+	isFileBacked: boolean;
+	packageDir: string;
+	filePath: string | null;
+	existsOnDisk: boolean;
+}
+
+/**
+ * Resolve the canonical on-disk directory or primary resource file path for an open session
+ * using Backend's exact branch, package, folder, and file-name rules.
+ */
+export async function resolveBackendResourceDiskPath(
+	runtime: BackendRuntime,
+	input: ResolveBackendResourceDiskPathInput,
+): Promise<BackendResult<ResolvedBackendResourceDiskPath, SessionNotFoundError | SessionReadError>> {
+	const startedAt = Date.now();
+	const inspected = inspectBackendResourceLocation(runtime, input);
+	if (!inspected.ok) return inspected;
+	const loc = inspected.data;
+	const assetsRootName = loc.branch ? `assets_${loc.branch}` : 'assets';
+	const packageDir = loc.isFileBacked
+		? path.join(loc.canonicalProjectPath, assetsRootName, loc.packageName)
+		: `${loc.canonicalProjectPath}/${assetsRootName}/${loc.packageName}`;
+	let filePath: string | null = null;
+	if (loc.resourceId !== undefined && loc.fileName) {
+		const relSegments = (loc.resourcePath ?? '/').replace(/\\/g, '/').split('/').filter(Boolean);
+		filePath = loc.isFileBacked
+			? path.join(packageDir, ...relSegments, loc.fileName)
+			: [packageDir, ...relSegments, loc.fileName].join('/');
+	}
+	let existsOnDisk = false;
+	if (loc.isFileBacked) {
+		const probeTarget = filePath ?? packageDir;
+		existsOnDisk = await fs.stat(probeTarget).then(
+			() => true,
+			() => false,
+		);
+	}
+	return success(
+		'read',
+		startedAt,
+		{
+			sessionId: loc.sessionId,
+			revision: loc.revision,
+			canonicalProjectPath: loc.canonicalProjectPath,
+			isFileBacked: loc.isFileBacked,
+			packageDir,
+			filePath,
+			existsOnDisk,
+		},
+		{ sessionId: loc.sessionId, revision: loc.revision },
+	);
 }
 
 /**
@@ -299,6 +366,9 @@ export async function publishBackendSession(
 				canonicalProjectPath: snapshot.canonicalProjectPath,
 				...(publishOptions.output !== undefined ? { output: path.resolve(publishOptions.output) } : {}),
 				files: published.files,
+				...(published.codeFiles !== undefined ? { codeFiles: published.codeFiles } : {}),
+				...(published.deletedCodeFiles !== undefined ? { deletedCodeFiles: published.deletedCodeFiles } : {}),
+				...(published.codeEmitterId !== undefined ? { codeEmitterId: published.codeEmitterId } : {}),
 			},
 			{ sessionId: snapshot.sessionId, revision: snapshot.revision },
 		);

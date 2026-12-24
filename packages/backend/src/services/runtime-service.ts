@@ -20,25 +20,33 @@ import type {
 	AdvisoryLockConflictError,
 	BackendCapabilityUnavailableError,
 	BackendFailure,
+	BackendResourceBytesBatchSnapshot,
+	BackendResourceDigestsSnapshot,
 	BackendResult,
 	BackendSessionCheckpointSnapshot,
+	BackendSessionDirtySummary,
 	BackendSessionLock,
 	BackendSessionSnapshot,
 	CheckpointDisabledError,
 	CheckpointNotFoundError,
 	CreateBackendSessionCheckpointInput,
 	DiscardBackendSessionCheckpointInput,
+	GetBackendSessionDirtySummaryInput,
 	InProcessLockConflictError,
+	ListBackendResourceDigestsInput,
 	ListBackendSessionCheckpointsInput,
 	MaterializeValidationFailedError,
 	OpenProjectSessionInput,
 	ProjectOpenFailedError,
 	ProjectRootNotAllowedError,
+	ReadResourceBytesBatchInput,
 	RestoreBackendSessionCheckpointInput,
 	RevertBackendSessionInput,
 	SessionIdConflictError,
 	SessionLimitExceededError,
 	SessionNotFoundError,
+	SessionReadError,
+	SessionStaleReadError,
 	SessionCloseFailedError,
 	SessionStaleWriteError,
 	UamFidelityUnsupportedError,
@@ -47,11 +55,19 @@ import {
 	type BackendContext,
 	type BackendSessionCheckpointRecord,
 	type BackendSessionState,
+	cloneUamProjectSharingBytes,
 	createMeta,
 	emitSessionEvent,
 	failure,
 	success,
 } from './context.js';
+import {
+	computeSessionDirtySummary,
+	inspectSessionResourceLocation,
+	type InspectedSessionResourceLocation,
+	listSessionResourceDigests,
+	readSessionResourceBytesBatch,
+} from './host-queries.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import {
@@ -127,36 +143,6 @@ function createProjectReaderFileSystem(
 
 function extractFairyFileName(fairyPath: string): string {
 	return fairyPath.replace(/\\/g, '/').split('/').at(-1) || 'Project.fairy';
-}
-
-/** Clone UAM model metadata while sharing immutable primary `sourceBytes` Uint8Array buffers by reference. */
-function cloneUamProjectSharingBytes(project: UamProject): UamProject {
-	return {
-		projectId: project.projectId,
-		projectType: project.projectType,
-		version: project.version,
-		branches: [...project.branches],
-		settings: structuredClone(project.settings),
-		packages: project.packages.map((pkg) => ({
-			id: pkg.id,
-			name: pkg.name,
-			compressPNG: pkg.compressPNG,
-			jpegQuality: pkg.jpegQuality,
-			publish: pkg.publish ? structuredClone(pkg.publish) : null,
-			branchNames: [...pkg.branchNames],
-			folders: structuredClone(pkg.folders),
-			resources: pkg.resources.map((resource) => {
-				if (resource.kind === 'component') return structuredClone(resource);
-				const { sourceBytes, ...rest } = resource;
-				const cloned = structuredClone(rest);
-				return sourceBytes instanceof Uint8Array
-					? ({ ...cloned, sourceBytes } as typeof resource)
-					: sourceBytes === null
-						? ({ ...cloned, sourceBytes: null } as typeof resource)
-						: (cloned as typeof resource);
-			}),
-		})),
-	};
 }
 
 function toCheckpointSnapshot(
@@ -357,6 +343,7 @@ export class RuntimeService {
 				sessionLock,
 				fileSystem,
 				project,
+				cleanBaselineProject: cloneUamProjectSharingBytes(project),
 				readDiagnostics: read.diagnostics,
 				readComplete: read.complete,
 				uamFidelity: fidelity.uamFidelity,
@@ -445,6 +432,7 @@ export class RuntimeService {
 			sessionLock: null,
 			fileSystem: storage?.fileSystem,
 			project,
+			cleanBaselineProject: cloneUamProjectSharingBytes(project),
 			readDiagnostics: [],
 			readComplete: true,
 			uamFidelity: 'full',
@@ -560,6 +548,7 @@ export class RuntimeService {
 					fairyFileName: extractFairyFileName(session.fairyPath),
 				});
 				session.project = project;
+				session.cleanBaselineProject = cloneUamProjectSharingBytes(project);
 				session.readDiagnostics = read.diagnostics;
 				session.readComplete = read.complete;
 				session.uamFidelity = fidelity.uamFidelity;
@@ -958,5 +947,61 @@ export class RuntimeService {
 				meta,
 			);
 		});
+	}
+
+	public getSessionDirtySummary(
+		input: GetBackendSessionDirtySummaryInput,
+	): BackendResult<BackendSessionDirtySummary, SessionNotFoundError> {
+		const startedAt = Date.now();
+		const session = this.context.sessions.peek(input.sessionId);
+		if (!session || session.closed) {
+			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
+		}
+		return success('read', startedAt, computeSessionDirtySummary(session), {
+			sessionId: session.sessionId,
+			revision: session.revision,
+		});
+	}
+
+	public async listResourceDigests(
+		input: ListBackendResourceDigestsInput,
+	): Promise<
+		BackendResult<BackendResourceDigestsSnapshot, SessionNotFoundError | SessionReadError | SessionStaleReadError>
+	> {
+		const startedAt = Date.now();
+		const session = this.context.sessions.get(input.sessionId);
+		if (!session || session.closed) {
+			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
+		}
+		return listSessionResourceDigests(session, input, startedAt);
+	}
+
+	public readResourceBytesBatch(
+		input: ReadResourceBytesBatchInput,
+	): BackendResult<
+		BackendResourceBytesBatchSnapshot,
+		SessionNotFoundError | SessionReadError | SessionStaleReadError
+	> {
+		const startedAt = Date.now();
+		const session = this.context.sessions.get(input.sessionId);
+		if (!session || session.closed) {
+			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
+		}
+		const maxSingle = this.context.capabilities.read.resourceBytes.maxBytes;
+		const defaultMaxTotal = Math.max(maxSingle * 8, 16 * 1024 * 1024);
+		return readSessionResourceBytesBatch(session, input, defaultMaxTotal, maxSingle, startedAt);
+	}
+
+	public inspectResourceLocation(input: {
+		sessionId: string;
+		packageId: string;
+		resourceId?: string;
+	}): BackendResult<InspectedSessionResourceLocation, SessionNotFoundError | SessionReadError> {
+		const startedAt = Date.now();
+		const session = this.context.sessions.peek(input.sessionId);
+		if (!session || session.closed) {
+			return failure('read', startedAt, createSessionNotFoundError(input.sessionId));
+		}
+		return inspectSessionResourceLocation(session, input, startedAt);
 	}
 }

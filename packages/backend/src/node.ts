@@ -11,23 +11,29 @@ import {
 import { resolveFairyPath } from './path-policy.js';
 import {
 	BackendRuntime,
+	createBackendHostController,
 	createBackendSessionCheckpoint,
 	discardBackendSessionCheckpoint,
 	disposeBackendRuntime,
+	getBackendSessionDirtySummary,
+	listBackendResourceDigests,
 	listBackendSessionCheckpoints,
 	listBackendSessions,
 	ProjectWriteTransactionError,
+	readBackendResourceBytesBatch,
 	restoreBackendSessionCheckpoint,
 	revertBackendSession,
 	type BackendFileStat,
 	type BackendFileSystem,
 	type BackendHostAdapter,
+	type BackendHostController,
 	type BackendRuntimeOptions,
 	type ProjectWriteTransactionResult,
 } from './runtime.js';
 import {
 	materializeSessionDocument,
 	publishBackendSession,
+	resolveBackendResourceDiskPath,
 	type MaterializedSessionDocument,
 	type MaterializeSessionDocumentInput,
 	type MaterializeSessionDocumentResult,
@@ -35,6 +41,8 @@ import {
 	type PublishBackendSessionOptions,
 	type PublishBackendSessionResponse,
 	type PublishBackendSessionResult,
+	type ResolveBackendResourceDiskPathInput,
+	type ResolvedBackendResourceDiskPath,
 	type SessionDocumentCaptureFailure,
 } from './node-session-publish.js';
 
@@ -394,12 +402,40 @@ export function createNodeBackendRuntime(options: CreateNodeBackendRuntimeOption
 	});
 }
 
+export interface NodeBackendHostController extends BackendHostController {
+	materializeSessionDocument(input: MaterializeSessionDocumentInput): Promise<MaterializeSessionDocumentResult>;
+	publishBackendSession(options: PublishBackendSessionOptions): Promise<PublishBackendSessionResponse>;
+	resolveResourceDiskPath(
+		input: ResolveBackendResourceDiskPathInput,
+	): ReturnType<typeof resolveBackendResourceDiskPath>;
+}
+
+/** Create a unified Node host controller combining browser-safe and Node-only session helpers. */
+export function createNodeBackendHostController(runtime: BackendRuntime): NodeBackendHostController {
+	const base = createBackendHostController(runtime);
+	return {
+		...base,
+		materializeSessionDocument: (input) => materializeSessionDocument(runtime, input),
+		publishBackendSession: (options) => publishBackendSession(runtime, options),
+		resolveResourceDiskPath: (input) => resolveBackendResourceDiskPath(runtime, input),
+	};
+}
+
 export type {
 	BackendFileStat,
 	BackendFileSystem,
 	BackendHostAdapter,
+	BackendHostController,
+	BackendMethodCallEvent,
+	BackendResourceBytesBatchItem,
+	BackendResourceBytesBatchSnapshot,
+	BackendResourceDigestEntry,
+	BackendResourceDigestsSnapshot,
 	BackendRuntimeOptions,
 	BackendSessionCheckpointSnapshot,
+	BackendSessionDirtyPackageChange,
+	BackendSessionDirtyResourceChange,
+	BackendSessionDirtySummary,
 	BackendSessionEvent,
 	BackendSessionEventKind,
 	BackendSessionLock,
@@ -407,7 +443,10 @@ export type {
 	CheckpointNotFoundError,
 	CreateBackendSessionCheckpointInput,
 	DiscardBackendSessionCheckpointInput,
+	GetBackendSessionDirtySummaryInput,
+	ListBackendResourceDigestsInput,
 	ListBackendSessionCheckpointsInput,
+	ReadResourceBytesBatchInput,
 	RestoreBackendSessionCheckpointInput,
 	RevertBackendSessionInput,
 	SessionDirtyError,
@@ -422,17 +461,24 @@ export type {
 	PublishBackendSessionOptions,
 	PublishBackendSessionResponse,
 	PublishBackendSessionResult,
+	ResolveBackendResourceDiskPathInput,
+	ResolvedBackendResourceDiskPath,
 	SessionDocumentCaptureFailure,
 };
 export {
 	BackendRuntime,
+	createBackendHostController,
 	createBackendSessionCheckpoint,
 	discardBackendSessionCheckpoint,
 	disposeBackendRuntime,
+	getBackendSessionDirtySummary,
+	listBackendResourceDigests,
 	listBackendSessionCheckpoints,
 	listBackendSessions,
 	materializeSessionDocument,
 	publishBackendSession,
+	readBackendResourceBytesBatch,
+	resolveBackendResourceDiskPath,
 	restoreBackendSessionCheckpoint,
 	revertBackendSession,
 };

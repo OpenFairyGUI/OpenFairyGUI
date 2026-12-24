@@ -47,6 +47,8 @@ export interface BackendSessionState {
 	sessionLock: BackendSessionLock | null;
 	fileSystem?: BackendFileSystem;
 	project: import('@openfairygui/core/uam').UamProject;
+	/** Clean baseline snapshot captured on open, save, or revert (sharing immutable sourceBytes refs). */
+	cleanBaselineProject: import('@openfairygui/core/uam').UamProject;
 	readDiagnostics: import('@openfairygui/core').ProjectDiagnostic[];
 	readComplete: boolean;
 	uamFidelity: 'full' | 'unsupported';
@@ -77,6 +79,38 @@ export interface BackendContext {
 	sessions: SessionRegistry;
 	onSessionEvent?: (event: BackendSessionEvent) => void;
 	maxSessionCheckpoints: number;
+}
+
+/** Clone UAM model metadata while sharing immutable primary `sourceBytes` Uint8Array buffers by reference. */
+export function cloneUamProjectSharingBytes(
+	project: import('@openfairygui/core/uam').UamProject,
+): import('@openfairygui/core/uam').UamProject {
+	return {
+		projectId: project.projectId,
+		projectType: project.projectType,
+		version: project.version,
+		branches: [...project.branches],
+		settings: structuredClone(project.settings),
+		packages: project.packages.map((pkg) => ({
+			id: pkg.id,
+			name: pkg.name,
+			compressPNG: pkg.compressPNG,
+			jpegQuality: pkg.jpegQuality,
+			publish: pkg.publish ? structuredClone(pkg.publish) : null,
+			branchNames: [...pkg.branchNames],
+			folders: structuredClone(pkg.folders),
+			resources: pkg.resources.map((resource) => {
+				if (resource.kind === 'component') return structuredClone(resource);
+				const { sourceBytes, ...rest } = resource;
+				const cloned = structuredClone(rest);
+				return sourceBytes instanceof Uint8Array
+					? ({ ...cloned, sourceBytes } as typeof resource)
+					: sourceBytes === null
+						? ({ ...cloned, sourceBytes: null } as typeof resource)
+						: (cloned as typeof resource);
+			}),
+		})),
+	};
 }
 
 /** Notify an in-process host observer with a detached snapshot while isolating callback errors. */

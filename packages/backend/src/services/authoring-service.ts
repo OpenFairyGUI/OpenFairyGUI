@@ -19,7 +19,7 @@ import type {
 import { type BackendContext, type BackendSessionState, emitSessionEvent, failure, success } from './context.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
-import { PreviewBudgetError, previewTransactionImpact } from './transaction-preview.js';
+import { areUamProjectsEqual, PreviewBudgetError, previewTransactionImpact } from './transaction-preview.js';
 
 function sourceFileKey(source: ProjectSourceFile): string {
 	return [source.branch, source.packageName, source.path, source.fileName].join('\0');
@@ -129,6 +129,7 @@ export class AuthoringService {
 				...(this.context.componentExtensions !== undefined
 					? { componentExtensions: this.context.componentExtensions }
 					: {}),
+				...(queuedInput.noopPolicy !== undefined ? { noopPolicy: queuedInput.noopPolicy } : {}),
 			});
 			if (this.context.sessions.get(queuedInput.sessionId) !== session || session.closed) {
 				return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
@@ -140,7 +141,12 @@ export class AuthoringService {
 				});
 			}
 			try {
-				const preview = await previewTransactionImpact(session, result.project, Boolean(session.fileSystem));
+				const preview = await previewTransactionImpact(
+					session,
+					result.project,
+					Boolean(session.fileSystem),
+					queuedInput.noopPolicy !== undefined ? { noopPolicy: queuedInput.noopPolicy } : undefined,
+				);
 				if (this.context.sessions.get(queuedInput.sessionId) !== session || session.closed) {
 					return failure('authoring', startedAt, createSessionNotFoundError(queuedInput.sessionId));
 				}
@@ -210,6 +216,7 @@ export class AuthoringService {
 			...(this.context.componentExtensions !== undefined
 				? { componentExtensions: this.context.componentExtensions }
 				: {}),
+			...(input.noopPolicy !== undefined ? { noopPolicy: input.noopPolicy } : {}),
 		});
 		if (this.context.sessions.get(input.sessionId) !== session || session.closed) {
 			return failure('authoring', startedAt, createSessionNotFoundError(input.sessionId));
@@ -220,6 +227,13 @@ export class AuthoringService {
 				sessionId: session.sessionId,
 				revision: session.revision,
 				diagnostics,
+			});
+		}
+
+		if (input.noopPolicy === 'ignore' && areUamProjectsEqual(session.project, result.project)) {
+			return success('authoring', startedAt, toSessionSnapshot(session), {
+				sessionId: session.sessionId,
+				revision: session.revision,
 			});
 		}
 

@@ -18,7 +18,14 @@ import type {
 	SessionStaleWriteError,
 	UamFidelityUnsupportedError,
 } from '../runtime/contracts.js';
-import { type BackendContext, type BackendSessionState, emitSessionEvent, failure, success } from './context.js';
+import {
+	type BackendContext,
+	type BackendSessionState,
+	cloneUamProjectSharingBytes,
+	emitSessionEvent,
+	failure,
+	success,
+} from './context.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import { writeSessionProject } from './session-project-writer.js';
@@ -135,6 +142,7 @@ export class PersistenceService {
 		session.lastSavedRevision = session.revision;
 		session.dirty = false;
 		session.saveEpoch += 1;
+		session.cleanBaselineProject = cloneUamProjectSharingBytes(session.project);
 	}
 
 	private async saveSessionExclusive(
