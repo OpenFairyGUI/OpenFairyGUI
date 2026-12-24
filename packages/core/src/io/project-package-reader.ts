@@ -15,8 +15,9 @@ import {
 } from '../utils/xml-utils.js';
 import { PROJECT_XML_PROTOCOL, readXmlAttr } from './project-xml-protocol.js';
 import type { FileSystem } from './file-system.js';
+import type { ProjectReadOptions } from './project-io-contracts.js';
 import type { ReaderContext } from './reader-context.js';
-import { readProjectDirectory, readProjectSubdirectory } from './project-reader-discovery.js';
+import { checkProjectReadAbort, readProjectDirectory, readProjectSubdirectory } from './project-reader-discovery.js';
 import { resolveSafePackageRelativePath } from './project-resource-hydration.js';
 
 type XmlNode = Record<string, unknown>;
@@ -131,7 +132,9 @@ export async function readPackageDescription(
 	pkgXmlPath: string,
 	branchName = '',
 	validateSyntax = false,
+	readOptions?: ProjectReadOptions,
 ): Promise<{ pkg: Package; packageDir: string; resources: ReturnType<Package['listResources']> } | null> {
+	checkProjectReadAbort(readOptions);
 	const content = await fs.readFile(pkgXmlPath);
 	if (validateSyntax) assertWellFormedXml(content);
 	const xml = parseXML(content);
@@ -277,7 +280,7 @@ export async function readPackageDescription(
 			: ensureArray(resources?.folder)
 					.map((entry) => getXmlNode<ResourceXmlAttrs>(entry))
 					.filter((entry): entry is ResourceXmlAttrs => !!entry);
-	await readPackageFolders(fs, ctx, pkg, packageDir, branchName, folderEntries, validateSyntax);
+	await readPackageFolders(fs, ctx, pkg, packageDir, branchName, folderEntries, validateSyntax, readOptions);
 	if (!resources) return { pkg, packageDir, resources: [] };
 
 	const createdResources: Array<ReturnType<Package['listResources']>[number]> = [];
@@ -322,6 +325,7 @@ async function readPackageFolders(
 	branch: string,
 	metadataEntries: ResourceXmlAttrs[],
 	collectDiagnostics: boolean,
+	readOptions?: ProjectReadOptions,
 ): Promise<void> {
 	const metadata = new Map(
 		metadataEntries.map((attrs) => {
@@ -332,18 +336,22 @@ async function readPackageFolders(
 	);
 	const folders = pkg.listResourceFolders();
 	const visit = async (directory: string, parentPath: string, entries?: string[]): Promise<void> => {
+		checkProjectReadAbort(readOptions);
 		const names =
 			entries ??
 			(await readProjectDirectory(fs, directory, {
 				diagnostics: collectDiagnostics ? ctx.diagnostics : undefined,
+				readOptions,
 			})) ??
 			[];
 		for (const name of [...names].sort((left, right) => left.localeCompare(right))) {
+			checkProjectReadAbort(readOptions);
 			const childDirectory = fs.join(directory, name);
 			const childEntries = await readProjectSubdirectory(
 				fs,
 				childDirectory,
 				collectDiagnostics ? ctx.diagnostics : undefined,
+				readOptions,
 			);
 			if (childEntries === null) continue;
 			const path = normalizeResourceFolderPath(`${parentPath}/${name}`);

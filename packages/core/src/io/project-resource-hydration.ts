@@ -1,16 +1,21 @@
 import type { Document } from '../document.js';
 import type { Package } from '../properties/package.js';
+import { deriveFontMetadataFromFnt, isBinaryFnt } from '../utils/fnt-parser.js';
 import { probeRasterImageDimensions } from '../utils/image-info.js';
 import { applyDerivedMovieClipModel, deriveMovieClipModelFromJta } from '../utils/jta-parser.js';
 import type { FileSystem } from './file-system.js';
+import type { ProjectReadOptions } from './project-io-contracts.js';
+import { checkProjectReadAbort, rethrowIfProjectReadAborted } from './project-reader-discovery.js';
 import type { ReaderContext } from './reader-context.js';
 
 export async function hydratePackageImageSizes(
 	fs: FileSystem,
 	resources: Array<ReturnType<Package['listResources']>[number]>,
 	packageDir: string,
+	readOptions?: ProjectReadOptions,
 ): Promise<void> {
 	for (const resource of resources) {
+		checkProjectReadAbort(readOptions);
 		if (resource.propertyType !== 'ImageResource') continue;
 		const image = resource as ReturnType<Document['createImageResource']>;
 		if ((image.getWidth?.() ?? 0) > 0 && (image.getHeight?.() ?? 0) > 0) continue;
@@ -21,12 +26,14 @@ export async function hydratePackageImageSizes(
 		if (!sourcePath) continue;
 		const filePath = fs.join(packageDir, sourcePath.replace(/^\/+/, ''));
 		if (!(await fs.exists(filePath))) continue;
+		checkProjectReadAbort(readOptions);
 		try {
 			const size = probeRasterImageDimensions(await fs.readFileRaw(filePath));
 			if (!size) continue;
 			if ((image.getWidth?.() ?? 0) === 0) image.setWidth?.(size.width);
 			if ((image.getHeight?.() ?? 0) === 0) image.setHeight?.(size.height);
-		} catch {
+		} catch (error) {
+			rethrowIfProjectReadAborted(error, readOptions);
 			// Ignore unreadable image files and keep XML-provided values only.
 		}
 	}
@@ -38,9 +45,11 @@ export async function hydratePackageResourceBytes(
 	resources: Array<ReturnType<Package['listResources']>[number]>,
 	packageDir: string,
 	packageId: string,
+	readOptions?: ProjectReadOptions,
 ): Promise<void> {
 	const doc = ctx.document;
 	for (const resource of resources) {
+		checkProjectReadAbort(readOptions);
 		const fileName = _primaryResourceFileName(resource);
 		if (!fileName) continue;
 		const resourcePath = (resource as { getPath?(): string }).getPath?.() ?? '/';
@@ -59,6 +68,7 @@ export async function hydratePackageResourceBytes(
 			});
 			continue;
 		}
+		checkProjectReadAbort(readOptions);
 		try {
 			const data = new Uint8Array(await fs.readFileRaw(filePath));
 			const buffer = doc.createBuffer().setURI(sourcePath).setData(data);
@@ -68,6 +78,30 @@ export async function hydratePackageResourceBytes(
 				if (size) {
 					const image = resource as ReturnType<Document['createImageResource']>;
 					image.setWidth(size.width).setHeight(size.height);
+				}
+			} else if (resource.propertyType === 'FontResource' && !/\.(?:ttf|ttc|otf)$/i.test(fileName)) {
+				try {
+					const derived = deriveFontMetadataFromFnt(data);
+					const font = resource as ReturnType<Document['createFontResource']>;
+					font.setTtf(derived.ttf)
+						.setTint(derived.tint)
+						.setAutoScale(derived.autoScale)
+						.setHasChannel(derived.hasChannel)
+						.setFontSize(derived.fontSize)
+						.setXAdvance(derived.xAdvance)
+						.setLineHeight(derived.lineHeight);
+				} catch (error) {
+					if (isBinaryFnt(data)) {
+						ctx.addDiagnostic({
+							severity: 'error',
+							code: 'corrupt_source',
+							path: `packages.${packageId}.resources.${resource.getId()}`,
+							message: `Bitmap font source is invalid: ${error instanceof Error ? error.message : String(error)}`,
+							packageId,
+							resourceId: resource.getId(),
+							sourcePath: filePath,
+						});
+					}
 				}
 			} else if (resource.propertyType === 'MovieClipResource') {
 				try {
@@ -90,6 +124,7 @@ export async function hydratePackageResourceBytes(
 				}
 			}
 		} catch (error) {
+			rethrowIfProjectReadAborted(error, readOptions);
 			// Keep resource metadata available when its primary source cannot be read.
 			ctx.addDiagnostic({
 				severity: 'error',

@@ -10,7 +10,11 @@ import type { FileSystem } from './file-system.js';
 import { readComponentXml } from './component-xml-reader.js';
 import type { ProjectDiagnostic } from '../validation.js';
 import type { ProjectReadOptions, ProjectReadResult } from './project-io-contracts.js';
-import { readProjectDirectory } from './project-reader-discovery.js';
+import {
+	checkProjectReadAbort,
+	readProjectDirectory,
+	rethrowIfProjectReadAborted,
+} from './project-reader-discovery.js';
 import { linkPackageBranchItems, readPackageDescription } from './project-package-reader.js';
 import { hydratePackageImageSizes, hydratePackageResourceBytes } from './project-resource-hydration.js';
 import { validateComponentXmlValues } from './project-component-xml-validation.js';
@@ -79,6 +83,7 @@ export class ProjectReader {
 	}
 
 	async readDetailed(projectPath: string, options: ProjectReadOptions = {}): Promise<ProjectReadResult> {
+		checkProjectReadAbort(options);
 		const diagnostics: ProjectDiagnostic[] = [];
 		try {
 			const document = await this._read(projectPath, options, diagnostics);
@@ -98,6 +103,7 @@ export class ProjectReader {
 				),
 			};
 		} catch (error) {
+			rethrowIfProjectReadAborted(error, options);
 			diagnostics.push({
 				severity: 'error',
 				code: 'invalid_project_xml',
@@ -114,6 +120,7 @@ export class ProjectReader {
 		options: ProjectReadOptions,
 		diagnostics?: ProjectDiagnostic[],
 	): Promise<Document> {
+		checkProjectReadAbort(options);
 		const fs = this._fs;
 		const doc = new Document();
 		const basePath = getProjectBasePath(fs, projectPath);
@@ -122,6 +129,7 @@ export class ProjectReader {
 
 		// 1. Parse .fairy file
 		const fairyContent = await fs.readFile(projectPath);
+		checkProjectReadAbort(options);
 		if (diagnostics) assertWellFormedXml(fairyContent);
 		const fairyXML = parseXML(fairyContent);
 		const projDesc = getXmlNode<FairyProjectDescriptionNode>(fairyXML.projectDescription);
@@ -141,19 +149,22 @@ export class ProjectReader {
 		}
 
 		// 2. Read settings
-		await this._readSettings(ctx);
+		await this._readSettings(ctx, options);
 
 		// 3. Scan packages
 		const assetsPath = fs.join(basePath, 'assets');
-		const packageDirs = (await readProjectDirectory(fs, assetsPath, { diagnostics, optional: true })) ?? [];
+		const packageDirs =
+			(await readProjectDirectory(fs, assetsPath, { diagnostics, optional: true, readOptions: options })) ?? [];
 
 		for (const dirName of packageDirs) {
+			checkProjectReadAbort(options);
 			const pkgXmlPath = fs.join(assetsPath, dirName, 'package.xml');
 			if (!(await fs.exists(pkgXmlPath))) continue;
 
 			try {
 				await this._readPackage(ctx, dirName, pkgXmlPath, '', options, diagnostics !== undefined);
 			} catch (error) {
+				rethrowIfProjectReadAborted(error, options);
 				if (!diagnostics) throw error;
 				ctx.addDiagnostic({
 					severity: 'error',
@@ -173,12 +184,14 @@ export class ProjectReader {
 
 		// 4. Parse component XMLs (second pass, after all resources registered)
 		for (const [resource, compPath] of ctx.componentPaths) {
+			checkProjectReadAbort(options);
 			if (resource.propertyType !== 'Component') continue;
 			const comp = resource as Component;
 			if (!compPath) continue;
 
 			try {
 				const compContent = await fs.readFile(compPath);
+				checkProjectReadAbort(options);
 				if (diagnostics) {
 					assertWellFormedXml(compContent);
 					const componentNode = getXmlNode<XmlNode>(parseXML(compContent).component);
@@ -188,10 +201,17 @@ export class ProjectReader {
 				}
 				readComponentXml(ctx, comp, compContent);
 			} catch (err) {
+				rethrowIfProjectReadAborted(err, options);
 				ctx.logger.warn(`Failed to parse component: ${compPath} — ${err}`);
+				let exists = false;
+				try {
+					exists = await fs.exists(compPath);
+				} catch (existsErr) {
+					rethrowIfProjectReadAborted(existsErr, options);
+				}
 				ctx.addDiagnostic({
 					severity: 'error',
-					code: (await fs.exists(compPath)) ? 'invalid_component_xml' : 'missing_source',
+					code: exists ? 'invalid_component_xml' : 'missing_source',
 					path: `components.${comp.getId()}`,
 					message: `Failed to read component "${comp.getName()}": ${err instanceof Error ? err.message : String(err)}`,
 					resourceId: comp.getId(),
@@ -208,10 +228,12 @@ export class ProjectReader {
 		options: ProjectReadOptions,
 		collectDiagnostics = false,
 	): Promise<string[]> {
+		checkProjectReadAbort(options);
 		const fs = this._fs;
 		const dirNames =
 			(await readProjectDirectory(fs, ctx.basePath, {
 				diagnostics: collectDiagnostics ? ctx.diagnostics : undefined,
+				readOptions: options,
 			})) ?? [];
 
 		const branchNames = dirNames
@@ -220,18 +242,22 @@ export class ProjectReader {
 			.sort((a, b) => a.localeCompare(b));
 
 		for (const branchName of branchNames) {
+			checkProjectReadAbort(options);
 			const branchAssetsPath = fs.join(ctx.basePath, `assets_${branchName}`);
 			const packageDirs =
 				(await readProjectDirectory(fs, branchAssetsPath, {
 					diagnostics: collectDiagnostics ? ctx.diagnostics : undefined,
+					readOptions: options,
 				})) ?? [];
 
 			for (const dirName of packageDirs) {
+				checkProjectReadAbort(options);
 				const pkgXmlPath = fs.join(branchAssetsPath, dirName, 'package_branch.xml');
 				if (!(await fs.exists(pkgXmlPath))) continue;
 				try {
 					await this._readPackage(ctx, dirName, pkgXmlPath, branchName, options, collectDiagnostics);
 				} catch (error) {
+					rethrowIfProjectReadAborted(error, options);
 					if (!collectDiagnostics) throw error;
 					ctx.addDiagnostic({
 						severity: 'error',
@@ -247,7 +273,7 @@ export class ProjectReader {
 		return branchNames;
 	}
 
-	private async _readSettings(ctx: ReaderContext): Promise<void> {
+	private async _readSettings(ctx: ReaderContext, options: ProjectReadOptions): Promise<void> {
 		const fs = this._fs;
 		const settingsPath = fs.join(ctx.basePath, 'settings');
 
@@ -260,13 +286,16 @@ export class ProjectReader {
 		];
 
 		for (const { name, key } of settingFiles) {
+			checkProjectReadAbort(options);
 			const filePath = fs.join(settingsPath, name);
 			try {
 				if (await fs.exists(filePath)) {
 					const content = await fs.readFile(filePath);
+					checkProjectReadAbort(options);
 					assignSetting(ctx.settings, key, withoutDerivedSettingKeys(key, JSON.parse(content)));
 				}
 			} catch (error) {
+				rethrowIfProjectReadAborted(error, options);
 				ctx.addDiagnostic({
 					severity: 'error',
 					code: 'invalid_settings_json',
@@ -288,12 +317,20 @@ export class ProjectReader {
 		options: ProjectReadOptions = {},
 		validateSyntax = false,
 	): Promise<void> {
-		const parsed = await readPackageDescription(this._fs, ctx, dirName, pkgXmlPath, branchName, validateSyntax);
+		const parsed = await readPackageDescription(
+			this._fs,
+			ctx,
+			dirName,
+			pkgXmlPath,
+			branchName,
+			validateSyntax,
+			options,
+		);
 		if (!parsed) return;
 		const { pkg, packageDir, resources } = parsed;
-		await hydratePackageImageSizes(this._fs, resources, packageDir);
+		await hydratePackageImageSizes(this._fs, resources, packageDir, options);
 		if (options.hydrateResourceBytes) {
-			await hydratePackageResourceBytes(this._fs, ctx, resources, packageDir, pkg.getId());
+			await hydratePackageResourceBytes(this._fs, ctx, resources, packageDir, pkg.getId(), options);
 		}
 	}
 
