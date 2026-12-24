@@ -1,6 +1,8 @@
 import {
 	createProjectValidationReport,
+	lintUamProject,
 	resolveComponentExtensionRegistry,
+	type LintUamProjectOptions,
 	type ProjectDiagnostic,
 	type ProjectValidationReport,
 	type UamComponentExtensionRegistryInput,
@@ -20,6 +22,10 @@ export interface ValidateProjectOptions {
 	validateSources?: boolean;
 	/** Optional host-injected custom component extension registry. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+	/** Include optional FairyGUI UI craft warning diagnostics (`lintUamProject`). */
+	includeCraftWarnings?: boolean;
+	/** Optional rule filter when `includeCraftWarnings` is true. */
+	craftLintOptions?: LintUamProjectOptions;
 }
 
 /** Validate one authoritative UAM snapshot without mutating it. */
@@ -54,6 +60,9 @@ export function validateProject(project: UamProject, options: ValidateProjectOpt
 		const source = validateUamSourceBytes(project);
 		diagnostics.push(...source.diagnostics);
 		complete = complete && source.complete;
+	}
+	if (options.includeCraftWarnings) {
+		diagnostics.push(...lintUamProject(project, options.craftLintOptions));
 	}
 	return createProjectValidationReport(diagnostics, complete);
 }

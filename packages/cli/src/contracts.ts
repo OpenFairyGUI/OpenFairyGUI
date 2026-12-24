@@ -1,4 +1,9 @@
-import type { ProjectValidationReport } from '@openfairygui/core';
+import type {
+	ProjectDiagnostic,
+	ProjectManifestPackageSummary,
+	ProjectManifestV1,
+	ProjectValidationReport,
+} from '@openfairygui/core';
 import type { InspectReport } from '@openfairygui/functions';
 import type { PublishNodeResult } from '@openfairygui/functions/node';
 import type { BackendRuntime } from '@openfairygui/backend';
@@ -73,6 +78,25 @@ export interface CodegenReport {
 	deletedFiles: string[];
 }
 
+export interface ManifestReport {
+	outputPath: string | null;
+	written: boolean;
+	dryRun: boolean;
+	fairyPath: string;
+	fileCount: number;
+	totalBytes: number;
+	hashed: boolean;
+	packages: ProjectManifestPackageSummary[];
+	validation: {
+		ran: boolean;
+		status: 'valid' | 'invalid' | 'incomplete';
+		errorCount: number;
+		warningCount: number;
+		diagnostics: ProjectDiagnostic[];
+	};
+	manifest?: ProjectManifestV1;
+}
+
 export interface CliCommandResults {
 	tx: never;
 	'tx preflight': TransactionReport;
@@ -81,6 +105,7 @@ export interface CliCommandResults {
 	docs: never;
 	inspect: InspectReport;
 	validate: ProjectValidationReport;
+	manifest: ManifestReport;
 	publish: PublishNodeResult;
 	restore: { projectPath: string; packages: { id: string; name: string }[]; warnings: string[] };
 	prune: PruneReport;
@@ -100,6 +125,7 @@ export interface CliError {
 	code:
 		| 'invalid_arguments'
 		| 'command_failed'
+		| 'manifest_failed'
 		| 'publish_failed'
 		| 'restore_failed'
 		| 'documentation_unavailable'

@@ -8,10 +8,13 @@ export function registerValidateCommand(program: Command): void {
 		.command('validate')
 		.description('Validate project structure, references, and source files')
 		.argument('<project-dir>', 'Project root directory or .fairy file')
+		.option('--craft', 'Include optional FairyGUI UI craft warnings')
 		.option('--json', 'Print the machine-readable validation report')
-		.action(async (projectDir: string, options: { json?: boolean }) => {
+		.action(async (projectDir: string, options: { craft?: boolean; json?: boolean }) => {
 			const fairyPath = await resolveFairyPath(projectDir);
-			const report = await validateProjectNode(fairyPath);
+			const report = await validateProjectNode(fairyPath, {
+				includeCraftWarnings: Boolean(options.craft),
+			});
 			if (options.json) {
 				printJson(
 					'validate',
