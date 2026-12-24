@@ -53,6 +53,11 @@ export const DEFAULT_INSTRUCTIONS = [
 	'Validate the edited session, save with its current revision, and close the session when finished.',
 ].join('\n');
 
+export type OpenFairyGuiMcpRegisteredToolName =
+	| OpenFairyGuiBackendToolName
+	| 'openfairygui_docs_read'
+	| 'openfairygui_host_publish';
+
 export interface CreateOpenFairyGuiMcpServerOptions {
 	/** Explicit host-owned publishing authority. Absent by default; host validates paths, permissions and plugin policy. */
 	publish?: (input: {
@@ -71,17 +76,79 @@ export interface CreateOpenFairyGuiMcpServerOptions {
 	instructions?: string;
 	/** Per-tool Host failures do not change the canonical Backend contracts. */
 	toolPolicies?: Partial<Record<OpenFairyGuiBackendToolName, OpenFairyGuiMcpToolPolicy>>;
+	/**
+	 * Optional list of top-level client-injected metadata keys (for example, `['toolSummary']`)
+	 * stripped from raw tool arguments immediately before strict schema validation and handler dispatch.
+	 */
+	stripClientMetadataKeys?: readonly string[];
+	/**
+	 * Optional narrow pre-validation input normalizer run on a shallow copy of raw tool arguments
+	 * immediately before strict input validation and before `toolPolicies.beforeCall`.
+	 */
+	beforeValidate?: (
+		toolName: OpenFairyGuiMcpRegisteredToolName,
+		input: Record<string, unknown>,
+	) => Record<string, unknown>;
 	/** Controls how `backendResult` is mirrored into `content[].text`. Defaults to `'json'`. */
 	textContentMode?: OpenFairyGuiMcpTextContentMode;
 	/** Maximum UTF-8 byte budget for the mirrored `content[].text` block in `'json'` mode. Defaults to 256 KiB. */
 	textContentMaxBytes?: number;
 }
 
+function createInputNormalizer(
+	toolName: OpenFairyGuiMcpRegisteredToolName,
+	stripKeys: ReadonlySet<string>,
+	beforeValidate?: CreateOpenFairyGuiMcpServerOptions['beforeValidate'],
+): ((raw: Record<string, unknown>) => Record<string, unknown>) | undefined {
+	if (stripKeys.size === 0 && !beforeValidate) return undefined;
+	return (raw: Record<string, unknown>): Record<string, unknown> => {
+		let next: Record<string, unknown> = raw;
+		if (stripKeys.size > 0) {
+			let stripped = false;
+			for (const key of stripKeys) {
+				if (Object.hasOwn(raw, key)) {
+					stripped = true;
+					break;
+				}
+			}
+			if (stripped) {
+				next = {};
+				for (const [key, value] of Object.entries(raw)) {
+					if (!stripKeys.has(key)) next[key] = value;
+				}
+			}
+		}
+		if (beforeValidate) {
+			const copy = next === raw ? { ...raw } : next;
+			const transformed = beforeValidate(toolName, copy);
+			if (transformed && typeof transformed === 'object' && !Array.isArray(transformed)) {
+				next = transformed;
+			}
+		}
+		return next;
+	};
+}
+
 export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServerOptions = {}): McpServer {
 	const textMirror = resolveTextMirrorOptions(options);
-	for (const name of Object.keys(options.toolPolicies ?? {})) {
-		if (!OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.some((definition) => definition.name === name)) {
+	const stripKeys = new Set<string>(options.stripClientMetadataKeys ?? []);
+	for (const [name, policy] of Object.entries(options.toolPolicies ?? {})) {
+		const definition = OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS.find((entry) => entry.name === name);
+		if (!definition) {
 			throw new RangeError(`Unknown OpenFairyGUI backend MCP tool policy: ${name}`);
+		}
+		if (policy?.requiredFields?.length) {
+			const contractProps =
+				(CONTRACT_SNAPSHOT.tools[definition.backendMethod]?.input.properties as
+					| Record<string, unknown>
+					| undefined) ?? {};
+			for (const field of policy.requiredFields) {
+				if (!Object.hasOwn(contractProps, field)) {
+					throw new RangeError(
+						`OpenFairyGUI backend MCP tool policy for "${name}" cannot require unknown field "${field}".`,
+					);
+				}
+			}
 		}
 	}
 	const ownedRuntime = options.runtime
@@ -121,6 +188,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 
 	for (const definition of OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS) {
 		const policy = options.toolPolicies?.[definition.name];
+		const normalizeInput = createInputNormalizer(definition.name, stripKeys, options.beforeValidate);
 		const metadata = {
 			name: definition.name,
 			title: definition.title,
@@ -145,6 +213,10 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 							value,
 							CONTRACT_SNAPSHOT.tools[definition.backendMethod].bytePaths,
 						),
+					{
+						...(policy?.requiredFields?.length ? { requiredFields: policy.requiredFields } : {}),
+						...(normalizeInput ? { normalizeInput } : {}),
+					},
 				),
 				outputSchema: compactToolSchema(
 					() => compactToolListOutputSchema(definition.backendMethod, policy?.failureSchema),
@@ -152,7 +224,8 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				),
 			},
 			async (args: Record<string, unknown>) => {
-				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {
+				const normalizedArgs = normalizeInput ? normalizeInput(args) : args;
+				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, normalizedArgs, policy, {
 					prevalidatedInput: true,
 					textContentMode: textMirror.mode,
 					textContentMaxBytes: textMirror.maxBytes,
@@ -178,17 +251,23 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 			},
 		);
 	}
+	const docsReadSchema = z.strictObject({ id: z.string().min(1).max(256).default('index') });
+	const normalizeDocsInput = createInputNormalizer('openfairygui_docs_read', stripKeys, options.beforeValidate);
 	server.registerTool(
 		'openfairygui_docs_read',
 		{
 			title: 'Read installed documentation',
 			description:
 				'Read index first, then an exact document ID from that index. Offline, read-only and bound to the installed version.',
-			inputSchema: z.strictObject({ id: z.string().min(1).max(256).default('index') }),
+			inputSchema: normalizeDocsInput
+				? compactToolSchema(() => docsReadSchema, 'input', undefined, { normalizeInput: normalizeDocsInput })
+				: docsReadSchema,
 			_meta: { 'openfairygui/contractDigest': CONTRACT_SNAPSHOT.digest },
 			annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 		},
-		async ({ id }) => {
+		async (rawArgs: Record<string, unknown>) => {
+			const normalized = normalizeDocsInput ? normalizeDocsInput(rawArgs) : rawArgs;
+			const id = typeof normalized.id === 'string' && normalized.id.length > 0 ? normalized.id : 'index';
 			try {
 				return {
 					content: [
@@ -213,17 +292,27 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 	registerOpenFairyGuiBackendResources(server, runtime);
 	if (options.publish) {
 		const hostPublish = options.publish;
+		const hostPublishSchema = z.strictObject({
+			projectPath: z.string().min(1).max(4096),
+			outputDirectory: z.string().min(1).max(4096),
+			packageNames: z.array(z.string().min(1).max(256)).max(1000).optional(),
+		});
+		const normalizePublishInput = createInputNormalizer(
+			'openfairygui_host_publish',
+			stripKeys,
+			options.beforeValidate,
+		);
 		server.registerTool(
 			'openfairygui_host_publish',
 			{
 				title: 'Publish project through host',
 				description:
 					'Publish saved project files through an explicitly enabled host. Host owns path authorization, output policy and plugin execution; unsaved session edits are not included.',
-				inputSchema: z.strictObject({
-					projectPath: z.string().min(1).max(4096),
-					outputDirectory: z.string().min(1).max(4096),
-					packageNames: z.array(z.string().min(1).max(256)).max(1000).optional(),
-				}),
+				inputSchema: normalizePublishInput
+					? compactToolSchema(() => hostPublishSchema, 'input', undefined, {
+							normalizeInput: normalizePublishInput,
+						})
+					: hostPublishSchema,
 				_meta: { 'openfairygui/contractDigest': CONTRACT_SNAPSHOT.digest },
 				annotations: {
 					readOnlyHint: false,
@@ -232,7 +321,12 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 					openWorldHint: false,
 				},
 			},
-			async (args) => {
+			async (rawArgs: Record<string, unknown>) => {
+				const args = (normalizePublishInput ? normalizePublishInput(rawArgs) : rawArgs) as {
+					projectPath: string;
+					outputDirectory: string;
+					packageNames?: string[];
+				};
 				try {
 					return await hostPublish({
 						projectPath: args.projectPath,

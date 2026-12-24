@@ -1,6 +1,7 @@
 export {
 	createOpenFairyGuiMcpServer,
 	type CreateOpenFairyGuiMcpServerOptions,
+	type OpenFairyGuiMcpRegisteredToolName,
 } from './server.js';
 export { connectOpenFairyGuiMcpStdio } from './stdio.js';
 export {
