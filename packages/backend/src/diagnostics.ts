@@ -190,6 +190,42 @@ export const BACKEND_DIAGNOSTIC_GUIDES = [
 		},
 	},
 	{ code: 'corrupt_source', owners: ['core.validation'], remediation: source },
+	{
+		code: 'craft_css_stretch_trap',
+		owners: ['core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Optional UI craft warning: binding both Left_Left + Right_Right (or Top_Top + Bottom_Bottom) to the same target shifts the node instead of stretching it in FairyGUI. Replace with Width, Height, Size, or *Ext_* relations if stretching is intended.',
+		},
+	},
+	{
+		code: 'craft_relation_cycle',
+		owners: ['core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Optional UI craft warning: a circular relation dependency chain was detected within the component. Break the cycle so layout propagation flows in a single direction.',
+		},
+	},
+	{
+		code: 'craft_button_scale_pivot_zero',
+		owners: ['core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Optional UI craft warning: a Button component with downEffect=2 (scale) has root pivot (0, 0). FairyGUI runtime/editor implicitly overrides pivot to (0.5, 0.5) on press, which can cause layout drift. Set pivot explicitly (e.g. 0.5, 0.5) if center scaling is intended.',
+		},
+	},
+	{
+		code: 'craft_scaled_node_pivot_zero',
+		owners: ['core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Optional UI craft heuristic warning: a display node animated by Scale/Rotation transitions or GearSize scale changes has pivot (0, 0) and will scale/rotate around its top-left corner. Verify whether top-left anchoring is intentional or set an explicit pivot.',
+		},
+	},
 	{ code: 'unsupported_operation', owners: ['core.transaction'], remediation: unsupported },
 	{ code: 'invalid_operation_payload', owners: ['core.transaction'], remediation: payload },
 	{ code: 'transaction_unsupported', owners: ['core.transaction'], remediation: unsupported },

@@ -393,6 +393,7 @@ function validateGearSelector(
 	path: string,
 	issues: UamTransactionSupportIssue[],
 	operationKind: UamTransactionOperation['kind'],
+	allowMissingControllerWhenGearExists = false,
 ): UamControllerModel | null {
 	if (!UAM_SUPPORTED_TRANSACTION_SCOPE.gearKinds.includes(selector.kind as never)) {
 		pushSupportIssue(
@@ -405,6 +406,12 @@ function validateGearSelector(
 	}
 	const controller = plannedControllerForOperation(project, operations, operationIndex, selector);
 	if (controller) return controller;
+	if (
+		allowMissingControllerWhenGearExists &&
+		projectedGearControllers(project, operations, operationIndex, selector).has(selector.controllerName)
+	) {
+		return null;
+	}
 	pushSupportIssue(
 		issues,
 		'invalid_gear_selector',
@@ -722,6 +729,7 @@ export function validateBehaviorOperation(
 				`${operationPath}.selector`,
 				issues,
 				operation.kind,
+				true,
 			);
 			validateExistingGear(
 				project,
@@ -805,6 +813,7 @@ export function validateBehaviorOperation(
 				`${operationPath}.selector`,
 				issues,
 				operation.kind,
+				true,
 			);
 			validateExistingGear(
 				project,

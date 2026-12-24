@@ -1,6 +1,11 @@
-import { applyDisplayNodePropsUpdate, applyImageResourcePropsUpdate } from './property-updates.js';
+import {
+	applyComponentPropertiesUpdate,
+	applyDisplayNodePropsUpdate,
+	applyImageResourcePropsUpdate,
+} from './property-updates.js';
 import { applyResourceReferenceRetarget } from './resource-references.js';
 import type { UamAssetResource, UamComponentResource, UamDisplayNode, UamPackage, UamProject } from './model.js';
+import { deriveFontMetadataFromFnt } from '../utils/fnt-parser.js';
 import { probeRasterImageDimensions, rasterImageFormatFromFileName } from '../utils/image-info.js';
 import { normalizeResourceFolderPath, resourceFolderName, resourceFolderParentPath } from '../utils/resource-folder.js';
 import { deriveMovieClipModelFromJta } from '../utils/jta-parser.js';
@@ -35,8 +40,42 @@ import {
 
 function clonePackageSnapshot(project: UamProject, pkg: UamPackage): UamPackage {
 	const cloned = normalizeUamProject({ ...project, packages: [pkg] }).packages[0]!;
-	for (const resource of cloned.resources) if (resource.kind !== 'component') canonicalizeMovieClipSnapshot(resource);
+	for (const resource of cloned.resources) {
+		if (resource.kind !== 'component') {
+			canonicalizeMovieClipSnapshot(resource);
+			canonicalizeFontSnapshot(resource);
+		}
+	}
 	return cloned;
+}
+
+function canonicalizeFontSnapshot(resource: UamAssetResource): UamAssetResource {
+	if (resource.kind !== 'font' || !(resource.sourceBytes instanceof Uint8Array)) return resource;
+	const fileName = assetPrimaryFileName(resource) || resource.name;
+	if (/\.(?:ttf|ttc|otf)$/i.test(fileName)) return resource;
+	const derived = deriveFontMetadataFromFnt(resource.sourceBytes);
+	const hasFntDirectives =
+		derived.ttf ||
+		derived.tint ||
+		derived.autoScale ||
+		derived.hasChannel ||
+		derived.fontSize > 0 ||
+		derived.xAdvance !== 0 ||
+		derived.lineHeight > 0;
+	if (!hasFntDirectives && resource.font.fontSize > 0) {
+		return resource;
+	}
+	resource.font = {
+		...resource.font,
+		ttf: derived.ttf,
+		tint: derived.tint,
+		autoScale: derived.autoScale,
+		hasChannel: derived.hasChannel,
+		fontSize: derived.fontSize,
+		xAdvance: derived.xAdvance,
+		lineHeight: derived.lineHeight,
+	};
+	return resource;
 }
 
 function canonicalizeMovieClipSnapshot(resource: UamAssetResource): UamAssetResource {
@@ -74,7 +113,7 @@ function cloneAssetSnapshot(project: UamProject, pkg: UamPackage, resource: UamA
 		packages: [{ ...pkg, resources: [resource] }],
 	}).packages[0]?.resources[0];
 	if (!cloned || cloned.kind === 'component') throw new Error('Expected a binary resource lifecycle payload.');
-	return canonicalizeMovieClipSnapshot(cloned);
+	return canonicalizeFontSnapshot(canonicalizeMovieClipSnapshot(cloned));
 }
 
 function requirePackageSpec(project: UamProject, packageId: string): UamPackage {
@@ -296,7 +335,11 @@ function resolveUniqueGearIndex(node: UamDisplayNode, selector: UamGearSelector)
 }
 
 function assetPrimaryFileName(resource: UamAssetResource): string {
-	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? '';
+	return (
+		('fileName' in resource ? resource.fileName : undefined) ??
+		('file' in resource ? resource.file : undefined) ??
+		''
+	);
 }
 
 function setAssetPrimaryFileName(resource: UamAssetResource, fileName: string): void {
@@ -546,14 +589,14 @@ export function applyUamNativeOperation(
 			const resource = found.resource;
 			let imageInfo: ReturnType<typeof probeRasterImageDimensions> = null;
 			if (resource.kind === 'image') {
-				const fileName = assetPrimaryFileName(resource);
-				const expectedFormat = rasterImageFormatFromFileName(fileName);
+				const targetFileName = operation.fileName ?? assetPrimaryFileName(resource);
+				const expectedFormat = rasterImageFormatFromFileName(targetFileName);
 				imageInfo = probeRasterImageDimensions(operation.sourceBytes);
 				if (!expectedFormat) {
 					throw new Error(`Image resource "${resource.name}" uses an unsupported source format.`);
 				}
 				if (!imageInfo || imageInfo.format !== expectedFormat) {
-					throw new Error(`Image replacement bytes do not match source file "${fileName}".`);
+					throw new Error(`Image replacement bytes do not match source file "${targetFileName}".`);
 				}
 			} else if (resource.kind === 'movieClip') {
 				deriveMovieClipModelFromJta(operation.sourceBytes);
@@ -561,12 +604,20 @@ export function applyUamNativeOperation(
 			if (resource.sourceBytes === undefined && !resource.sourcePath) {
 				throw new Error(`Resource "${resource.name}" has no hydrated primary source bytes.`);
 			}
-			resource.sourcePath = resource.sourcePath || defaultAssetSourcePath(resource);
+			if (resource.kind === 'image' && operation.fileName !== undefined) {
+				pinAssetSourcePath(resource);
+				setAssetPrimaryFileName(resource, operation.fileName);
+				resource.name = resourceNameFromFileName(operation.fileName);
+			} else {
+				resource.sourcePath = resource.sourcePath || defaultAssetSourcePath(resource);
+			}
 			resource.sourceBytes = new Uint8Array(operation.sourceBytes);
 			if (resource.kind === 'image' && imageInfo) {
 				resource.dimensions = { width: imageInfo.width, height: imageInfo.height };
 			} else if (resource.kind === 'movieClip') {
 				canonicalizeMovieClipSnapshot(resource);
+			} else if (resource.kind === 'font') {
+				canonicalizeFontSnapshot(resource);
 			}
 			return;
 		}
@@ -581,7 +632,10 @@ export function applyUamNativeOperation(
 				found.resource.component.size = { ...operation.props.size };
 			}
 			if (operation.props.properties !== undefined) {
-				found.resource.component.properties = structuredClone(operation.props.properties);
+				found.resource.component.properties = applyComponentPropertiesUpdate(
+					found.resource.component.properties,
+					operation.props.properties,
+				);
 			}
 			if (operation.props.customData !== undefined) {
 				found.resource.component.customData = operation.props.customData;
@@ -683,15 +737,28 @@ export function applyUamNativeOperation(
 					`Font resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
 				);
 			}
-			const metadata: Record<string, unknown> =
-				found.resource.metadata && typeof found.resource.metadata === 'object'
-					? { ...found.resource.metadata }
-					: {};
-			if (operation.props.textureId !== undefined) metadata.textureId = operation.props.textureId;
-			if (operation.props.renderMode !== undefined) metadata.renderMode = operation.props.renderMode;
+			if (operation.props.textureId !== undefined) found.resource.font.textureId = operation.props.textureId;
+			if (operation.props.renderMode !== undefined) found.resource.font.renderMode = operation.props.renderMode;
 			if (operation.props.samplePointSize !== undefined)
-				metadata.samplePointSize = operation.props.samplePointSize;
-			found.resource.metadata = metadata;
+				found.resource.font.samplePointSize = operation.props.samplePointSize;
+			return;
+		}
+		case 'setSkeletonResourceProps': {
+			const found = findResourceSpecWithPath(project, operation.selector);
+			if (!found || (found.resource.kind !== 'spine' && found.resource.kind !== 'dragonBones')) {
+				throw new Error(
+					`Skeleton resource "${operation.selector.resourceId}" was not found in package "${operation.selector.packageId}".`,
+				);
+			}
+			if (operation.props.dimensions !== undefined) {
+				found.resource.dimensions = { ...operation.props.dimensions };
+			}
+			if (operation.props.anchorX !== undefined) found.resource.skeleton.anchorX = operation.props.anchorX;
+			if (operation.props.anchorY !== undefined) found.resource.skeleton.anchorY = operation.props.anchorY;
+			if (operation.props.requireIds !== undefined)
+				found.resource.skeleton.requireIds = [...operation.props.requireIds];
+			if (operation.props.atlasNames !== undefined)
+				found.resource.skeleton.atlasNames = [...operation.props.atlasNames];
 			return;
 		}
 		case 'retargetResourceReferences': {
@@ -748,14 +815,6 @@ export function applyUamNativeOperation(
 		case 'removeController': {
 			const component = requireComponentSpec(project, operation.selector);
 			const index = resolveUniqueControllerIndex(component, operation.selector);
-			const controller = component.component.controllers[index]!;
-			for (const child of component.component.displayList) {
-				if (child.gears.some((gear) => gear.controllerName === controller.name)) {
-					throw new Error(
-						`Cannot remove controller "${controller.name}" while a child gear still references it.`,
-					);
-				}
-			}
 			component.component.controllers.splice(index, 1);
 			return;
 		}

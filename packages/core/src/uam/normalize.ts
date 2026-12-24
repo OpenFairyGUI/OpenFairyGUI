@@ -18,6 +18,7 @@ import type {
 	UamDisplayGearBinding,
 	UamDisplayNode,
 	UamEdgeInsets,
+	UamFontResourceProperties,
 	UamFontSizeGearBinding,
 	UamFontSizeGearValue,
 	UamGearBinding,
@@ -50,6 +51,7 @@ import type {
 	UamScrollBarNode,
 	UamSizeGearBinding,
 	UamSizeGearValue,
+	UamSkeletonResourceProperties,
 	UamSliderNode,
 	UamTextGearBinding,
 	UamTextGearValue,
@@ -1087,6 +1089,56 @@ export function createDefaultUamMovieClipResourceProperties(): UamMovieClipResou
 	};
 }
 
+export function createDefaultUamFontResourceProperties(): UamFontResourceProperties {
+	return {
+		textureId: '',
+		renderMode: '',
+		samplePointSize: 0,
+		ttf: false,
+		tint: false,
+		autoScale: false,
+		hasChannel: false,
+		fontSize: 0,
+		xAdvance: 0,
+		lineHeight: 0,
+	};
+}
+
+export function createDefaultUamSkeletonResourceProperties(): UamSkeletonResourceProperties {
+	return {
+		anchorX: 0,
+		anchorY: 0,
+		requireIds: [],
+		atlasNames: [],
+	};
+}
+
+function normalizeFontResourceProperties(properties: UamFontResourceProperties): UamFontResourceProperties {
+	if (!properties) return properties;
+	return {
+		textureId: properties.textureId,
+		renderMode: properties.renderMode,
+		samplePointSize: properties.samplePointSize,
+		ttf: properties.ttf,
+		tint: properties.tint,
+		autoScale: properties.autoScale,
+		hasChannel: properties.hasChannel,
+		fontSize: properties.fontSize,
+		xAdvance: properties.xAdvance,
+		lineHeight: properties.lineHeight,
+	};
+}
+
+function normalizeSkeletonResourceProperties(properties: UamSkeletonResourceProperties): UamSkeletonResourceProperties {
+	if (!properties) return properties;
+	return {
+		anchorX: properties.anchorX,
+		anchorY: properties.anchorY,
+		requireIds: [...(properties.requireIds ?? [])],
+		atlasNames: [...(properties.atlasNames ?? [])],
+	};
+}
+
 function normalizeImageResourceProperties(properties: UamImageResourceProperties): UamImageResourceProperties {
 	if (!properties) return properties;
 	return {
@@ -1167,6 +1219,38 @@ function normalizeAssetResource(resource: UamAssetResource, cloneBytes: boolean)
 				height: resource.dimensions?.height ?? 0,
 			},
 			movieClip: normalizeMovieClipResourceProperties(resource.movieClip),
+		};
+	}
+	if (resource.kind === 'font') {
+		return {
+			...base,
+			kind: 'font',
+			fileName: resource.fileName,
+			font: normalizeFontResourceProperties(resource.font),
+		};
+	}
+	if (resource.kind === 'spine') {
+		return {
+			...base,
+			kind: 'spine',
+			file: resource.file,
+			dimensions: {
+				width: resource.dimensions?.width ?? 0,
+				height: resource.dimensions?.height ?? 0,
+			},
+			skeleton: normalizeSkeletonResourceProperties(resource.skeleton),
+		};
+	}
+	if (resource.kind === 'dragonBones') {
+		return {
+			...base,
+			kind: 'dragonBones',
+			file: resource.file,
+			dimensions: {
+				width: resource.dimensions?.width ?? 0,
+				height: resource.dimensions?.height ?? 0,
+			},
+			skeleton: normalizeSkeletonResourceProperties(resource.skeleton),
 		};
 	}
 	return {

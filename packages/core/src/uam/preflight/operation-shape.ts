@@ -174,6 +174,7 @@ const OPERATION_FIELDS: OperationFields = {
 	setImageResourceProps: { selector: resourceSelector, props: resourceProps },
 	setMovieClipResourceProps: { selector: resourceSelector, props: resourceProps },
 	setFontResourceProps: { selector: resourceSelector, props: resourceProps },
+	setSkeletonResourceProps: { selector: resourceSelector, props: resourceProps },
 	retargetResourceReferences: {
 		from: resourceSelector,
 		to: resourceSelector,
@@ -190,7 +191,7 @@ const OPERATION_FIELDS: OperationFields = {
 	addComponent: { selector: packageSelector, component: componentPayload, atIndex: count },
 	removeComponent: { selector: componentSelector },
 	moveComponent: { selector: componentSelector, toPackageId: text, toIndex: count },
-	replaceResourceBytes: { selector: resourceSelector, sourceBytes: bytes },
+	replaceResourceBytes: { selector: resourceSelector, sourceBytes: bytes, fileName: optional(text) },
 	removeResource: { selector: resourceSelector },
 	setComponentProps: { selector: componentSelector, props: componentPayload },
 	setDisplayNodeProps: { selector: displayNodeSelector, props: displayNodeProps },

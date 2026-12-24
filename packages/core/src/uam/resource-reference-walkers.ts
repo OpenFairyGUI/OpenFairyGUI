@@ -2,10 +2,11 @@ import { buildURL, parseUiUrl } from '../utils/id-utils.js';
 import type {
 	UamComponentResource,
 	UamDisplayNode,
-	UamGenericAssetResource,
+	UamFontResource,
 	UamPackage,
 	UamProject,
 	UamResource,
+	UamSkeletonResource,
 } from './model.js';
 import type { UamResourceReferenceKind, UamResourceReferenceLocation } from './resource-references.js';
 import type { UamResourceSelector } from './transaction-contracts.js';
@@ -342,14 +343,14 @@ function walkPackageExcludedResourceSites(ctx: ReferenceWalkContext, pkg: UamPac
 function walkFontResourceSites(
 	ctx: ReferenceWalkContext,
 	pkg: UamPackage,
-	resource: UamGenericAssetResource,
+	resource: UamFontResource,
 	resourcePath: string,
 ): void {
-	const textureId = typeof resource.metadata?.textureId === 'string' ? resource.metadata.textureId : '';
+	const textureId = typeof resource.font?.textureId === 'string' ? resource.font.textureId : '';
 	if (textureId && pkg.id === ctx.target.packageId && textureId === ctx.target.resourceId) {
 		ctx.sites.push({
 			location: {
-				path: `${resourcePath}.metadata.textureId`,
+				path: `${resourcePath}.font.textureId`,
 				kind: 'fontTexture',
 				ownerPackageId: pkg.id,
 				ownerResourceId: resource.id,
@@ -360,7 +361,7 @@ function walkFontResourceSites(
 				retargetable: true,
 			},
 			rewrite: (next) => {
-				resource.metadata = { ...(resource.metadata ?? {}), textureId: next.resourceId };
+				resource.font.textureId = next.resourceId;
 			},
 		});
 	}
@@ -400,16 +401,16 @@ function walkFontResourceSites(
 function walkSkeletonResourceSites(
 	ctx: ReferenceWalkContext,
 	pkg: UamPackage,
-	resource: UamGenericAssetResource,
+	resource: UamSkeletonResource,
 	resourcePath: string,
 ): void {
-	if (pkg.id !== ctx.target.packageId || !Array.isArray(resource.metadata?.requireIds)) return;
-	const requireIds = resource.metadata.requireIds;
+	if (pkg.id !== ctx.target.packageId || !Array.isArray(resource.skeleton?.requireIds)) return;
+	const requireIds = resource.skeleton.requireIds;
 	for (const [index, requireId] of requireIds.entries()) {
 		if (requireId !== ctx.target.resourceId) continue;
 		ctx.sites.push({
 			location: {
-				path: `${resourcePath}.metadata.requireIds[${index}]`,
+				path: `${resourcePath}.skeleton.requireIds[${index}]`,
 				kind: 'skeletonRequire',
 				ownerPackageId: pkg.id,
 				ownerResourceId: resource.id,

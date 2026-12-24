@@ -73,11 +73,11 @@ function collectProjectedResourceReferenceIssues(project: UamProject): Projected
 	for (const pkg of project.packages) {
 		for (const resource of pkg.resources) {
 			if (resource.kind === 'font') {
-				const textureId = describeValue(resource.metadata?.textureId ?? '');
+				const textureId = describeValue(resource.font?.textureId ?? '');
 				if (textureId) {
 					pushMissing(
-						`${describeValue(pkg.id)}/${describeValue(resource.id)}/metadata.textureId`,
-						`packages.${describeValue(pkg.id)}.resources.${describeValue(resource.id)}.metadata.textureId`,
+						`${describeValue(pkg.id)}/${describeValue(resource.id)}/font.textureId`,
+						`packages.${describeValue(pkg.id)}.resources.${describeValue(resource.id)}.font.textureId`,
 						pkg.id,
 						textureId,
 						['image'],
@@ -85,13 +85,13 @@ function collectProjectedResourceReferenceIssues(project: UamProject): Projected
 				}
 			}
 			if (resource.kind === 'spine' || resource.kind === 'dragonBones') {
-				const requireIds = Array.isArray(resource.metadata?.requireIds)
-					? resource.metadata.requireIds.filter((value): value is string => typeof value === 'string')
+				const requireIds = Array.isArray(resource.skeleton?.requireIds)
+					? resource.skeleton.requireIds.filter((value): value is string => typeof value === 'string')
 					: [];
 				for (const [requireIndex, requireId] of requireIds.entries()) {
 					pushMissing(
-						`${describeValue(pkg.id)}/${describeValue(resource.id)}/metadata.requireIds/${describeValue(requireId)}`,
-						`packages.${describeValue(pkg.id)}.resources.${describeValue(resource.id)}.metadata.requireIds.${requireIndex}`,
+						`${describeValue(pkg.id)}/${describeValue(resource.id)}/skeleton.requireIds/${describeValue(requireId)}`,
+						`packages.${describeValue(pkg.id)}.resources.${describeValue(resource.id)}.skeleton.requireIds.${requireIndex}`,
 						pkg.id,
 						requireId,
 						binaryKinds,
@@ -449,10 +449,21 @@ function collectTouchedFontTextureKeys(operations: UamTransactionOperation[]): S
 	for (const operation of operations) {
 		if (operation.kind !== 'setFontResourceProps' || operation.props.textureId === undefined) continue;
 		keys.add(
-			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.resourceId)}/metadata.textureId`,
+			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.resourceId)}/font.textureId`,
 		);
 	}
 	return keys;
+}
+
+function collectTouchedSkeletonRequirePrefixes(operations: UamTransactionOperation[]): Set<string> {
+	const prefixes = new Set<string>();
+	for (const operation of operations) {
+		if (operation.kind !== 'setSkeletonResourceProps' || operation.props.requireIds === undefined) continue;
+		prefixes.add(
+			`${describeValue(operation.selector.packageId)}/${describeValue(operation.selector.resourceId)}/skeleton.requireIds/`,
+		);
+	}
+	return prefixes;
 }
 
 function mapProjectedValidationCode(path: string): UamTransactionSupportIssueCode {
@@ -627,6 +638,9 @@ export function validateProjectedState(
 		operations.some(
 			(operation) => operation.kind === 'setFontResourceProps' && operation.props.textureId !== undefined,
 		) ||
+		operations.some(
+			(operation) => operation.kind === 'setSkeletonResourceProps' && operation.props.requireIds !== undefined,
+		) ||
 		operations.some((operation) => operation.kind === 'retargetResourceReferences');
 	const touchedPropertyOverrideScopes = collectTouchedPropertyOverrideReferenceScopes(operations);
 	if (hasFullReferenceCheckTrigger) {
@@ -634,9 +648,11 @@ export function validateProjectedState(
 			collectProjectedResourceReferenceIssues(normalizedBaseline).map((issue) => issue.key),
 		);
 		const touchedFontTextureKeys = collectTouchedFontTextureKeys(operations);
+		const touchedSkeletonRequirePrefixes = collectTouchedSkeletonRequirePrefixes(operations);
 		for (const issue of collectProjectedResourceReferenceIssues(projected)) {
 			const isTouched =
 				touchedFontTextureKeys.has(issue.key) ||
+				[...touchedSkeletonRequirePrefixes].some((prefix) => issue.key.startsWith(prefix)) ||
 				matchesTouchedPropertyOverrideKey(issue.key, touchedPropertyOverrideScopes);
 			if (baselineReferenceKeys.has(issue.key) && !isTouched) continue;
 			pushSupportIssue(issues, 'invalid_resource_reference', issue.path, issue.message);

@@ -40,6 +40,7 @@ import {
 import type {
 	UamDisplayNodePropsUpdate,
 	SetDisplayNodePropsOperation,
+	UamTransactionNoopPolicy,
 	UamTransactionSupportIssue,
 } from '../transaction-contracts.js';
 import {
@@ -47,7 +48,7 @@ import {
 	PAGE_CONTROLLER_DISPLAY_NODE_KINDS,
 	TEXT_DISPLAY_NODE_KINDS,
 } from '../transaction-shared.js';
-import { applyDisplayNodePropsUpdate } from '../property-updates.js';
+import { applyComponentInstancePropertiesUpdate, applyDisplayNodePropsUpdate } from '../property-updates.js';
 import { pushSupportIssue } from './support.js';
 import { hasExactKeys, isFiniteNumber, stableJson, isIntegerBetween, describeValue } from './values.js';
 
@@ -580,6 +581,7 @@ export function validateDisplayPropsPayload(
 	path: string,
 	issues: UamTransactionSupportIssue[],
 	projectedNode?: UamDisplayNode | null,
+	noopPolicy: UamTransactionNoopPolicy = 'error',
 ): UamDisplayNode | null {
 	const initialIssueCount = issues.length;
 	const node = projectedNode !== undefined ? projectedNode : findDisplayNodeSpec(project, op.selector);
@@ -969,17 +971,27 @@ export function validateDisplayPropsPayload(
 					'Component instance properties are only supported on component reference nodes.',
 					{ operationKind: op.kind, nodeKind, field: key },
 				);
-			} else if (
-				op.props.componentInstanceProperties !== null &&
-				!isValidUamComponentInstanceProperties(op.props.componentInstanceProperties)
-			) {
-				pushSupportIssue(
-					issues,
-					'invalid_display_node_payload',
-					`${path}.props.componentInstanceProperties`,
-					'Component instance properties must be null or a complete valid extension snapshot.',
-					{ operationKind: op.kind, nodeKind, field: key },
-				);
+			} else if (op.props.componentInstanceProperties !== null) {
+				const patch = op.props.componentInstanceProperties;
+				const currentInstance = node?.kind === 'component' ? node.instanceProperties : undefined;
+				let validInstance = false;
+				if (patch && typeof patch === 'object' && !Array.isArray(patch)) {
+					if (currentInstance && patch.extensionType === currentInstance.extensionType) {
+						const merged = applyComponentInstancePropertiesUpdate(currentInstance, patch);
+						validInstance = isValidUamComponentInstanceProperties(merged);
+					} else {
+						validInstance = isValidUamComponentInstanceProperties(patch);
+					}
+				}
+				if (!validInstance) {
+					pushSupportIssue(
+						issues,
+						'invalid_display_node_payload',
+						`${path}.props.componentInstanceProperties`,
+						'Component instance properties must be null, a valid partial update matching the current extensionType, or a complete valid extension snapshot.',
+						{ operationKind: op.kind, nodeKind, field: key },
+					);
+				}
 			}
 			continue;
 		}
@@ -1148,13 +1160,15 @@ export function validateDisplayPropsPayload(
 		const projected = structuredClone(node);
 		applyDisplayNodePropsUpdate(projected, op.props);
 		if (stableJson(projected) === stableJson(node)) {
-			pushSupportIssue(
-				issues,
-				'display_node_props_unchanged',
-				`${path}.props`,
-				'setDisplayNodeProps must change at least one display node property.',
-				{ operationKind: op.kind, nodeKind },
-			);
+			if (noopPolicy !== 'ignore') {
+				pushSupportIssue(
+					issues,
+					'display_node_props_unchanged',
+					`${path}.props`,
+					'setDisplayNodeProps must change at least one display node property.',
+					{ operationKind: op.kind, nodeKind },
+				);
+			}
 			return node;
 		}
 		return projected;

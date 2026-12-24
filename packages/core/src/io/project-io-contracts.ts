@@ -8,6 +8,17 @@ export interface ProjectReadOptions {
 	 * inspection reads lightweight.
 	 */
 	hydrateResourceBytes?: boolean;
+	/**
+	 * Optional abort signal checked at directory, package, component, and hydration boundaries.
+	 * When aborted, both `read()` and `readDetailed()` reject with `signal.reason`.
+	 */
+	signal?: AbortSignal;
+	/**
+	 * Optional predicate that identifies fatal host/policy FileSystem errors (such as budget
+	 * limits or path-allowlist denials). Matching errors immediately abort and reject from both
+	 * `read()` and `readDetailed()` instead of being downgraded to non-fatal diagnostics.
+	 */
+	shouldAbortOnError?: (error: unknown) => boolean;
 }
 
 export interface ProjectReadResult {

@@ -3,14 +3,19 @@ import {
 	resourceFolderName,
 	resourceFolderParentPath,
 } from '../../utils/resource-folder.js';
-import type { UamProject } from '../model.js';
+import type { UamComponentProperties, UamProject } from '../model.js';
+import { createDefaultUamComponentProperties } from '../normalize.js';
+import { applyComponentPropertiesUpdate } from '../property-updates.js';
 import { planResourceReferenceRetarget } from '../resource-references.js';
 import type {
 	RetargetResourceReferencesOperation,
+	SetComponentPropsOperation,
+	UamTransactionNoopPolicy,
 	UamTransactionOperation,
 	UamTransactionSupportIssue,
 } from '../transaction-contracts.js';
 import { findComponentSpec, findPackageSpec, findProjectedResource } from '../transaction-shared.js';
+import { COMPONENT_PROPERTY_KEYS, isValidUamComponentProperties } from '../validate.js';
 import { validateDisplayPropsPayload } from './display.js';
 import {
 	validateComponentPayload,
@@ -35,7 +40,122 @@ import {
 	validateLifecyclePackageSelector,
 	validateTouchedDisplayNodeKind,
 } from './support.js';
-import { describeValue, isSafeBranchName, isSafePackageName } from './values.js';
+import { describeValue, hasExactKeys, isIntegerBetween, isSafeBranchName, isSafePackageName } from './values.js';
+
+const COMPONENT_PROPERTY_KEY_SET = new Set<string>(COMPONENT_PROPERTY_KEYS);
+
+export function validateSetComponentPropsOperation(
+	project: UamProject,
+	operation: SetComponentPropsOperation,
+	operationPath: string,
+	issues: UamTransactionSupportIssue[],
+	projectedProperties?: UamComponentProperties,
+): UamComponentProperties | undefined {
+	const component = validateLifecycleComponentSelector(
+		project,
+		operation.selector,
+		`${operationPath}.selector`,
+		issues,
+		operation.kind,
+	);
+	const keys = Object.keys(operation.props);
+	if (
+		keys.length === 0 ||
+		keys.some((key) => key !== 'size' && key !== 'properties' && key !== 'customData' && key !== 'relations')
+	) {
+		pushSupportIssue(
+			issues,
+			'invalid_component_payload',
+			`${operationPath}.props`,
+			'setComponentProps.props must contain at least one of: size, properties, customData, relations.',
+			{ operationKind: operation.kind },
+		);
+	}
+	if (operation.props.size !== undefined) {
+		const size = operation.props.size;
+		if (
+			!size ||
+			typeof size !== 'object' ||
+			Object.keys(size).length !== 2 ||
+			!Number.isFinite(size.width) ||
+			size.width < 0 ||
+			!Number.isFinite(size.height) ||
+			size.height < 0
+		) {
+			pushSupportIssue(
+				issues,
+				'invalid_component_payload',
+				`${operationPath}.props.size`,
+				'Component size must contain finite non-negative width and height values.',
+				{ operationKind: operation.kind },
+			);
+		}
+	}
+	let nextProperties: UamComponentProperties | undefined;
+	if (operation.props.properties !== undefined) {
+		const patch = operation.props.properties;
+		const definedEntries =
+			patch && typeof patch === 'object' && !Array.isArray(patch)
+				? Object.entries(patch).filter(([, value]) => value !== undefined)
+				: [];
+		if (definedEntries.length === 0 || definedEntries.some(([key]) => !COMPONENT_PROPERTY_KEY_SET.has(key))) {
+			pushSupportIssue(
+				issues,
+				'invalid_component_payload',
+				`${operationPath}.props.properties`,
+				'Component properties must be a non-empty valid partial or complete property snapshot.',
+				{ operationKind: operation.kind },
+			);
+		} else {
+			const base =
+				projectedProperties ?? component?.component.properties ?? createDefaultUamComponentProperties();
+			const merged = applyComponentPropertiesUpdate(base, patch);
+			if (!isValidUamComponentProperties(merged)) {
+				pushSupportIssue(
+					issues,
+					'invalid_component_payload',
+					`${operationPath}.props.properties`,
+					'Component properties must produce a valid component property snapshot.',
+					{ operationKind: operation.kind },
+				);
+			} else {
+				nextProperties = merged;
+			}
+		}
+	}
+	if (operation.props.customData !== undefined && typeof operation.props.customData !== 'string') {
+		pushSupportIssue(
+			issues,
+			'invalid_component_payload',
+			`${operationPath}.props.customData`,
+			'Component customData must be a string.',
+			{ operationKind: operation.kind },
+		);
+	}
+	if (operation.props.relations !== undefined) {
+		const relations = operation.props.relations;
+		const valid =
+			Array.isArray(relations) &&
+			relations.every(
+				(entry) =>
+					hasExactKeys(entry, ['targetNodeId', 'type', 'usePercent']) &&
+					typeof entry.targetNodeId === 'string' &&
+					entry.targetNodeId.length > 0 &&
+					isIntegerBetween(entry.type, 0, 24) &&
+					typeof entry.usePercent === 'boolean',
+			);
+		if (!valid) {
+			pushSupportIssue(
+				issues,
+				'invalid_component_payload',
+				`${operationPath}.props.relations`,
+				'Component relations must be an array of { targetNodeId (non-empty), type (0..24), usePercent } entries.',
+				{ operationKind: operation.kind },
+			);
+		}
+	}
+	return nextProperties;
+}
 
 type BranchLifecycleOp = Extract<UamTransactionOperation, { kind: 'addBranch' | 'renameBranch' | 'removeBranch' }>;
 type PackageComponentLifecycleOp = Extract<
@@ -126,36 +246,6 @@ export function validateBranchLifecycleOperation(
 					'invalid_branch_selector',
 					`${operationPath}.selector.branch`,
 					`Branch "${describeValue(branchName)}" was not found.`,
-					{ operationKind: operation.kind },
-				);
-				break;
-			}
-			if (
-				projected.packages.some(
-					(pkg) =>
-						pkg.folders.some((folder) => folder.branch === branchName) ||
-						pkg.resources.some((resource) => resource.branch === branchName),
-				)
-			) {
-				pushSupportIssue(
-					issues,
-					'branch_not_empty',
-					`${operationPath}.selector.branch`,
-					`Branch "${describeValue(branchName)}" still contains resources or folders.`,
-					{ operationKind: operation.kind },
-				);
-			}
-			if (
-				projected.packages.some((pkg) => {
-					const slotIndex = pkg.branchNames.indexOf(branchName);
-					return slotIndex >= 0 && pkg.resources.some((resource) => !!resource.branchItemIds[slotIndex]);
-				})
-			) {
-				pushSupportIssue(
-					issues,
-					'branch_referenced',
-					`${operationPath}.selector.branch`,
-					`Branch "${describeValue(branchName)}" still has mapped variant ids.`,
 					{ operationKind: operation.kind },
 				);
 			}
@@ -393,6 +483,7 @@ export function validateResourceFolderLifecycleOperation(
 	operation: ResourceFolderLifecycleOp,
 	operationPath: string,
 	issues: UamTransactionSupportIssue[],
+	noopPolicy: UamTransactionNoopPolicy = 'error',
 ): void {
 	switch (operation.kind) {
 		case 'addResourceFolder': {
@@ -614,7 +705,7 @@ export function validateResourceFolderLifecycleOperation(
 				issues,
 				operation.kind,
 			);
-			if (found && validAtlas && found.folder.atlas === operation.atlas) {
+			if (found && validAtlas && found.folder.atlas === operation.atlas && noopPolicy !== 'ignore') {
 				pushSupportIssue(
 					issues,
 					'resource_folder_atlas_unchanged',
@@ -633,6 +724,7 @@ export function validateDisplayListLifecycleOperation(
 	operation: DisplayLifecycleOp,
 	operationPath: string,
 	issues: UamTransactionSupportIssue[],
+	noopPolicy: UamTransactionNoopPolicy = 'error',
 ): void {
 	switch (operation.kind) {
 		case 'attachDisplayNode': {
@@ -723,7 +815,7 @@ export function validateDisplayListLifecycleOperation(
 				issues,
 				operation.kind,
 			);
-			validateDisplayPropsPayload(operation, projected, operationPath, issues);
+			validateDisplayPropsPayload(operation, projected, operationPath, issues, undefined, noopPolicy);
 			break;
 	}
 }

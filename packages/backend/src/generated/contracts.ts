@@ -3,8 +3,8 @@ import type { ContractSnapshot } from '../docs.js';
 export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
-		"BACKEND_CONTRACT_VERSION": "5.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 21
+		"BACKEND_CONTRACT_VERSION": "6.0.0",
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 22
 	},
 	"operations": {
 		"updateProjectSettings": {
@@ -51,6 +51,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"setFontResourceProps": {
 			"$ref": "#/$defs/SetFontResourcePropsOperation_c92f23a7c5_wire"
+		},
+		"setSkeletonResourceProps": {
+			"$ref": "#/$defs/SetSkeletonResourcePropsOperation_686d328f1e_wire"
 		},
 		"retargetResourceReferences": {
 			"$ref": "#/$defs/RetargetResourceReferencesOperation_6a0d450782_wire"
@@ -1123,6 +1126,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						},
 						"minItems": 1,
 						"maxItems": 1000
+					},
+					"noopPolicy": {
+						"enum": [
+							"error",
+							"ignore"
+						]
 					}
 				},
 				"required": [
@@ -1203,6 +1212,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						},
 						"minItems": 1,
 						"maxItems": 1000
+					},
+					"noopPolicy": {
+						"enum": [
+							"error",
+							"ignore"
+						]
 					}
 				},
 				"required": [
@@ -1420,17 +1435,20 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		}
 	},
 	"cli": {
+		"manifest": {
+			"$ref": "#/$defs/CliEnvelope_43ceb70edd_wire"
+		},
 		"publish": {
 			"$ref": "#/$defs/CliEnvelope_605d1f5dcd_wire"
-		},
-		"validate": {
-			"$ref": "#/$defs/CliEnvelope_dde966be7c_wire"
 		},
 		"prune": {
 			"$ref": "#/$defs/CliEnvelope_69c87a0684_wire"
 		},
 		"rename": {
 			"$ref": "#/$defs/CliEnvelope_b4fa1147d9_wire"
+		},
+		"validate": {
+			"$ref": "#/$defs/CliEnvelope_dde966be7c_wire"
 		},
 		"restore": {
 			"$ref": "#/$defs/CliEnvelope_a2522f4864_wire"
@@ -2737,6 +2755,87 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [],
 			"additionalProperties": false
 		},
+		"SetSkeletonResourcePropsOperation_686d328f1e_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setSkeletonResourceProps"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"props": {
+					"$ref": "#/$defs/UamSkeletonResourcePropsUpdate_8ed29b2529_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"props"
+			],
+			"additionalProperties": false
+		},
+		"UamSkeletonResourcePropsUpdate_8ed29b2529_wire": {
+			"type": "object",
+			"properties": {
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"anchorX": {
+					"type": "number"
+				},
+				"anchorY": {
+					"type": "number"
+				},
+				"requireIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"atlasNames": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"UamDimensions_78dd3aa7d8_wire": {
+			"type": "object",
+			"properties": {
+				"width": {
+					"type": "number"
+				},
+				"height": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"width",
+				"height"
+			],
+			"additionalProperties": false
+		},
 		"RetargetResourceReferencesOperation_6a0d450782_wire": {
 			"type": "object",
 			"properties": {
@@ -2819,6 +2918,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/UamMovieClipResource_afded4de92_wire"
 				},
 				{
+					"$ref": "#/$defs/UamFontResource_b8d306b19c_wire"
+				},
+				{
+					"$ref": "#/$defs/UamSpineResource_97a3f0bce5_wire"
+				},
+				{
+					"$ref": "#/$defs/UamDragonBonesResource_27159b4a13_wire"
+				},
+				{
 					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8_wire"
 				}
 			]
@@ -2889,22 +2997,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
 				}
 			]
-		},
-		"UamDimensions_78dd3aa7d8_wire": {
-			"type": "object",
-			"properties": {
-				"width": {
-					"type": "number"
-				},
-				"height": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"width",
-				"height"
-			],
-			"additionalProperties": false
 		},
 		"UamImageResourceProperties_cfb7584659_wire": {
 			"type": "object",
@@ -3107,17 +3199,256 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"UamFontResource_b8d306b19c_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "font"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"font": {
+					"$ref": "#/$defs/UamFontResourceProperties_b31a000f7a_wire"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"font",
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"UamFontResourceProperties_b31a000f7a_wire": {
+			"type": "object",
+			"properties": {
+				"textureId": {
+					"type": "string"
+				},
+				"renderMode": {
+					"type": "string"
+				},
+				"samplePointSize": {
+					"type": "number"
+				},
+				"ttf": {
+					"type": "boolean"
+				},
+				"tint": {
+					"type": "boolean"
+				},
+				"autoScale": {
+					"type": "boolean"
+				},
+				"hasChannel": {
+					"type": "boolean"
+				},
+				"fontSize": {
+					"type": "number"
+				},
+				"xAdvance": {
+					"type": "number"
+				},
+				"lineHeight": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"textureId",
+				"renderMode",
+				"samplePointSize",
+				"ttf",
+				"tint",
+				"autoScale",
+				"hasChannel",
+				"fontSize",
+				"xAdvance",
+				"lineHeight"
+			],
+			"additionalProperties": false
+		},
+		"UamSpineResource_97a3f0bce5_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "spine"
+				},
+				"file": {
+					"type": "string"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"skeleton": {
+					"$ref": "#/$defs/UamSkeletonResourceProperties_5774812799_wire"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"dimensions",
+				"skeleton",
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"UamSkeletonResourceProperties_5774812799_wire": {
+			"type": "object",
+			"properties": {
+				"anchorX": {
+					"type": "number"
+				},
+				"anchorY": {
+					"type": "number"
+				},
+				"requireIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"atlasNames": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"anchorX",
+				"anchorY",
+				"requireIds",
+				"atlasNames"
+			],
+			"additionalProperties": false
+		},
+		"UamDragonBonesResource_27159b4a13_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "dragonBones"
+				},
+				"file": {
+					"type": "string"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"skeleton": {
+					"$ref": "#/$defs/UamSkeletonResourceProperties_5774812799_wire"
+				},
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourceBytes": {
+					"$ref": "#/$defs/Shape_2fab1e7cbb_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"kind",
+				"dimensions",
+				"skeleton",
+				"id",
+				"name",
+				"path",
+				"exported",
+				"favorite",
+				"branch",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
 		"UamGenericAssetResource_985ccf24a8_wire": {
 			"type": "object",
 			"properties": {
 				"kind": {
 					"enum": [
-						"font",
 						"sound",
 						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
+						"swf"
 					]
 				},
 				"fileName": {
@@ -3406,6 +3737,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"$ref": "#/$defs/UamMovieClipResource_afded4de92_wire"
+				},
+				{
+					"$ref": "#/$defs/UamFontResource_b8d306b19c_wire"
+				},
+				{
+					"$ref": "#/$defs/UamSpineResource_97a3f0bce5_wire"
+				},
+				{
+					"$ref": "#/$defs/UamDragonBonesResource_27159b4a13_wire"
 				},
 				{
 					"$ref": "#/$defs/UamGenericAssetResource_985ccf24a8_wire"
@@ -9123,6 +9463,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"sourceBytes": {
 					"$ref": "#/$defs/Uint8Array_edafc29bf9_wire"
 				},
+				"fileName": {
+					"type": "string"
+				},
 				"opId": {
 					"type": "string",
 					"minLength": 1,
@@ -9370,7 +9713,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Partial_bf52ee67c7_wire"
 				},
 				"componentInstanceProperties": {
-					"$ref": "#/$defs/Shape_b629728baf_wire"
+					"$ref": "#/$defs/Shape_3637d64dbb_wire"
 				},
 				"propertyOverrides": {
 					"$ref": "#/$defs/Array_7c27bc0bce_wire"
@@ -9812,30 +10155,203 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [],
 			"additionalProperties": false
 		},
-		"Shape_b629728baf_wire": {
+		"Shape_3637d64dbb_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/__type_006774ed57_wire"
+					"$ref": "#/$defs/__type_092f38bb74_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_3ec408e73a_wire"
+					"$ref": "#/$defs/__type_cc4ee529a9_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_aafd35036e_wire"
+					"$ref": "#/$defs/__type_0ef6d11d94_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_8584fb13b4_wire"
+					"$ref": "#/$defs/__type_b85f759c53_wire"
 				},
 				{
-					"$ref": "#/$defs/__type_f9094ab4f6_wire"
+					"$ref": "#/$defs/__type_fd64df6789_wire"
 				},
 				{
 					"$ref": "#/$defs/__type_18e05aa3c9_wire"
 				}
 			]
+		},
+		"__type_092f38bb74_wire": {
+			"type": "object",
+			"properties": {
+				"extensionType": {
+					"type": "string",
+					"const": "Button"
+				},
+				"title": {
+					"type": "string"
+				},
+				"selectedTitle": {
+					"type": "string"
+				},
+				"icon": {
+					"type": "string"
+				},
+				"selectedIcon": {
+					"type": "string"
+				},
+				"titleColor": {
+					"type": "string"
+				},
+				"titleFontSize": {
+					"type": "number"
+				},
+				"controller": {
+					"type": "string"
+				},
+				"page": {
+					"type": "string"
+				},
+				"checked": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"soundVolumeScale": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"extensionType"
+			],
+			"additionalProperties": false
+		},
+		"__type_cc4ee529a9_wire": {
+			"type": "object",
+			"properties": {
+				"extensionType": {
+					"type": "string",
+					"const": "Label"
+				},
+				"title": {
+					"type": "string"
+				},
+				"icon": {
+					"type": "string"
+				},
+				"titleColor": {
+					"type": "string"
+				},
+				"titleFontSize": {
+					"type": "number"
+				},
+				"inputSettings": {
+					"$ref": "#/$defs/Shape_a5f9eea0b6_wire"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"soundVolumeScale": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"extensionType"
+			],
+			"additionalProperties": false
+		},
+		"__type_0ef6d11d94_wire": {
+			"type": "object",
+			"properties": {
+				"extensionType": {
+					"type": "string",
+					"const": "ComboBox"
+				},
+				"title": {
+					"type": "string"
+				},
+				"icon": {
+					"type": "string"
+				},
+				"titleColor": {
+					"type": "string"
+				},
+				"popupDirection": {
+					"type": "number"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"soundVolumeScale": {
+					"type": "number"
+				},
+				"visibleItemCount": {
+					"type": "number"
+				},
+				"selectionController": {
+					"type": "string"
+				},
+				"autoClearItems": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"items": {
+					"$ref": "#/$defs/Array_869b7b43cc_wire"
+				}
+			},
+			"required": [
+				"extensionType"
+			],
+			"additionalProperties": false
+		},
+		"__type_b85f759c53_wire": {
+			"type": "object",
+			"properties": {
+				"extensionType": {
+					"type": "string",
+					"const": "ProgressBar"
+				},
+				"value": {
+					"type": "number"
+				},
+				"max": {
+					"type": "number"
+				},
+				"min": {
+					"type": "number"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"soundVolumeScale": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"extensionType"
+			],
+			"additionalProperties": false
+		},
+		"__type_fd64df6789_wire": {
+			"type": "object",
+			"properties": {
+				"extensionType": {
+					"type": "string",
+					"const": "Slider"
+				},
+				"value": {
+					"type": "number"
+				},
+				"max": {
+					"type": "number"
+				},
+				"min": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"extensionType"
+			],
+			"additionalProperties": false
 		},
 		"SetComponentPropsOperation_6fee46b98c_wire": {
 			"type": "object",
@@ -9865,7 +10381,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"additionalProperties": false
 				},
 				"props": {
-					"$ref": "#/$defs/__type_8477b40e14_wire"
+					"$ref": "#/$defs/__type_0d2d0e6b9b_wire"
 				},
 				"opId": {
 					"type": "string",
@@ -9880,20 +10396,174 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_8477b40e14_wire": {
+		"__type_0d2d0e6b9b_wire": {
 			"type": "object",
 			"properties": {
 				"size": {
 					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
 				},
 				"properties": {
-					"$ref": "#/$defs/UamComponentProperties_d7c39dde47_wire"
+					"$ref": "#/$defs/Partial_bd7a0480ae_wire"
 				},
 				"customData": {
 					"type": "string"
 				},
 				"relations": {
 					"$ref": "#/$defs/Array_9d4803aa29_wire"
+				}
+			},
+			"required": [],
+			"additionalProperties": false
+		},
+		"Partial_bd7a0480ae_wire": {
+			"type": "object",
+			"properties": {
+				"minSize": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"maxSize": {
+					"$ref": "#/$defs/UamSize_fcba86f12a_wire"
+				},
+				"pivot": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"pivotAsAnchor": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"overflow": {
+					"type": "number"
+				},
+				"margin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"clipSoftness": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"hitTest": {
+					"type": "string"
+				},
+				"mask": {
+					"type": "string"
+				},
+				"reversedMask": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"scrollType": {
+					"type": "number"
+				},
+				"scrollBarDisplay": {
+					"type": "number"
+				},
+				"scrollBarFlags": {
+					"type": "number"
+				},
+				"scrollBarMargin": {
+					"$ref": "#/$defs/UamEdgeInsets_c3197c8668_wire"
+				},
+				"vtScrollBarRes": {
+					"type": "string"
+				},
+				"hzScrollBarRes": {
+					"type": "string"
+				},
+				"headerRes": {
+					"type": "string"
+				},
+				"footerRes": {
+					"type": "string"
+				},
+				"bgColor": {
+					"type": "string"
+				},
+				"bgColorEnabled": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"designImageAlpha": {
+					"type": "number"
+				},
+				"designImageLayer": {
+					"type": "number"
+				},
+				"designImageOffset": {
+					"$ref": "#/$defs/UamPoint_600bb96bb9_wire"
+				},
+				"designImage": {
+					"type": "string"
+				},
+				"designImageForTest": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"pageController": {
+					"type": "string"
+				},
+				"showSound": {
+					"type": "string"
+				},
+				"hideSound": {
+					"type": "string"
+				},
+				"idNum": {
+					"type": "number"
+				},
+				"initName": {
+					"type": "string"
+				},
+				"remark": {
+					"type": "string"
+				},
+				"customExtensionId": {
+					"type": "string"
+				},
+				"extensionType": {
+					"type": "string"
+				},
+				"opaque": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"buttonMode": {
+					"type": "number"
+				},
+				"sound": {
+					"type": "string"
+				},
+				"soundVolumeScale": {
+					"type": "number"
+				},
+				"downEffect": {
+					"type": "number"
+				},
+				"downEffectValue": {
+					"type": "number"
+				},
+				"dropdown": {
+					"type": "string"
+				},
+				"promptText": {
+					"type": "string"
+				},
+				"selectionController": {
+					"type": "string"
+				},
+				"titleType": {
+					"type": "number"
+				},
+				"reverse": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"wholeNumbers": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"changeOnClick": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"fixedGripSize": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"autoClearItems": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"customProperties": {
+					"$ref": "#/$defs/Array_e690da8127_wire"
 				}
 			},
 			"required": [],
@@ -10939,11 +11609,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"contractVersion": {
 					"type": "string",
-					"const": "5.0.0"
+					"const": "6.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 21
+					"const": 22
 				}
 			},
 			"required": [
@@ -11012,6 +11682,10 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"invalid_component_extension_registry",
 						"unknown_component_extension",
 						"component_extension_base_mismatch",
+						"craft_css_stretch_trap",
+						"craft_relation_cycle",
+						"craft_button_scale_pivot_zero",
+						"craft_scaled_node_pivot_zero",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -11291,11 +11965,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"contractVersion": {
 					"type": "string",
-					"const": "5.0.0"
+					"const": "6.0.0"
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 21
+					"const": 22
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -13644,6 +14318,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/BackendFontResourceSnapshot_43f5a45a21_wire"
 				},
 				{
+					"$ref": "#/$defs/BackendSkeletonResourceSnapshot_f885196149_wire"
+				},
+				{
 					"$ref": "#/$defs/BackendOtherAssetResourceSnapshot_01b229c1ee_wire"
 				},
 				{
@@ -13660,13 +14337,54 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"BackendFontResourceSnapshot_43f5a45a21_wire": {
 			"type": "object",
 			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"font": {
+					"$ref": "#/$defs/UamFontResourceProperties_b31a000f7a_wire"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
 				"kind": {
 					"type": "string",
 					"const": "font"
 				},
-				"font": {
-					"$ref": "#/$defs/BackendFontResourceProperties_728fbba58e_wire"
+				"favorite": {
+					"type": "boolean"
 				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"font",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"BackendSkeletonResourceSnapshot_f885196149_wire": {
+			"type": "object",
+			"properties": {
 				"name": {
 					"type": "string"
 				},
@@ -13685,8 +14403,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"exported": {
 					"type": "boolean"
 				},
-				"fileName": {
-					"type": "string"
+				"kind": {
+					"enum": [
+						"spine",
+						"dragonBones"
+					]
 				},
 				"favorite": {
 					"type": "boolean"
@@ -13695,54 +14416,29 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
 				"dimensions": {
-					"$ref": "#/$defs/Shape_348b454846_wire"
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"skeleton": {
+					"$ref": "#/$defs/UamSkeletonResourceProperties_5774812799_wire"
 				}
 			},
 			"required": [
-				"kind",
-				"font",
 				"name",
 				"id",
 				"path",
 				"branch",
 				"exported",
+				"kind",
 				"favorite",
-				"branchItemIds"
-			],
-			"additionalProperties": false
-		},
-		"BackendFontResourceProperties_728fbba58e_wire": {
-			"type": "object",
-			"properties": {
-				"textureId": {
-					"type": "string"
-				},
-				"renderMode": {
-					"type": "string"
-				},
-				"samplePointSize": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"textureId",
-				"renderMode",
-				"samplePointSize"
+				"branchItemIds",
+				"dimensions",
+				"skeleton"
 			],
 			"additionalProperties": false
 		},
 		"BackendOtherAssetResourceSnapshot_01b229c1ee_wire": {
 			"type": "object",
 			"properties": {
-				"kind": {
-					"enum": [
-						"sound",
-						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
-					]
-				},
 				"name": {
 					"type": "string"
 				},
@@ -13764,6 +14460,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"fileName": {
 					"type": "string"
 				},
+				"kind": {
+					"enum": [
+						"sound",
+						"misc",
+						"swf"
+					]
+				},
 				"favorite": {
 					"type": "boolean"
 				},
@@ -13775,12 +14478,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			},
 			"required": [
-				"kind",
 				"name",
 				"id",
 				"path",
 				"branch",
 				"exported",
+				"kind",
 				"favorite",
 				"branchItemIds"
 			],
@@ -15073,6 +15776,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Omit_6479c7d601_wire"
 				},
 				{
+					"$ref": "#/$defs/Omit_ec9202a710_wire"
+				},
+				{
+					"$ref": "#/$defs/Omit_658abac102_wire"
+				},
+				{
 					"$ref": "#/$defs/Omit_c2923cbde6_wire"
 				}
 			]
@@ -15108,11 +15817,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/Shape_348b454846_wire"
@@ -15162,11 +15871,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
@@ -15183,6 +15892,114 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite",
 				"branchItemIds",
 				"dimensions"
+			],
+			"additionalProperties": false
+		},
+		"Omit_ec9202a710_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"font": {
+					"$ref": "#/$defs/UamFontResourceProperties_b31a000f7a_wire"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"kind": {
+					"type": "string",
+					"const": "font"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"font",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": false
+		},
+		"Omit_658abac102_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"kind": {
+					"enum": [
+						"spine",
+						"dragonBones"
+					]
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_wire"
+				},
+				"skeleton": {
+					"$ref": "#/$defs/UamSkeletonResourceProperties_5774812799_wire"
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds",
+				"dimensions",
+				"skeleton"
 			],
 			"additionalProperties": false
 		},
@@ -15215,22 +16032,19 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"kind": {
 					"enum": [
-						"font",
 						"sound",
 						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
+						"swf"
 					]
 				},
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/Shape_348b454846_wire"
@@ -15287,7 +16101,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"decode_capability_unavailable",
 						"invalid_component_extension_registry",
 						"unknown_component_extension",
-						"component_extension_base_mismatch"
+						"component_extension_base_mismatch",
+						"craft_css_stretch_trap",
+						"craft_relation_cycle",
+						"craft_button_scale_pivot_zero",
+						"craft_scaled_node_pivot_zero"
 					]
 				},
 				"path": {
@@ -15481,6 +16299,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/SetFontResourcePropsOperation_c92f23a7c5_wire"
 				},
 				{
+					"$ref": "#/$defs/SetSkeletonResourcePropsOperation_686d328f1e_wire"
+				},
+				{
 					"$ref": "#/$defs/RetargetResourceReferencesOperation_6a0d450782_wire"
 				},
 				{
@@ -15623,7 +16444,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/__type_0ab93660f8_wire"
 				},
 				"persistence": {
-					"$ref": "#/$defs/__type_3f8b6750ff_wire"
+					"$ref": "#/$defs/__type_1b9a8a1c08_wire"
 				}
 			},
 			"required": [
@@ -15715,12 +16536,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_3f8b6750ff_wire": {
+		"__type_1b9a8a1c08_wire": {
 			"type": "object",
 			"properties": {
 				"requiredAfterApply": {
-					"type": "boolean",
-					"const": true
+					"type": "boolean"
 				},
 				"nextAction": {
 					"enum": [
@@ -15836,6 +16656,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setImageResourceProps",
 						"setMovieClipResourceProps",
 						"setFontResourceProps",
+						"setSkeletonResourceProps",
 						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
@@ -15885,6 +16706,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setImageResourceProps",
 						"setMovieClipResourceProps",
 						"setFontResourceProps",
+						"setSkeletonResourceProps",
 						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
@@ -15984,7 +16806,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"decode_capability_unavailable",
 						"invalid_component_extension_registry",
 						"unknown_component_extension",
-						"component_extension_base_mismatch"
+						"component_extension_base_mismatch",
+						"craft_css_stretch_trap",
+						"craft_relation_cycle",
+						"craft_button_scale_pivot_zero",
+						"craft_scaled_node_pivot_zero"
 					]
 				},
 				"path": {
@@ -16126,6 +16952,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setImageResourceProps",
 						"setMovieClipResourceProps",
 						"setFontResourceProps",
+						"setSkeletonResourceProps",
 						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
@@ -16344,6 +17171,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"setImageResourceProps",
 						"setMovieClipResourceProps",
 						"setFontResourceProps",
+						"setSkeletonResourceProps",
 						"retargetResourceReferences",
 						"addResource",
 						"addBranch",
@@ -17058,9 +17886,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"settings": {
 					"$ref": "#/$defs/ProjectSettings_eb04257954_read_wire"
 				},
-				"branches": {
-					"$ref": "#/$defs/Array_5444db1618_read_wire"
-				},
 				"projectId": {
 					"type": "string"
 				},
@@ -17069,15 +17894,18 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"version": {
 					"type": "string"
+				},
+				"branches": {
+					"$ref": "#/$defs/Array_5444db1618_read_wire"
 				}
 			},
 			"required": [
 				"packages",
 				"settings",
-				"branches",
 				"projectId",
 				"projectType",
-				"version"
+				"version",
+				"branches"
 			],
 			"additionalProperties": true
 		},
@@ -17143,6 +17971,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"$ref": "#/$defs/Omit_6479c7d601_read_wire"
+				},
+				{
+					"$ref": "#/$defs/Omit_ec9202a710_read_wire"
+				},
+				{
+					"$ref": "#/$defs/Omit_658abac102_read_wire"
 				},
 				{
 					"$ref": "#/$defs/Omit_c2923cbde6_read_wire"
@@ -22694,11 +23528,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/Shape_348b454846_read_wire"
@@ -22824,11 +23658,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_read_wire"
@@ -22920,6 +23754,192 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": true
 		},
+		"Omit_ec9202a710_read_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"font": {
+					"$ref": "#/$defs/UamFontResourceProperties_b31a000f7a_read_wire"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"fileName": {
+					"type": "string"
+				},
+				"kind": {
+					"type": "string",
+					"const": "font"
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				},
+				"sourceBytes": {
+					"not": {}
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"font",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds"
+			],
+			"additionalProperties": true
+		},
+		"UamFontResourceProperties_b31a000f7a_read_wire": {
+			"type": "object",
+			"properties": {
+				"textureId": {
+					"type": "string"
+				},
+				"renderMode": {
+					"type": "string"
+				},
+				"samplePointSize": {
+					"type": "number"
+				},
+				"ttf": {
+					"type": "boolean"
+				},
+				"tint": {
+					"type": "boolean"
+				},
+				"autoScale": {
+					"type": "boolean"
+				},
+				"hasChannel": {
+					"type": "boolean"
+				},
+				"fontSize": {
+					"type": "number"
+				},
+				"xAdvance": {
+					"type": "number"
+				},
+				"lineHeight": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"textureId",
+				"renderMode",
+				"samplePointSize",
+				"ttf",
+				"tint",
+				"autoScale",
+				"hasChannel",
+				"fontSize",
+				"xAdvance",
+				"lineHeight"
+			],
+			"additionalProperties": true
+		},
+		"Omit_658abac102_read_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"id": {
+					"type": "string"
+				},
+				"file": {
+					"type": "string"
+				},
+				"path": {
+					"type": "string"
+				},
+				"branch": {
+					"type": "string"
+				},
+				"exported": {
+					"type": "boolean"
+				},
+				"kind": {
+					"enum": [
+						"spine",
+						"dragonBones"
+					]
+				},
+				"favorite": {
+					"type": "boolean"
+				},
+				"branchItemIds": {
+					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"sourcePath": {
+					"type": "string"
+				},
+				"dimensions": {
+					"$ref": "#/$defs/UamDimensions_78dd3aa7d8_read_wire"
+				},
+				"skeleton": {
+					"$ref": "#/$defs/UamSkeletonResourceProperties_5774812799_read_wire"
+				},
+				"sourceBytes": {
+					"not": {}
+				}
+			},
+			"required": [
+				"name",
+				"id",
+				"path",
+				"branch",
+				"exported",
+				"kind",
+				"favorite",
+				"branchItemIds",
+				"dimensions",
+				"skeleton"
+			],
+			"additionalProperties": true
+		},
+		"UamSkeletonResourceProperties_5774812799_read_wire": {
+			"type": "object",
+			"properties": {
+				"anchorX": {
+					"type": "number"
+				},
+				"anchorY": {
+					"type": "number"
+				},
+				"requireIds": {
+					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"atlasNames": {
+					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				}
+			},
+			"required": [
+				"anchorX",
+				"anchorY",
+				"requireIds",
+				"atlasNames"
+			],
+			"additionalProperties": true
+		},
 		"Omit_c2923cbde6_read_wire": {
 			"type": "object",
 			"properties": {
@@ -22949,22 +23969,19 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"kind": {
 					"enum": [
-						"font",
 						"sound",
 						"misc",
-						"swf",
-						"spine",
-						"dragonBones"
+						"swf"
 					]
 				},
 				"favorite": {
 					"type": "boolean"
 				},
-				"sourcePath": {
-					"type": "string"
-				},
 				"branchItemIds": {
 					"$ref": "#/$defs/Array_5444db1618_read_wire"
+				},
+				"sourcePath": {
+					"type": "string"
 				},
 				"dimensions": {
 					"$ref": "#/$defs/Shape_348b454846_read_wire"
@@ -23447,6 +24464,352 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": true
 		},
+		"CliEnvelope_43ceb70edd_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_ac4ea13dda_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_d02958b168_wire"
+				}
+			]
+		},
+		"__type_ac4ea13dda_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "manifest"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/ManifestReport_bb0617e6d3_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"ManifestReport_bb0617e6d3_wire": {
+			"type": "object",
+			"properties": {
+				"outputPath": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"written": {
+					"type": "boolean"
+				},
+				"dryRun": {
+					"type": "boolean"
+				},
+				"fairyPath": {
+					"type": "string"
+				},
+				"fileCount": {
+					"type": "number"
+				},
+				"totalBytes": {
+					"type": "number"
+				},
+				"hashed": {
+					"type": "boolean"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_b5a726a915_wire"
+				},
+				"validation": {
+					"$ref": "#/$defs/__type_dedd6d9053_wire"
+				},
+				"manifest": {
+					"$ref": "#/$defs/ProjectManifestV1_f0463c25a2_wire"
+				}
+			},
+			"required": [
+				"outputPath",
+				"written",
+				"dryRun",
+				"fairyPath",
+				"fileCount",
+				"totalBytes",
+				"hashed",
+				"packages",
+				"validation"
+			],
+			"additionalProperties": false
+		},
+		"Array_b5a726a915_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/ProjectManifestPackageSummary_908904945c_wire"
+			}
+		},
+		"ProjectManifestPackageSummary_908904945c_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"name": {
+					"type": "string"
+				},
+				"publishName": {
+					"type": "string"
+				},
+				"componentCount": {
+					"type": "number"
+				},
+				"resourceCount": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"id",
+				"name",
+				"componentCount",
+				"resourceCount"
+			],
+			"additionalProperties": false
+		},
+		"__type_dedd6d9053_wire": {
+			"type": "object",
+			"properties": {
+				"ran": {
+					"type": "boolean"
+				},
+				"status": {
+					"enum": [
+						"invalid",
+						"valid",
+						"incomplete"
+					]
+				},
+				"errorCount": {
+					"type": "number"
+				},
+				"warningCount": {
+					"type": "number"
+				},
+				"diagnostics": {
+					"$ref": "#/$defs/Array_1839f529ce_wire"
+				}
+			},
+			"required": [
+				"ran",
+				"status",
+				"errorCount",
+				"warningCount",
+				"diagnostics"
+			],
+			"additionalProperties": false
+		},
+		"ProjectManifestV1_f0463c25a2_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"generator": {
+					"$ref": "#/$defs/ProjectManifestGeneratorInfo_86addd7994_wire"
+				},
+				"name": {
+					"type": "string"
+				},
+				"fairyPath": {
+					"type": "string"
+				},
+				"baseUrl": {
+					"type": "string"
+				},
+				"project": {
+					"$ref": "#/$defs/ProjectManifestProjectInfo_402be85548_wire"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_b5a726a915_wire"
+				},
+				"totals": {
+					"$ref": "#/$defs/ProjectManifestTotals_e4c6067cf6_wire"
+				},
+				"files": {
+					"$ref": "#/$defs/Array_78e14a24fe_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"fairyPath",
+				"files"
+			],
+			"additionalProperties": false
+		},
+		"ProjectManifestGeneratorInfo_86addd7994_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"version": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name",
+				"version"
+			],
+			"additionalProperties": false
+		},
+		"ProjectManifestProjectInfo_402be85548_wire": {
+			"type": "object",
+			"properties": {
+				"id": {
+					"type": "string"
+				},
+				"type": {
+					"type": "string"
+				},
+				"version": {
+					"type": "string"
+				},
+				"branches": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"id",
+				"type",
+				"version"
+			],
+			"additionalProperties": false
+		},
+		"ProjectManifestTotals_e4c6067cf6_wire": {
+			"type": "object",
+			"properties": {
+				"fileCount": {
+					"type": "number"
+				},
+				"totalBytes": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"fileCount",
+				"totalBytes"
+			],
+			"additionalProperties": false
+		},
+		"Array_78e14a24fe_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/ProjectManifestFileEntry_89565cac72_wire"
+			}
+		},
+		"ProjectManifestFileEntry_89565cac72_wire": {
+			"anyOf": [
+				{
+					"type": "string"
+				},
+				{
+					"$ref": "#/$defs/ProjectManifestFileObject_0770296e19_wire"
+				}
+			]
+		},
+		"ProjectManifestFileObject_0770296e19_wire": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"bytes": {
+					"type": "number"
+				},
+				"sha256": {
+					"type": "string"
+				},
+				"url": {
+					"type": "string"
+				},
+				"role": {
+					"enum": [
+						"branch",
+						"settings",
+						"package",
+						"project",
+						"asset"
+					]
+				}
+			},
+			"required": [
+				"path"
+			],
+			"additionalProperties": false
+		},
+		"__type_d02958b168_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "manifest"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4_wire"
+				},
+				"result": {
+					"$ref": "#/$defs/ManifestReport_bb0617e6d3_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"CliError_53076daab4_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"enum": [
+						"invalid_arguments",
+						"command_failed",
+						"manifest_failed",
+						"publish_failed",
+						"restore_failed",
+						"documentation_unavailable",
+						"validation_failed",
+						"validation_incomplete",
+						"doctor_failed",
+						"doctor_incomplete"
+					]
+				},
+				"message": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"code",
+				"message"
+			],
+			"additionalProperties": false
+		},
 		"CliEnvelope_605d1f5dcd_wire": {
 			"anyOf": [
 				{
@@ -23489,6 +24852,15 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"properties": {
 				"files": {
 					"$ref": "#/$defs/Array_c7cb5c5238_wire"
+				},
+				"codeFiles": {
+					"$ref": "#/$defs/Array_c7cb5c5238_wire"
+				},
+				"deletedCodeFiles": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"codeEmitterId": {
+					"type": "string"
 				}
 			},
 			"required": [
@@ -23538,99 +24910,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"result": {
 					"$ref": "#/$defs/PublishNodeResult_84ec936acd_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"CliError_53076daab4_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"enum": [
-						"invalid_arguments",
-						"command_failed",
-						"publish_failed",
-						"restore_failed",
-						"documentation_unavailable",
-						"validation_failed",
-						"validation_incomplete",
-						"doctor_failed",
-						"doctor_incomplete"
-					]
-				},
-				"message": {
-					"type": "string"
-				}
-			},
-			"required": [
-				"code",
-				"message"
-			],
-			"additionalProperties": false
-		},
-		"CliEnvelope_dde966be7c_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_b6f4b50841_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_9373122fc6_wire"
-				}
-			]
-		},
-		"__type_b6f4b50841_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "validate"
-				},
-				"success": {
-					"type": "boolean",
-					"const": true
-				},
-				"result": {
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"result"
-			],
-			"additionalProperties": false
-		},
-		"__type_9373122fc6_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "validate"
-				},
-				"success": {
-					"type": "boolean",
-					"const": false
-				},
-				"error": {
-					"$ref": "#/$defs/CliError_53076daab4_wire"
-				},
-				"result": {
-					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
 				}
 			},
 			"required": [
@@ -23859,6 +25138,73 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"result": {
 					"$ref": "#/$defs/RenameReport_2d3338d464_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"CliEnvelope_dde966be7c_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_b6f4b50841_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_9373122fc6_wire"
+				}
+			]
+		},
+		"__type_b6f4b50841_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "validate"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"__type_9373122fc6_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "validate"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4_wire"
+				},
+				"result": {
+					"$ref": "#/$defs/ProjectValidationReport_fb414efc68_wire"
 				}
 			},
 			"required": [
@@ -25814,6 +27160,46 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		},
 		{
+			"code": "craft_css_stretch_trap",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft warning: binding both Left_Left + Right_Right (or Top_Top + Bottom_Bottom) to the same target shifts the node instead of stretching it in FairyGUI. Replace with Width, Height, Size, or *Ext_* relations if stretching is intended."
+			}
+		},
+		{
+			"code": "craft_relation_cycle",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft warning: a circular relation dependency chain was detected within the component. Break the cycle so layout propagation flows in a single direction."
+			}
+		},
+		{
+			"code": "craft_button_scale_pivot_zero",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft warning: a Button component with downEffect=2 (scale) has root pivot (0, 0). FairyGUI runtime/editor implicitly overrides pivot to (0.5, 0.5) on press, which can cause layout drift. Set pivot explicitly (e.g. 0.5, 0.5) if center scaling is intended."
+			}
+		},
+		{
+			"code": "craft_scaled_node_pivot_zero",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft heuristic warning: a display node animated by Scale/Rotation transitions or GearSize scale changes has pivot (0, 0) and will scale/rotate around its top-left corner. Verify whether top-left anchoring is intentional or set an explicit pivot."
+			}
+		},
+		{
 			"code": "unsupported_operation",
 			"owners": [
 				"core.transaction"
@@ -26622,5 +28008,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3"
+	"digest": "abe8e2f0678cdc991441ca3ac74923f4898efeef89ec155580f162a7948ea208"
 };

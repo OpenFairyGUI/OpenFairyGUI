@@ -23,7 +23,7 @@ import { createMcpFixtureProject, createTempMcpProject } from './helpers.js';
 
 test('operation discovery returns precise, isolated schemas including nested properties and byte arrays', (t) => {
 	const catalog = getOpenFairyGuiOperationCatalog();
-	t.is(catalog.operations.length, 45);
+	t.is(catalog.operations.length, 46);
 	for (const { kind, schemaUri } of catalog.operations) {
 		t.is(schemaUri, `${OPENFAIRYGUI_OPERATION_CATALOG_URI}/${kind}`);
 		const schema = getOpenFairyGuiOperationSchema(kind);
@@ -535,5 +535,46 @@ test('MCP discovery and four representative operations preserve semantics throug
 		await client.close();
 		await server.close();
 		await fixture.cleanup();
+	}
+});
+
+test('#209 CI guard: all advertised tools/list JSON Schemas are tuple-free (no prefixItems or array-form items)', async (t) => {
+	const server = createOpenFairyGuiMcpServer({
+		runtime: new BackendRuntime(),
+		publish: async () => ({ content: [{ type: 'text', text: 'ok' }] }),
+	});
+	const client = new Client({ name: 'tuple-free-guard', version: '1.0.0' });
+	const [ct, st] = InMemoryTransport.createLinkedPair();
+	await Promise.all([client.connect(ct), server.connect(st)]);
+	try {
+		const { tools } = await client.listTools();
+		const tupleViolations: string[] = [];
+		const visit = (node: unknown, pointer: string): void => {
+			if (!node || typeof node !== 'object') return;
+			if (Array.isArray(node)) {
+				for (let index = 0; index < node.length; index += 1) {
+					visit(node[index], `${pointer}[${index}]`);
+				}
+				return;
+			}
+			const record = node as Record<string, unknown>;
+			if (Object.hasOwn(record, 'prefixItems')) {
+				tupleViolations.push(`${pointer}.prefixItems`);
+			}
+			if (Array.isArray(record.items)) {
+				tupleViolations.push(`${pointer}.items[]`);
+			}
+			for (const [key, child] of Object.entries(record)) {
+				visit(child, `${pointer}.${key}`);
+			}
+		};
+		for (const tool of tools) {
+			visit(tool.inputSchema, `${tool.name}.inputSchema`);
+			if (tool.outputSchema) visit(tool.outputSchema, `${tool.name}.outputSchema`);
+		}
+		t.deepEqual(tupleViolations, []);
+	} finally {
+		await client.close();
+		await server.close();
 	}
 });

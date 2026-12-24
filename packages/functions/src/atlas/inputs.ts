@@ -10,7 +10,7 @@ import {
 	resolveImagePath,
 	resolveMovieClipPath,
 } from '../publish/package-context.js';
-import { parseFnt } from './font.js';
+import { parseFntSource } from './font.js';
 import { prepareJtaForPublish, type PreparedJtaData } from './jta.js';
 
 /** Trim info for a single image. */
@@ -361,8 +361,7 @@ export async function collectFontTexture(
 		const fntFile = resolveFontPath(fontRes, pkg, options.basePath);
 		try {
 			const fntData = await options.readFileRaw(fntFile);
-			const fntText = new TextDecoder().decode(fntData);
-			const fntParsed = parseFnt(fntText);
+			const fntParsed = parseFntSource(fntData);
 			for (const glyph of fontRes.listGlyphs()) {
 				fontRes.removeGlyph(glyph);
 				glyph.dispose();

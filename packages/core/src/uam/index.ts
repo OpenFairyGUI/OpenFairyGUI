@@ -26,6 +26,8 @@ export {
 	type UamDisplayNodeBase,
 	type UamDisplayNodeKind,
 	type UamEdgeInsets,
+	type UamFontResource,
+	type UamFontResourceProperties,
 	type UamFontSizeGearBinding,
 	type UamFontSizeGearValue,
 	type UamGearBinding,
@@ -73,6 +75,10 @@ export {
 	type UamSize,
 	type UamSizeGearBinding,
 	type UamSizeGearValue,
+	type UamSkeletonResource,
+	type UamSkeletonResourceProperties,
+	type UamSpineResource,
+	type UamDragonBonesResource,
 	type UamSliderNode,
 	type UamPlainTextProperties,
 	type UamTextGearBinding,
@@ -93,13 +99,21 @@ export {
 } from './model.js';
 export {
 	createDefaultUamComponentProperties,
+	createDefaultUamFontResourceProperties,
 	createDefaultUamImageResourceProperties,
 	createDefaultUamMovieClipResourceProperties,
 	createDefaultUamPlainTextProperties,
+	createDefaultUamSkeletonResourceProperties,
 	createDefaultUamTextProperties,
 	normalizeUamProject,
 } from './normalize.js';
 export { assertValidUamProject, validateUamProject } from './validate.js';
+export {
+	UAM_CRAFT_RULES,
+	lintUamProject,
+	type LintUamProjectOptions,
+	type UamCraftRule,
+} from './lint.js';
 export { validateUamReferences } from './reference-validation.js';
 export {
 	collectInboundResourceReferences,
@@ -161,6 +175,7 @@ export {
 	type SetFontResourcePropsOperation,
 	type SetImageResourcePropsOperation,
 	type SetMovieClipResourcePropsOperation,
+	type SetSkeletonResourcePropsOperation,
 	type SetResourceFavoriteOperation,
 	type SetResourceFolderAtlasOperation,
 	type SetResourceFolderFavoriteOperation,
@@ -168,6 +183,8 @@ export {
 	type ReplaceResourceBytesOperation,
 	UamTransaction,
 	UamTransactionError,
+	type UamComponentInstancePropertiesUpdate,
+	type UamComponentPropertiesUpdate,
 	type UamComponentSelector,
 	type UamControllerSelector,
 	type UamDisplayNodePropsUpdate,
@@ -181,7 +198,9 @@ export {
 	type UamPackageSelector,
 	type UamResourceSelector,
 	type UamResourceFolderSelector,
+	type UamSkeletonResourcePropsUpdate,
 	type UamTransactionErrorCode,
+	type UamTransactionNoopPolicy,
 	type UamTransactionOperation,
 	type UamTransactionOptions,
 	type UamTransactionSupportIssueCode,

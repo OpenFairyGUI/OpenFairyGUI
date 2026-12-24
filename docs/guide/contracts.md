@@ -80,7 +80,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 |---|---|---|
 | `project` | 不传 selector，target 仅为 `{ "kind": "project" }` | `projectId` 和完整工程 `settings` |
 | `package` | `packageId` | 包 `id`、`name` 和完整 `settings`（`compressPNG`、`jpegQuality`、`publish`） |
-| `resource` | `packageId`、`resourceId` | 资源身份、名称、路径、导出/收藏/分支，以及存在的文件名、尺寸、image/movieClip/font（`textureId`、`renderMode`、`samplePointSize`）属性；不含 source bytes、sourcePath、任意 metadata 或组件内容 |
+| `resource` | `packageId`、`resourceId` | 资源身份、名称、路径、导出/收藏/分支，以及存在的文件名、尺寸、image/movieClip/font（`UamFontResourceProperties`）/skeleton（`UamSkeletonResourceProperties`）强类型属性；不含 source bytes、sourcePath、任意 metadata 或组件内容 |
 | `component` | `packageId`、`componentResourceId` | 组件 `size`、`properties`、`customData` 及根 `relations`（若存在）；不展开 displayList、controllers、transitions |
 | `displayNode` | `packageId`、`componentResourceId`、`displayNodeId` | 正式 UAM 节点属性（含已建模的引用、relations、gears） |
 | `controller` | `packageId`、`componentResourceId`、`controllerName` | 完整 `UamControllerModel`，含当前选择、初始页设置、pages（ID/名称/备注）和 actions |
@@ -92,7 +92,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 `updateController` 和 `updateTransition` 接收完整快照，而非局部 patch。复制查询的 `entity.properties`，仅修改请求字段；保留页面 ID、顺序、备注、actions、动画 items 顺序及目标引用，使用原 selector 和查询 revision 提交。事务更新保留未修改页面备注及动画在组件内的顺序。出现 stale_write 后重新查询、重新规划完整快照，不盲目替换 revision。读取成功不代表引用有效；预演与正式校验仍独立执行。gears 已随 displayNode 返回，不需要独立查询工具。
 
-相比之下，`setDisplayNodeProps` 的子属性块（如 `textProperties`、`textInputProperties`、`imageProperties`、`movieClipProperties`、`graphProperties`、`groupProperties`、`loaderProperties`、`listProperties`、`loader3DProperties`）以及 `setImageResourceProps.props` 均支持局部 patch：只传入待修改字段即可与节点/资源当前值合并并重新校验跨字段不变量，保留未提及的兄弟字段；空对象或该节点类型不支持的字段仍会被预检拒绝。
+相比之下，`setDisplayNodeProps` 的子属性块（如 `textProperties`、`textInputProperties`、`imageProperties`、`movieClipProperties`、`graphProperties`、`groupProperties`、`loaderProperties`、`listProperties`、`loader3DProperties`、`componentInstanceProperties`）、`setComponentProps.props.properties`、`setImageResourceProps.props` 以及 `setSkeletonResourceProps.props` 均支持局部 patch：只传入待修改字段即可与节点/组件/资源当前值合并并重新校验跨字段不变量，保留未提及的兄弟字段；空对象、不匹配的 `extensionType` 或该节点类型不支持的字段仍会被预检拒绝。
 
 动画 item 的 `startValue` / `endValue` 沿用 Core 的 `unknown[]`，查询不会猜测动作类型或强制数值化。当前 XML 读取器将 CSV 值读为字符串数组；例如数值 `[120, 64]` 写入后回读为 `["120", "64"]`。修改时保留未授权字段的原始表示，验收按正式保存回读结果比较。
 
@@ -112,7 +112,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 ## 预演一次事务
 
-`preflightTransaction` / `openfairygui_backend_preflight_transaction` 接受与 `applyTransaction` 相同的 `{ sessionId, expectedRevision, operations }`。它不是仅查询支持范围：Backend 的 `AuthoringService` 在现有会话排他队列中检查 revision，深度复制工程和源字节，再调用正式的 `applyUamTransactionAppAsync`，执行后丢弃新工程。
+`preflightTransaction` / `openfairygui_backend_preflight_transaction` 接受与 `applyTransaction` 相同的 `{ sessionId, expectedRevision, operations, noopPolicy? }`。它不是仅查询支持范围：Backend 的 `AuthoringService` 在现有会话排他队列中检查 revision，深度复制工程和源字节，再调用正式的 `applyUamTransactionAppAsync`，执行后丢弃新工程。
 
 成功返回 `ok: true`，`data` 包含 `sessionId`、`baseRevision`、`projectedRevision`（正式 apply 后的 revision，未预留）、`mode: 'execute-and-discard'`、`impact` 和 `persistence`；失败保留正式事务的 `error.code`、`stage`、operation 定位及 `meta.diagnostics`。当前基准见 `meta.revision`；失效或关闭会话返回 `session_not_found`，revision 不匹配返回 `stale_write`。输入参数在排队前复制，SharedArrayBuffer 支撑的字节也会脱离共享内存。
 
@@ -124,7 +124,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 事务前的已有快照允许含待修复的无效引用，其物化只用于内存比较；事务后的快照仍严格校验。Core `materializeUamProject` 默认校验，显式 `{ validate: false }` 仅供检查无效快照。`writeProjectFromUam`、Backend Save 和 Materialize 不跳过校验。无法表示或序列化的快照仍返回 `projection_failed`。
 
-`persistence.requiredAfterApply` 为 true（空批次 apply 也会增加 revision 并标 dirty）。已有存储会话建议 `saveSession`；只有运行时适配器的内存会话需宿主显式指定 `materializeSession.storage`；缺少适配器或 UAM fidelity 不支持时为 `host-action`。`writeVerified` 始终 false。两份内存序列化失败返回 `transaction_preview_failed.reason: projection_failed`；完整摘要超过 2000 项或 `data` 紧凑 JSON 超过 262144 UTF-8 字节时返回 `response_budget_exceeded`，不截断、不伪造成功。
+默认 `noopPolicy: 'error'` 下，`persistence.requiredAfterApply` 为 `true`（空批次 apply 也会增加 revision 并标 dirty）；传入 `noopPolicy: 'ignore'` 时，若整批操作无任何模型变更，`projectedRevision` 等于 `baseRevision`，正式 `applyTransaction` 保持原 `dirty` 状态且不递增 `revision`，`persistence.requiredAfterApply` 反映会话当前的 `dirty` 状态。已有存储会话建议 `saveSession`；只有运行时适配器的内存会话需宿主显式指定 `materializeSession.storage`；缺少适配器或 UAM fidelity 不支持时为 `host-action`。`writeVerified` 始终 false。两份内存序列化失败返回 `transaction_preview_failed.reason: projection_failed`；完整摘要超过 2000 项或 `data` 紧凑 JSON 超过 262144 UTF-8 字节时返回 `response_budget_exceeded`，不截断、不伪造成功。
 
 推荐工作流：outline 发现 ID → queryEntity 读取当前属性与 revision → preflightTransaction 预演 → applyTransaction 提交相同批次 → validateSession 检查当前工程 → saveSession 保存。完整可运行代码见[带 revision 的修改、保存与回读](./examples.md#带-revision-的修改、保存与回读)。
 
@@ -142,14 +142,15 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 - schema 不替代 Core 的引用、资源内容、字段适用性和合法批次检查；校验成功不表示事务可执行或保存会成功。MCP 不增加第二套事务内核，预演也只映射 Backend 的正式入口。
 - 同一契约快照还生成 Core 的载荷结构表（`packages/core/src/uam/generated/operation-payload-schema.ts`），因此直接调用 SDK 的事务与 MCP 接受相同的快照结构；传输上限只属于 MCP。
 - 方法专属结果保留 Backend 的错误分类；适配层抛出的未处理错误使用 `backend_unhandled_error`，不暴露内部异常详情。响应预算及诊断修复策略不由结构 schema 承诺。
-- MCP 工厂的 `toolPolicies` 可为指定工具声明 Host `failureSchema` 和 `beforeCall` 检查。检查在输入校验后收到独立的 wire 参数副本；返回 `undefined` 以原参数调用 Backend 一次，返回已声明的 `ok: false` 分支则停止。Host 失败同样受工具响应预算约束；Backend 返回值始终按正式 schema 校验。SDK 动态发现包含后注册的 Host 工具及对应策略的输出扩展，`openfairygui/hostPolicy` 元数据标识策略；固定契约摘要和随包语料仅描述 Backend 分支。
+- MCP 工厂的 `toolPolicies` 可为指定工具声明 Host `failureSchema`、`beforeCall` 检查和单调收窄的 `requiredFields`（将已有可选入参在 `tools/list` schema 与运行期同步收紧为必填，禁止虚构或放宽字段）；`createOpenFairyGuiMcpServer` 还支持 `stripClientMetadataKeys` 与 `beforeValidate` 在输入校验前清理宿主透传的客户端元数据。`beforeCall` 检查在输入校验后收到独立的 wire 参数副本；返回 `undefined` 以原参数调用 Backend 一次，返回已声明的 `ok: false` 分支则停止。Host 失败同样受工具响应预算约束；Backend 返回值始终按正式 schema 校验。SDK 动态发现包含后注册的 Host 工具及对应策略的输出扩展，`openfairygui/hostPolicy` 元数据标识策略；固定契约摘要和随包语料仅描述 Backend 分支。
+- 宿主专用的脏差异摘要、异步 SHA-256 摘要列表、批量字节读取和磁盘路径解析统一通过 `createBackendHostController(runtime)`（根入口，browser-safe）、`createNodeBackendHostController(runtime)`（`@openfairygui/backend/node`）及 `BackendRuntimeOptions.onMethodCall` 钩子提供，不扩展 `BackendRuntime` 的正式协议方法集合。
 
 ## 当前生成目录
 
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
+SHA-256: `abe8e2f0678cdc991441ca3ac74923f4898efeef89ec155580f162a7948ea208`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -168,6 +169,7 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
 | `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
 | `setFontResourceProps` | `selector`, `props`, `opId?` |
+| `setSkeletonResourceProps` | `selector`, `props`, `opId?` |
 | `retargetResourceReferences` | `from`, `to`, `paths?`, `expectedReferenceCount?`, `opId?` |
 | `addResource` | `selector`, `resource`, `atIndex?`, `opId?` |
 | `addBranch` | `branch`, `opId?` |
@@ -179,7 +181,7 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `addComponent` | `selector`, `component`, `atIndex`, `opId?` |
 | `removeComponent` | `selector`, `opId?` |
 | `moveComponent` | `selector`, `toPackageId`, `toIndex`, `opId?` |
-| `replaceResourceBytes` | `selector`, `sourceBytes`, `opId?` |
+| `replaceResourceBytes` | `selector`, `sourceBytes`, `fileName?`, `opId?` |
 | `removeResource` | `selector`, `opId?` |
 | `setDisplayNodeProps` | `selector`, `props`, `opId?` |
 | `setComponentProps` | `selector`, `props`, `opId?` |
@@ -214,18 +216,19 @@ SHA-256: `859143f165e658013be4f1d5fcd54c4cbe2410291cfc8f94071bb3f246fd71b3`
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |
-| `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations` | `true` |
-| `applyTransaction` | `openfairygui_backend_apply_transaction` | `sessionId`, `expectedRevision`, `operations` | `false` |
+| `preflightTransaction` | `openfairygui_backend_preflight_transaction` | `sessionId`, `expectedRevision`, `operations`, `noopPolicy?` | `true` |
+| `applyTransaction` | `openfairygui_backend_apply_transaction` | `sessionId`, `expectedRevision`, `operations`, `noopPolicy?` | `false` |
 | `saveSession` | `openfairygui_backend_save_session` | `sessionId`, `expectedRevision?`, `targetPath?`, `force?`, `mode?` | `false` |
 | `materializeSession` | `openfairygui_backend_materialize_session` | `sessionId`, `expectedRevision?`, `mode?`, `reason?` | `false` |
 | `closeSession` | `openfairygui_backend_close_session` | `sessionId` | `false` |
 
 | CLI 命令 | 已安装输出 Schema |
 |---|---|
+| `manifest` | `cli/manifest` |
 | `publish` | `cli/publish` |
-| `validate` | `cli/validate` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
 | `tx preflight` | `cli/tx preflight` |

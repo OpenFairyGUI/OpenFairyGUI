@@ -5,6 +5,7 @@ import { configureJson, parsedCommand, printJsonError, wantsJson } from './utils
 import { registerBackendCapabilitiesCommand } from './commands/backend-capabilities.js';
 import { registerCodegenCommand } from './commands/codegen.js';
 import { registerInspectCommand } from './commands/inspect.js';
+import { registerManifestCommand } from './commands/manifest.js';
 import { registerPruneCommand } from './commands/prune.js';
 import { registerPublishCommand } from './commands/publish.js';
 import { registerRenameCommand } from './commands/rename.js';
@@ -21,6 +22,7 @@ function configureProgram(program: Command): void {
 	program.description('FairyGUI Headless Authoring CLI').version(PACKAGE_VERSION).showHelpAfterError();
 
 	registerInspectCommand(program);
+	registerManifestCommand(program);
 	registerPublishCommand(program);
 	registerRestoreCommand(program);
 	registerValidateCommand(program);
@@ -68,7 +70,7 @@ export async function runCli(argv: readonly string[] = process.argv): Promise<vo
 				code:
 					err instanceof CommanderError
 						? 'invalid_arguments'
-						: command === 'publish' || command === 'restore'
+						: command === 'publish' || command === 'restore' || command === 'manifest'
 							? `${command}_failed`
 							: 'command_failed',
 				message,

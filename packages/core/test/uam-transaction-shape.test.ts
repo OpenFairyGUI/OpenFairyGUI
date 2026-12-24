@@ -72,7 +72,32 @@ function createShapeProject(): UamProject {
 		branch: '',
 		branchItemIds: [],
 		fileName: 'ScoreFont.fnt',
-		metadata: { textureId: '', renderMode: '', samplePointSize: 0 },
+		font: {
+			textureId: '',
+			renderMode: '',
+			samplePointSize: 0,
+			ttf: false,
+			tint: false,
+			autoScale: false,
+			hasChannel: false,
+			fontSize: 0,
+			xAdvance: 0,
+			lineHeight: 0,
+		},
+	});
+	pkg.resources.push({
+		kind: 'spine',
+		id: 'spn001',
+		name: 'hero',
+		path: '/spine/',
+		exported: true,
+		favorite: false,
+		branch: '',
+		branchItemIds: [],
+		file: 'hero.skel',
+		dimensions: { width: 64, height: 64 },
+		skeleton: { anchorX: 0, anchorY: 0, requireIds: [], atlasNames: [] },
+		sourceBytes: new Uint8Array([1, 2, 3]),
 	});
 	const component = pkg.resources.find((resource) => resource.id === 'cmp001');
 	if (component?.kind !== 'component') throw new Error('Expected cmp001.');
@@ -151,6 +176,11 @@ const VALID_OPERATIONS = {
 		kind: 'setFontResourceProps',
 		selector: { packageId: 'pkg001', resourceId: 'fnt001' },
 		props: { textureId: 'img001' },
+	},
+	setSkeletonResourceProps: {
+		kind: 'setSkeletonResourceProps',
+		selector: { packageId: 'pkg001', resourceId: 'spn001' },
+		props: { dimensions: { width: 128, height: 128 }, anchorX: 0.5, anchorY: 1, requireIds: ['img001'] },
 	},
 	addResource: {
 		kind: 'addResource',

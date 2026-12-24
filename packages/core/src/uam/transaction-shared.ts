@@ -95,6 +95,7 @@ export function isUamNativeOperation(operation: UamTransactionOperation): boolea
 		operation.kind === 'setImageResourceProps' ||
 		operation.kind === 'setMovieClipResourceProps' ||
 		operation.kind === 'setFontResourceProps' ||
+		operation.kind === 'setSkeletonResourceProps' ||
 		operation.kind === 'retargetResourceReferences' ||
 		isResourceFolderLifecycleOperation(operation) ||
 		isResourceLifecycleOperation(operation) ||
@@ -265,13 +266,29 @@ export function findProjectedResource(
 				resource = { ...resource, movieClip };
 			}
 			if (operation.kind === 'setFontResourceProps' && resource?.kind === 'font') {
-				const metadata: Record<string, unknown> =
-					resource.metadata && typeof resource.metadata === 'object' ? { ...resource.metadata } : {};
-				if (operation.props.textureId !== undefined) metadata.textureId = operation.props.textureId;
-				if (operation.props.renderMode !== undefined) metadata.renderMode = operation.props.renderMode;
+				const font = { ...resource.font };
+				if (operation.props.textureId !== undefined) font.textureId = operation.props.textureId;
+				if (operation.props.renderMode !== undefined) font.renderMode = operation.props.renderMode;
 				if (operation.props.samplePointSize !== undefined)
-					metadata.samplePointSize = operation.props.samplePointSize;
-				resource = { ...resource, metadata };
+					font.samplePointSize = operation.props.samplePointSize;
+				resource = { ...resource, font };
+			}
+			if (
+				operation.kind === 'setSkeletonResourceProps' &&
+				(resource?.kind === 'spine' || resource?.kind === 'dragonBones')
+			) {
+				const skeleton = { ...resource.skeleton };
+				if (operation.props.anchorX !== undefined) skeleton.anchorX = operation.props.anchorX;
+				if (operation.props.anchorY !== undefined) skeleton.anchorY = operation.props.anchorY;
+				if (operation.props.requireIds !== undefined) skeleton.requireIds = [...operation.props.requireIds];
+				if (operation.props.atlasNames !== undefined) skeleton.atlasNames = [...operation.props.atlasNames];
+				resource = {
+					...resource,
+					...(operation.props.dimensions !== undefined
+						? { dimensions: { ...operation.props.dimensions } }
+						: {}),
+					skeleton,
+				};
 			}
 		}
 	}

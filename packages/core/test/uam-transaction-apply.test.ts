@@ -1704,7 +1704,7 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 			branch: '',
 			branchItemIds: [],
 			fileName: 'ScoreFont.fnt',
-			metadata: {
+			font: {
 				textureId: '',
 				renderMode: '',
 				samplePointSize: 0,
@@ -1728,7 +1728,7 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 			branch: '',
 			branchItemIds: [],
 			fileName: 'LiberationSans.ttf',
-			metadata: {
+			font: {
 				textureId: '',
 				renderMode: '',
 				samplePointSize: 0,
@@ -1759,9 +1759,9 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 	const reloaded = await roundTripCommittedProject(updated);
 	const reloadedBm = reloaded.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
 	const reloadedTtf = reloaded.packages[0]!.resources.find((resource) => resource.id === 'ttf001');
-	t.is(reloadedBm?.kind === 'font' ? reloadedBm.metadata?.textureId : '', 'img002');
-	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.metadata?.renderMode : '', 'sdfaa');
-	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.metadata?.samplePointSize : -1, 60);
+	t.is(reloadedBm?.kind === 'font' ? reloadedBm.font.textureId : '', 'img002');
+	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.font.renderMode : '', 'sdfaa');
+	t.is(reloadedTtf?.kind === 'font' ? reloadedTtf.font.samplePointSize : -1, 60);
 
 	// Inverse restores empty/zero defaults and omits attributes from package.xml.
 	const restored = applyUamTransaction(reloaded, [
@@ -1775,9 +1775,9 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 	const reloadedRestored = await roundTripCommittedProject(restored);
 	const restoredBm = reloadedRestored.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
 	const restoredTtf = reloadedRestored.packages[0]!.resources.find((resource) => resource.id === 'ttf001');
-	t.is(restoredBm?.kind === 'font' ? restoredBm.metadata?.textureId : 'x', '');
-	t.is(restoredTtf?.kind === 'font' ? restoredTtf.metadata?.renderMode : 'x', '');
-	t.is(restoredTtf?.kind === 'font' ? restoredTtf.metadata?.samplePointSize : -1, 0);
+	t.is(restoredBm?.kind === 'font' ? restoredBm.font.textureId : 'x', '');
+	t.is(restoredTtf?.kind === 'font' ? restoredTtf.font.renderMode : 'x', '');
+	t.is(restoredTtf?.kind === 'font' ? restoredTtf.font.samplePointSize : -1, 0);
 
 	// Same-batch addResource(image) + setFontResourceProps(textureId) succeeds.
 	const sameBatchAdded = applyUamTransaction(project, [
@@ -1795,7 +1795,7 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 		{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'img003' } },
 	]);
 	const sameBatchFont = sameBatchAdded.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
-	t.is(sameBatchFont?.kind === 'font' ? sameBatchFont.metadata?.textureId : '', 'img003');
+	t.is(sameBatchFont?.kind === 'font' ? sameBatchFont.font.textureId : '', 'img003');
 
 	// Dangling textureId, non-image target, and same-batch removeResource fail preflight.
 	for (const badTarget of ['missingImg', 'cmp001', 'ttf001']) {
@@ -1815,7 +1815,7 @@ test('setFontResourceProps updates bitmap textureId and external TTF settings wi
 	// Even if baseline already has a broken textureId, setting another broken textureId is rejected.
 	const brokenBaseline = structuredClone(project);
 	const brokenFont = brokenBaseline.packages[0]!.resources.find((resource) => resource.id === 'bmf001');
-	if (brokenFont?.kind === 'font' && brokenFont.metadata) brokenFont.metadata.textureId = 'oldMissing';
+	if (brokenFont?.kind === 'font') brokenFont.font.textureId = 'oldMissing';
 	t.is(
 		validateTransactionSupport(brokenBaseline, [
 			{ kind: 'setFontResourceProps', selector: bmSelector, props: { textureId: 'newMissing' } },

@@ -63,7 +63,10 @@ function resourceDisplayFileName(resource: UamResource): string {
 		const fileName = resource.name.endsWith('.xml') ? resource.name : `${resource.name}.xml`;
 		return `${normalizedPrefix}${fileName}`;
 	}
-	const rawFile = resource.fileName ?? ('file' in resource ? resource.file : undefined) ?? resource.name;
+	const rawFile =
+		('fileName' in resource ? resource.fileName : undefined) ??
+		('file' in resource ? resource.file : undefined) ??
+		resource.name;
 	return `${normalizedPrefix}${rawFile}`;
 }
 

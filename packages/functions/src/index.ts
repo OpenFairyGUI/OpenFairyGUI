@@ -18,6 +18,8 @@ export {
 	type CodegenOutputFile,
 	type FguiTypescriptEmitterVariant,
 	type PublishCodeGenerationOptions,
+	type PublishCodeGenerationOverrides,
+	type PublishCodeGenerationResult,
 	type ResolvedPackageCodegenPlan,
 	resolvePackageCodegenPlan,
 	buildCodegenClasses,
@@ -65,6 +67,15 @@ export {
 	type PublishTargetProfile,
 	type PublishTargetSupportTier,
 } from './publish/target-profiles.js';
+export {
+	compileComponentPreview,
+	type CompileComponentPreviewOptions,
+	type CompileComponentPreviewResult,
+	type CompileComponentPreviewSelector,
+	type CompiledPreviewPackage,
+	type PreviewNodeMappingEntry,
+	type PreviewSourceBytesRequest,
+} from './preview.js';
 export {
 	publish,
 	resolvePublishOptions,

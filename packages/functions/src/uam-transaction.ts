@@ -5,7 +5,9 @@ import {
 	type UamProject,
 	UamTransactionError,
 	type UamTransactionErrorCode,
+	type UamTransactionNoopPolicy,
 	type UamTransactionOperation,
+	type UamTransactionOptions,
 	type UamTransactionSupportIssue,
 	type UamTransactionSupportIssueCode,
 	type UamValidationIssue,
@@ -16,6 +18,8 @@ export interface ApplyUamTransactionAppInput {
 	operations: UamTransactionOperation[];
 	/** Optional host-injected custom component extension registry. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+	/** Controls how unchanged/no-op operations are handled (`'error'` by default, or `'ignore'`). */
+	noopPolicy?: UamTransactionNoopPolicy;
 }
 
 export interface ApplyUamTransactionAppError {
@@ -134,17 +138,19 @@ function transactionFailure(error: UamTransactionError): ApplyUamTransactionAppR
 	};
 }
 
+function toCoreTransactionOptions(input: ApplyUamTransactionAppInput): UamTransactionOptions | undefined {
+	if (input.componentExtensions === undefined && input.noopPolicy === undefined) return undefined;
+	return {
+		...(input.componentExtensions !== undefined ? { componentExtensions: input.componentExtensions } : {}),
+		...(input.noopPolicy !== undefined ? { noopPolicy: input.noopPolicy } : {}),
+	};
+}
+
 export function applyUamTransactionApp(input: ApplyUamTransactionAppInput): ApplyUamTransactionAppResult {
 	try {
 		return {
 			ok: true,
-			project: applyUamTransaction(
-				input.project,
-				input.operations,
-				input.componentExtensions !== undefined
-					? { componentExtensions: input.componentExtensions }
-					: undefined,
-			),
+			project: applyUamTransaction(input.project, input.operations, toCoreTransactionOptions(input)),
 		};
 	} catch (error) {
 		if (error instanceof UamTransactionError) return transactionFailure(error);
@@ -158,13 +164,7 @@ export async function applyUamTransactionAppAsync(
 	try {
 		return {
 			ok: true,
-			project: await applyUamTransactionAsync(
-				input.project,
-				input.operations,
-				input.componentExtensions !== undefined
-					? { componentExtensions: input.componentExtensions }
-					: undefined,
-			),
+			project: await applyUamTransactionAsync(input.project, input.operations, toCoreTransactionOptions(input)),
 		};
 	} catch (error) {
 		if (error instanceof UamTransactionError) return transactionFailure(error);

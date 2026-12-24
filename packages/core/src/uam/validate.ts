@@ -4,10 +4,12 @@ import type {
 	UamControllerAction,
 	UamControllerModel,
 	UamDisplayNode,
+	UamFontResourceProperties,
 	UamGearBinding,
 	UamImageResourceProperties,
 	UamMovieClipResourceProperties,
 	UamProject,
+	UamSkeletonResourceProperties,
 	UamValidationIssue,
 } from './model.js';
 import { normalizeResourceFolderPath, resourceFolderParentPath } from '../utils/resource-folder.js';
@@ -184,7 +186,68 @@ export function isValidUamMovieClipResourceProperties(value: unknown): value is 
 	);
 }
 
-const COMPONENT_PROPERTY_KEYS = [
+const FONT_RESOURCE_PROPERTY_KEYS = [
+	'textureId',
+	'renderMode',
+	'samplePointSize',
+	'ttf',
+	'tint',
+	'autoScale',
+	'hasChannel',
+	'fontSize',
+	'xAdvance',
+	'lineHeight',
+] as const satisfies readonly (keyof UamFontResourceProperties)[];
+
+export function isValidUamFontResourceProperties(value: unknown): value is UamFontResourceProperties {
+	if (typeof value !== 'object' || value === null || !hasExactKeys(value, FONT_RESOURCE_PROPERTY_KEYS)) {
+		return false;
+	}
+	const properties = value as UamFontResourceProperties;
+	return (
+		typeof properties.textureId === 'string' &&
+		typeof properties.renderMode === 'string' &&
+		typeof properties.samplePointSize === 'number' &&
+		Number.isInteger(properties.samplePointSize) &&
+		properties.samplePointSize >= 0 &&
+		typeof properties.ttf === 'boolean' &&
+		typeof properties.tint === 'boolean' &&
+		typeof properties.autoScale === 'boolean' &&
+		typeof properties.hasChannel === 'boolean' &&
+		typeof properties.fontSize === 'number' &&
+		Number.isFinite(properties.fontSize) &&
+		typeof properties.xAdvance === 'number' &&
+		Number.isFinite(properties.xAdvance) &&
+		typeof properties.lineHeight === 'number' &&
+		Number.isFinite(properties.lineHeight)
+	);
+}
+
+const SKELETON_RESOURCE_PROPERTY_KEYS = [
+	'anchorX',
+	'anchorY',
+	'requireIds',
+	'atlasNames',
+] as const satisfies readonly (keyof UamSkeletonResourceProperties)[];
+
+export function isValidUamSkeletonResourceProperties(value: unknown): value is UamSkeletonResourceProperties {
+	if (typeof value !== 'object' || value === null || !hasExactKeys(value, SKELETON_RESOURCE_PROPERTY_KEYS)) {
+		return false;
+	}
+	const properties = value as UamSkeletonResourceProperties;
+	return (
+		typeof properties.anchorX === 'number' &&
+		Number.isFinite(properties.anchorX) &&
+		typeof properties.anchorY === 'number' &&
+		Number.isFinite(properties.anchorY) &&
+		Array.isArray(properties.requireIds) &&
+		properties.requireIds.every((entry) => typeof entry === 'string') &&
+		Array.isArray(properties.atlasNames) &&
+		properties.atlasNames.every((entry) => typeof entry === 'string')
+	);
+}
+
+export const COMPONENT_PROPERTY_KEYS = [
 	'minSize',
 	'maxSize',
 	'pivot',
@@ -412,7 +475,11 @@ function isSafeRelativePath(value: string): boolean {
 }
 
 function assetFileName(resource: UamAssetResource): string {
-	return resource.fileName || ('file' in resource ? resource.file : '') || resource.name;
+	return (
+		('fileName' in resource ? resource.fileName : undefined) ||
+		('file' in resource ? resource.file : undefined) ||
+		resource.name
+	);
 }
 
 function validatePackageOutputTargets(
@@ -546,10 +613,19 @@ function validatePackageOutputTargets(
 	}
 }
 
+function formatUnknownRelationTargetMessage(targetNodeId: string, knownChildNameToId: Map<string, string>): string {
+	const matchedId = knownChildNameToId.get(targetNodeId);
+	if (matchedId) {
+		return `Unknown relation target node id "${describeValue(targetNodeId)}" (did you mean node id "${describeValue(matchedId)}" for node named "${describeValue(targetNodeId)}"?).`;
+	}
+	return `Unknown relation target node id "${describeValue(targetNodeId)}".`;
+}
+
 function validateDisplayNode(
 	node: UamDisplayNode,
 	controllerMap: Map<string, UamControllerModel>,
 	knownChildIds: Set<string>,
+	knownChildNameToId: Map<string, string>,
 	knownGroupIds: Set<string>,
 	path: string,
 	issues: UamValidationIssue[],
@@ -787,7 +863,7 @@ function validateDisplayNode(
 			pushIssue(
 				issues,
 				`${path}.relations[${relationIndex}]`,
-				`Unknown relation target node id "${describeValue(relation.targetNodeId)}".`,
+				formatUnknownRelationTargetMessage(relation.targetNodeId, knownChildNameToId),
 			);
 		}
 	}
@@ -904,6 +980,33 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 					);
 				}
 			}
+			if (resource.kind === 'font' && !isValidUamFontResourceProperties(resource.font)) {
+				pushIssue(
+					issues,
+					`${resourcePath}.font`,
+					'Font resource properties must be a complete valid property snapshot.',
+				);
+			}
+			if (resource.kind === 'spine' || resource.kind === 'dragonBones') {
+				if (
+					!isFiniteUamSize(resource.dimensions) ||
+					resource.dimensions.width < 0 ||
+					resource.dimensions.height < 0
+				) {
+					pushIssue(
+						issues,
+						`${resourcePath}.dimensions`,
+						'Skeleton dimensions must contain finite non-negative width and height values.',
+					);
+				}
+				if (!isValidUamSkeletonResourceProperties(resource.skeleton)) {
+					pushIssue(
+						issues,
+						`${resourcePath}.skeleton`,
+						'Skeleton resource properties must be a complete valid property snapshot.',
+					);
+				}
+			}
 
 			if (resource.kind !== 'component') continue;
 
@@ -919,12 +1022,14 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 				pushIssue(issues, `${resourcePath}.component.customData`, 'Component customData must be a string.');
 			}
 			const childIds = new Set<string>();
+			const childNameToId = new Map<string, string>();
 			const groupIds = new Set<string>();
 			for (const [childIndex, child] of component.displayList.entries()) {
 				const childPath = `${resourcePath}.component.displayList[${childIndex}]`;
 				if (childIds.has(child.id))
 					pushIssue(issues, `${childPath}.id`, `Duplicate child id "${describeValue(child.id)}".`);
 				childIds.add(child.id);
+				if (child.name && !childNameToId.has(child.name)) childNameToId.set(child.name, child.id);
 				if (child.kind === 'group') groupIds.add(child.id);
 			}
 			for (const [relationIndex, relation] of (component.relations ?? []).entries()) {
@@ -949,7 +1054,7 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 						issues,
 						`${resourcePath}.component.relations[${relationIndex}]`,
 						relation.targetNodeId
-							? `Unknown relation target node id "${describeValue(relation.targetNodeId)}".`
+							? formatUnknownRelationTargetMessage(relation.targetNodeId, childNameToId)
 							: 'Component root relation targetNodeId must be a non-empty display node id.',
 					);
 				}
@@ -1053,6 +1158,7 @@ export function validateUamProject(project: UamProject): UamValidationIssue[] {
 					child,
 					controllerMap,
 					childIds,
+					childNameToId,
 					groupIds,
 					`${resourcePath}.component.displayList[${childIndex}]`,
 					issues,

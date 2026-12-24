@@ -6,6 +6,11 @@ import type { ResolvedPackageCodegenPlan } from './codegen-settings.js';
 import { assertSafeOutputFileName } from './path-utils.js';
 import type { PublishFileSystem } from './publish/contracts.js';
 
+export interface GeneratedPackageCodeResult {
+	files: Array<{ path: string; size: number }>;
+	deletedFiles: string[];
+}
+
 export async function generatePackageCode(
 	doc: Document,
 	pkg: Package,
@@ -14,7 +19,7 @@ export async function generatePackageCode(
 	emitter: CodegenEmitter,
 	projectType: ProjectType,
 	componentExtensions?: UamComponentExtensionRegistry,
-): Promise<void> {
+): Promise<GeneratedPackageCodeResult> {
 	const packageDir = fs.join(
 		plan.outputDir,
 		assertSafeOutputFileName(plan.packageFolderName, 'codegen package directory'),
@@ -27,10 +32,19 @@ export async function generatePackageCode(
 	}));
 	await fs.mkdir(plan.outputDir);
 	await fs.mkdir(packageDir);
-	await cleanupGeneratedFiles(packageDir, fs, emitter.cleanupExtensions, generatedMark);
+	const deletedSet = new Set(await cleanupGeneratedFiles(packageDir, fs, emitter.cleanupExtensions, generatedMark));
+	const writtenFiles: Array<{ path: string; size: number }> = [];
 	for (const file of files) {
-		await fs.writeFileRaw(fs.join(packageDir, file.name), encodeText(file.content));
+		const targetPath = fs.join(packageDir, file.name);
+		const encoded = encodeText(file.content);
+		await fs.writeFileRaw(targetPath, encoded);
+		deletedSet.delete(targetPath);
+		writtenFiles.push({ path: targetPath, size: encoded.byteLength });
 	}
+	return {
+		files: writtenFiles,
+		deletedFiles: [...deletedSet],
+	};
 }
 
 async function cleanupGeneratedFiles(
@@ -38,14 +52,15 @@ async function cleanupGeneratedFiles(
 	fs: PublishFileSystem,
 	extensions: readonly string[],
 	generatedMark: string,
-): Promise<void> {
-	if (!fs.readdir || !fs.readFileRaw || !fs.deleteFile) return;
+): Promise<string[]> {
+	const deleted: string[] = [];
+	if (!fs.readdir || !fs.readFileRaw || !fs.deleteFile) return deleted;
 
 	let entries: string[];
 	try {
 		entries = await fs.readdir(directory);
 	} catch {
-		return;
+		return deleted;
 	}
 
 	const normalizedExtensions = extensions.map((extension) => extension.toLowerCase());
@@ -58,11 +73,13 @@ async function cleanupGeneratedFiles(
 			const content = decodeText(bytes);
 			if (content.startsWith(generatedMark)) {
 				await fs.deleteFile(filePath);
+				deleted.push(filePath);
 			}
 		} catch {
 			// Skip unreadable entries and nested paths; cleanup is best-effort and package-scoped.
 		}
 	}
+	return deleted;
 }
 
 export function encodeText(value: string): Uint8Array {

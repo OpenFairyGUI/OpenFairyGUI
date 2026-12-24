@@ -57,12 +57,13 @@ const report = read.document
   : { status: 'invalid', complete: false, diagnostics: read.diagnostics };
 ```
 
-已水合 UAM 的浏览器图片解码使用 `validateProjectWeb(project)`。若只需要 UAM 结构和引用检查，使用 `validateProject(project)`。
+已水合 UAM 的浏览器图片解码使用 `validateProjectWeb(project)`。若只需要 UAM 结构和引用检查，使用 `validateProject(project)`。如需按需启用 FairyGUI UI 工艺告警（CSS 拉伸陷阱 `craft_css_stretch_trap`、循环关联 `craft_relation_cycle`、`downEffect=2` 按钮零 Pivot `craft_button_scale_pivot_zero` 及缩放/旋转节点零 Pivot 启发式提示 `craft_scaled_node_pivot_zero`），可直接调用 `lintUamProject(project)`，或在 `validateProject` / `validateProjectNode` 中传入 `{ includeCraftWarnings: true }`；工艺告警仅产生 `warning`，不改变 `validateUamProject()` 的阻断错误契约，也不会将有效工程判为 `invalid`。
 
 ## CLI、Backend 与 MCP
 
 ```bash
 ofgui validate ./MyProject
+ofgui validate ./MyProject --craft
 ofgui validate ./MyProject --json
 ```
 

@@ -2,13 +2,20 @@ import { deriveMovieClipModelFromJta } from '../../utils/jta-parser.js';
 import type { UamComponentResource, UamDisplayNode, UamPackage, UamProject } from '../model.js';
 import { normalizeUamProjectInternal } from '../normalize.js';
 import type { UamTransactionOperation, UamTransactionSupportIssue } from '../transaction-contracts.js';
-import { findComponentSpec } from '../transaction-shared.js';
+import { findComponentSpec, findPackageSpec } from '../transaction-shared.js';
 import { validateUamProject } from '../validate.js';
 import { validatePackageSettingsPayload } from './settings.js';
 import { pushSupportIssue, validateOperationDisplayNodeOverrides, validateSupportedDisplayNode } from './support.js';
 import { describeValue, isSafePackageName } from './values.js';
 
 export type UamLifecycleReferenceCheck =
+	| {
+			kind: 'removeBranch';
+			branch: string;
+			mappedResources: UamPackage['resources'][number][];
+			path: string;
+			operationKind: 'removeBranch';
+	  }
 	| {
 			kind: 'removePackage';
 			packageId: string;
@@ -269,13 +276,38 @@ function projectContainsDisplayNode(project: UamProject, target: UamDisplayNode)
 	);
 }
 
+export function collectRemoveBranchMappedResources(
+	projected: UamProject,
+	branch: string,
+): UamPackage['resources'][number][] {
+	const mapped: UamPackage['resources'][number][] = [];
+	for (const pkg of projected.packages) {
+		const slotIndex = pkg.branchNames.indexOf(branch);
+		if (slotIndex < 0) continue;
+		for (const resource of pkg.resources) {
+			if (resource.branchItemIds[slotIndex]) mapped.push(resource);
+		}
+	}
+	return mapped;
+}
+
 export function recordLifecycleReferenceCheck(
 	projected: UamProject,
 	operation: UamTransactionOperation,
 	operationPath: string,
 	referenceChecks: UamLifecycleReferenceCheck[],
+	removeBranchMappedResources?: UamPackage['resources'][number][],
 ): void {
 	switch (operation.kind) {
+		case 'removeBranch':
+			referenceChecks.push({
+				kind: 'removeBranch',
+				branch: operation.selector.branch,
+				mappedResources: removeBranchMappedResources ?? [],
+				path: `${operationPath}.selector.branch`,
+				operationKind: operation.kind,
+			});
+			break;
 		case 'removePackage':
 			referenceChecks.push({
 				kind: 'removePackage',
@@ -333,7 +365,48 @@ export function validateLifecycleReferenceChecks(
 ): void {
 	for (const check of checks) {
 		switch (check.kind) {
+			case 'removeBranch': {
+				if (
+					!project.branches.includes(check.branch) &&
+					project.packages.some(
+						(pkg) =>
+							pkg.folders.some((folder) => folder.branch === check.branch) ||
+							pkg.resources.some((resource) => resource.branch === check.branch),
+					)
+				) {
+					pushSupportIssue(
+						issues,
+						'branch_not_empty',
+						check.path,
+						`Branch "${describeValue(check.branch)}" still contains resources or folders.`,
+						{ operationKind: check.operationKind },
+					);
+				}
+				const hasSurvivingMappedResource = check.mappedResources.some((resource) =>
+					project.packages.some((pkg) => pkg.resources.includes(resource)),
+				);
+				if (
+					hasSurvivingMappedResource ||
+					(!project.branches.includes(check.branch) &&
+						project.packages.some((pkg) => {
+							const slotIndex = pkg.branchNames.indexOf(check.branch);
+							return (
+								slotIndex >= 0 && pkg.resources.some((resource) => !!resource.branchItemIds[slotIndex])
+							);
+						}))
+				) {
+					pushSupportIssue(
+						issues,
+						'branch_referenced',
+						check.path,
+						`Branch "${describeValue(check.branch)}" still has mapped variant ids.`,
+						{ operationKind: check.operationKind },
+					);
+				}
+				break;
+			}
 			case 'removePackage': {
+				if (findPackageSpec(project, check.packageId)) break;
 				const referencePath = findExternalPackageReference(project, check.packageId);
 				if (referencePath) {
 					pushSupportIssue(
@@ -347,6 +420,13 @@ export function validateLifecycleReferenceChecks(
 				break;
 			}
 			case 'removeComponent': {
+				if (
+					findComponentSpec(project, {
+						packageId: check.packageId,
+						componentResourceId: check.componentId,
+					})
+				)
+					break;
 				const referencePath = findExternalComponentReference(project, check.packageId, check.componentId);
 				if (referencePath) {
 					pushSupportIssue(

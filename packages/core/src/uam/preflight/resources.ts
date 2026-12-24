@@ -5,6 +5,7 @@ import {
 	rasterImageFormatFromFileName,
 } from '../../utils/image-info.js';
 import { deriveMovieClipModelFromJta } from '../../utils/jta-parser.js';
+import { isBinaryFnt, parseFntSource } from '../../utils/fnt-parser.js';
 import { createDefaultUamImageResourceProperties } from '../normalize.js';
 import { applyImageResourcePropsUpdate } from '../property-updates.js';
 import { isValidUamImageResourceProperties, isValidUamMovieClipResourceProperties } from '../validate.js';
@@ -39,7 +40,11 @@ const IMAGE_RESOURCE_PATCH_KEYS = new Set<string>([
 ]);
 
 export function primaryResourceFileName(resource: UamAssetResource): string {
-	return resource.fileName ?? ('file' in resource ? resource.file : '') ?? '';
+	return (
+		('fileName' in resource ? resource.fileName : undefined) ??
+		('file' in resource ? resource.file : undefined) ??
+		''
+	);
 }
 
 function validateAssetSourceBytes(
@@ -193,18 +198,12 @@ function projectedAssetFileName(
 	selector: UamResourceSelector,
 ): string {
 	const resource = findResourceSpec(project, selector);
-	let fileName =
-		resource && resource.kind !== 'component'
-			? (resource.fileName ?? ('file' in resource ? resource.file : undefined) ?? '')
-			: '';
+	let fileName = resource && resource.kind !== 'component' ? primaryResourceFileName(resource) : '';
 	for (let index = 0; index < operationIndex; index += 1) {
 		const operation = operations[index]!;
 		if (operation.kind === 'addResource') {
 			if (operation.selector.packageId === selector.packageId && operation.resource.id === selector.resourceId) {
-				fileName =
-					operation.resource.fileName ??
-					('file' in operation.resource ? operation.resource.file : undefined) ??
-					'';
+				fileName = primaryResourceFileName(operation.resource);
 			}
 			continue;
 		}
@@ -219,6 +218,9 @@ function projectedAssetFileName(
 		if (operation.kind === 'removeResource') fileName = '';
 		if (operation.kind === 'renameResource' && fileName) {
 			fileName = renamedResourceFileName(fileName, operation.newName);
+		}
+		if (operation.kind === 'replaceResourceBytes' && operation.fileName !== undefined) {
+			fileName = operation.fileName;
 		}
 	}
 	return fileName;
@@ -264,6 +266,7 @@ export function validateResourceOperation(
 				| 'setImageResourceProps'
 				| 'setMovieClipResourceProps'
 				| 'setFontResourceProps'
+				| 'setSkeletonResourceProps'
 				| 'addResource'
 				| 'replaceResourceBytes'
 				| 'removeResource';
@@ -565,6 +568,119 @@ export function validateResourceOperation(
 			}
 			break;
 		}
+		case 'setSkeletonResourceProps': {
+			validateTouchedResourceKind(
+				project,
+				operations,
+				operationIndex,
+				operation.selector,
+				`${operationPath}.selector.resourceId`,
+				issues,
+				operation.kind,
+			);
+			const resource = findProjectedResource(project, operations, operationIndex, operation.selector);
+			if (resource && resource.kind !== 'spine' && resource.kind !== 'dragonBones') {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_selector',
+					`${operationPath}.selector.resourceId`,
+					'setSkeletonResourceProps requires a spine or dragonBones resource selector.',
+					{ operationKind: operation.kind, resourceKind: resource.kind },
+				);
+				break;
+			}
+			const definedKeys = Object.entries(operation.props).filter(([, value]) => value !== undefined);
+			if (definedKeys.length === 0) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props`,
+					'setSkeletonResourceProps.props must specify at least one property.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+				break;
+			}
+			if (operation.props.dimensions !== undefined) {
+				const dims = operation.props.dimensions;
+				if (
+					!dims ||
+					typeof dims !== 'object' ||
+					typeof dims.width !== 'number' ||
+					!Number.isFinite(dims.width) ||
+					dims.width < 0 ||
+					typeof dims.height !== 'number' ||
+					!Number.isFinite(dims.height) ||
+					dims.height < 0
+				) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						`${operationPath}.props.dimensions`,
+						'Skeleton dimensions must contain finite non-negative width and height values.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+				}
+			}
+			if (
+				operation.props.anchorX !== undefined &&
+				(typeof operation.props.anchorX !== 'number' || !Number.isFinite(operation.props.anchorX))
+			) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props.anchorX`,
+					'Skeleton anchorX must be a finite number.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+			}
+			if (
+				operation.props.anchorY !== undefined &&
+				(typeof operation.props.anchorY !== 'number' || !Number.isFinite(operation.props.anchorY))
+			) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.props.anchorY`,
+					'Skeleton anchorY must be a finite number.',
+					{ operationKind: operation.kind, resourceKind: resource?.kind },
+				);
+			}
+			if (operation.props.requireIds !== undefined) {
+				const seen = new Set<string>();
+				for (const [reqIndex, reqId] of operation.props.requireIds.entries()) {
+					if (typeof reqId !== 'string' || !reqId || seen.has(reqId)) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_payload',
+							`${operationPath}.props.requireIds[${reqIndex}]`,
+							reqId
+								? `Duplicate skeleton requireId "${describeValue(reqId)}".`
+								: 'Skeleton requireIds entries must be non-empty strings.',
+							{ operationKind: operation.kind, resourceKind: resource?.kind },
+						);
+					}
+					seen.add(reqId);
+				}
+			}
+			if (operation.props.atlasNames !== undefined) {
+				const seen = new Set<string>();
+				for (const [atlasIndex, atlasName] of operation.props.atlasNames.entries()) {
+					if (typeof atlasName !== 'string' || !atlasName || seen.has(atlasName)) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_payload',
+							`${operationPath}.props.atlasNames[${atlasIndex}]`,
+							atlasName
+								? `Duplicate skeleton atlasName "${describeValue(atlasName)}".`
+								: 'Skeleton atlasNames entries must be non-empty strings.',
+							{ operationKind: operation.kind, resourceKind: resource?.kind },
+						);
+					}
+					seen.add(atlasName);
+				}
+			}
+			break;
+		}
 		case 'addResource':
 			validateAssetResourcePayload(
 				project,
@@ -606,6 +722,28 @@ export function validateResourceOperation(
 				operation.kind,
 			);
 			const resource = findProjectedResource(project, operations, operationIndex, operation.selector);
+			if (operation.fileName !== undefined) {
+				if (resource && resource.kind !== 'image') {
+					pushSupportIssue(
+						issues,
+						'unsupported_resource_mutation',
+						`${operationPath}.fileName`,
+						'replaceResourceBytes.fileName is only supported for image resources.',
+						{ operationKind: operation.kind, resourceKind: resource.kind },
+					);
+					break;
+				}
+				if (!isSafeResourceFileName(operation.fileName)) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_name',
+						`${operationPath}.fileName`,
+						'replaceResourceBytes.fileName must be a safe resource file name.',
+						{ operationKind: operation.kind, resourceKind: resource?.kind },
+					);
+					break;
+				}
+			}
 			if (resource?.kind === 'movieClip') {
 				try {
 					deriveMovieClipModelFromJta(operation.sourceBytes);
@@ -622,8 +760,29 @@ export function validateResourceOperation(
 				}
 				break;
 			}
+			if (resource?.kind === 'font') {
+				const fontFileName =
+					projectedAssetFileName(project, operations, operationIndex, operation.selector) || resource.name;
+				if (!EXTERNAL_FONT_FILE_PATTERN.test(fontFileName) && isBinaryFnt(operation.sourceBytes)) {
+					try {
+						parseFntSource(operation.sourceBytes);
+					} catch (error) {
+						pushSupportIssue(
+							issues,
+							'invalid_resource_bytes',
+							`${operationPath}.sourceBytes`,
+							error instanceof Error
+								? error.message
+								: 'Bitmap font replacement bytes are not a valid .fnt file.',
+							{ operationKind: operation.kind, resourceKind: resource.kind },
+						);
+					}
+				}
+				break;
+			}
 			if (resource?.kind !== 'image') break;
-			const fileName = projectedAssetFileName(project, operations, operationIndex, operation.selector);
+			const fileName =
+				operation.fileName ?? projectedAssetFileName(project, operations, operationIndex, operation.selector);
 			const expectedFormat = rasterImageFormatFromFileName(fileName);
 			if (!expectedFormat) {
 				pushSupportIssue(

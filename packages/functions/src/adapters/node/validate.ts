@@ -1,6 +1,7 @@
 import {
 	createProjectValidationReport,
 	liftDocumentToUamProject,
+	type LintUamProjectOptions,
 	type ProjectDiagnostic,
 	type ProjectValidationReport,
 	type UamProject,
@@ -8,6 +9,13 @@ import {
 import { NodeIO } from '@openfairygui/core/node';
 import { validateProject } from '../../validate.js';
 import { MAX_IMAGE_PIXELS } from './image-limits.js';
+
+export interface ValidateProjectNodeOptions {
+	/** Include optional FairyGUI UI craft warning diagnostics (`lintUamProject`). */
+	includeCraftWarnings?: boolean;
+	/** Optional rule filter when `includeCraftWarnings` is true. */
+	craftLintOptions?: LintUamProjectOptions;
+}
 
 const importNative = new Function('id', 'return import(id)') as <T>(id: string) => Promise<T>;
 
@@ -21,7 +29,10 @@ function sourceName(resource: {
 	return resource.sourcePath ?? resource.fileName ?? resource.file ?? resource.name;
 }
 
-export async function validateProjectNode(projectPath: string): Promise<ProjectValidationReport> {
+export async function validateProjectNode(
+	projectPath: string,
+	options: ValidateProjectNodeOptions = {},
+): Promise<ProjectValidationReport> {
 	const read = await new NodeIO().readProjectDetailed(projectPath, { hydrateResourceBytes: true });
 	if (!read.document) return createProjectValidationReport(read.diagnostics, false);
 
@@ -47,6 +58,8 @@ export async function validateProjectNode(projectPath: string): Promise<ProjectV
 		readDiagnostics: read.diagnostics,
 		complete: read.complete,
 		validateSources: true,
+		includeCraftWarnings: options.includeCraftWarnings,
+		craftLintOptions: options.craftLintOptions,
 	});
 	let diagnostics: ProjectDiagnostic[] = base.diagnostics;
 	const knownCorruptPaths = new Set(

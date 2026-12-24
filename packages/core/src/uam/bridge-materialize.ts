@@ -531,23 +531,6 @@ function attachAssetSourceData<TResource extends MaterializedSourceDataResource>
 	return asset;
 }
 
-type UamMetadataAssetResource = Exclude<UamAssetResource, { kind: 'image' | 'movieClip' }>;
-
-function metadataNumber(resource: UamMetadataAssetResource, key: string, fallback: number): number {
-	const value = resource.metadata?.[key];
-	return typeof value === 'number' ? value : fallback;
-}
-
-function metadataBoolean(resource: UamMetadataAssetResource, key: string, fallback: boolean): boolean {
-	const value = resource.metadata?.[key];
-	return typeof value === 'boolean' ? value : fallback;
-}
-
-function metadataStringArray(resource: UamMetadataAssetResource, key: string): string[] {
-	const value = resource.metadata?.[key];
-	return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-}
-
 export function materializeUamImageResourceProperties(
 	image: ReturnType<Document['createImageResource']>,
 	properties: UamImageResourceProperties,
@@ -644,34 +627,37 @@ export function materializeAssetResource(doc: Document, resource: UamAssetResour
 		return attachAssetSourceData(
 			doc,
 			font
-				.setTextureId(`${resource.metadata?.textureId ?? ''}`)
-				.setRenderMode(`${resource.metadata?.renderMode ?? ''}`)
-				.setSamplePointSize(metadataNumber(resource, 'samplePointSize', 0))
-				.setTtf(metadataBoolean(resource, 'ttf', false))
-				.setTint(metadataBoolean(resource, 'tint', false))
-				.setAutoScale(metadataBoolean(resource, 'autoScale', false))
-				.setHasChannel(metadataBoolean(resource, 'hasChannel', false))
-				.setFontSize(metadataNumber(resource, 'fontSize', 0))
-				.setXAdvance(metadataNumber(resource, 'xAdvance', 0))
-				.setLineHeight(metadataNumber(resource, 'lineHeight', 0)),
+				.setTextureId(resource.font.textureId)
+				.setRenderMode(resource.font.renderMode)
+				.setSamplePointSize(resource.font.samplePointSize)
+				.setTtf(resource.font.ttf)
+				.setTint(resource.font.tint)
+				.setAutoScale(resource.font.autoScale)
+				.setHasChannel(resource.font.hasChannel)
+				.setFontSize(resource.font.fontSize)
+				.setXAdvance(resource.font.xAdvance)
+				.setLineHeight(resource.font.lineHeight),
 			resource,
 		);
 	}
-	const skeleton =
-		resource.kind === 'spine'
-			? doc.createSpineResource(resource.name)
-			: doc.createDragonBonesResource(resource.name);
-	return attachAssetSourceData(
-		doc,
-		materializeAssetBase(skeleton, resource)
-			.setFile(resource.file ?? '')
-			.setWidth(resource.dimensions?.width ?? 0)
-			.setHeight(resource.dimensions?.height ?? 0)
-			.setRequireIds(metadataStringArray(resource, 'requireIds'))
-			.setAtlasNames(metadataStringArray(resource, 'atlasNames'))
-			.setAnchor(metadataNumber(resource, 'anchorX', 0), metadataNumber(resource, 'anchorY', 0)),
-		resource,
-	);
+	if (resource.kind === 'spine' || resource.kind === 'dragonBones') {
+		const skeleton =
+			resource.kind === 'spine'
+				? doc.createSpineResource(resource.name)
+				: doc.createDragonBonesResource(resource.name);
+		return attachAssetSourceData(
+			doc,
+			materializeAssetBase(skeleton, resource)
+				.setFile(resource.file ?? '')
+				.setWidth(resource.dimensions.width)
+				.setHeight(resource.dimensions.height)
+				.setRequireIds([...resource.skeleton.requireIds])
+				.setAtlasNames([...resource.skeleton.atlasNames])
+				.setAnchor(resource.skeleton.anchorX, resource.skeleton.anchorY),
+			resource,
+		);
+	}
+	throw new Error(`Unsupported UAM asset resource kind "${(resource as { kind: string }).kind}".`);
 }
 
 function createDisplayNode(doc: Document, node: UamDisplayNode): GObject {

@@ -22,7 +22,11 @@ export type ProjectDiagnosticCode =
 	| 'decode_capability_unavailable'
 	| 'invalid_component_extension_registry'
 	| 'unknown_component_extension'
-	| 'component_extension_base_mismatch';
+	| 'component_extension_base_mismatch'
+	| 'craft_css_stretch_trap'
+	| 'craft_relation_cycle'
+	| 'craft_button_scale_pivot_zero'
+	| 'craft_scaled_node_pivot_zero';
 
 /** One stable, transport-neutral project diagnostic. */
 export interface ProjectDiagnostic {

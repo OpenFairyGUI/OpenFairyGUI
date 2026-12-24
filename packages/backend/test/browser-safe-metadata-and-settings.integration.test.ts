@@ -1013,7 +1013,7 @@ test('browser-safe MovieClip and Font property transactions support queryEntity 
 			branch: '',
 			branchItemIds: [],
 			fileName: 'ScoreFont.fnt',
-			metadata: {
+			font: {
 				textureId: '',
 				renderMode: '',
 				samplePointSize: 0,
@@ -1037,7 +1037,7 @@ test('browser-safe MovieClip and Font property transactions support queryEntity 
 			branch: '',
 			branchItemIds: [],
 			fileName: 'LiberationSans.ttf',
-			metadata: {
+			font: {
 				textureId: '',
 				renderMode: '',
 				samplePointSize: 0,
@@ -1071,7 +1071,18 @@ test('browser-safe MovieClip and Font property transactions support queryEntity 
 	if (!queriedBm.ok || queriedBm.data.entity.kind !== 'resource') return;
 	t.is(queriedBm.data.entity.properties.kind, 'font');
 	if (queriedBm.data.entity.properties.kind !== 'font') return;
-	t.deepEqual(queriedBm.data.entity.properties.font, { textureId: '', renderMode: '', samplePointSize: 0 });
+	t.deepEqual(queriedBm.data.entity.properties.font, {
+		textureId: '',
+		renderMode: '',
+		samplePointSize: 0,
+		ttf: false,
+		tint: false,
+		autoScale: false,
+		hasChannel: false,
+		fontSize: 0,
+		xAdvance: 0,
+		lineHeight: 0,
+	});
 	t.false(Object.hasOwn(queriedBm.data.entity.properties, 'metadata'));
 
 	// Invalid preflight/apply leaves revision, dirty state, and storage unchanged.
@@ -1158,11 +1169,33 @@ test('browser-safe MovieClip and Font property transactions support queryEntity 
 	}
 	t.true(bmEntry?.ok && bmEntry.entity.kind === 'resource' && bmEntry.entity.properties.kind === 'font');
 	if (bmEntry?.ok && bmEntry.entity.kind === 'resource' && bmEntry.entity.properties.kind === 'font') {
-		t.deepEqual(bmEntry.entity.properties.font, { textureId: 'img002', renderMode: '', samplePointSize: 0 });
+		t.deepEqual(bmEntry.entity.properties.font, {
+			textureId: 'img002',
+			renderMode: '',
+			samplePointSize: 0,
+			ttf: false,
+			tint: false,
+			autoScale: false,
+			hasChannel: false,
+			fontSize: 0,
+			xAdvance: 0,
+			lineHeight: 0,
+		});
 	}
 	t.true(ttfEntry?.ok && ttfEntry.entity.kind === 'resource' && ttfEntry.entity.properties.kind === 'font');
 	if (ttfEntry?.ok && ttfEntry.entity.kind === 'resource' && ttfEntry.entity.properties.kind === 'font') {
-		t.deepEqual(ttfEntry.entity.properties.font, { textureId: '', renderMode: 'sdfaa', samplePointSize: 60 });
+		t.deepEqual(ttfEntry.entity.properties.font, {
+			textureId: '',
+			renderMode: 'sdfaa',
+			samplePointSize: 60,
+			ttf: false,
+			tint: false,
+			autoScale: false,
+			hasChannel: false,
+			fontSize: 0,
+			xAdvance: 0,
+			lineHeight: 0,
+		});
 	}
 
 	// Reopening from storage preserves full UAM fidelity.

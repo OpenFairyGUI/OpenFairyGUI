@@ -35,6 +35,12 @@ export interface OpenFairyGuiMcpToolPolicy {
 	beforeCall(
 		input: Readonly<Record<string, unknown>>,
 	): { ok: false } | undefined | Promise<{ ok: false } | undefined>;
+	/**
+	 * Optional list of existing optional top-level fields of this tool's canonical `inputSchema`
+	 * that this host requires (for example, `['expectedRevision']` on `openfairygui_backend_save_session`).
+	 * Monotonically tightens both advertised `tools/list` JSON Schema and runtime validation.
+	 */
+	requiredFields?: readonly string[];
 }
 
 function measureCallToolResultBytes(contentText: string, payloadBytes: number, isError: boolean): number {
@@ -224,6 +230,16 @@ export async function executeOpenFairyGuiBackendTool(
 		const checked = definition.inputSchema.safeParse(input);
 		if (!checked.success) throw new z.ZodRealError(focusContractIssues(checked.error.issues, input));
 		parsed = checked.data as Record<string, unknown>;
+		if (policy?.requiredFields?.length) {
+			const missingIssues = policy.requiredFields
+				.filter((field) => parsed[field] === undefined)
+				.map((field) => ({
+					code: 'custom' as const,
+					path: [field],
+					message: `Host policy requires field "${field}".`,
+				}));
+			if (missingIssues.length > 0) throw new z.ZodRealError(missingIssues);
+		}
 	}
 	const startedAt = Date.now();
 	try {

@@ -89,11 +89,17 @@ const wireSchemaCache = {
 	output: new WeakMap<z.ZodObject, Record<string, unknown>>(),
 };
 
+export interface CompactToolSchemaOptions {
+	requiredFields?: readonly string[];
+	normalizeInput?: (value: Record<string, unknown>) => Record<string, unknown>;
+}
+
 /** Keep SDK discovery dynamic without expanding shared contract definitions. */
 export function compactToolSchema(
 	getSchema: () => z.ZodObject,
 	io: 'input' | 'output',
 	withinBudget?: (value: unknown) => boolean,
+	options?: CompactToolSchemaOptions,
 ): z.ZodObject {
 	// Zod metadata supplies the wire schema; validation still delegates to the original schema.
 	// A separate object avoids Zod's cycle extraction overwriting the metadata's definitions.
@@ -109,6 +115,16 @@ export function compactToolSchema(
 			wireSchemaCache[io].set(schema, cached);
 		}
 		metadata = { ...cached };
+		if (io === 'input' && options?.requiredFields?.length) {
+			const existing = Array.isArray(metadata.required)
+				? metadata.required.filter((entry): entry is string => typeof entry === 'string')
+				: [];
+			const merged = [...existing];
+			for (const field of options.requiredFields) {
+				if (!merged.includes(field)) merged.push(field);
+			}
+			metadata.required = merged;
+		}
 		return metadata;
 	};
 	const lazyMetadata = new Proxy(
@@ -121,14 +137,28 @@ export function compactToolSchema(
 	);
 	return z
 		.looseObject({})
-		.superRefine((value, context) => {
+		.superRefine((rawValue, context) => {
+			const value = options?.normalizeInput ? options.normalizeInput(rawValue) : rawValue;
 			if (withinBudget && !withinBudget(value)) {
 				context.addIssue({ code: 'custom', message: 'MCP input exceeds the payload budget.' });
 				return;
 			}
 			const parsed = getSchema().safeParse(value);
-			if (!parsed.success)
+			if (!parsed.success) {
 				for (const issue of focusContractIssues(parsed.error.issues, value)) context.addIssue({ ...issue });
+				return;
+			}
+			if (io === 'input' && options?.requiredFields?.length) {
+				for (const field of options.requiredFields) {
+					if (value[field] === undefined) {
+						context.addIssue({
+							code: 'custom',
+							path: [field],
+							message: `Host policy requires field "${field}".`,
+						});
+					}
+				}
+			}
 		})
 		.meta(lazyMetadata);
 }

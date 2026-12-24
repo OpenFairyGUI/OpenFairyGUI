@@ -229,6 +229,38 @@ URI: `openfairygui://docs/diagnostics/corrupt_source`
 
 Ask the host to inspect the reported source and hydrate its bytes through project I/O or import. Preserve unsaved work; reopening disk state can discard it. No session hydration/repair API is exposed. Revalidate and replan after the host has supplied a complete project.
 
+### craft_css_stretch_trap
+
+Owners: `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/craft_css_stretch_trap`
+
+Optional UI craft warning: binding both Left_Left + Right_Right (or Top_Top + Bottom_Bottom) to the same target shifts the node instead of stretching it in FairyGUI. Replace with Width, Height, Size, or *Ext_* relations if stretching is intended.
+
+### craft_relation_cycle
+
+Owners: `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/craft_relation_cycle`
+
+Optional UI craft warning: a circular relation dependency chain was detected within the component. Break the cycle so layout propagation flows in a single direction.
+
+### craft_button_scale_pivot_zero
+
+Owners: `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/craft_button_scale_pivot_zero`
+
+Optional UI craft warning: a Button component with downEffect=2 (scale) has root pivot (0, 0). FairyGUI runtime/editor implicitly overrides pivot to (0.5, 0.5) on press, which can cause layout drift. Set pivot explicitly (e.g. 0.5, 0.5) if center scaling is intended.
+
+### craft_scaled_node_pivot_zero
+
+Owners: `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/craft_scaled_node_pivot_zero`
+
+Optional UI craft heuristic warning: a display node animated by Scale/Rotation transitions or GearSize scale changes has pivot (0, 0) and will scale/rotate around its top-left corner. Verify whether top-left anchoring is intentional or set an explicit pivot.
+
 ### unsupported_operation
 
 Owners: `core.transaction` · Recovery: `revise-operation`
@@ -871,7 +903,7 @@ Inspect the execution/cache failure and current session/revision. Preserve sourc
 <!-- diagnostics:end -->
 
 <!-- product-facts:start -->
-Package: `0.13.1` · Backend contract: `5.0.0` · Capability schema: `21`
+Package: `0.13.1` · Backend contract: `6.0.0` · Capability schema: `22`
 
-Operations: 45 · Backend methods: 18 · CLI commands: 19 · Diagnostic codes: 106
+Operations: 46 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 110
 <!-- product-facts:end -->
