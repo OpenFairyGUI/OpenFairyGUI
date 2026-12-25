@@ -57,17 +57,19 @@ function collectEmitterCandidates(
 		if (pluginEmitters === undefined) continue;
 		try {
 			if (!Array.isArray(pluginEmitters)) {
-				throw new Error(`Codegen plugin "${plugin.name}" exports non-array "codegenEmitters".`);
+				throw new Error(`Publish plugin "${plugin.name}" exports non-array "codegenEmitters".`);
 			}
+			const staged: CodegenEmitterCandidate[] = [];
 			for (const emitter of pluginEmitters) {
-				candidates.push({
-					emitter: validateCodegenEmitter(emitter, `Codegen plugin "${plugin.name}"`),
+				staged.push({
+					emitter: validateCodegenEmitter(emitter, `Publish plugin "${plugin.name}"`),
 					plugin,
 				});
 			}
+			candidates.push(...staged);
 		} catch (error) {
 			const message = `publish: Code generation plugin "${plugin.name}" emitter registration failed: ${formatPluginError(error)}`;
-			if (shouldAbortPluginFailure(plugin)) throw new Error(message);
+			if (shouldAbortPluginFailure(plugin)) throw new Error(message, { cause: error });
 			logger.warn(message);
 		}
 	}
@@ -87,6 +89,11 @@ export async function publishCodeGeneration(
 		return { packages: [], files: [], deletedFiles: [] };
 	}
 
+	const targetPackages = options.packages.filter((pkg) => options.overrides?.forcePackageGenCode || pkg.getGenCode());
+	if (targetPackages.length === 0) {
+		return { packages: [], files: [], deletedFiles: [] };
+	}
+
 	const writtenFiles = new Map<string, number>();
 	const deletedFiles = new Set<string>();
 	const emittedPackages: string[] = [];
@@ -94,42 +101,53 @@ export async function publishCodeGeneration(
 
 	const plugins = options.plugins ?? [];
 	if (plugins.length > 0) {
-		const trackedPluginFs: PublishFileSystem = {
-			...options.fs,
-			async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
-				await options.fs.writeFileRaw(filePath, data);
-				writtenFiles.set(filePath, data.byteLength);
-				deletedFiles.delete(filePath);
-			},
-			...(options.fs.deleteFile
-				? {
-						async deleteFile(filePath: string): Promise<void> {
-							await options.fs.deleteFile!(filePath);
-							writtenFiles.delete(filePath);
-							deletedFiles.add(filePath);
-						},
-					}
-				: {}),
-		};
 		let handled = false;
 		for (const plugin of plugins) {
 			const genCode = plugin.plugin.genCode;
-			if (!genCode) continue;
+			if (genCode === undefined) continue;
+			const pluginWritten = new Map<string, number>();
+			const pluginDeleted = new Set<string>();
+			const trackedPluginFs: PublishFileSystem = {
+				...options.fs,
+				async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
+					await options.fs.writeFileRaw(filePath, data);
+					pluginWritten.set(filePath, data.byteLength);
+					pluginDeleted.delete(filePath);
+				},
+				...(options.fs.deleteFile
+					? {
+							async deleteFile(filePath: string): Promise<void> {
+								await options.fs.deleteFile!(filePath);
+								pluginWritten.delete(filePath);
+								pluginDeleted.add(filePath);
+							},
+						}
+					: {}),
+			};
 			try {
-				await genCode(doc, settings, { ...options, fs: trackedPluginFs });
+				if (typeof genCode !== 'function') {
+					throw new Error(`Publish plugin "${plugin.name}" exports non-function "genCode" hook.`);
+				}
+				await genCode(doc, settings, { ...options, packages: targetPackages, fs: trackedPluginFs });
+				for (const deleted of pluginDeleted) {
+					deletedFiles.add(deleted);
+					writtenFiles.delete(deleted);
+				}
+				for (const [filePath, size] of pluginWritten) {
+					writtenFiles.set(filePath, size);
+					deletedFiles.delete(filePath);
+				}
 				handled = true;
 				logger.info(`publish: Generated code using plugin "${plugin.name}"`);
 			} catch (error) {
 				const message = `publish: Code generation plugin "${plugin.name}" failed: ${formatPluginError(error)}`;
-				if (shouldAbortPluginFailure(plugin)) throw new Error(message);
+				if (shouldAbortPluginFailure(plugin)) throw new Error(message, { cause: error });
 				logger.warn(message);
 			}
 		}
 		if (handled) {
 			return {
-				packages: options.packages
-					.filter((pkg) => options.overrides?.forcePackageGenCode || pkg.getGenCode())
-					.map((pkg) => pkg.getName()),
+				packages: targetPackages.map((pkg) => pkg.getName()),
 				files: [...writtenFiles.entries()]
 					.sort(([a], [b]) => a.localeCompare(b))
 					.map(([filePath, size]) => ({ path: filePath, size })),
@@ -151,9 +169,7 @@ export async function publishCodeGeneration(
 	const customProperties = doc.getRoot().getSettings().customProperties;
 	const candidates = collectEmitterCandidates(options, plugins, logger);
 
-	for (const pkg of options.packages) {
-		if (!options.overrides?.forcePackageGenCode && !pkg.getGenCode()) continue;
-
+	for (const pkg of targetPackages) {
 		const basePlan = resolvePackageCodegenPlan(pkg, settings, options, customProperties);
 		if (!basePlan) {
 			logger.warn(
@@ -170,7 +186,7 @@ export async function publishCodeGeneration(
 			} catch (error) {
 				if (candidate.plugin) {
 					const message = `publish: Code generation plugin "${candidate.plugin.name}" emitter "${candidate.emitter.id}" failed: ${formatPluginError(error)}`;
-					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message);
+					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message, { cause: error });
 					logger.warn(message);
 					continue;
 				}
@@ -219,7 +235,7 @@ export async function publishCodeGeneration(
 			} catch (error) {
 				if (candidate.plugin) {
 					const message = `publish: Code generation plugin "${candidate.plugin.name}" emitter "${candidate.emitter.id}" failed: ${formatPluginError(error)}`;
-					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message);
+					if (shouldAbortPluginFailure(candidate.plugin)) throw new Error(message, { cause: error });
 					logger.warn(message);
 					continue;
 				}

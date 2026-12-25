@@ -95,14 +95,13 @@ export function registerPublishCommand(program: Command): void {
 			const result = await publishNode({
 				document: doc,
 				output: outputDir,
-				compressed: resolved.compressed,
-				fileExtension: resolved.fileExtension,
-				includeHighResolution: resolved.includeHighResolution,
-				packages: resolved.packages,
+				...(options.compressed !== undefined ? { compressed: options.compressed } : {}),
+				...(includeHighResolution !== undefined ? { includeHighResolution } : {}),
+				...(options.packages !== undefined ? { packages: options.packages } : {}),
+				...(options.projectType !== undefined ? { targetProjectType: options.projectType } : {}),
 				assetsPath: path.join(projectRootDir, 'assets'),
-				atlas: resolved.atlas,
 				branch: options.branch,
-				plugins: options.plugins === false ? [] : undefined,
+				allowProjectPlugins: options.plugins !== false,
 			});
 			if (options.json) {
 				printJson('publish', result);

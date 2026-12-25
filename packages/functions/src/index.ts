@@ -31,13 +31,15 @@ export {
 } from './codegen.js';
 
 export type {
-	CodeWriter,
-	ICodeWriterConfig,
 	MaybePromise,
 	LoadedPlugin,
+	OpenFairyGuiPluginConfig,
 	Plugin,
+	PluginFailureMode,
+	PluginHookName,
 	PluginManifest,
 	PluginModule,
+	PublishPluginSummary,
 } from './plugins/types.js';
 export type {
 	AtlasRasterBackend,

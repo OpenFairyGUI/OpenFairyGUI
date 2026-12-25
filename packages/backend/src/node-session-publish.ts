@@ -340,6 +340,16 @@ export async function publishBackendSession(
 			sessionState.ok ? sessionState.data : undefined,
 		);
 	}
+	if (!snapshot.isFileBacked && allowProjectPlugins) {
+		const sessionState = runtime.getSession({ sessionId: snapshot.sessionId });
+		return createPublishFailure(
+			startedAt,
+			snapshot,
+			'publishBackendSession does not support allowProjectPlugins for pure in-memory sessions.',
+			publishOptions.output,
+			sessionState.ok ? sessionState.data : undefined,
+		);
+	}
 
 	const effectiveAssetsPath =
 		configuredAssetsPath ??
@@ -369,6 +379,7 @@ export async function publishBackendSession(
 				...(published.codeFiles !== undefined ? { codeFiles: published.codeFiles } : {}),
 				...(published.deletedCodeFiles !== undefined ? { deletedCodeFiles: published.deletedCodeFiles } : {}),
 				...(published.codeEmitterId !== undefined ? { codeEmitterId: published.codeEmitterId } : {}),
+				...(published.plugins !== undefined ? { plugins: published.plugins } : {}),
 			},
 			{ sessionId: snapshot.sessionId, revision: snapshot.revision },
 		);

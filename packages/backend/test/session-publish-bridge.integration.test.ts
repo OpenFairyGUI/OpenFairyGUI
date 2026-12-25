@@ -318,7 +318,7 @@ test('publishBackendSession supports pure in-memory sessions and enforces safe p
 		await fs.mkdir(pluginDir, { recursive: true });
 		await fs.writeFile(
 			path.join(pluginDir, 'package.json'),
-			JSON.stringify({ name: 'probe-plugin', main: 'main.js', type: 'module' }),
+			JSON.stringify({ name: 'probe-plugin', main: 'main.js', type: 'module', openfairygui: true }),
 			'utf8',
 		);
 		await fs.writeFile(
@@ -347,6 +347,29 @@ test('publishBackendSession supports pure in-memory sessions and enforces safe p
 		});
 		assert(optInPub.ok, optInPub.ok ? '' : optInPub.error.message);
 		t.is(await fs.readFile(markerFile, 'utf8'), 'ran');
+		t.deepEqual(optInPub.data.plugins, [
+			{
+				name: 'probe-plugin',
+				directory: 'probe-plugin',
+				status: 'loaded',
+				failureMode: 'abort',
+				hooks: ['onPublishStart'],
+			},
+		]);
+
+		// Pure in-memory sessions reject allowProjectPlugins: true explicitly.
+		const memWithPlugins = await publishBackendSession(runtime, {
+			sessionId: memOpened.data.sessionId,
+			expectedRevision: 0,
+			allowDirty: true,
+			allowProjectPlugins: true,
+			output: path.join(outputDir, 'mem-plugins-rejected'),
+		});
+		t.false(memWithPlugins.ok);
+		if (!memWithPlugins.ok) {
+			t.is(memWithPlugins.error.code, 'publish_failed');
+			t.regex(memWithPlugins.error.message, /pure in-memory sessions/u);
+		}
 
 		// 3. Unsaved renamed image (populates staleSourceFiles) + misc resource + custom encoder wrapping.
 		const renamed = await runtime.applyTransaction({

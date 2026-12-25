@@ -20,6 +20,7 @@ import {
 	trimTrailingSlashes,
 } from './path-utils.js';
 import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from './plugins/types.js';
+import { validateLoadedPluginEntry } from './plugins/validation.js';
 import { validateDocumentComponentExtensions } from './publish/component-extensions.js';
 import type { PublishFileSystem } from './publish/contracts.js';
 import {
@@ -70,6 +71,24 @@ interface ResolvedPackagePublishPlan {
 	atlas: ResolvedPublishAtlasOptions;
 }
 
+function resolveValidPlugins(plugins: LoadedPlugin[], logger: ReturnType<Document['getLogger']>): LoadedPlugin[] {
+	const validated: LoadedPlugin[] = [];
+	for (const plugin of plugins) {
+		try {
+			validated.push(validateLoadedPluginEntry(plugin));
+		} catch (error) {
+			const name =
+				plugin && typeof plugin === 'object' && typeof plugin.name === 'string' ? plugin.name : '<unknown>';
+			const message = `publish: Failed to validate plugin "${name}": ${formatPluginError(error)}`;
+			if (!plugin || typeof plugin !== 'object' || shouldAbortPluginFailure(plugin)) {
+				throw new Error(message, { cause: error });
+			}
+			logger.warn(message);
+		}
+	}
+	return validated;
+}
+
 async function runPublishPluginHook(
 	plugins: LoadedPlugin[],
 	hook: 'onPublishStart' | 'onPublishEnd',
@@ -77,14 +96,18 @@ async function runPublishPluginHook(
 	options: PublishOptions,
 ): Promise<void> {
 	const logger = doc.getLogger();
+	const hookOptions: Readonly<PublishOptions> = Object.freeze({
+		...options,
+		plugins: Object.freeze([...plugins]) as LoadedPlugin[],
+	});
 	for (const plugin of plugins) {
 		const fn = plugin.plugin[hook];
 		if (typeof fn !== 'function') continue;
 		try {
-			await fn(doc, options);
+			await fn(doc, hookOptions);
 		} catch (error) {
 			const message = `publish: Plugin "${plugin.name}" ${hook} failed: ${formatPluginError(error)}`;
-			if (shouldAbortPluginFailure(plugin)) throw new Error(message);
+			if (shouldAbortPluginFailure(plugin)) throw new Error(message, { cause: error });
 			logger.warn(message);
 		}
 	}
@@ -370,10 +393,10 @@ export function publish(options: PublishOptions): Transform {
 		const root = doc.getRoot();
 		const logger = doc.getLogger();
 		const projectBasePath = resolveProjectBasePath(options.basePath) || doc.getProjectDir?.() || '';
-		const plugins = options.plugins ?? [];
 
-		// Reject invalid requests before hooks, then include any hook changes in the plan.
+		// Reject invalid requests before validating or invoking hooks, then include any hook changes in the plan.
 		selectPublishPackages(root.listPackages(), resolveProjectPublishConfig().packages);
+		const plugins = resolveValidPlugins(options.plugins ?? [], logger);
 		await runPublishPluginHook(plugins, 'onPublishStart', doc, options);
 		const resolved = resolveProjectPublishConfig();
 		const allPackages = selectPublishPackages(root.listPackages(), resolved.packages);

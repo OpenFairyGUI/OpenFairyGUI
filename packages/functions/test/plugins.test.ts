@@ -2,9 +2,9 @@ import test from 'ava';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Document } from '@openfairygui/core';
-import type { RootProjectSettings } from '../src/index.js';
-import { publishNode } from '../src/node.js';
+import { Document, ProjectType } from '@openfairygui/core';
+import { publish, type RootProjectSettings } from '../src/index.js';
+import { discoverPublishPlugins, publishNode } from '../src/node.js';
 import sharp from 'sharp';
 
 function createCodegenDocument(projectDir: string): Document {
@@ -106,19 +106,21 @@ async function writePlugin(
 	pluginName: string,
 	source: string,
 	manifest: Record<string, unknown> = {},
+	fileName = 'index.mjs',
 ): Promise<void> {
 	const pluginDir = path.join(projectDir, 'plugins', pluginName);
 	await fs.mkdir(pluginDir, { recursive: true });
-	await fs.writeFile(
-		path.join(pluginDir, 'package.json'),
-		JSON.stringify({
-			name: pluginName,
-			main: 'index.mjs',
-			...manifest,
-		}),
-		'utf-8',
-	);
-	await fs.writeFile(path.join(pluginDir, 'index.mjs'), source, 'utf-8');
+	const fullManifest: Record<string, unknown> = {
+		name: pluginName,
+		main: fileName,
+		openfairygui: true,
+		...manifest,
+	};
+	for (const [key, value] of Object.entries(fullManifest)) {
+		if (value === undefined) delete fullManifest[key];
+	}
+	await fs.writeFile(path.join(pluginDir, 'package.json'), JSON.stringify(fullManifest), 'utf-8');
+	await fs.writeFile(path.join(pluginDir, fileName), source, 'utf-8');
 }
 
 test('publishNode: code generation plugin supports default object export', async (t) => {
@@ -629,6 +631,548 @@ export const codegenEmitters = [
 				assetsPath: path.join(tmpDir, 'p3', 'assets'),
 			}),
 			{ message: /invalid cleanup extension/u },
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: coexists cleanly with real FairyGUI Editor Lua/JS plugins and support folders without executing them', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-editor-coexist-'));
+	try {
+		const doc = createCodegenDocument(tmpDir);
+		const warnings: string[] = [];
+		doc.setLogger({
+			debug() {},
+			info() {},
+			warn(message) {
+				warnings.push(message);
+			},
+			error() {},
+		});
+
+		const editorMarker = path.join(tmpDir, 'editor-ran.txt');
+		// Real FairyGUI Editor Lua plugin (has name + main: "main.lua", no openfairygui marker)
+		const luaPluginDir = path.join(tmpDir, 'plugins', 'CustomInspector');
+		await fs.mkdir(luaPluginDir, { recursive: true });
+		await fs.writeFile(
+			path.join(luaPluginDir, 'package.json'),
+			JSON.stringify({ name: 'com.fairygui.plugin.custominspector', main: 'main.lua' }),
+			'utf-8',
+		);
+		await fs.writeFile(path.join(luaPluginDir, 'main.lua'), 'local App = CS.FairyEditor.App\n', 'utf-8');
+
+		// Real FairyGUI Editor Puerts JS plugin (has name + main: "main.js", executes CS.* at top level)
+		const jsPluginDir = path.join(tmpDir, 'plugins', 'CustomInspectorTs');
+		await fs.mkdir(jsPluginDir, { recursive: true });
+		await fs.writeFile(
+			path.join(jsPluginDir, 'package.json'),
+			JSON.stringify({ name: 'com.fairygui.plugin.custominspectorts', main: 'main.js' }),
+			'utf-8',
+		);
+		await fs.writeFile(
+			path.join(jsPluginDir, 'main.js'),
+			`const fs = require('node:fs'); fs.writeFileSync(${JSON.stringify(editorMarker)}, 'bad'); var x = CS.FairyGUI;\n`,
+			'utf-8',
+		);
+
+		// Support folders without package.json (FairyGUI Editor LuaAPI/TsAPI, hidden dir, node_modules)
+		await fs.mkdir(path.join(tmpDir, 'plugins', 'LuaAPI'), { recursive: true });
+		await fs.mkdir(path.join(tmpDir, 'plugins', '.hidden'), { recursive: true });
+		await fs.mkdir(path.join(tmpDir, 'plugins', 'node_modules', 'ignored'), { recursive: true });
+
+		// Explicitly disabled OpenFairyGUI plugin
+		await writePlugin(tmpDir, 'disabled-plugin', `throw new Error('disabled plugin must not run');`, {
+			openfairygui: { publishPlugin: false },
+		});
+
+		// Valid OpenFairyGUI publish plugin
+		await writePlugin(tmpDir, 'active-plugin', `export function onPublishStart() {}`);
+
+		const discovered = await discoverPublishPlugins(path.join(tmpDir, 'plugins'));
+		t.deepEqual(
+			discovered.map((entry) => ({ directory: entry.directory, status: entry.status })),
+			[
+				{ directory: 'CustomInspector', status: 'skipped' },
+				{ directory: 'CustomInspectorTs', status: 'skipped' },
+				{ directory: 'active-plugin', status: 'eligible' },
+				{ directory: 'disabled-plugin', status: 'skipped' },
+			],
+		);
+
+		const result = await publishNode({
+			document: doc,
+			output: path.join(tmpDir, 'release'),
+		});
+
+		await t.throwsAsync(() => fs.stat(editorMarker), { code: 'ENOENT' });
+		t.deepEqual(warnings, [], 'coexisting editor plugins and LuaAPI folders emit no warnings');
+		t.deepEqual(result.plugins, [
+			{
+				name: 'active-plugin',
+				directory: 'active-plugin',
+				status: 'loaded',
+				failureMode: 'abort',
+				hooks: ['onPublishStart'],
+			},
+		]);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: executes plugins in deterministic directory-name order and resolves emitters deterministically', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-order-'));
+	try {
+		const doc = createCodegenDocument(tmpDir);
+		const tracePath = path.join(tmpDir, 'trace.txt');
+		for (const name of ['z-plugin', 'a-plugin', 'm-plugin']) {
+			await writePlugin(
+				tmpDir,
+				name,
+				`
+import fs from 'node:fs';
+export function onPublishStart() {
+	fs.appendFileSync(${JSON.stringify(tracePath)}, ${JSON.stringify(`start:${name}|`)});
+}
+export function onPublishEnd() {
+	fs.appendFileSync(${JSON.stringify(tracePath)}, ${JSON.stringify(`end:${name}|`)});
+}
+export const codegenEmitters = [
+	{
+		id: ${JSON.stringify(`emitter-${name}`)},
+		matches: () => true,
+		cleanupExtensions: ['.txt'],
+		renderPackage: (classes) => classes.map((cls) => ({ name: cls.encodedClassName + '.txt', content: ${JSON.stringify(name)} })),
+	},
+];
+`,
+			);
+		}
+
+		const result = await publishNode({
+			document: doc,
+			output: path.join(tmpDir, 'release'),
+		});
+
+		t.is(
+			await fs.readFile(tracePath, 'utf-8'),
+			'start:a-plugin|start:m-plugin|start:z-plugin|end:a-plugin|end:m-plugin|end:z-plugin|',
+		);
+		t.is(result.codeEmitterId, 'emitter-a-plugin');
+		t.deepEqual(
+			result.plugins?.map((p) => p.name),
+			['a-plugin', 'm-plugin', 'z-plugin'],
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: preflight failures happen before loading project plugin modules', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-preflight-'));
+	try {
+		const markerPath = path.join(tmpDir, 'module-loaded.txt');
+		await writePlugin(
+			tmpDir,
+			'side-effect-plugin',
+			`
+import fs from 'node:fs';
+fs.writeFileSync(${JSON.stringify(markerPath)}, 'loaded');
+export function onPublishStart() {}
+`,
+		);
+
+		// 1. Unknown --packages fails before loading plugin module.
+		const doc1 = createCodegenDocument(tmpDir);
+		await t.throwsAsync(
+			publishNode({ document: doc1, output: path.join(tmpDir, 'out1'), packages: ['NonExistent'] }),
+			{ message: /Unknown package names/u },
+		);
+		await t.throwsAsync(() => fs.stat(markerPath), { code: 'ENOENT' });
+
+		// 2. Unsupported legacy targetProjectType fails before loading plugin module.
+		const doc2 = createCodegenDocument(tmpDir);
+		await t.throwsAsync(
+			publishNode({ document: doc2, output: path.join(tmpDir, 'out2'), targetProjectType: ProjectType.Starling }),
+			{ message: /project I\/O only/u },
+		);
+		await t.throwsAsync(() => fs.stat(markerPath), { code: 'ENOENT' });
+
+		// 3. Invalid output target (existing regular file) fails before loading plugin module.
+		const badOutput = path.join(tmpDir, 'not-a-dir');
+		await fs.writeFile(badOutput, 'file', 'utf-8');
+		const doc3 = createCodegenDocument(tmpDir);
+		await t.throwsAsync(publishNode({ document: doc3, output: badOutput }), {
+			message: /must be a regular directory/u,
+		});
+		await t.throwsAsync(() => fs.stat(markerPath), { code: 'ENOENT' });
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: loads TypeScript plugins and reloads edits within the same process (no stale module cache)', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-ts-reload-'));
+	try {
+		const markerPath = path.join(tmpDir, 'version.txt');
+		await writePlugin(
+			tmpDir,
+			'ts-plugin',
+			`
+import fs from 'node:fs';
+const version: string = 'v1';
+export function onPublishStart(): void {
+	fs.writeFileSync(${JSON.stringify(markerPath)}, version, 'utf-8');
+}
+`,
+			{ openfairygui: { publishPlugin: true } },
+			'index.ts',
+		);
+
+		await publishNode({ document: createCodegenDocument(tmpDir), output: path.join(tmpDir, 'out1') });
+		t.is(await fs.readFile(markerPath, 'utf-8'), 'v1');
+
+		await fs.writeFile(
+			path.join(tmpDir, 'plugins', 'ts-plugin', 'index.ts'),
+			`
+import fs from 'node:fs';
+const version: string = 'v2';
+export function onPublishStart(): void {
+	fs.writeFileSync(${JSON.stringify(markerPath)}, version, 'utf-8');
+}
+`,
+			'utf-8',
+		);
+
+		await publishNode({ document: createCodegenDocument(tmpDir), output: path.join(tmpDir, 'out2') });
+		t.is(await fs.readFile(markerPath, 'utf-8'), 'v2');
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: blocks main path traversal, directory entrypoints, symlink escapes, and codeGenerationFs escapes', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-security-'));
+	try {
+		await fs.writeFile(path.join(tmpDir, 'outside.mjs'), 'export function onPublishStart() {}', 'utf-8');
+
+		// 1. ../ traversal in main
+		const p1 = path.join(tmpDir, 'p1');
+		await writePlugin(p1, 'escape-rel', 'export default {};', { main: '../../outside.mjs' });
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p1), output: path.join(p1, 'out') }), {
+			message: /main must resolve to a file inside its plugin directory/u,
+		});
+
+		// 2. "." directory as main
+		const p2 = path.join(tmpDir, 'p2');
+		await writePlugin(p2, 'dot-main', 'export default {};', { main: '.' });
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p2), output: path.join(p2, 'out') }), {
+			message: /main must resolve to a file inside its plugin directory/u,
+		});
+
+		// 3. Symlinked main / package.json escape (if host OS permits symlink creation)
+		const p3 = path.join(tmpDir, 'p3');
+		const p3Dir = path.join(p3, 'plugins', 'sym-main');
+		await fs.mkdir(p3Dir, { recursive: true });
+		await fs.writeFile(
+			path.join(p3Dir, 'package.json'),
+			JSON.stringify({ name: 'sym-main', main: 'link.mjs', openfairygui: true }),
+			'utf-8',
+		);
+		let symlinkSupported = true;
+		try {
+			await fs.symlink(path.join(tmpDir, 'outside.mjs'), path.join(p3Dir, 'link.mjs'));
+		} catch (error) {
+			if (['EPERM', 'EACCES'].includes((error as NodeJS.ErrnoException).code ?? '')) {
+				symlinkSupported = false;
+			} else {
+				throw error;
+			}
+		}
+		if (symlinkSupported) {
+			await t.throwsAsync(publishNode({ document: createCodegenDocument(p3), output: path.join(p3, 'out') }), {
+				message: /escapes its plugin directory via symbolic link/u,
+			});
+
+			const p4 = path.join(tmpDir, 'p4');
+			const p4Dir = path.join(p4, 'plugins', 'sym-manifest');
+			await fs.mkdir(p4Dir, { recursive: true });
+			const externalManifest = path.join(tmpDir, 'external-package.json');
+			await fs.writeFile(
+				externalManifest,
+				JSON.stringify({ name: 'sym-manifest', main: 'index.mjs', openfairygui: true }),
+				'utf-8',
+			);
+			await fs.writeFile(path.join(p4Dir, 'index.mjs'), 'export default {};', 'utf-8');
+			await fs.symlink(externalManifest, path.join(p4Dir, 'package.json'));
+			await t.throwsAsync(publishNode({ document: createCodegenDocument(p4), output: path.join(p4, 'out') }), {
+				message: /package\.json escapes its plugin directory via symbolic link/u,
+			});
+		}
+
+		// 4. genCode plugin escaping explicit codeGeneration.codePath is blocked by codeGenerationFs containment
+		const p5 = path.join(tmpDir, 'p5');
+		const allowedCodeDir = path.join(p5, 'staged-code');
+		const escapedTarget = path.join(p5, 'escaped.txt');
+		await writePlugin(
+			p5,
+			'escape-codegen',
+			`
+export async function genCode(_doc, _settings, options) {
+	await options.fs.writeFileRaw(${JSON.stringify(escapedTarget)}, new TextEncoder().encode('nope'));
+}
+`,
+		);
+		await t.throwsAsync(
+			publishNode({
+				document: createCodegenDocument(p5),
+				output: path.join(p5, 'out'),
+				codeGeneration: { allowGenCode: true, codePath: allowedCodeDir },
+			}),
+			{ message: /escapes configured codePath/u },
+		);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode: enforces strict manifest fields, required override, warn load/hook fallback, and module export shapes', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-validation-'));
+	try {
+		// 1. Invalid failureMode typo aborts instead of being silently swallowed.
+		const p1 = path.join(tmpDir, 'p1');
+		await writePlugin(p1, 'typo-mode', 'export default {};', { failureMode: 'warning' });
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p1), output: path.join(p1, 'out') }), {
+			message: /invalid package\.json "failureMode"/u,
+		});
+
+		// 2. Non-boolean required ("false") aborts instead of silently turning truthy.
+		const p2 = path.join(tmpDir, 'p2');
+		await writePlugin(p2, 'string-req', 'export default {};', { required: 'false' });
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p2), output: path.join(p2, 'out') }), {
+			message: /invalid package\.json "required"/u,
+		});
+
+		// 3. required: true overrides failureMode: "warn" (including nested config & missing main).
+		const p3 = path.join(tmpDir, 'p3');
+		await writePlugin(p3, 'req-overrides-warn', 'throw new Error("load boom");', {
+			openfairygui: { required: true, failureMode: 'warn' },
+		});
+		const err3 = await t.throwsAsync(
+			publishNode({ document: createCodegenDocument(p3), output: path.join(p3, 'out') }),
+			{ message: /Failed to load plugin "req-overrides-warn".*load boom/u },
+		);
+		t.true(err3?.cause instanceof Error, 'error cause preserves original plugin error');
+
+		// 4. failureMode: "warn" skips broken load and continues failing onPublishStart/onPublishEnd, reporting summary.
+		const p4 = path.join(tmpDir, 'p4');
+		await writePlugin(p4, 'a-broken-load', 'throw new Error("broken import");', { failureMode: 'warn' });
+		await writePlugin(
+			p4,
+			'b-broken-hooks',
+			`
+export function onPublishStart() { throw new Error('start warn'); }
+export function onPublishEnd() { throw new Error('end warn'); }
+`,
+			{ failureMode: 'warn' },
+		);
+		const malformedDir = path.join(p4, 'plugins', 'c-malformed');
+		await fs.mkdir(malformedDir, { recursive: true });
+		await fs.writeFile(path.join(malformedDir, 'package.json'), '{ bad json', 'utf-8');
+
+		const res4 = await publishNode({ document: createCodegenDocument(p4), output: path.join(p4, 'out') });
+		t.deepEqual(
+			res4.plugins?.map((p) => ({ name: p.name, status: p.status })),
+			[
+				{ name: 'a-broken-load', status: 'skipped' },
+				{ name: 'b-broken-hooks', status: 'loaded' },
+				{ name: 'c-malformed', status: 'skipped' },
+			],
+		);
+
+		// 5. Rejects mixed default + named plugin exports and primitive/array exports.
+		const p5 = path.join(tmpDir, 'p5');
+		await writePlugin(p5, 'mixed-exports', 'export default {}; export function onPublishStart() {}');
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p5), output: path.join(p5, 'out') }), {
+			message: /mixes a default export with named export "onPublishStart"/u,
+		});
+
+		const p6 = path.join(tmpDir, 'p6');
+		await writePlugin(p6, 'array-export', 'export default [];');
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p6), output: path.join(p6, 'out') }), {
+			message: /default export must be an object/u,
+		});
+
+		const p7 = path.join(tmpDir, 'p7');
+		await writePlugin(p7, 'cjs-primitive', 'module.exports = "oops";', {}, 'index.cjs');
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p7), output: path.join(p7, 'out') }), {
+			message: /(?:default export must be|must export) an object/u,
+		});
+
+		// 6. Hook receives frozen options snapshot (cannot mutate options.output) and preserves error.cause.
+		const p8 = path.join(tmpDir, 'p8');
+		await writePlugin(
+			p8,
+			'mutate-options',
+			`
+export function onPublishStart(_doc, options) {
+	options.output = '/tmp/hijacked';
+}
+`,
+		);
+		const err8 = await t.throwsAsync(
+			publishNode({ document: createCodegenDocument(p8), output: path.join(p8, 'out') }),
+			{ message: /onPublishStart failed/u },
+		);
+		t.true(err8?.cause instanceof TypeError);
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('publishNode & publish: codegen plugin filtering, warn failure isolation, async emitters, and output validation', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-plugin-codegen-edge-'));
+	try {
+		// 1. genCode plugin is NOT called when no selected package has genCode enabled.
+		const p1 = path.join(tmpDir, 'p1');
+		const doc1 = createCodegenDocument(p1);
+		doc1.getRoot().listPackages()[0]!.setGenCode(false);
+		const ranMarker = path.join(p1, 'should-not-run.txt');
+		await writePlugin(
+			p1,
+			'gencode-skipped',
+			`
+import fs from 'node:fs';
+export function genCode() {
+	fs.writeFileSync(${JSON.stringify(ranMarker)}, 'ran');
+}
+`,
+		);
+		await publishNode({ document: doc1, output: path.join(p1, 'out') });
+		await t.throwsAsync(() => fs.stat(ranMarker), { code: 'ENOENT' });
+
+		// 2. Failing warn genCode plugin does NOT pollute result.codeFiles when falling back to built-in codegen.
+		const p2 = path.join(tmpDir, 'p2');
+		const partialPath = path.join(p2, 'generated', 'partial.txt');
+		await writePlugin(
+			p2,
+			'partial-warn-gencode',
+			`
+export async function genCode(_doc, _settings, options) {
+	await options.fs.writeFileRaw(${JSON.stringify(partialPath)}, new TextEncoder().encode('partial'));
+	throw new Error('partial boom');
+}
+`,
+			{ failureMode: 'warn' },
+		);
+		const res2 = await publishNode({ document: createCodegenDocument(p2), output: path.join(p2, 'out') });
+		t.false(res2.codeFiles?.some((f) => f.path === path.resolve(partialPath)) ?? false);
+		t.true(res2.codeFiles?.some((f) => f.path.endsWith('UI_Main.cs')) ?? false);
+
+		// 3. Async CodegenEmitter.renderPackage works end-to-end.
+		const p3 = path.join(tmpDir, 'p3');
+		await writePlugin(
+			p3,
+			'async-emitter',
+			`
+export const codegenEmitters = [
+	{
+		id: 'async-lua',
+		matches: () => true,
+		cleanupExtensions: ['.lua'],
+		async renderPackage(classes) {
+			await Promise.resolve();
+			return classes.map((cls) => ({ name: cls.encodedClassName + '.lua', content: '-- async\\n' }));
+		},
+	},
+];
+`,
+		);
+		const res3 = await publishNode({ document: createCodegenDocument(p3), output: path.join(p3, 'out') });
+		t.is(res3.codeEmitterId, 'async-lua');
+		t.true(res3.codeFiles?.some((f) => f.path.endsWith('UI_Main.lua')) ?? false);
+
+		// 4. Emitter returning non-string content or case-colliding duplicate filenames aborts before cleanup.
+		const p4 = path.join(tmpDir, 'p4');
+		const pkgDir4 = path.join(p4, 'generated', 'DemoPkg');
+		await fs.mkdir(pkgDir4, { recursive: true });
+		await fs.writeFile(path.join(pkgDir4, 'Keep.lua'), '-- AUTO\n', 'utf-8');
+		await writePlugin(
+			p4,
+			'dup-emitter',
+			`
+export const codegenEmitters = [
+	{
+		id: 'dup-lua',
+		matches: () => true,
+		cleanupExtensions: ['.lua'],
+		generatedMark: '-- AUTO',
+		renderPackage: () => [
+			{ name: 'UI_Main.lua', content: 'a' },
+			{ name: 'ui_main.lua', content: 'b' },
+		],
+	},
+];
+`,
+		);
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p4), output: path.join(p4, 'out') }), {
+			message: /Duplicate generated code filename/u,
+		});
+		t.is(await fs.readFile(path.join(pkgDir4, 'Keep.lua'), 'utf-8'), '-- AUTO\n');
+
+		const p5 = path.join(tmpDir, 'p5');
+		await writePlugin(
+			p5,
+			'bad-content-emitter',
+			`
+export const codegenEmitters = [
+	{
+		id: 'bad-content',
+		matches: () => true,
+		cleanupExtensions: ['.lua'],
+		renderPackage: () => [{ name: 'UI_Main.lua', content: undefined }],
+	},
+];
+`,
+		);
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p5), output: path.join(p5, 'out') }), {
+			message: /content must be a string/u,
+		});
+
+		// 5. Rejects ".." cleanup extension and programmatically supplied invalid plugin hooks.
+		const p6 = path.join(tmpDir, 'p6');
+		await writePlugin(
+			p6,
+			'dotdot-ext',
+			`
+export const codegenEmitters = [
+	{
+		id: 'dotdot',
+		matches: () => true,
+		cleanupExtensions: ['..'],
+		renderPackage: () => [],
+	},
+];
+`,
+		);
+		await t.throwsAsync(publishNode({ document: createCodegenDocument(p6), output: path.join(p6, 'out') }), {
+			message: /invalid cleanup extension/u,
+		});
+
+		const docDirect = createCodegenDocument(tmpDir);
+		await t.throwsAsync(
+			docDirect.transform(
+				publish({
+					plugins: [
+						{
+							name: 'bad-direct',
+							plugin: { onPublishStart: 'not-a-fn' as unknown as () => void },
+						},
+					],
+				}),
+			),
+			{ message: /exports non-function "onPublishStart" hook/u },
 		);
 	} finally {
 		await fs.rm(tmpDir, { recursive: true, force: true });
