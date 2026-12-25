@@ -4,6 +4,32 @@
 
 ## Unreleased
 
+## v0.15.x
+
+### v0.15.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.15.0))
+
+Framework-agnostic preview utilities package and hardened publish plugin system (`BACKEND_CONTRACT_VERSION = 6.0.0`, Capability Schema `22`): introduces the sixth published package `@openfairygui/preview-kit` (zero-DOM bounds, hit-testing, canvas manipulation math, Gear preview evaluation, and timeline path / Transition evaluation), overhauls the Node publish plugin protocol with explicit `"openfairygui"` manifest opt-in for safe FairyGUI Editor coexistence, deterministic ordering, preflight-first loading, reload-safe `jiti` execution, structured plugin reporting, and CLI/codegen reliability fixes.
+
+Breaking changes:
+
+- functions: Require an explicit `"openfairygui": true | { publishPlugin?, required?, failureMode? }` opt-in marker in publish plugin `package.json` manifests (unmarked directories—including official FairyGUI Editor `main.lua` and `main.js` plugins—are now skipped silently), reject mixed `export default` + conflicting named plugin exports and non-object module exports, strictly validate `required`/`failureMode` types and `main` file containment, and remove the unimplemented `CodeWriter` / `ICodeWriterConfig` public type exports. Migration: add `"openfairygui": true` to OpenFairyGUI publish plugin `package.json` files, export hooks via either a default object or named exports, and remove any imports of `CodeWriter` / `ICodeWriterConfig`.
+- backend: Reject `allowProjectPlugins: true` explicitly with `publish_failed` in `publishBackendSession()` when publishing pure in-memory sessions rather than probing a virtual plugins directory.
+
+Features:
+
+- preview-kit: Add the new zero-DOM, zero-dependency `@openfairygui/preview-kit` package shared across FairyGUI visual previewers and editors—providing `pivotAsAnchor`-aware bounds, visibility checks, `scrollRect`-clipped `globalToLocal` hit-testing, and stage root layout (`bounds.ts`), canvas drag/snap/resize/align/rotate/pivot/polygon/marquee/nudge math (`canvas-interaction.ts`), UAM Controller and Gear visual override evaluation (`gear-preview.ts`), and `GPath`/custom-ease timeline codecs plus frame-accurate Transition evaluation (`timeline-path.ts`, `transition-preview.ts`).
+- functions, backend, cli: Export read-only `discoverPublishPlugins()`, `loadPublishPlugins()`, and `loadPublishPluginsWithReport()` from `@openfairygui/functions/node`, add structured `PublishNodeResult.plugins` audit summaries across `publishNode()`, `publishBackendSession()`, and `ofgui publish --json`, allow `async` `CodegenEmitter.renderPackage()`, and preserve original plugin failures on `error.cause`.
+- docs ([#217](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/217)): Recommend [FairyGUI Maker](https://github.com/OpenFairyGUI/FairyGUI-Maker) across bilingual documentation, website pages, and roadmaps.
+
+Fixes:
+
+- functions: Sort discovered plugin directories deterministically by directory name; defer project plugin module loading until after `encoder`, target-profile, `--packages`, and `output` preflight checks; disable `jiti` runtime `moduleCache` and `interopDefault` proxy mangling so long-lived hosts observe edits without state leaks; replace `new Function` dynamic imports in Node adapters with static `node:*` imports; pass shallow-frozen `options` to `onPublishStart`/`onPublishEnd`; filter `genCode` by `pkg.getGenCode()`, isolate failed `warn` `genCode` write tracking, and validate emitter string outputs, case-colliding duplicate filenames, and `cleanupExtensions` prior to cleanup.
+- cli: Forward only explicitly supplied CLI flags from `ofgui publish` to `publishNode()` so `onPublishStart` mutations to `Document` publish settings and per-package `useGlobal: false` atlas settings are no longer shadowed.
+
+Other:
+
+- Release, contracts & roadmap: Bump all six published packages (`core`, `functions`, `backend`, `cli`, `mcp`, `preview-kit`) and `examples/package.json` to `0.15.0`, regenerate Core/Backend contract snapshots and bundled offline documentation (`BACKEND_CONTRACT_VERSION = 6.0.0`, Capability Schema `22`), wire `@openfairygui/preview-kit` into release/packaging workflows (`pack:check`, `release.yml`, TypeDoc, `impact-map.json`), synchronize bilingual publish-plugins, architecture, and packages guides, and advance deferred items in `ROADMAP.md` / `ROADMAP_EN.md` to `v0.16.0`.
+
 ## v0.14.x
 
 ### v0.14.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.14.0))
