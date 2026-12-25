@@ -2,42 +2,55 @@
 
 [中文](./ROADMAP.md)
 
-> **Status: proposal, not a release commitment.** This document reflects the repository state at v0.15.0 (2026-12-25) on the `main` trunk. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, and plans are recorded only in this file.
+> **Status: directional reference, not a release commitment.** This document reflects the repository state after `v0.15.0`. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, while direction and scope boundaries live in this file.
 
-## Versioning and release rules
+## Scope and non-goals
+
+OpenFairyGUI focuses on **the headless FairyGUI project toolchain and runtime-neutral foundational contracts** across 6 published packages (`core`, `functions`, `backend`, `cli`, `mcp`, and `preview-kit`; see [Packages & Tools](./docs/en/guide/packages.md)).
+
+The following areas are explicitly out of scope for the core repository:
+
+- **Full visual renderers and editor shells**: Pixel-level canvas rendering, desktop Studio workflows, design hand-off, AI asset generation, and visual regression platforms are handled downstream by [FairyGUI Maker](https://github.com/OpenFairyGUI/FairyGUI-Maker) ([website](https://maker.fairygui.dev/en/)) and [FairyGUI Editor Online](https://github.com/OpenFairyGUI/FairyGUI-Editor-Online). The core repository maintains the headless pipeline and runtime-neutral primitives such as `compileComponentPreview` and `@openfairygui/preview-kit`.
+- **Lossless source decompilation of third-party published packages**: `restore` is a scoped local disaster-recovery path for trusted artifacts only; see [Published Project Restore Limitations](./docs/en/published-project-restore-limitations.md).
+- **Compatibility with desktop FairyGUI Editor UI plugins**: The publish pipeline loads only Node publish plugins that declare the explicit `"openfairygui"` manifest marker and silently skips official `main.lua` / `main.js` editor plugins; see [Publish Plugins](./docs/en/publish-plugins.md).
+
+## Versioning and branching rules
 
 | Type | Rule |
 |---|---|
-| patch (0.x.y) | Bug fixes, security updates, and dependency range fixes only. No new features and no public API or contract changes. Released as needed. |
-| minor (0.x.0) | One theme per release, listed under its entry in this file. Breaking changes land only in minor releases and must be recorded under that release's "Planned breaking changes" before merging. |
-| Cadence | One minor release every 4 weeks. Ship what has merged by the cutoff and defer unfinished work to the next train; never merge half-finished work to hit a date, and never slip a release to wait for one item. |
-| Prereleases | Off by default. Publish `-rc.N` (npm `next` dist-tag, GitHub prerelease) only when external consumers need early verification of breaking changes. After a stable release, the release workflow automatically advances the npm `next` dist-tag to that release if `next` is older. |
-| Unplanned work | Reserve roughly 30% of each cycle for unplanned fixes (most of v0.7.0's 22 fixes came from project reviews and issues). When unplanned work exceeds the buffer, defer planned items rather than slipping the release date. |
+| `patch` (`0.x.y`) | Bug fixes, security updates, and dependency range fixes only. No new features and no public API or contract changes. Released as needed. |
+| `minor` (`0.x.0`) | Driven by discrete themes or downstream needs and released once verified, with no fixed calendar train. Breaking changes land only in minor releases and include migration notes in the bilingual changelogs. |
+| Prereleases (`-rc.N`) | Off by default. Published to the npm `next` dist-tag and GitHub prereleases only when external hosts need early verification of significant breaking changes; the release workflow automatically advances `next` after a stable release. |
 
-## Branching rules
+The repository uses a single-trunk model: features and fixes merge into `main` via PR and are tagged directly on `main` to trigger the [release workflow](./.github/workflows/release.yml) (see the [development guide](./docs/en/guide/development.md#release-runbook) for the full runbook). Only create a temporary `release/0.x` branch from a tag when patching an already-released minor while `main` carries unpublished breaking changes; land the fix on `main` first, then cherry-pick it over.
 
-The repository uses a single-trunk model: features and fixes merge into `main` via PR (with source branches deleted automatically on merge) and releases are tagged directly on `main` to trigger the [release workflow](./.github/workflows/release.yml) (see the [development guide](./docs/en/guide/development.md#release-runbook) for the full runbook). Only create a temporary `release/0.x` branch from a tag when patching an already-released minor while `main` carries unpublished breaking changes; land the fix on `main` first, then cherry-pick it over.
+## Current focus (Now)
 
-## Now: v0.16.0 (theme: dual-client baselines and evaluation coverage expansion)
+`v0.15.0` shipped `@openfairygui/preview-kit` and refactored the Node publish plugin system. **There is currently no fixed feature list pre-scheduled for `v0.16.0`**; the repository is in a stabilization and demand-driven maintenance phase:
 
-### 1. Complete dual-client real-model evaluation baselines and expand task coverage (deferred from v0.9.0 / v0.10.0 / v0.11.0 / v0.12.0 / v0.13.1 / v0.14.0 / v0.15.0)
+- Track and fix protocol, publish, and runtime issues reported by downstream hosts (FairyGUI Maker, FairyGUI Editor Online) and the community.
+- Gather real-world consumer feedback on `BACKEND_CONTRACT_VERSION = 6.0.0`, the hardened publish plugin protocol, and `@openfairygui/preview-kit` to guide future stabilization.
 
-- Current state: On the v0.8.0 candidate, Codex completed a full 11/11 real-model baseline run, while the Claude runner under `--bare` isolation does not read local subscription OAuth credentials (requiring dedicated API/provider credentials; see the [evaluation guide](./docs/en/guide/agent-evaluations.md)) and therefore does not yet have a scored baseline; meanwhile, the evaluation suite does not yet cover image editing, complex components, or browser interactions.
-- Approach: Run the full Claude task suite in an isolated environment with valid API/provider credentials and archive a comparable baseline summary alongside Codex; add 1–2 real-consumer evaluation tasks exercising new v0.8.0–v0.15.0 capabilities (prioritizing image/resource property edits or complex component changes).
-- Acceptance: One complete, version-comparable run recorded for each of Codex and Claude (with raw evidence and product / host / client attribution for any failure); new tasks gate in the `reference` runner and run in real-model baselines.
+## Potential directions (demand-driven)
 
-## Later: unscheduled
+The items below are unscheduled and move into implementation only when their triggering conditions are met:
 
-> Note: Visual preview and pixel-level rendering verification ([#1](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/1)) are now addressed downstream by [FairyGUI Maker](https://github.com/OpenFairyGUI/FairyGUI-Maker) ([website](https://maker.fairygui.dev/en/)). OpenFairyGUI remains focused on the headless toolchain and foundational contracts such as `compileComponentPreview` rather than building a separate renderer in the core repository.
+| Direction | Current state | Scheduling trigger |
+|---|---|---|
+| `@openfairygui/preview-kit` maturation | Initially released in `v0.15.0` with zero-DOM bounds, hit testing, canvas interaction math, and Gear/Transition evaluation. | Expand edge-case coverage and converge the public API based on integration feedback from downstream visual editors and previewers. |
+| Multi-engine publish and codegen expansion | 7 of the 18 official `ProjectType` targets have Tier 1 support (Unity, Layabox, CocosCreator, ThreeJS, Egret, Cocos2dx, and Unreal; 5 support `publishBrowser()`), alongside pluggable `CodegenEmitter` extensions. | Promote additional engines or add built-in code generators when concrete downstream demand exists alongside verifiable pinned official reference fixtures. |
+| Real-model evaluation baselines and task coverage | 11 deterministic `reference` tasks gate CI; only a historical `v0.8.0` Codex baseline exists, Claude `--bare` isolation requires dedicated API/provider credentials, and image editing, complex components, and browser OPFS interactions are not yet covered ([evaluation guide](./docs/en/guide/agent-evaluations.md)). | Refresh dual-client baselines and expand tasks when an isolated environment with dedicated credentials is available or when contracts change significantly for agent workflows. |
 
-| Item | Current state and scheduling criteria |
-|---|---|
-| Browser interaction and complex component evals | Expand into OPFS browser interaction and multi-package complex component evaluation tasks after baseline coverage grows. |
-| 1.0 stable surface | With contract slimming shipped in v0.10.0, Inspector transaction contracts upgraded to `5.0.0` in v0.12.0, and typed font/skeleton models upgraded to `6.0.0` in v0.14.0, define frozen versus experimental API boundaries for 1.0 and leave a migration window for hosts. |
+## Toward 1.0 stability
+
+The project remains in `0.x` evolution and will plan a `1.0.0` freeze and migration window once the following milestones are met:
+
+- **Core contract convergence**: UAM, Backend, and MCP contracts (currently `6.0.0` / Capability Schema `22`) hold steady across multiple downstream host releases without frequent structural breaking changes.
+- **Per-package stability boundaries**: Clear frozen-versus-experimental boundaries across the core 5 packages (`core`, `functions`, `backend`, `cli`, `mcp`), the newer `@openfairygui/preview-kit`, and the publish plugin protocol.
+- **Public migration window**: Publish `-rc.N` prereleases ahead of `1.0.0` so external hosts have time to verify and migrate.
 
 ## Maintaining this file
 
-- Update in the same round as the changelog on every release: remove shipped items and promote the next release's scope from Later.
-- Link existing issues where applicable; do not create duplicate tracking issues or milestones solely for this file—release scope lives here.
-- New items must specify current state, approach, and acceptance criteria; mark under-evidenced details as unverified rather than presenting them as shipped behavior.
-- Keep `ROADMAP.md` and `ROADMAP_EN.md` in sync with matching items and numbering.
+- Update only when project scope, release rules, potential directions, or 1.0 milestones materially change; **do not mechanically bump version numbers or roll unscheduled items forward on every release**.
+- Link existing issues or PRs where applicable; never present under-evidenced or undecided ideas as shipped commitments.
+- Keep `ROADMAP.md` and `ROADMAP_EN.md` in sync with matching heading structure and items.
