@@ -6,39 +6,29 @@ import type { CliCodeGenerationSettings } from '../shared-types.js';
 
 export type MaybePromise<T> = T | Promise<T>;
 
+export type PluginFailureMode = 'abort' | 'warn';
+
+export type PluginHookName = 'onPublishStart' | 'genCode' | 'onPublishEnd';
+
+export interface OpenFairyGuiPluginConfig {
+	/** Set to `false` to opt out of OpenFairyGUI publish plugin discovery. Default: `true`. */
+	publishPlugin?: boolean;
+	/** When `true`, overrides `failureMode` and aborts publishing on load or execution failure. */
+	required?: boolean;
+	/** Default: `'abort'`. Use `'warn'` only for optional plugins that may fail safely. */
+	failureMode?: PluginFailureMode;
+}
+
 export interface PluginManifest {
 	name: string;
-	displayName?: string;
-	description?: string;
-	version?: string;
-	author?: {
-		name?: string;
-	};
-	icon?: string;
 	main: string;
+	/**
+	 * Explicit opt-in marker identifying an OpenFairyGUI publish plugin.
+	 * Directories without this marker (including FairyGUI Editor Lua/JS plugins) are skipped.
+	 */
+	openfairygui: true | OpenFairyGuiPluginConfig;
 	required?: boolean;
-	failureMode?: 'abort' | 'warn';
-}
-
-export interface ICodeWriterConfig {
-	blockStart?: string;
-	blockEnd?: string;
-	blockFromNewLine?: boolean;
-	usingTabs?: boolean;
-	endOfLine?: string;
-	fileMark?: string;
-}
-
-export interface CodeWriter {
-	writeMark(): void;
-	writeln(fmt?: string, ...args: unknown[]): CodeWriter;
-	startBlock(): CodeWriter;
-	endBlock(): CodeWriter;
-	incIndent(): CodeWriter;
-	decIndent(): CodeWriter;
-	reset(): void;
-	toString(): string;
-	save(filePath: string): void;
+	failureMode?: PluginFailureMode;
 }
 
 export interface Plugin {
@@ -52,14 +42,24 @@ export interface Plugin {
 	 * Reuses OpenFairyGUI's package planning, identifier normalization, safe output checks, and cleanup.
 	 */
 	codegenEmitters?: readonly CodegenEmitter[];
-	onPublishStart?: (doc: Document, options: PublishOptions) => MaybePromise<void>;
-	onPublishEnd?: (doc: Document, options: PublishOptions) => MaybePromise<void>;
+	onPublishStart?: (doc: Document, options: Readonly<PublishOptions>) => MaybePromise<void>;
+	onPublishEnd?: (doc: Document, options: Readonly<PublishOptions>) => MaybePromise<void>;
 }
 
 export interface LoadedPlugin {
 	name: string;
 	plugin: Plugin;
-	failureMode?: 'abort' | 'warn';
+	failureMode?: PluginFailureMode;
+}
+
+export interface PublishPluginSummary {
+	name: string;
+	directory?: string;
+	status: 'loaded' | 'skipped';
+	failureMode: PluginFailureMode;
+	hooks: PluginHookName[];
+	emitterIds?: string[];
+	reason?: string;
 }
 
 export type PluginModule = Plugin & { default?: Plugin };
@@ -70,4 +70,12 @@ export function formatPluginError(error: unknown): string {
 
 export function shouldAbortPluginFailure(plugin: LoadedPlugin): boolean {
 	return plugin.failureMode !== 'warn';
+}
+
+export function collectPluginHooks(plugin: Plugin): PluginHookName[] {
+	const hooks: PluginHookName[] = [];
+	if (typeof plugin.onPublishStart === 'function') hooks.push('onPublishStart');
+	if (typeof plugin.genCode === 'function') hooks.push('genCode');
+	if (typeof plugin.onPublishEnd === 'function') hooks.push('onPublishEnd');
+	return hooks;
 }

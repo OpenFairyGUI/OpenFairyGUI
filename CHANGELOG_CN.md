@@ -4,6 +4,32 @@
 
 ## 未发布
 
+## v0.15.x
+
+### v0.15.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.15.0)）
+
+运行时无关预览工具包与发布插件系统加固（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `22`）：新增第六个发布包 `@openfairygui/preview-kit`（零 DOM 边界/命中测试、画布交互数学、Gear 预览求值与时间轴路径/Transition 逐帧求值），并全面重构 Node 发布插件协议——引入显式 `"openfairygui"` manifest 标识以安全共存于 FairyGUI 编辑器插件目录，落实确定性顺序、预检后置加载、防缓存污染的 `jiti` 加载器、结构化插件摘要输出及 CLI/代码生成可靠性修复。
+
+破坏性变更：
+
+- functions：要求 OpenFairyGUI publish 插件在 `package.json` 中显式声明 `"openfairygui": true | { publishPlugin?, required?, failureMode? }` 标识（未声明标识的目录——包括官方 FairyGUI 编辑器 `main.lua` 与 `main.js` 插件——将静默跳过），拒绝混用 `export default` 与冲突具名插件导出及非对象模块导出，严格校验 `required`/`failureMode` 字段类型与 `main` 常规文件边界，并移除未实现的 `CodeWriter` / `ICodeWriterConfig` 公开类型导出。迁移说明：为 OpenFairyGUI publish 插件的 `package.json` 补充 `"openfairygui": true`，统一使用默认对象导出或具名导出，并移除对 `CodeWriter` / `ICodeWriterConfig` 的类型导入。
+- backend：`publishBackendSession()` 对纯内存会话显式拒绝 `allowProjectPlugins: true` 并返回 `publish_failed`，不再探测虚拟插件目录。
+
+新功能：
+
+- preview-kit：新增零 DOM、零依赖的 `@openfairygui/preview-kit` 包供 FairyGUI 可视化预览器与编辑器复用，提供感知 `pivotAsAnchor` 的几何边界、可见性判定、`scrollRect` 裁剪的 `globalToLocal` 命中测试与舞台根布局（`bounds.ts`）、画布拖拽/吸附/缩放/对齐/旋转/锚点/多边形/框选/微调数学（`canvas-interaction.ts`）、UAM Controller 与 Gear 视觉覆写求值（`gear-preview.ts`），以及 `GPath`/自定义缓动路径编解码与逐帧 Transition 求值（`timeline-path.ts`、`transition-preview.ts`）。
+- functions、backend、cli：从 `@openfairygui/functions/node` 导出只读发现与加载接口 `discoverPublishPlugins()`、`loadPublishPlugins()` 与 `loadPublishPluginsWithReport()`，在 `publishNode()`、`publishBackendSession()` 与 `ofgui publish --json` 中新增结构化 `PublishNodeResult.plugins` 插件摘要，支持异步 `CodegenEmitter.renderPackage()`，并在全链路插件异常上通过 `error.cause` 保留原始错误。
+- docs（[#217](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/217)）：在双语文档、官网页面与路线图中推荐 [FairyGUI Maker](https://github.com/OpenFairyGUI/FairyGUI-Maker)。
+
+修复：
+
+- functions：按目录名字典序确定性排序发现的插件目录；将工程插件模块加载后置到 `encoder`、目标档位、`--packages` 与 `output` 预检之后；禁用 `jiti` 运行时 `moduleCache` 与 `interopDefault` 代理改写以保证长生命周期宿主及时感知改动且不泄漏模块状态；将 Node 适配器中的 `new Function` 动态导入替换为静态 `node:*` 导入；向 `onPublishStart`/`onPublishEnd` 传入浅冻结只读 `options`；按 `pkg.getGenCode()` 过滤 `genCode`、隔离失败 `warn` 模式 `genCode` 的写盘追踪，并在清理前校验 emitter 字符串输出、大小写冲突重名文件及 `cleanupExtensions`。
+- cli：`ofgui publish` 改为仅向 `publishNode()` 透传命令行显式参数，修复 `onPublishStart` 对 `Document` 发布设置的修改以及包级 `useGlobal: false` 图集设置被预展开参数屏蔽的问题。
+
+其他：
+
+- 发布、契约与路线图：将六个发布包（`core`、`functions`、`backend`、`cli`、`mcp`、`preview-kit`）及 `examples/package.json` 统一升至 `0.15.0`，重新生成 Core/Backend 契约快照与随包离线文档（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `22`），将 `@openfairygui/preview-kit` 接入发布与打包流水线（`pack:check`、`release.yml`、TypeDoc、`impact-map.json`），同步更新双语插件、架构与包总览文档，并在 `ROADMAP.md` / `ROADMAP_EN.md` 中将顺延计划更新至 `v0.16.0`。
+
 ## v0.14.x
 
 ### v0.14.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.14.0)）

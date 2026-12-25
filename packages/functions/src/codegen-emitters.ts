@@ -1,5 +1,6 @@
 import { type Document, type Package, ProjectType } from '@openfairygui/core';
 import type { CodegenClass } from './codegen-model.js';
+import type { MaybePromise } from './plugins/types.js';
 import {
 	type FguiTypescriptRenderVariant,
 	renderFguiTypescriptCodegenFiles,
@@ -55,7 +56,7 @@ export interface CodegenEmitter {
 		classes: readonly CodegenClass[],
 		plan: ResolvedPackageCodegenPlan,
 		context: CodegenEmitContext,
-	): Iterable<CodegenOutputFile>;
+	): MaybePromise<Iterable<CodegenOutputFile>>;
 }
 
 /** Configuration for a shared FairyGUI TypeScript emitter variant. */
@@ -195,9 +196,8 @@ export function validateCodegenEmitter(value: unknown, sourceLabel: string): Cod
 	for (const extension of candidate.cleanupExtensions) {
 		if (
 			typeof extension !== 'string' ||
-			!extension.startsWith('.') ||
-			extension.length < 2 ||
-			/[/\\]/u.test(extension)
+			!/^\.[A-Za-z0-9][A-Za-z0-9._-]*$/u.test(extension) ||
+			extension.includes('..')
 		) {
 			throw new Error(
 				`${sourceLabel}: codegen emitter "${candidate.id}" has invalid cleanup extension "${String(extension)}".`,
@@ -212,10 +212,19 @@ export function validateCodegenEmitter(value: unknown, sourceLabel: string): Cod
 			`${sourceLabel}: codegen emitter "${candidate.id}" generatedMark must be a non-empty string when provided.`,
 		);
 	}
-	if (candidate.extraReservedKeywords !== undefined && !(candidate.extraReservedKeywords instanceof Set)) {
-		throw new Error(
-			`${sourceLabel}: codegen emitter "${candidate.id}" extraReservedKeywords must be a Set when provided.`,
-		);
+	if (candidate.extraReservedKeywords !== undefined) {
+		if (!(candidate.extraReservedKeywords instanceof Set)) {
+			throw new Error(
+				`${sourceLabel}: codegen emitter "${candidate.id}" extraReservedKeywords must be a Set when provided.`,
+			);
+		}
+		for (const keyword of candidate.extraReservedKeywords) {
+			if (typeof keyword !== 'string' || !keyword.trim()) {
+				throw new Error(
+					`${sourceLabel}: codegen emitter "${candidate.id}" extraReservedKeywords must contain non-empty strings.`,
+				);
+			}
+		}
 	}
 	if (
 		candidate.namespaceSeparator !== undefined &&

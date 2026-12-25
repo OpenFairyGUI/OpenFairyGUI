@@ -1,21 +1,23 @@
+import { randomUUID } from 'node:crypto';
+import fsSync from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { type Document, validateSafeSvgSource } from '@openfairygui/core';
 import {
 	type PublishCodeGenerationOverrides,
 	type PublishCodeGenerationResult,
 	resolveProjectBasePath,
 } from '../../codegen.js';
-import type { LoadedPlugin } from '../../plugins/types.js';
+import { collectPluginHooks, type LoadedPlugin, type PublishPluginSummary } from '../../plugins/types.js';
 import type {
 	AtlasRasterBackend,
 	AtlasRasterInput,
 	AtlasRasterPipeline,
 	PublishFileSystem,
 } from '../../publish/contracts.js';
-import { type PublishOptions, publish } from '../../publish.js';
+import { type PublishOptions, publish, resolvePublishOptions } from '../../publish.js';
 import { MAX_IMAGE_PIXELS } from './image-limits.js';
-import { loadPlugins } from './plugins.js';
-
-const importNative = new Function('id', 'return import(id)') as <T>(id: string) => Promise<T>;
+import { type LoadPublishPluginsResult, loadPublishPluginsWithReport } from './plugins.js';
 
 interface NodePublishFileSystem extends PublishFileSystem {
 	readFileRaw(path: string): Promise<Uint8Array>;
@@ -30,6 +32,8 @@ export interface PublishNodeResult {
 	deletedCodeFiles?: string[];
 	/** Matched codegen emitter ID when code generation ran with a single emitter. */
 	codeEmitterId?: string;
+	/** OpenFairyGUI publish plugins loaded or skipped with warnings during this publish run. */
+	plugins?: PublishPluginSummary[];
 }
 
 export type { PublishCodeGenerationOverrides, PublishCodeGenerationResult };
@@ -79,15 +83,10 @@ function createSourceNotFoundError(filePath: string): NodeJS.ErrnoException {
 	return error;
 }
 
-async function createNodePublishFileSystem(
+function createNodePublishFileSystem(
 	files: Set<string>,
 	resolveSourceBytes?: PublishSourceBytesResolver,
-): Promise<NodePublishFileSystem> {
-	const [fs, path] = await Promise.all([
-		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
-		importNative<typeof import('node:path')>('node:path'),
-	]);
-
+): NodePublishFileSystem {
 	return {
 		async readFileRaw(filePath: string): Promise<Uint8Array> {
 			const resolved = resolveSourceBytes?.(filePath);
@@ -121,11 +120,10 @@ async function createNodePublishFileSystem(
 	};
 }
 
-async function resolveNodeAssetsPath(document: Document, assetsPath: string | undefined): Promise<string | undefined> {
+function resolveNodeAssetsPath(document: Document, assetsPath: string | undefined): string | undefined {
 	if (assetsPath) return assetsPath;
 	const projectDir = document.getProjectDir?.() ?? '';
 	if (!projectDir) return undefined;
-	const path = await importNative<typeof import('node:path')>('node:path');
 	return path.join(projectDir, 'assets');
 }
 
@@ -141,7 +139,7 @@ function isPotentialSvgBytes(bytes: Uint8Array): boolean {
 	return offset < bytes.byteLength && bytes[offset] === 0x3c;
 }
 
-async function retryWindowsRename(fs: typeof import('node:fs/promises'), from: string, to: string): Promise<void> {
+async function retryWindowsRename(from: string, to: string): Promise<void> {
 	for (let attempt = 0; ; attempt++) {
 		try {
 			await fs.rename(from, to);
@@ -185,10 +183,7 @@ async function loadSharpBackend(
 	resolveSourceBytes?: PublishSourceBytesResolver,
 ): Promise<AtlasRasterBackend | undefined> {
 	try {
-		const [loaded, fsSync] = await Promise.all([
-			importNative<typeof import('sharp')>('sharp'),
-			importNative<typeof import('node:fs')>('node:fs'),
-		]);
+		const loaded = await import('sharp');
 		type RawSharp = (input: AtlasRasterInput, options?: { limitInputPixels?: number }) => AtlasRasterPipeline;
 		const sharpModule = loaded as unknown as { default?: RawSharp };
 		const rawSharp = sharpModule.default ?? (loaded as unknown as RawSharp);
@@ -226,38 +221,43 @@ async function loadSharpBackend(
 	}
 }
 
-async function loadNodePublishPlugins(document: Document, assetsPath: string | undefined): Promise<LoadedPlugin[]> {
+async function loadNodePublishPluginsWithReport(
+	document: Document,
+	assetsPath: string | undefined,
+): Promise<LoadPublishPluginsResult> {
 	const projectDir = document.getProjectDir?.() || (assetsPath ? resolveProjectBasePath(assetsPath) : '');
-	if (!projectDir) return [];
-	const path = await importNative<typeof import('node:path')>('node:path');
-	return loadPlugins(document, path.join(projectDir, 'plugins'));
+	if (!projectDir) return { plugins: [], summaries: [] };
+	return loadPublishPluginsWithReport(document, path.join(projectDir, 'plugins'));
 }
 
-async function publishToStagedOutput(output: string, run: (staging: string) => Promise<void>): Promise<void> {
-	const [fs, path, { randomUUID }] = await Promise.all([
-		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
-		importNative<typeof import('node:path')>('node:path'),
-		importNative<typeof import('node:crypto')>('node:crypto'),
-	]);
+async function validateStagedOutputTarget(
+	output: string,
+): Promise<{ target: string; parent: string; name: string; existed: boolean }> {
 	const target = path.resolve(output);
 	const parent = path.dirname(target);
 	const name = path.basename(target);
 	if (parent === target || !name) {
 		throw new Error(`publishNode: output must be a non-root directory: ${target}`);
 	}
-	const staging = path.join(parent, `.${name}.publish-${randomUUID()}`);
-	const backup = path.join(parent, `.${name}.publish-backup-${randomUUID()}`);
-	await fs.mkdir(parent, { recursive: true });
 	let existed = false;
 	try {
 		const stat = await fs.lstat(target);
-		if (stat.isSymbolicLink() || !stat.isDirectory())
+		if (stat.isSymbolicLink() || !stat.isDirectory()) {
 			throw new Error(`publishNode: output must be a regular directory: ${target}`);
-		await assertNoSymlinks(fs, path, target);
+		}
+		await assertNoSymlinks(target);
 		existed = true;
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 	}
+	return { target, parent, name, existed };
+}
+
+async function publishToStagedOutput(output: string, run: (staging: string) => Promise<void>): Promise<void> {
+	const { target, parent, name, existed } = await validateStagedOutputTarget(output);
+	const staging = path.join(parent, `.${name}.publish-${randomUUID()}`);
+	const backup = path.join(parent, `.${name}.publish-backup-${randomUUID()}`);
+	await fs.mkdir(parent, { recursive: true });
 	try {
 		if (existed) await fs.cp(target, staging, { recursive: true, errorOnExist: true, force: false });
 		else await fs.mkdir(staging);
@@ -273,18 +273,18 @@ async function publishToStagedOutput(output: string, run: (staging: string) => P
 		throw error;
 	}
 	if (!existed) {
-		await retryWindowsRename(fs, staging, target);
+		await retryWindowsRename(staging, target);
 		return;
 	}
 
 	// Two-step rename preserves rollback; use directory exchange if zero reader gap becomes required.
-	await retryWindowsRename(fs, target, backup);
+	await retryWindowsRename(target, backup);
 	try {
-		await retryWindowsRename(fs, staging, target);
+		await retryWindowsRename(staging, target);
 	} catch (commitError) {
 		await fs.rm(staging, { recursive: true, force: true }).catch(() => undefined);
 		try {
-			await retryWindowsRename(fs, backup, target);
+			await retryWindowsRename(backup, target);
 		} catch (rollbackError) {
 			throw new Error(
 				`publishNode: Failed to commit "${target}" (${commitError instanceof Error ? commitError.message : String(commitError)}) and failed to roll back from "${backup}" (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)}). Previous output remains at "${backup}".`,
@@ -296,27 +296,16 @@ async function publishToStagedOutput(output: string, run: (staging: string) => P
 	await fs.rm(backup, { recursive: true, force: true }).catch(() => undefined);
 }
 
-async function assertNoSymlinks(
-	fs: typeof import('node:fs/promises'),
-	path: typeof import('node:path'),
-	directory: string,
-): Promise<void> {
+async function assertNoSymlinks(directory: string): Promise<void> {
 	for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
 		const entryPath = path.join(directory, entry.name);
 		if (entry.isSymbolicLink())
 			throw new Error(`publishNode: symbolic links are not supported in output directories: ${entryPath}`);
-		if (entry.isDirectory()) await assertNoSymlinks(fs, path, entryPath);
+		if (entry.isDirectory()) await assertNoSymlinks(entryPath);
 	}
 }
 
-async function createContainedNodeCodegenFileSystem(
-	baseFs: NodePublishFileSystem,
-	allowedRoot: string,
-): Promise<PublishFileSystem> {
-	const [fs, path] = await Promise.all([
-		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
-		importNative<typeof import('node:path')>('node:path'),
-	]);
+function createContainedNodeCodegenFileSystem(baseFs: NodePublishFileSystem, allowedRoot: string): PublishFileSystem {
 	const resolvedRoot = path.resolve(allowedRoot);
 
 	const assertContained = async (targetPath: string): Promise<string> => {
@@ -374,6 +363,44 @@ async function createContainedNodeCodegenFileSystem(
 	};
 }
 
+function createSymlinkSafeNodeCodegenFileSystem(baseFs: NodePublishFileSystem): PublishFileSystem {
+	const assertNotSymlink = async (targetPath: string): Promise<string> => {
+		const resolvedTarget = path.resolve(targetPath);
+		const stat = await fs.lstat(resolvedTarget).catch((error: NodeJS.ErrnoException) => {
+			if (error.code === 'ENOENT') return null;
+			throw error;
+		});
+		if (stat?.isSymbolicLink()) {
+			throw new Error(`publishNode: symbolic links are not supported in codegen directories: ${resolvedTarget}`);
+		}
+		return resolvedTarget;
+	};
+
+	return {
+		join: (...parts) => baseFs.join(...parts),
+		async mkdir(dirPath: string): Promise<void> {
+			const safe = await assertNotSymlink(dirPath);
+			await baseFs.mkdir(safe);
+		},
+		async writeFileRaw(filePath: string, data: Uint8Array): Promise<void> {
+			const safe = await assertNotSymlink(filePath);
+			await baseFs.writeFileRaw(safe, data);
+		},
+		async readdir(dirPath: string): Promise<string[]> {
+			const safe = await assertNotSymlink(dirPath);
+			return baseFs.readdir!(safe);
+		},
+		async readFileRaw(filePath: string): Promise<Uint8Array> {
+			const safe = await assertNotSymlink(filePath);
+			return baseFs.readFileRaw(safe);
+		},
+		async deleteFile(filePath: string): Promise<void> {
+			const safe = await assertNotSymlink(filePath);
+			await baseFs.deleteFile!(safe);
+		},
+	};
+}
+
 /**
  * Publish a FairyGUI project through the standard Node host adapter.
  *
@@ -393,38 +420,82 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 		...publishOptions
 	} = options;
 	const files = new Set<string>();
-	const [fs, path] = await Promise.all([
-		importNative<typeof import('node:fs/promises')>('node:fs/promises'),
-		importNative<typeof import('node:path')>('node:path'),
-	]);
-	const [fileSystem, assetsPath] = await Promise.all([
-		createNodePublishFileSystem(files, resolveSourceBytes),
-		resolveNodeAssetsPath(document, configuredAssetsPath),
-	]);
-	const [encoder, plugins] = await Promise.all([
+	const fileSystem = createNodePublishFileSystem(files, resolveSourceBytes);
+	const assetsPath = resolveNodeAssetsPath(document, configuredAssetsPath);
+
+	// 1. Preflight encoder, target profile, package filters, and output target BEFORE executing any plugin module.
+	const encoder =
 		configuredEncoder === undefined
-			? loadSharpBackend(resolveSourceBytes)
-			: Promise.resolve(
-					resolveSourceBytes
-						? wrapEncoderWithSourceBytes(configuredEncoder, resolveSourceBytes)
-						: configuredEncoder,
-				),
-		configuredPlugins !== undefined
-			? Promise.resolve(configuredPlugins)
-			: allowProjectPlugins
-				? loadNodePublishPlugins(document, assetsPath)
-				: Promise.resolve([]),
-	]);
+			? await loadSharpBackend(resolveSourceBytes)
+			: resolveSourceBytes
+				? wrapEncoderWithSourceBytes(configuredEncoder, resolveSourceBytes)
+				: configuredEncoder;
 
 	if (!encoder) {
 		throw new Error('publishNode: Sharp is required for a complete publish. Install sharp or provide an encoder.');
+	}
+
+	resolvePublishOptions(document, {
+		targetProjectType: publishOptions.targetProjectType,
+		compressed: publishOptions.compressed,
+		fileExtension: publishOptions.fileExtension,
+		includeHighResolution: publishOptions.includeHighResolution,
+		packages: publishOptions.packages,
+		atlas,
+	});
+
+	if (publishOptions.packages?.length) {
+		const existingPackageNames = new Set(
+			document
+				.getRoot()
+				.listPackages()
+				.map((pkg) => pkg.getName()),
+		);
+		const unknownPackages = [...new Set(publishOptions.packages)].filter((name) => !existingPackageNames.has(name));
+		if (unknownPackages.length > 0) {
+			throw new Error(`publish: Unknown package names: ${unknownPackages.join(', ')}`);
+		}
+	}
+
+	if (publishOptions.output) {
+		await validateStagedOutputTarget(publishOptions.output);
+	}
+
+	// 2. Discover & load project plugins after basic preflight succeeds.
+	const pluginSummaries: PublishPluginSummary[] = [];
+	let plugins: LoadedPlugin[];
+	if (configuredPlugins !== undefined) {
+		plugins = configuredPlugins;
+		for (const entry of configuredPlugins) {
+			if (!entry || typeof entry !== 'object' || typeof entry.name !== 'string') continue;
+			const hooks = entry.plugin && typeof entry.plugin === 'object' ? collectPluginHooks(entry.plugin) : [];
+			const emitterIds =
+				entry.plugin && typeof entry.plugin === 'object' && Array.isArray(entry.plugin.codegenEmitters)
+					? entry.plugin.codegenEmitters
+							.map((emitter) => (emitter && typeof emitter === 'object' ? emitter.id : undefined))
+							.filter((id): id is string => typeof id === 'string' && id.trim().length > 0)
+					: undefined;
+			pluginSummaries.push({
+				name: entry.name,
+				status: 'loaded',
+				failureMode: entry.failureMode === 'warn' ? 'warn' : 'abort',
+				hooks,
+				...(emitterIds && emitterIds.length > 0 ? { emitterIds } : {}),
+			});
+		}
+	} else if (allowProjectPlugins) {
+		const loaded = await loadNodePublishPluginsWithReport(document, assetsPath);
+		plugins = loaded.plugins;
+		pluginSummaries.push(...loaded.summaries);
+	} else {
+		plugins = [];
 	}
 
 	const codegenOverrides =
 		typeof publishOptions.codeGeneration === 'object' && publishOptions.codeGeneration !== null
 			? publishOptions.codeGeneration
 			: undefined;
-	let codeGenerationFs: PublishFileSystem | undefined;
+	let codeGenerationFs: PublishFileSystem;
 	if (codegenOverrides?.codePath && codegenOverrides.codePath.trim()) {
 		const rawCodePath = codegenOverrides.codePath.trim();
 		const projectBase = assetsPath ? resolveProjectBasePath(assetsPath) : '';
@@ -433,7 +504,9 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 			: projectBase
 				? path.resolve(projectBase, rawCodePath)
 				: path.resolve(rawCodePath);
-		codeGenerationFs = await createContainedNodeCodegenFileSystem(fileSystem, resolvedCodeRoot);
+		codeGenerationFs = createContainedNodeCodegenFileSystem(fileSystem, resolvedCodeRoot);
+	} else {
+		codeGenerationFs = createSymlinkSafeNodeCodegenFileSystem(fileSystem);
 	}
 
 	let codegenResult: PublishCodeGenerationResult | undefined;
@@ -454,7 +527,7 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 					},
 				},
 				fs: fileSystem,
-				...(codeGenerationFs ? { codeGenerationFs } : {}),
+				codeGenerationFs,
 				onCodeGenerationResult(res) {
 					codegenResult = res;
 				},
@@ -462,20 +535,27 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 			}),
 		);
 		// Measure before commit so a failed manifest read also preserves the previous explicit output.
-		result.files = await Promise.all(
-			[...files].sort().map(async (file) => {
-				const relative = output ? path.relative(output, file) : null;
-				const staged =
-					relative !== null &&
-					relative !== '..' &&
-					!relative.startsWith(`..${path.sep}`) &&
-					!path.isAbsolute(relative);
-				return {
-					path: staged ? path.resolve(publishOptions.output!, relative) : file,
-					size: (await fs.stat(file)).size,
-				};
-			}),
-		);
+		const measuredFiles: Array<{ path: string; size: number }> = [];
+		for (const file of [...files].sort()) {
+			let stat: Awaited<ReturnType<typeof fs.stat>>;
+			try {
+				stat = await fs.stat(file);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+				throw error;
+			}
+			const relative = output ? path.relative(output, file) : null;
+			const staged =
+				relative !== null &&
+				relative !== '..' &&
+				!relative.startsWith(`..${path.sep}`) &&
+				!path.isAbsolute(relative);
+			measuredFiles.push({
+				path: staged ? path.resolve(publishOptions.output!, relative) : file,
+				size: stat.size,
+			});
+		}
+		result.files = measuredFiles;
 		if (
 			codegenResult &&
 			(codegenOverrides !== undefined ||
@@ -491,6 +571,9 @@ export async function publishNode(options: PublishNodeOptions): Promise<PublishN
 			if (codegenResult.emitterId !== undefined) {
 				result.codeEmitterId = codegenResult.emitterId;
 			}
+		}
+		if (pluginSummaries.length > 0) {
+			result.plugins = pluginSummaries;
 		}
 	};
 	if (publishOptions.output) {

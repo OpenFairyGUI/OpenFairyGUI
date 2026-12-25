@@ -8,7 +8,7 @@ import { isMain, readJson, ROOT } from './repo-utils.mjs';
 export function releaseNotes(root, tag) {
 	if (!/^v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(tag ?? ''))
 		throw new Error('Expected a version tag such as v1.2.3.');
-	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp']) {
+	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit']) {
 		const manifest = readJson(path.join(root, 'packages', directory, 'package.json'));
 		if (`v${manifest.version}` !== tag)
 			throw new Error(`${manifest.name}@${manifest.version} does not match ${tag}.`);

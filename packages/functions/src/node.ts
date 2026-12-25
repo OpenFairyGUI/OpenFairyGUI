@@ -5,6 +5,13 @@ export {
 	type PublishSourceBytesResolver,
 } from './adapters/node/publish.js';
 export {
+	discoverPublishPlugins,
+	loadPublishPlugins,
+	loadPublishPluginsWithReport,
+	type DiscoveredPublishPlugin,
+	type LoadPublishPluginsResult,
+} from './adapters/node/plugins.js';
+export {
 	restoreNode,
 	type RestoreNodeOptions,
 } from './adapters/node/restore.js';

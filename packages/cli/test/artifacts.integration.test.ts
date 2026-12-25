@@ -61,6 +61,15 @@ test('artifact CLI JSON covers help, syntax, failed workflows and atomic restore
 		t.is(report.result.files.length, 1);
 		t.is(report.result.files[0].path, path.join(output, 'Main.fui'));
 		t.is(report.result.files[0].size, (await fs.stat(path.join(output, 'Main.fui'))).size);
+		t.deepEqual(report.result.plugins, [
+			{
+				name: 'logger',
+				directory: 'logger',
+				status: 'loaded',
+				failureMode: 'abort',
+				hooks: ['onPublishStart'],
+			},
+		]);
 		t.true(published.stderr.includes('plugin output'));
 		await fs.writeFile(path.join(plugin, 'index.cjs'), 'throw new Error("plugin must not execute");');
 		const disabled = cli(['publish', source, '-o', output, '--no-plugins', '--json']);

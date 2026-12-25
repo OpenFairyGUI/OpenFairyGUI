@@ -24861,6 +24861,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"codeEmitterId": {
 					"type": "string"
+				},
+				"plugins": {
+					"$ref": "#/$defs/Array_325901ae07_wire"
 				}
 			},
 			"required": [
@@ -24889,6 +24892,61 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"size"
 			],
 			"additionalProperties": false
+		},
+		"Array_325901ae07_wire": {
+			"type": "array",
+			"items": {
+				"$ref": "#/$defs/PublishPluginSummary_d67e4e068f_wire"
+			}
+		},
+		"PublishPluginSummary_d67e4e068f_wire": {
+			"type": "object",
+			"properties": {
+				"name": {
+					"type": "string"
+				},
+				"directory": {
+					"type": "string"
+				},
+				"status": {
+					"enum": [
+						"skipped",
+						"loaded"
+					]
+				},
+				"failureMode": {
+					"enum": [
+						"abort",
+						"warn"
+					]
+				},
+				"hooks": {
+					"$ref": "#/$defs/Array_7b25ecffbc_wire"
+				},
+				"emitterIds": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"reason": {
+					"type": "string"
+				}
+			},
+			"required": [
+				"name",
+				"status",
+				"failureMode",
+				"hooks"
+			],
+			"additionalProperties": false
+		},
+		"Array_7b25ecffbc_wire": {
+			"type": "array",
+			"items": {
+				"enum": [
+					"genCode",
+					"onPublishStart",
+					"onPublishEnd"
+				]
+			}
 		},
 		"__type_6afbdcd4e3_wire": {
 			"type": "object",
@@ -28008,5 +28066,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "abe8e2f0678cdc991441ca3ac74923f4898efeef89ec155580f162a7948ea208"
+	"digest": "ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131"
 };

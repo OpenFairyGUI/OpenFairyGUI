@@ -26,10 +26,35 @@ export async function generatePackageCode(
 	);
 	const generatedMark = emitter.generatedMark ?? AUTO_GENERATED_CODE_MARK;
 	const classes = buildCodegenClasses(doc, pkg, plan, componentExtensions, emitter.extraReservedKeywords);
-	const files = [...emitter.renderPackage(classes, plan, { doc, pkg, projectType })].map((file) => ({
-		name: assertSafeOutputFileName(file.name, 'generated code file'),
-		content: file.content,
-	}));
+	const rendered = await emitter.renderPackage(classes, plan, { doc, pkg, projectType });
+	if (rendered === null || rendered === undefined || typeof rendered[Symbol.iterator] !== 'function') {
+		throw new Error(`Invalid codegen output from emitter "${emitter.id}": renderPackage must return an iterable.`);
+	}
+	const seenNamesLower = new Map<string, string>();
+	const files: Array<{ name: string; content: string }> = [];
+	for (const file of rendered) {
+		if (!file || typeof file !== 'object') {
+			throw new Error(`Invalid generated code file from emitter "${emitter.id}": expected an object.`);
+		}
+		if (typeof file.name !== 'string') {
+			throw new Error(`Invalid generated code file from emitter "${emitter.id}": name must be a string.`);
+		}
+		if (typeof file.content !== 'string') {
+			throw new Error(
+				`Invalid generated code file "${file.name}" from emitter "${emitter.id}": content must be a string.`,
+			);
+		}
+		const safeName = assertSafeOutputFileName(file.name, 'generated code file');
+		const lowerName = safeName.toLowerCase();
+		const existingName = seenNamesLower.get(lowerName);
+		if (existingName !== undefined) {
+			throw new Error(
+				`Duplicate generated code filename "${safeName}" (conflicts with "${existingName}") in package "${pkg.getName()}".`,
+			);
+		}
+		seenNamesLower.set(lowerName, safeName);
+		files.push({ name: safeName, content: file.content });
+	}
 	await fs.mkdir(plan.outputDir);
 	await fs.mkdir(packageDir);
 	const deletedSet = new Set(await cleanupGeneratedFiles(packageDir, fs, emitter.cleanupExtensions, generatedMark));

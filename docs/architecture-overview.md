@@ -9,6 +9,7 @@ UAM 是公开的声明式创作契约；Document / Property Graph 是 Core 的�
 | Backend | 会话、锁、revision、存储协调及读取/创作/运行时服务；根入口 browser-safe |
 | CLI | 参数、退出码、JSON envelope；复用 Functions/Backend |
 | MCP | Backend 传输映射、预算、文档和 prompts；可选发布回调由宿主显式注入 |
+| preview-kit | 零 DOM、零依赖的预览几何、命中测试、画布交互数学与 Gear/Transition 求值工具 |
 | test-utils | 测试辅助与固定提交的公开 fixture |
 
 Node 能力从 /node 入口提供。全仓发布纯 ESM 入口（支持 Node 22+ 原生 ESM 与 `require(esm)` 单一模块图共享运行时）。安装包分发构建入口、声明与离线文档；CLI 不内联私有依赖副本。

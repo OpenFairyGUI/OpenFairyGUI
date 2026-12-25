@@ -9,6 +9,7 @@ UAM is the public declarative authoring contract. Document / Property Graph is C
 | Backend | Sessions, locks, revision, storage coordination and read/authoring/runtime services; browser-safe root |
 | CLI | Arguments, exit codes and JSON envelopes; calls Functions/Backend |
 | MCP | Backend transport mapping, budgets, documentation and prompts; optional host-injected publishing |
+| preview-kit | Zero-DOM, dependency-free preview geometry, hit-testing, canvas manipulation math, and Gear/Transition evaluation utilities |
 | test-utils | Test helpers and pinned public fixtures |
 
 Node capabilities use /node entries. All packages distribute pure ESM (supporting Node 22+ native ESM and single-graph require(esm) runtime identity). Installed packages contain built entries, declarations and offline docs; CLI does not inline private dependency copies.

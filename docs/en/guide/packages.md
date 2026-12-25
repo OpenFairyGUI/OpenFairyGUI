@@ -7,6 +7,7 @@
 | `@openfairygui/backend` | Stateful project sessions, storage adapters, and runtime services. |
 | `@openfairygui/mcp` | Thin adapter exposing backend runtime capabilities as MCP tools, resources, and prompts. |
 | `@openfairygui/cli` | Command-line entrypoint for scripts and terminal workflows. |
+| `@openfairygui/preview-kit` | Framework-agnostic preview geometry, hit-testing, canvas manipulation math, and Gear/Transition evaluation utilities. |
 
 ## Choose an entrypoint
 
@@ -38,6 +39,7 @@ The root re-exports the complete `/uam` API. `BinaryReader` and `BinaryWriter` a
 | `@openfairygui/mcp` | MCP server, tools, resources, and prompts adapter for the backend runtime. |
 | `@openfairygui/mcp/stdio` | Local MCP stdio transport entrypoint. |
 | `@openfairygui/cli` | The `ofgui` command-line program; it has no library subpath entrypoints. |
+| `@openfairygui/preview-kit` | Zero-DOM, dependency-free entrypoint for preview geometry, hit-testing, canvas manipulation math, and Gear/Transition evaluation across browser, Worker, iframe sandbox, and Node runtimes. |
 
 Browser code should use runtime-neutral entrypoints or an explicit `/web` entrypoint. Do not import Node.js capabilities through `/node`, `/stdio`, or the CLI.
 

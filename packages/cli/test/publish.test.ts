@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { ProjectType } from '@openfairygui/core';
+import { Document, ProjectType } from '@openfairygui/core';
 import { NodeIO } from '@openfairygui/core/node';
 import test from 'ava';
 import { Command } from 'commander';
@@ -185,5 +185,56 @@ test('publish Basic,Builder on FairyGUI-Editor handles inline SVG styles, duplic
 		await fs.rm(outFull, { recursive: true, force: true });
 		await fs.rm(outNoHiRes, { recursive: true, force: true });
 		await fs.rm(outMaskZero, { recursive: true, force: true });
+	}
+});
+
+test('publish: onPublishStart mutations to Document publish settings take effect through CLI', async (t) => {
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-cli-plugin-settings-'));
+	try {
+		const projectPath = path.join(tmpDir, 'Demo.fairy');
+		const io = new NodeIO();
+		const doc = new Document();
+		doc.getRoot().setProjectType(ProjectType.LayaBox);
+		doc.getRoot().setSettings({
+			publish: {
+				compressDesc: false,
+				fileExtension: 'fui',
+			},
+		});
+		doc.createPackage('Main')
+			.setId('pkgmain1')
+			.addResource(doc.createComponent('View').setId('cmpview1').setPath('/').setSize(32, 32).setExported(true));
+		await io.writeProject(doc, projectPath);
+
+		const pluginDir = path.join(tmpDir, 'plugins', 'ext-override');
+		await fs.mkdir(pluginDir, { recursive: true });
+		await fs.writeFile(
+			path.join(pluginDir, 'package.json'),
+			JSON.stringify({ name: 'ext-override', main: 'index.mjs', openfairygui: true }),
+			'utf-8',
+		);
+		await fs.writeFile(
+			path.join(pluginDir, 'index.mjs'),
+			`
+export function onPublishStart(document) {
+	const settings = document.getRoot().getSettings();
+	settings.publish = { ...settings.publish, fileExtension: 'bin' };
+	document.getRoot().setSettings(settings);
+}
+`,
+			'utf-8',
+		);
+
+		const outputDir = path.join(tmpDir, 'release');
+		const program = new Command();
+		program.exitOverride();
+		registerPublishCommand(program);
+		await program.parseAsync(['node', 'ofgui', 'publish', projectPath, '--output', outputDir]);
+
+		const outputFiles = await fs.readdir(outputDir);
+		t.true(outputFiles.includes('Main.bin'), 'CLI does not shadow onPublishStart fileExtension mutation');
+		t.false(outputFiles.includes('Main.fui'));
+	} finally {
+		await fs.rm(tmpDir, { recursive: true, force: true });
 	}
 });

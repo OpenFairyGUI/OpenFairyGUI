@@ -1,0 +1,48 @@
+{
+	"name": "@openfairygui/preview-kit",
+	"version": "0.15.0",
+	"description": "Framework-agnostic FairyGUI preview geometry, hit-testing, canvas manipulation, and Gear/Transition evaluation utilities.",
+	"author": "OpenFairyGUI Contributors",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/OpenFairyGUI/OpenFairyGUI.git",
+		"directory": "packages/preview-kit"
+	},
+	"homepage": "https://github.com/OpenFairyGUI/OpenFairyGUI#readme",
+	"bugs": {
+		"url": "https://github.com/OpenFairyGUI/OpenFairyGUI/issues"
+	},
+	"engines": {
+		"node": ">=22"
+	},
+	"type": "module",
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		}
+	},
+	"scripts": {
+		"build": "tsdown",
+		"build:watch": "tsdown --watch"
+	},
+	"files": [
+		"dist/"
+	],
+	"keywords": [
+		"fairygui",
+		"ui",
+		"preview",
+		"canvas",
+		"geometry",
+		"bounds",
+		"hit-test"
+	],
+	"devDependencies": {
+		"ava": "^7.0.0"
+	}
+}
