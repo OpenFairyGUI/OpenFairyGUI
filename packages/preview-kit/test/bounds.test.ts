@@ -457,3 +457,137 @@ test('bounds: hitTestFguiObjectTree isolates root nodeHint, supports getNodeHint
 	});
 	t.deepEqual(getFguiVisualLocalRect(anchoredEmptyText), { x: -10, y: -9, width: 20, height: 18 });
 });
+
+test('bounds: non-reversed mask clips hit-testing, skips mask stencil node, and clips bounds to mask', (t) => {
+	// Mirrors ARPG Icon/Portrait pattern: 400x400 atlas cropped inside a 100x100 masked container,
+	// positioned next to a sibling button that the unclipped 400x400 sheet would otherwise cover.
+	const relics = createMockFguiObject({ id: 'relics', x: 50, y: 100, width: 400, height: 400 });
+	const clip = createMockFguiObject({ id: 'clip', x: 100, y: 100, width: 100, height: 100 });
+	clip.constructor = { name: 'GGraph' };
+	clip._type = 1;
+	const icon = createMockFguiObject({
+		id: 'icon',
+		x: 100,
+		y: 100,
+		width: 100,
+		height: 100,
+		children: [relics, clip],
+	});
+	icon.mask = clip.displayObject;
+	icon.displayObject!.mask = clip.displayObject;
+	relics.parent = icon;
+	clip.parent = icon;
+
+	const neighborBtn = createMockFguiObject({ id: 'mail_btn', x: 240, y: 120, width: 80, height: 40 });
+	const root = createMockFguiObject({
+		id: 'root',
+		x: 0,
+		y: 0,
+		width: 600,
+		height: 400,
+		children: [neighborBtn, icon],
+	});
+	neighborBtn.parent = root;
+	icon.parent = root;
+
+	// Clicking neighborBtn (inside unclipped relics 50..450, but outside icon's 100..200 mask) hits neighborBtn!
+	const hitNeighbor = hitTestFguiObjectTree(root, 260, 140, (o) => o.id);
+	t.is(hitNeighbor?.targetId, 'mail_btn');
+	t.deepEqual(hitNeighbor?.bounds, { x: 240, y: 120, width: 80, height: 40 });
+
+	// Clicking inside icon's mask skips the mask stencil 'clip' and hits 'relics' with mask-clipped bounds!
+	const hitInside = hitTestFguiObjectTree(root, 150, 150, (o) => o.id);
+	t.is(hitInside?.targetId, 'relics');
+	t.deepEqual(hitInside?.bounds, { x: 100, y: 100, width: 100, height: 100 });
+
+	// Default readFguiObjectGlobalBounds keeps unclipped authoring bounds; clipToAncestors clips to mask.
+	t.deepEqual(readFguiObjectGlobalBounds(relics), { x: 50, y: 100, width: 400, height: 400 });
+	t.deepEqual(readFguiObjectGlobalBounds(relics, { clipToAncestors: true }), {
+		x: 100,
+		y: 100,
+		width: 100,
+		height: 100,
+	});
+	// Selecting the mask stencil node itself from a layer tree still reports its own bounds.
+	t.deepEqual(readFguiObjectGlobalBounds(clip, { clipToAncestors: true }), {
+		x: 100,
+		y: 100,
+		width: 100,
+		height: 100,
+	});
+});
+
+test('bounds: ellipse mask rejects exterior corners, reversed mask preserves outside hits, and scrollRect clips ancestor bounds', (t) => {
+	const avatarImg = createMockFguiObject({ id: 'avatar_img', x: 0, y: 0, width: 200, height: 200 });
+	const circleMask = createMockFguiObject({ id: 'circle_mask', x: 50, y: 50, width: 100, height: 100 });
+	circleMask.constructor = { name: 'GGraph' };
+	circleMask._type = 2;
+	const portrait = createMockFguiObject({
+		id: 'portrait',
+		x: 50,
+		y: 50,
+		width: 100,
+		height: 100,
+		children: [avatarImg, circleMask],
+	});
+	portrait.mask = circleMask.displayObject;
+	portrait.displayObject!.mask = circleMask.displayObject;
+	avatarImg.parent = portrait;
+	circleMask.parent = portrait;
+
+	// Center of 100x100 circle (100, 100) hits; corner (52, 52) is outside inscribed circle!
+	t.is(hitTestFguiObjectTree(portrait, 100, 100, (o) => o.id)?.targetId, 'avatar_img');
+	t.is(
+		hitTestFguiObjectTree(portrait, 52, 52, (o) => o.id),
+		null,
+	);
+
+	// Reversed mask (destination-out hole): stencil is skipped, visible pixels outside the hole still hit.
+	const bg = createMockFguiObject({ id: 'bg', x: 0, y: 0, width: 200, height: 200 });
+	const hole = createMockFguiObject({ id: 'hole', x: 50, y: 50, width: 40, height: 40 });
+	hole.displayObject!.blendMode = 'destination-out';
+	const spotlight = createMockFguiObject({
+		id: 'spotlight',
+		x: 0,
+		y: 0,
+		width: 200,
+		height: 200,
+		children: [bg, hole],
+	});
+	spotlight.mask = hole.displayObject;
+	spotlight.displayObject!.mask = null;
+	bg.parent = spotlight;
+	hole.parent = spotlight;
+
+	t.is(hitTestFguiObjectTree(spotlight, 10, 10, (o) => o.id)?.targetId, 'bg');
+	t.is(hitTestFguiObjectTree(spotlight, 70, 70, (o) => o.id)?.targetId, 'bg');
+
+	// Ancestor scrollRect clips partially visible child bounds and hides fully off-screen items.
+	const partialItem = createMockFguiObject({ id: 'partial', x: 0, y: 180, width: 100, height: 60 });
+	const hiddenItem = createMockFguiObject({ id: 'hidden', x: 0, y: 260, width: 100, height: 60 });
+	const list = createMockFguiObject({
+		id: 'list',
+		x: 0,
+		y: 0,
+		width: 100,
+		height: 200,
+		scrollRect: { x: 0, y: 0, width: 100, height: 200 },
+		children: [partialItem, hiddenItem],
+	});
+	partialItem.parent = list;
+	hiddenItem.parent = list;
+
+	t.deepEqual(readFguiObjectGlobalBounds(partialItem, { clipToAncestors: true }), {
+		x: 0,
+		y: 180,
+		width: 100,
+		height: 20,
+	});
+	t.is(readFguiObjectGlobalBounds(hiddenItem, { clipToAncestors: true }), null);
+	t.deepEqual(hitTestFguiObjectTree(list, 50, 190, (o) => o.id)?.bounds, {
+		x: 0,
+		y: 180,
+		width: 100,
+		height: 20,
+	});
+});

@@ -15,7 +15,13 @@ export interface FguiDisplayObjectLike {
 	displayedInStage?: boolean;
 	x?: number;
 	y?: number;
+	width?: number;
+	height?: number;
 	scrollRect?: { x: number; y: number; width: number; height: number } | null;
+	mask?: FguiDisplayObjectLike | null;
+	blendMode?: string | null;
+	localToGlobal?: (pt: FguiPointLike, createNewPoint?: boolean) => FguiPointLike;
+	globalToLocal?: (pt: FguiPointLike, createNewPoint?: boolean) => FguiPointLike;
 }
 
 export interface FguiScrollPaneLike {
@@ -25,6 +31,10 @@ export interface FguiScrollPaneLike {
 
 export interface FguiObjectLike {
 	name?: string;
+	parent?: FguiObjectLike | null;
+	mask?: FguiDisplayObjectLike | null;
+	type?: number;
+	_type?: number;
 	visible?: boolean;
 	internalVisible?: boolean;
 	internalVisible2?: boolean;
@@ -90,6 +100,12 @@ export interface FguiGlobalBoundsOptions extends FguiVisualRectOptions, FguiVisi
 	allowDetachedFallback?: boolean;
 	/** Skip visibility checks (for authoring selection frames of explicitly selected hidden nodes). */
 	ignoreVisibility?: boolean;
+	/**
+	 * Intersect computed global bounds with active ancestor non-reversed `mask` and `scrollRect`
+	 * clip regions (plus the object's own active non-reversed `mask`), returning `null` if fully
+	 * clipped out of view. Defaults to false.
+	 */
+	clipToAncestors?: boolean;
 }
 
 export interface FguiHitTestOptions<T extends FguiObjectLike = FguiObjectLike>
@@ -97,6 +113,11 @@ export interface FguiHitTestOptions<T extends FguiObjectLike = FguiObjectLike>
 		FguiVisibilityOptions {
 	/** Per-node authoring hint resolver used instead of forwarding a single root `nodeHint` to descendants. */
 	getNodeHint?: (candidate: T) => FguiVisualRectNodeHint | null | undefined;
+	/**
+	 * When true (default), intersects returned hit bounds with all active ancestor non-reversed
+	 * `mask` and `scrollRect` clip regions.
+	 */
+	clipBoundsToAncestors?: boolean;
 }
 
 export interface FguiHitTestResult<T extends FguiObjectLike = FguiObjectLike> {
@@ -140,6 +161,235 @@ function isTextLikeObject(obj: FguiObjectLike): boolean {
 
 function isDisplayObjectLike(value: unknown): value is FguiDisplayObjectLike {
 	return Boolean(value) && typeof value === 'object';
+}
+
+function intersectRects(a: FguiRect, b: FguiRect): FguiRect | null {
+	const left = Math.max(a.x, b.x);
+	const top = Math.max(a.y, b.y);
+	const right = Math.min(a.x + a.width, b.x + b.width);
+	const bottom = Math.min(a.y + a.height, b.y + b.height);
+	if (!Number.isFinite(left) || !Number.isFinite(top) || !Number.isFinite(right) || !Number.isFinite(bottom)) {
+		return null;
+	}
+	if (right <= left || bottom <= top) return null;
+	return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+function boundsFromCorners(corners: readonly (FguiPointLike | null | undefined)[]): FguiRect | null {
+	let minX = Number.POSITIVE_INFINITY;
+	let minY = Number.POSITIVE_INFINITY;
+	let maxX = Number.NEGATIVE_INFINITY;
+	let maxY = Number.NEGATIVE_INFINITY;
+	for (const pt of corners) {
+		if (!pt) continue;
+		const px = Number(pt.x);
+		const py = Number(pt.y);
+		if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
+		if (px < minX) minX = px;
+		if (py < minY) minY = py;
+		if (px > maxX) maxX = px;
+		if (py > maxY) maxY = py;
+	}
+	if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+		return null;
+	}
+	return {
+		x: minX,
+		y: minY,
+		width: Math.max(1, maxX - minX),
+		height: Math.max(1, maxY - minY),
+	};
+}
+
+function projectLocalRectGlobalBounds(obj: FguiObjectLike, local: FguiRect): FguiRect | null {
+	if (typeof obj.localToGlobal !== 'function') return null;
+	try {
+		return boundsFromCorners([
+			obj.localToGlobal(local.x, local.y),
+			obj.localToGlobal(local.x + local.width, local.y),
+			obj.localToGlobal(local.x + local.width, local.y + local.height),
+			obj.localToGlobal(local.x, local.y + local.height),
+		]);
+	} catch {
+		return null;
+	}
+}
+
+function isMaskObjectOfParent(
+	child: FguiObjectLike | null | undefined,
+	parent: FguiObjectLike | null | undefined,
+): boolean {
+	const childDisplay = child?.displayObject;
+	if (!childDisplay || !parent) return false;
+	return (
+		parent.mask === childDisplay ||
+		parent.displayObject?.mask === childDisplay ||
+		parent._container?.mask === childDisplay
+	);
+}
+
+function getActiveMaskDisplay(obj: FguiObjectLike): FguiDisplayObjectLike | null {
+	const maskDisplay = obj.displayObject?.mask ?? obj._container?.mask ?? null;
+	if (!maskDisplay || maskDisplay.blendMode === 'destination-out') return null;
+	return maskDisplay;
+}
+
+function findMaskChildObject(obj: FguiObjectLike, maskDisplay: FguiDisplayObjectLike): FguiObjectLike | null {
+	const count = Number(obj.numChildren ?? 0);
+	for (let index = 0; index < count; index += 1) {
+		const child = obj.getChildAt?.(index);
+		if (child?.displayObject === maskDisplay) return child;
+	}
+	return null;
+}
+
+function isEllipseMaskObject(obj: FguiObjectLike): boolean {
+	if (obj.constructor?.name !== 'GGraph') return false;
+	return obj.type === 2 || obj._type === 2;
+}
+
+function isPointInEllipseRect(lx: number, ly: number, rect: FguiRect): boolean {
+	const rx = rect.width / 2;
+	const ry = rect.height / 2;
+	if (rx <= 0 || ry <= 0) return false;
+	const dx = (lx - (rect.x + rx)) / rx;
+	const dy = (ly - (rect.y + ry)) / ry;
+	return dx * dx + dy * dy <= 1.0001;
+}
+
+function projectDisplayObjectGlobalBounds(display: FguiDisplayObjectLike): FguiRect | null {
+	const w = Number(display.width ?? 0);
+	const h = Number(display.height ?? 0);
+	if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
+	if (typeof display.localToGlobal !== 'function') return null;
+	try {
+		return boundsFromCorners([
+			display.localToGlobal({ x: 0, y: 0 }, false),
+			display.localToGlobal({ x: w, y: 0 }, false),
+			display.localToGlobal({ x: w, y: h }, false),
+			display.localToGlobal({ x: 0, y: h }, false),
+		]);
+	} catch {
+		return null;
+	}
+}
+
+interface ActiveMaskClip {
+	bounds: FguiRect | null;
+	containsStagePoint: (stageX: number, stageY: number) => boolean | null;
+}
+
+function resolveActiveMaskClip(obj: FguiObjectLike): ActiveMaskClip | null {
+	const maskDisplay = getActiveMaskDisplay(obj);
+	if (!maskDisplay) return null;
+	const maskChild = findMaskChildObject(obj, maskDisplay);
+	if (maskChild) {
+		const maskLocal = getFguiVisualLocalRect(maskChild);
+		const maskBounds = maskLocal ? projectLocalRectGlobalBounds(maskChild, maskLocal) : null;
+		const ellipse = isEllipseMaskObject(maskChild);
+		return {
+			bounds: maskBounds,
+			containsStagePoint(stageX: number, stageY: number) {
+				if (maskLocal && typeof maskChild.globalToLocal === 'function') {
+					try {
+						const pt = maskChild.globalToLocal(stageX, stageY);
+						if (pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y))) {
+							const lx = Number(pt.x);
+							const ly = Number(pt.y);
+							if (
+								lx < maskLocal.x ||
+								lx > maskLocal.x + maskLocal.width ||
+								ly < maskLocal.y ||
+								ly > maskLocal.y + maskLocal.height
+							) {
+								return false;
+							}
+							return ellipse ? isPointInEllipseRect(lx, ly, maskLocal) : true;
+						}
+					} catch {
+						// Fall through to AABB check.
+					}
+				}
+				if (maskBounds) {
+					return (
+						stageX >= maskBounds.x &&
+						stageX <= maskBounds.x + maskBounds.width &&
+						stageY >= maskBounds.y &&
+						stageY <= maskBounds.y + maskBounds.height
+					);
+				}
+				return null;
+			},
+		};
+	}
+
+	const rawBounds = projectDisplayObjectGlobalBounds(maskDisplay);
+	const fallbackLocal = rawBounds ? null : getFguiVisualLocalRect(obj);
+	const fallbackBounds = rawBounds ?? (fallbackLocal ? projectLocalRectGlobalBounds(obj, fallbackLocal) : null);
+	return {
+		bounds: fallbackBounds,
+		containsStagePoint(stageX: number, stageY: number) {
+			const w = Number(maskDisplay.width ?? 0);
+			const h = Number(maskDisplay.height ?? 0);
+			if (
+				typeof maskDisplay.globalToLocal === 'function' &&
+				Number.isFinite(w) &&
+				Number.isFinite(h) &&
+				w > 0 &&
+				h > 0
+			) {
+				try {
+					const pt = maskDisplay.globalToLocal({ x: stageX, y: stageY }, false);
+					if (pt && Number.isFinite(Number(pt.x)) && Number.isFinite(Number(pt.y))) {
+						return pt.x >= 0 && pt.x <= w && pt.y >= 0 && pt.y <= h;
+					}
+				} catch {
+					// Fall through to AABB check.
+				}
+			}
+			if (fallbackBounds) {
+				return (
+					stageX >= fallbackBounds.x &&
+					stageX <= fallbackBounds.x + fallbackBounds.width &&
+					stageY >= fallbackBounds.y &&
+					stageY <= fallbackBounds.y + fallbackBounds.height
+				);
+			}
+			return null;
+		},
+	};
+}
+
+function applyAncestorClipBounds(obj: FguiObjectLike, initialBounds: FguiRect): FguiRect | null {
+	let clipped: FguiRect | null = initialBounds;
+	const ownMaskBounds = resolveActiveMaskClip(obj)?.bounds ?? null;
+	if (ownMaskBounds) {
+		clipped = intersectRects(clipped, ownMaskBounds);
+		if (!clipped) return null;
+	}
+	const visited = new Set<FguiObjectLike>([obj]);
+	let current: FguiObjectLike = obj;
+	let ancestor = obj.parent ?? null;
+	while (ancestor && !visited.has(ancestor)) {
+		visited.add(ancestor);
+		if (!isMaskObjectOfParent(current, ancestor)) {
+			const maskBounds = resolveActiveMaskClip(ancestor)?.bounds ?? null;
+			if (maskBounds) {
+				clipped = intersectRects(clipped, maskBounds);
+				if (!clipped) return null;
+			}
+			const ancestorLocal = getFguiVisualLocalRect(ancestor);
+			const scrollLocal = ancestorLocal ? getScrollClipLocalRect(ancestor, ancestorLocal) : null;
+			const scrollBounds = scrollLocal ? projectLocalRectGlobalBounds(ancestor, scrollLocal) : null;
+			if (scrollBounds) {
+				clipped = intersectRects(clipped, scrollBounds);
+				if (!clipped) return null;
+			}
+		}
+		current = ancestor;
+		ancestor = ancestor.parent ?? null;
+	}
+	return clipped;
 }
 
 function getScrollClipLocalRect(obj: FguiObjectLike, local: FguiRect): FguiRect | null {
@@ -345,29 +595,12 @@ export function readFguiObjectGlobalBounds(
 			];
 		}
 		if (!corners) return null;
-		let minX = Number.POSITIVE_INFINITY;
-		let minY = Number.POSITIVE_INFINITY;
-		let maxX = Number.NEGATIVE_INFINITY;
-		let maxY = Number.NEGATIVE_INFINITY;
-		for (const pt of corners) {
-			if (!pt) continue;
-			const px = Number(pt.x);
-			const py = Number(pt.y);
-			if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
-			if (px < minX) minX = px;
-			if (py < minY) minY = py;
-			if (px > maxX) maxX = px;
-			if (py > maxY) maxY = py;
+		const rawBounds = boundsFromCorners(corners);
+		if (!rawBounds) return null;
+		if (options.clipToAncestors) {
+			return applyAncestorClipBounds(obj, rawBounds);
 		}
-		if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
-			return null;
-		}
-		return {
-			x: minX,
-			y: minY,
-			width: Math.max(1, maxX - minX),
-			height: Math.max(1, maxY - minY),
-		};
+		return rawBounds;
 	} catch {
 		return null;
 	}
@@ -387,17 +620,13 @@ function isStagePointInLocalRect(obj: FguiObjectLike, local: FguiRect, stageX: n
 	}
 }
 
-/**
- * Recursively hit-tests a FairyGUI runtime display tree in top-to-bottom paint order.
- * Respects `isFguiObjectVisibleOnCanvas`, `scrollRect` clipping (including `ScrollPane._maskContainer`),
- * `pivotAsAnchor`, and `globalToLocal` transforms.
- */
-export function hitTestFguiObjectTree<T extends FguiObjectLike>(
+function hitTestFguiObjectTreeInternal<T extends FguiObjectLike>(
 	obj: T | null | undefined,
 	stageX: number,
 	stageY: number,
 	getObjectId: (candidate: T) => string | undefined,
-	options: FguiHitTestOptions<T> = {},
+	options: FguiHitTestOptions<T>,
+	ancestorClipBounds: FguiRect | null,
 ): FguiHitTestResult<T> | null {
 	if (!isFguiObjectVisibleOnCanvas(obj, options)) return null;
 	const nodeOptions: FguiGlobalBoundsOptions = {
@@ -411,37 +640,62 @@ export function hitTestFguiObjectTree<T extends FguiObjectLike>(
 		minTextWidth: options.minTextWidth,
 		ignoreZeroAlpha: options.ignoreZeroAlpha,
 		getNodeHint: options.getNodeHint,
+		clipBoundsToAncestors: options.clipBoundsToAncestors,
 	};
 	const local = getFguiVisualLocalRect(obj, nodeOptions);
 	const clipRect = local ? getScrollClipLocalRect(obj, local) : null;
+	let scrollClipBounds: FguiRect | null = null;
 	if (clipRect) {
 		const insideClip = isStagePointInLocalRect(obj, clipRect, stageX, stageY);
 		if (insideClip === false) return null;
+		scrollClipBounds = projectLocalRectGlobalBounds(obj, clipRect);
 		if (insideClip === null) {
-			const clipBounds = readFguiObjectGlobalBounds(obj, nodeOptions);
+			const fallbackBounds = scrollClipBounds ?? readFguiObjectGlobalBounds(obj, nodeOptions);
 			if (
-				clipBounds &&
-				(stageX < clipBounds.x ||
-					stageX > clipBounds.x + clipBounds.width ||
-					stageY < clipBounds.y ||
-					stageY > clipBounds.y + clipBounds.height)
+				fallbackBounds &&
+				(stageX < fallbackBounds.x ||
+					stageX > fallbackBounds.x + fallbackBounds.width ||
+					stageY < fallbackBounds.y ||
+					stageY > fallbackBounds.y + fallbackBounds.height)
 			) {
 				return null;
 			}
 		}
 	}
+	const maskClip = resolveActiveMaskClip(obj);
+	if (maskClip) {
+		const insideMask = maskClip.containsStagePoint(stageX, stageY);
+		if (insideMask === false) return null;
+	}
+
+	let selfClipBounds = ancestorClipBounds;
+	if (maskClip?.bounds) {
+		selfClipBounds = selfClipBounds ? intersectRects(selfClipBounds, maskClip.bounds) : maskClip.bounds;
+		if (!selfClipBounds) return null;
+	}
+	let childClipBounds = selfClipBounds;
+	if (scrollClipBounds) {
+		childClipBounds = childClipBounds ? intersectRects(childClipBounds, scrollClipBounds) : scrollClipBounds;
+		if (!childClipBounds) return null;
+	}
+
 	const childCount = Number(obj.numChildren ?? 0);
 	for (let index = childCount - 1; index >= 0; index -= 1) {
 		const child = obj.getChildAt?.(index) as T | null | undefined;
-		const hit = hitTestFguiObjectTree(child, stageX, stageY, getObjectId, childOptions);
+		if (isMaskObjectOfParent(child, obj)) continue;
+		const hit = hitTestFguiObjectTreeInternal(child, stageX, stageY, getObjectId, childOptions, childClipBounds);
 		if (hit) return hit;
 	}
 	const targetId = getObjectId(obj);
 	if (!targetId) return null;
 	const localHit = local ? isStagePointInLocalRect(obj, local, stageX, stageY) : null;
 	if (localHit === false) return null;
-	const bounds = readFguiObjectGlobalBounds(obj, nodeOptions);
+	let bounds = readFguiObjectGlobalBounds(obj, nodeOptions);
 	if (!bounds) return null;
+	if (options.clipBoundsToAncestors !== false && selfClipBounds) {
+		bounds = intersectRects(bounds, selfClipBounds);
+		if (!bounds) return null;
+	}
 	if (localHit === null) {
 		if (
 			stageX < bounds.x ||
@@ -453,6 +707,21 @@ export function hitTestFguiObjectTree<T extends FguiObjectLike>(
 		}
 	}
 	return { obj, targetId, bounds };
+}
+
+/**
+ * Recursively hit-tests a FairyGUI runtime display tree in top-to-bottom paint order.
+ * Respects `isFguiObjectVisibleOnCanvas`, `scrollRect` clipping (including `ScrollPane._maskContainer`),
+ * non-reversed `mask` clipping, mask-node exclusion, `pivotAsAnchor`, and `globalToLocal` transforms.
+ */
+export function hitTestFguiObjectTree<T extends FguiObjectLike>(
+	obj: T | null | undefined,
+	stageX: number,
+	stageY: number,
+	getObjectId: (candidate: T) => string | undefined,
+	options: FguiHitTestOptions<T> = {},
+): FguiHitTestResult<T> | null {
+	return hitTestFguiObjectTreeInternal(obj, stageX, stageY, getObjectId, options, null);
 }
 
 /**
