@@ -6,7 +6,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isMain, pnpmInvocation, readJson, ROOT, runCommand } from './repo-utils.mjs';
 
-export const PACKAGES = ['core', 'functions', 'backend', 'cli', 'mcp'];
+export const PACKAGES = ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit'];
 
 export function consumerEnvironment(environment = process.env) {
 	return Object.fromEntries(

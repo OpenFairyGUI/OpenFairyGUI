@@ -4,7 +4,8 @@
     "functions": "packages/functions/test/**/*.test.ts",
     "backend": "packages/backend/test/**/*.test.ts",
     "cli": "packages/cli/test/**/*.test.ts",
-    "mcp": "packages/mcp/test/**/*.test.ts"
+    "mcp": "packages/mcp/test/**/*.test.ts",
+    "preview-kit": "packages/preview-kit/test/**/*.test.ts"
   },
   "rules": [
     {
@@ -92,6 +93,18 @@
     },
     {
       "paths": [
+        "packages/preview-kit/**"
+      ],
+      "tests": [
+        "preview-kit"
+      ],
+      "docs": [
+        "docs/architecture-overview.md",
+        "docs/guide/packages.md"
+      ]
+    },
+    {
+      "paths": [
         "docs/.vitepress/**",
         "scripts/**",
         "examples/**",
@@ -105,7 +118,8 @@
         "functions",
         "backend",
         "cli",
-        "mcp"
+        "mcp",
+        "preview-kit"
       ],
       "docs": [
         "docs/guide/development.md",

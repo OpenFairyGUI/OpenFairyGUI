@@ -382,7 +382,7 @@ test('guidance guards validate heading anchors, bilingual heading sequences and 
 });
 
 test('consumer checks reject ambient loaders, source exports, missing declarations and paths outside their package', (t) => {
-	assert.deepEqual(PACKAGES, ['core', 'functions', 'backend', 'cli', 'mcp']);
+	assert.deepEqual(PACKAGES, ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit']);
 	assert.equal(
 		artifactName({ name: '@openfairygui/core', version: '1.0.0-next.1' }),
 		'openfairygui-core-1.0.0-next.1.tgz',
@@ -599,7 +599,7 @@ test('repo doctor exercises native codecs rather than accepting version metadata
 
 test('current guidance, public source mappings and bilingual documentation are consistent', () => {
 	const result = checkGuidance(ROOT);
-	assert.equal(result.agentFiles, 7);
+	assert.equal(result.agentFiles, 8);
 	assert.equal(result.tests, available.length);
 	assert(result.documents > 0);
 	assert(readFileSync(path.join(ROOT, 'AGENTS.md'), 'utf8').includes(impactTable(map)));
@@ -607,7 +607,7 @@ test('current guidance, public source mappings and bilingual documentation are c
 
 test('release notes require matching versions and nonempty bilingual entries', (t) => {
 	const root = temporaryRepository(t);
-	for (const name of ['core', 'functions', 'backend', 'cli', 'mcp']) {
+	for (const name of ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit']) {
 		write(root, 'packages/' + name + '/package.json', JSON.stringify({ name, version: '1.2.3' }));
 	}
 	const en =
@@ -670,7 +670,7 @@ test('refused Git ownership preserves doctor sections and actionable selection f
 test('release:bump updates all publishable packages and examples consistently and rejects invalid versions', (t) => {
 	const root = mkdtempSync(path.join(tmpdir(), 'ofgui-bump-test-'));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
-	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp']) {
+	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit']) {
 		write(
 			root,
 			`packages/${directory}/package.json`,
@@ -685,8 +685,8 @@ test('release:bump updates all publishable packages and examples consistently an
 	assert.throws(() => bumpReleaseVersion(root, 'v0.7.2'), /without leading/);
 	assert.throws(() => bumpReleaseVersion(root, 'not-a-version'), /Expected a semver/);
 	const updated = bumpReleaseVersion(root, '0.8.0-rc.1');
-	assert.equal(updated.length, 6);
-	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp']) {
+	assert.equal(updated.length, 7);
+	for (const directory of ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit']) {
 		assert.equal(readJson(path.join(root, 'packages', directory, 'package.json')).version, '0.8.0-rc.1');
 	}
 	const examples = readJson(path.join(root, 'examples/package.json'));

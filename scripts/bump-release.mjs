@@ -3,7 +3,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { isMain, pnpmInvocation, ROOT, runCommand } from './repo-utils.mjs';
 
-const PACKAGES = ['core', 'functions', 'backend', 'cli', 'mcp'];
+const PACKAGES = ['core', 'functions', 'backend', 'cli', 'mcp', 'preview-kit'];
 const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 
 function writeJsonPreservingIndent(filePath, data) {

@@ -23,6 +23,7 @@
 | backend | [会话、revision、存储与宿主能力](packages/backend/AGENTS.md) |
 | cli | [终端命令与机器输出](packages/cli/AGENTS.md) |
 | mcp | [Backend 的 MCP 薄适配](packages/mcp/AGENTS.md) |
+| preview-kit | [预览几何、命中、交互数学与 Gear/Transition 求值](packages/preview-kit/AGENTS.md) |
 | test-utils | [测试辅助与固定版本 fixture](packages/test-utils/AGENTS.md) |
 
 验证映射的唯一数据源是 `agent/impact-map.json`。下表由 `pnpm test:changed --matrix` 输出，`pnpm docs:check` 检查漂移。执行选中测试时先运行仓库脚本自测与指引检查；`--list`/`--matrix` 仅查看计划。下列文档是审查提示，并非要求无关改动也重写文档。
@@ -35,7 +36,8 @@
 | `packages/backend/**` | backend, cli, mcp | `docs/architecture-overview.md`, `docs/project-validation.md`, `docs/guide/contracts.md`, `docs/guide/diagnostics.md`, `docs/guide/installed-docs.md` |
 | `packages/cli/**` | cli | `docs/guide/getting-started.md`, `docs/project-validation.md`, `docs/guide/contracts.md`, `docs/guide/diagnostics.md`, `docs/guide/installed-docs.md` |
 | `packages/mcp/**` | mcp | `docs/architecture-overview.md`, `docs/guide/contracts.md`, `docs/guide/diagnostics.md`, `docs/guide/installed-docs.md` |
-| `docs/.vitepress/**`, `scripts/**`, `examples/**`, `agent/**`, `references.json`, `.github/**`, `.node-version` | core, functions, backend, cli, mcp | `docs/guide/development.md`, `docs/en/guide/development.md` |
+| `packages/preview-kit/**` | preview-kit | `docs/architecture-overview.md`, `docs/guide/packages.md` |
+| `docs/.vitepress/**`, `scripts/**`, `examples/**`, `agent/**`, `references.json`, `.github/**`, `.node-version` | core, functions, backend, cli, mcp, preview-kit | `docs/guide/development.md`, `docs/en/guide/development.md` |
 | `docs/published-project-restore-limitations.md` | backend, cli, mcp | `docs/published-project-restore-limitations.md`, `docs/en/published-project-restore-limitations.md`, `docs/guide/installed-docs.md` |
 | `docs/**`, `AGENTS.md`, `README.md`, `README_EN.md`, `CHANGELOG.md`, `CHANGELOG_CN.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `ROADMAP_EN.md` | 仅仓库检查 | `docs/README.md`, `docs/en/README.md` |
 <!-- impact-map:end -->

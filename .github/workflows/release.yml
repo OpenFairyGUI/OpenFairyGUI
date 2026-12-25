@@ -34,7 +34,7 @@ jobs:
       - name: Build and pack the exact publish artifacts
         run: |
           pnpm build
-          for pkg in core functions backend cli mcp; do
+          for pkg in core functions backend cli mcp preview-kit; do
             (cd "packages/$pkg" && pnpm pack --pack-destination ../../.release)
           done
           cp .node-version .release/.node-version
@@ -127,7 +127,7 @@ jobs:
           version="${RELEASE_TAG#v}"
           dist_tag=latest
           if [[ "$version" == *-* ]]; then dist_tag=next; fi
-          for pkg in core functions backend cli mcp; do
+          for pkg in core functions backend cli mcp preview-kit; do
             if npm view "@openfairygui/$pkg@$version" version --registry=https://registry.npmjs.org --prefer-online >/dev/null 2>&1; then
               echo "Already published: @openfairygui/$pkg@$version"
             else
@@ -135,7 +135,7 @@ jobs:
             fi
           done
           if [[ "$dist_tag" == "latest" ]]; then
-            for pkg in core functions backend cli mcp; do
+            for pkg in core functions backend cli mcp preview-kit; do
               dist_tags_json=""
               for attempt in $(seq 1 6); do
                 if dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org --prefer-online 2>/dev/null)" && [[ -n "$dist_tags_json" ]]; then
@@ -159,7 +159,7 @@ jobs:
           version="${RELEASE_TAG#v}"
           dist_tag=latest
           if [[ "$version" == *-* ]]; then dist_tag=next; fi
-          for pkg in core functions backend cli mcp; do
+          for pkg in core functions backend cli mcp preview-kit; do
             verified=false
             for attempt in $(seq 1 36); do
               dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://registry.npmjs.org --prefer-online)"
@@ -192,7 +192,7 @@ jobs:
           version="${RELEASE_TAG#v}"
           dist_tag=latest
           if [[ "$version" == *-* ]]; then dist_tag=next; fi
-          for pkg in core functions backend cli mcp; do
+          for pkg in core functions backend cli mcp preview-kit; do
             if npm view "@openfairygui/$pkg@$version" version --registry=https://npm.pkg.github.com >/dev/null 2>&1; then
               echo "Already published: @openfairygui/$pkg@$version"
             else
@@ -200,7 +200,7 @@ jobs:
             fi
           done
           if [[ "$dist_tag" == "latest" ]]; then
-            for pkg in core functions backend cli mcp; do
+            for pkg in core functions backend cli mcp preview-kit; do
               dist_tags_json=""
               for attempt in $(seq 1 6); do
                 if dist_tags_json="$(npm view "@openfairygui/$pkg" dist-tags --json --registry=https://npm.pkg.github.com 2>/dev/null)" && [[ -n "$dist_tags_json" ]]; then

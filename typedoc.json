@@ -13,7 +13,8 @@
 		"packages/backend/src/docs.ts",
 		"packages/backend/src/node.ts",
 		"packages/mcp/src/index.ts",
-		"packages/mcp/src/stdio.ts"
+		"packages/mcp/src/stdio.ts",
+		"packages/preview-kit/src/index.ts"
 	],
 	"entryPointStrategy": "resolve",
 	"excludeInternal": true,
