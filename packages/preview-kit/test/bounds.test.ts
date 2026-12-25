@@ -300,4 +300,160 @@ test('bounds: computeStageRootLayout compensates non-zero pivot scale offset in 
 	t.is(full.targetHeight, 720);
 	t.is(full.x, 640);
 	t.is(full.y, 360);
+
+	// downAppliedScale scales around the resting pivot without shifting the pivot's on-stage center:
+	const pressed = computeStageRootLayout({
+		stageWidth: 1008,
+		stageHeight: 588,
+		designWidth: 1920,
+		designHeight: 1080,
+		fitMode: 'contain',
+		zoom: 1,
+		pivotX: 0.5,
+		pivotY: 0.5,
+		pivotAsAnchor: false,
+		downAppliedScale: 0.9,
+		panX: Number.NaN,
+		panY: Number.POSITIVE_INFINITY,
+	});
+	t.is(pressed.scale, 0.5);
+	t.true(Math.abs(pressed.effectiveScale - 0.45) < 1e-9);
+	t.is(pressed.x, contain.x);
+	t.is(pressed.y, contain.y);
+});
+
+test('bounds: ScrollPane._maskContainer.scrollRect clips off-screen children with margin offset', (t) => {
+	const inside = createMockFguiObject({ id: 'inside', x: 20, y: 20, width: 60, height: 30 });
+	const clippedTop = createMockFguiObject({ id: 'clipped_top', x: 20, y: 2, width: 60, height: 8 });
+	const clippedBottom = createMockFguiObject({ id: 'clipped_bottom', x: 20, y: 210, width: 60, height: 30 });
+	const list = createMockFguiObject({
+		id: 'scroll_list',
+		x: 0,
+		y: 0,
+		width: 200,
+		height: 200,
+		children: [clippedTop, inside, clippedBottom],
+	});
+	list.scrollPane = {
+		_maskContainer: {
+			x: 10,
+			y: 12,
+			scrollRect: { x: 0, y: 0, width: 180, height: 176 },
+		},
+	};
+
+	t.is(hitTestFguiObjectTree(list, 30, 30, (o) => o.id)?.targetId, 'inside');
+	t.is(
+		hitTestFguiObjectTree(list, 30, 5, (o) => o.id),
+		null,
+	);
+	t.is(
+		hitTestFguiObjectTree(list, 30, 220, (o) => o.id),
+		null,
+	);
+});
+
+test('bounds: detachedRoot with pivotAsAnchor compensates root anchor offset', (t) => {
+	const anchoredRoot = createMockFguiObject({
+		id: 'root',
+		x: 500,
+		y: 350,
+		width: 800,
+		height: 600,
+		pivotX: 0.5,
+		pivotY: 0.5,
+		pivotAsAnchor: true,
+		scaleX: 0.5,
+		scaleY: 0.5,
+	});
+	// Visual top-left of anchoredRoot on stage is (500 - 400*0.5, 350 - 300*0.5) = (300, 200).
+	const detached = createMockFguiObject({
+		id: 'detached',
+		x: 100,
+		y: 80,
+		width: 120,
+		height: 60,
+		pivotX: 0.5,
+		pivotY: 0.5,
+		pivotAsAnchor: true,
+		attached: false,
+	});
+	// Child visual rect in root space is [40..160, 50..110], scaled by 0.5 from (300, 200) -> [320..380, 225..255].
+	t.deepEqual(
+		readFguiObjectGlobalBounds(detached, {
+			detachedRoot: anchoredRoot,
+			allowDetachedFallback: true,
+			ignoreVisibility: true,
+		}),
+		{ x: 320, y: 225, width: 60, height: 30 },
+	);
+});
+
+test('bounds: hitTestFguiObjectTree isolates root nodeHint, supports getNodeHint and ignoreZeroAlpha', (t) => {
+	const emptyChild = createMockFguiObject({
+		id: 'empty_text',
+		x: 10,
+		y: 10,
+		width: 0,
+		height: 0,
+		isText: true,
+		fontSize: 12,
+	});
+	const hitMask = createMockFguiObject({
+		id: 'hit_mask',
+		x: 120,
+		y: 10,
+		width: 50,
+		height: 50,
+		alpha: 0,
+	});
+	const root = createMockFguiObject({
+		id: 'root',
+		x: 0,
+		y: 0,
+		width: 300,
+		height: 200,
+		children: [emptyChild, hitMask],
+	});
+
+	// Passing a huge root nodeHint must not expand emptyChild's bounds to 300x200.
+	t.is(
+		hitTestFguiObjectTree(root, 90, 90, (o) => (o.id === 'root' ? undefined : o.id), {
+			nodeHint: { width: 300, height: 200 },
+		}),
+		null,
+	);
+	// Per-node getNodeHint applies only to the matched child.
+	t.is(
+		hitTestFguiObjectTree(root, 60, 25, (o) => (o.id === 'root' ? undefined : o.id), {
+			getNodeHint: (o) => (o.id === 'empty_text' ? { width: 80, height: 30 } : null),
+		})?.targetId,
+		'empty_text',
+	);
+	// Transparent hit mask skipped by default, hit when ignoreZeroAlpha is enabled.
+	t.is(
+		hitTestFguiObjectTree(root, 140, 30, (o) => (o.id === 'root' ? undefined : o.id)),
+		null,
+	);
+	t.is(
+		hitTestFguiObjectTree(root, 140, 30, (o) => (o.id === 'root' ? undefined : o.id), {
+			ignoreZeroAlpha: true,
+		})?.targetId,
+		'hit_mask',
+	);
+
+	// Empty anchored text centers its fallback box around its anchor rather than shifting to one side.
+	const anchoredEmptyText = createMockFguiObject({
+		id: 'anchored_empty',
+		x: 50,
+		y: 50,
+		width: 0,
+		height: 0,
+		pivotX: 0.5,
+		pivotY: 0.5,
+		pivotAsAnchor: true,
+		isText: true,
+		fontSize: 12,
+	});
+	t.deepEqual(getFguiVisualLocalRect(anchoredEmptyText), { x: -10, y: -9, width: 20, height: 18 });
 });

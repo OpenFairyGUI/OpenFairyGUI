@@ -13,7 +13,14 @@ export interface FguiPointLike {
 export interface FguiDisplayObjectLike {
 	parent?: unknown;
 	displayedInStage?: boolean;
+	x?: number;
+	y?: number;
 	scrollRect?: { x: number; y: number; width: number; height: number } | null;
+}
+
+export interface FguiScrollPaneLike {
+	_maskContainer?: FguiDisplayObjectLike | null;
+	maskContainer?: FguiDisplayObjectLike | null;
 }
 
 export interface FguiObjectLike {
@@ -39,10 +46,17 @@ export interface FguiObjectLike {
 	numChildren?: number;
 	displayObject?: FguiDisplayObjectLike | null;
 	_container?: FguiDisplayObjectLike | null;
+	_maskContainer?: FguiDisplayObjectLike | null;
+	scrollPane?: FguiScrollPaneLike | null;
 	constructor?: { name?: string };
 	getChildAt?: (index: number) => FguiObjectLike | null | undefined;
 	localToGlobal?: (x: number, y: number) => FguiPointLike;
 	globalToLocal?: (x: number, y: number) => FguiPointLike;
+}
+
+export interface FguiVisibilityOptions {
+	/** When true, allows `alpha <= 0` objects (such as transparent hit masks) to pass visibility checks. */
+	ignoreZeroAlpha?: boolean;
 }
 
 export interface FguiVisualRectNodeHint {
@@ -66,7 +80,7 @@ export interface FguiVisualRectOptions {
 	minTextWidth?: number;
 }
 
-export interface FguiGlobalBoundsOptions extends FguiVisualRectOptions {
+export interface FguiGlobalBoundsOptions extends FguiVisualRectOptions, FguiVisibilityOptions {
 	/**
 	 * Optional root object used to project detached children via their local transform
 	 * when `allowDetachedFallback` is enabled (authoring previews where GearDisplay detaches nodes).
@@ -76,6 +90,13 @@ export interface FguiGlobalBoundsOptions extends FguiVisualRectOptions {
 	allowDetachedFallback?: boolean;
 	/** Skip visibility checks (for authoring selection frames of explicitly selected hidden nodes). */
 	ignoreVisibility?: boolean;
+}
+
+export interface FguiHitTestOptions<T extends FguiObjectLike = FguiObjectLike>
+	extends FguiVisualRectOptions,
+		FguiVisibilityOptions {
+	/** Per-node authoring hint resolver used instead of forwarding a single root `nodeHint` to descendants. */
+	getNodeHint?: (candidate: T) => FguiVisualRectNodeHint | null | undefined;
 }
 
 export interface FguiHitTestResult<T extends FguiObjectLike = FguiObjectLike> {
@@ -117,8 +138,50 @@ function isTextLikeObject(obj: FguiObjectLike): boolean {
 	return typeof obj.text === 'string' && typeof obj.fontSize === 'number';
 }
 
-function hasScrollClip(obj: FguiObjectLike): boolean {
-	return Boolean(obj.displayObject?.scrollRect || obj._container?.scrollRect);
+function isDisplayObjectLike(value: unknown): value is FguiDisplayObjectLike {
+	return Boolean(value) && typeof value === 'object';
+}
+
+function getScrollClipLocalRect(obj: FguiObjectLike, local: FguiRect): FguiRect | null {
+	const containerParent = isDisplayObjectLike(obj._container?.parent) ? obj._container.parent : null;
+	const candidates: Array<{ node: FguiDisplayObjectLike | null | undefined; useOffset: boolean }> = [
+		{ node: obj.scrollPane?._maskContainer, useOffset: true },
+		{ node: obj.scrollPane?.maskContainer, useOffset: true },
+		{ node: obj._maskContainer, useOffset: true },
+		{
+			node: containerParent && containerParent !== obj.displayObject ? containerParent : null,
+			useOffset: true,
+		},
+		{ node: obj.displayObject, useOffset: false },
+		{ node: obj._container, useOffset: true },
+	];
+	for (const { node, useOffset } of candidates) {
+		const sr = node?.scrollRect;
+		if (!sr) continue;
+		const sx = Number(sr.x);
+		const sy = Number(sr.y);
+		const sw = Number(sr.width);
+		const sh = Number(sr.height);
+		if (
+			Number.isFinite(sx) &&
+			Number.isFinite(sy) &&
+			Number.isFinite(sw) &&
+			Number.isFinite(sh) &&
+			sw > 0 &&
+			sh > 0
+		) {
+			const ox = useOffset && Number.isFinite(Number(node?.x)) ? Number(node?.x) : 0;
+			const oy = useOffset && Number.isFinite(Number(node?.y)) ? Number(node?.y) : 0;
+			return {
+				x: local.x + ox + sx,
+				y: local.y + oy + sy,
+				width: sw,
+				height: sh,
+			};
+		}
+		return local;
+	}
+	return null;
 }
 
 /**
@@ -126,11 +189,14 @@ function hasScrollClip(obj: FguiObjectLike): boolean {
  * Guards against GearDisplay-hidden objects (`internalVisible === false` / detached `displayObject.parent`),
  * hidden-group children (`internalVisible2 === false`), and displayless containers (`GGroup`).
  */
-export function isFguiObjectVisibleOnCanvas(obj: FguiObjectLike | null | undefined): obj is FguiObjectLike {
+export function isFguiObjectVisibleOnCanvas(
+	obj: FguiObjectLike | null | undefined,
+	options: FguiVisibilityOptions = {},
+): obj is FguiObjectLike {
 	if (!obj) return false;
 	if (obj.visible === false) return false;
 	if (obj.internalVisible === false || obj.internalVisible2 === false) return false;
-	if (Number(obj.alpha ?? 1) <= 0) return false;
+	if (!options.ignoreZeroAlpha && Number(obj.alpha ?? 1) <= 0) return false;
 	if ('displayObject' in obj) {
 		const displayObj = obj.displayObject;
 		if (displayObj === null) return false;
@@ -155,8 +221,8 @@ export function getFguiVisualLocalRect(
 	const hint = options.nodeHint;
 	const rawW = Number(obj.width ?? 0);
 	const rawH = Number(obj.height ?? 0);
-	const safeRawW = Number.isFinite(rawW) ? rawW : 0;
-	const safeRawH = Number.isFinite(rawH) ? rawH : 0;
+	const safeRawW = Number.isFinite(rawW) && rawW > 0 ? rawW : 0;
+	const safeRawH = Number.isFinite(rawH) && rawH > 0 ? rawH : 0;
 	const isText = isTextLikeObject(obj);
 	const fontSizeRaw = Number(obj.fontSize ?? hint?.fontSize ?? 12);
 	const fontSize = Number.isFinite(fontSizeRaw) && fontSizeRaw > 0 ? fontSizeRaw : 12;
@@ -190,8 +256,10 @@ export function getFguiVisualLocalRect(
 	const pivotX = Number.isFinite(pivotXRaw) ? pivotXRaw : 0;
 	const pivotY = Number.isFinite(pivotYRaw) ? pivotYRaw : 0;
 	const pivotAsAnchor = Boolean(obj.pivotAsAnchor ?? hint?.pivotAsAnchor);
-	const x = pivotAsAnchor ? -pivotX * safeRawW : 0;
-	const y = pivotAsAnchor ? -pivotY * safeRawH : 0;
+	const anchorW = safeRawW > 0 ? safeRawW : width;
+	const anchorH = safeRawH > 0 ? safeRawH : height;
+	const x = pivotAsAnchor ? -pivotX * anchorW || 0 : 0;
+	const y = pivotAsAnchor ? -pivotY * anchorH || 0 : 0;
 	return { x, y, width, height };
 }
 
@@ -217,10 +285,16 @@ function projectDetachedObjectCorners(
 	const radians = (rotation * Math.PI) / 180;
 	const cos = Math.cos(radians);
 	const sin = Math.sin(radians);
-	const ox0 = -pivotX * width;
-	const oy0 = -pivotY * height;
+	const ox0 = -pivotX * (width > 0 ? width : local.width);
+	const oy0 = -pivotY * (height > 0 ? height : local.height);
 	const ox1 = ox0 + local.width;
 	const oy1 = oy0 + local.height;
+	const rootW = Math.max(0, Number(root.width ?? 0) || 0);
+	const rootH = Math.max(0, Number(root.height ?? 0) || 0);
+	const rootPivotX = Number.isFinite(Number(root.pivotX)) ? Number(root.pivotX) : 0;
+	const rootPivotY = Number.isFinite(Number(root.pivotY)) ? Number(root.pivotY) : 0;
+	const rootAnchorOffsetX = root.pivotAsAnchor ? rootPivotX * rootW : 0;
+	const rootAnchorOffsetY = root.pivotAsAnchor ? rootPivotY * rootH : 0;
 	const localCorners: Array<[number, number]> = [
 		[ox0, oy0],
 		[ox1, oy0],
@@ -230,7 +304,10 @@ function projectDetachedObjectCorners(
 	return localCorners.map(([ox, oy]) => {
 		const sx = ox * scaleX;
 		const sy = oy * scaleY;
-		return root.localToGlobal!(originX + sx * cos - sy * sin, originY + sx * sin + sy * cos);
+		return root.localToGlobal!(
+			originX + sx * cos - sy * sin - rootAnchorOffsetX,
+			originY + sx * sin + sy * cos - rootAnchorOffsetY,
+		);
 	});
 }
 
@@ -248,8 +325,8 @@ export function readFguiObjectGlobalBounds(
 	);
 	if (!options.ignoreVisibility) {
 		if (detachedFromStage && options.allowDetachedFallback) {
-			if (obj.visible === false || Number(obj.alpha ?? 1) <= 0) return null;
-		} else if (!isFguiObjectVisibleOnCanvas(obj)) {
+			if (obj.visible === false || (!options.ignoreZeroAlpha && Number(obj.alpha ?? 1) <= 0)) return null;
+		} else if (!isFguiObjectVisibleOnCanvas(obj, options)) {
 			return null;
 		}
 	}
@@ -312,22 +389,36 @@ function isStagePointInLocalRect(obj: FguiObjectLike, local: FguiRect, stageX: n
 
 /**
  * Recursively hit-tests a FairyGUI runtime display tree in top-to-bottom paint order.
- * Respects `isFguiObjectVisibleOnCanvas`, `scrollRect` clipping, `pivotAsAnchor`, and `globalToLocal` transforms.
+ * Respects `isFguiObjectVisibleOnCanvas`, `scrollRect` clipping (including `ScrollPane._maskContainer`),
+ * `pivotAsAnchor`, and `globalToLocal` transforms.
  */
 export function hitTestFguiObjectTree<T extends FguiObjectLike>(
 	obj: T | null | undefined,
 	stageX: number,
 	stageY: number,
 	getObjectId: (candidate: T) => string | undefined,
-	options: FguiVisualRectOptions = {},
+	options: FguiHitTestOptions<T> = {},
 ): FguiHitTestResult<T> | null {
-	if (!isFguiObjectVisibleOnCanvas(obj)) return null;
-	const local = getFguiVisualLocalRect(obj, options);
-	if (hasScrollClip(obj) && local) {
-		const insideClip = isStagePointInLocalRect(obj, local, stageX, stageY);
+	if (!isFguiObjectVisibleOnCanvas(obj, options)) return null;
+	const nodeOptions: FguiGlobalBoundsOptions = {
+		enforceTextMinimum: options.enforceTextMinimum,
+		minTextWidth: options.minTextWidth,
+		ignoreZeroAlpha: options.ignoreZeroAlpha,
+		nodeHint: options.getNodeHint ? options.getNodeHint(obj) : options.nodeHint,
+	};
+	const childOptions: FguiHitTestOptions<T> = {
+		enforceTextMinimum: options.enforceTextMinimum,
+		minTextWidth: options.minTextWidth,
+		ignoreZeroAlpha: options.ignoreZeroAlpha,
+		getNodeHint: options.getNodeHint,
+	};
+	const local = getFguiVisualLocalRect(obj, nodeOptions);
+	const clipRect = local ? getScrollClipLocalRect(obj, local) : null;
+	if (clipRect) {
+		const insideClip = isStagePointInLocalRect(obj, clipRect, stageX, stageY);
 		if (insideClip === false) return null;
 		if (insideClip === null) {
-			const clipBounds = readFguiObjectGlobalBounds(obj, options);
+			const clipBounds = readFguiObjectGlobalBounds(obj, nodeOptions);
 			if (
 				clipBounds &&
 				(stageX < clipBounds.x ||
@@ -342,13 +433,15 @@ export function hitTestFguiObjectTree<T extends FguiObjectLike>(
 	const childCount = Number(obj.numChildren ?? 0);
 	for (let index = childCount - 1; index >= 0; index -= 1) {
 		const child = obj.getChildAt?.(index) as T | null | undefined;
-		const hit = hitTestFguiObjectTree(child, stageX, stageY, getObjectId, options);
+		const hit = hitTestFguiObjectTree(child, stageX, stageY, getObjectId, childOptions);
 		if (hit) return hit;
 	}
-	const bounds = readFguiObjectGlobalBounds(obj, options);
-	if (!bounds) return null;
+	const targetId = getObjectId(obj);
+	if (!targetId) return null;
 	const localHit = local ? isStagePointInLocalRect(obj, local, stageX, stageY) : null;
 	if (localHit === false) return null;
+	const bounds = readFguiObjectGlobalBounds(obj, nodeOptions);
+	if (!bounds) return null;
 	if (localHit === null) {
 		if (
 			stageX < bounds.x ||
@@ -359,14 +452,16 @@ export function hitTestFguiObjectTree<T extends FguiObjectLike>(
 			return null;
 		}
 	}
-	const targetId = getObjectId(obj);
-	if (!targetId) return null;
 	return { obj, targetId, bounds };
 }
 
 /**
  * Computes the centered scale and `GObject.setXY` coordinates for a preview root component
  * while compensating for FairyGUI's non-zero `pivot` / `pivotAsAnchor` scale offset.
+ *
+ * `x`/`y` are computed against the resting `scale` so transient `downAppliedScale` (e.g. a pressed
+ * `GButton` scale effect applied via `effectiveScale`) scales in place around the component's pivot
+ * without shifting its pivot position on stage.
  */
 export function computeStageRootLayout(input: FguiStageRootLayoutInput): FguiStageRootLayoutResult {
 	const stageWidth = Math.max(1, Number(input.stageWidth) || 1);
@@ -380,7 +475,7 @@ export function computeStageRootLayout(input: FguiStageRootLayoutInput): FguiSta
 			? Math.max(1, Math.round(stageHeight))
 			: Math.max(1, Number(input.designHeight) || 1);
 	const zoom = Number.isFinite(input.zoom) ? input.zoom : 1;
-	const padding = input.containPadding ?? 48;
+	const padding = Number.isFinite(input.containPadding) ? (input.containPadding ?? 48) : 48;
 	const scale =
 		input.fitMode === 'fullscreen'
 			? Math.max(0.05, zoom)
@@ -388,14 +483,19 @@ export function computeStageRootLayout(input: FguiStageRootLayoutInput): FguiSta
 					0.05,
 					Math.min((stageWidth - padding) / targetWidth, (stageHeight - padding) / targetHeight, 1) * zoom,
 				);
-	const downScale = input.downAppliedScale && input.downAppliedScale > 0 ? input.downAppliedScale : 1;
+	const downScale =
+		Number.isFinite(input.downAppliedScale) && (input.downAppliedScale ?? 0) > 0
+			? (input.downAppliedScale as number)
+			: 1;
 	const effectiveScale = scale * downScale;
 	const pivotX = Number.isFinite(input.pivotX) ? (input.pivotX ?? 0) : 0;
 	const pivotY = Number.isFinite(input.pivotY) ? (input.pivotY ?? 0) : 0;
+	const panX = Number.isFinite(input.panX) ? (input.panX ?? 0) : 0;
+	const panY = Number.isFinite(input.panY) ? (input.panY ?? 0) : 0;
 	const anchorOffsetX = input.pivotAsAnchor ? pivotX * targetWidth : 0;
 	const anchorOffsetY = input.pivotAsAnchor ? pivotY * targetHeight : 0;
-	const visualX = Math.round((stageWidth - targetWidth * scale) / 2 + (input.panX ?? 0));
-	const visualY = Math.round((stageHeight - targetHeight * scale) / 2 + (input.panY ?? 0));
+	const visualX = Math.round((stageWidth - targetWidth * scale) / 2 + panX);
+	const visualY = Math.round((stageHeight - targetHeight * scale) / 2 + panY);
 	return {
 		targetWidth,
 		targetHeight,

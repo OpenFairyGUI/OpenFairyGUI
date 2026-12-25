@@ -104,7 +104,7 @@ export function resolveCanvasResize(
 	};
 }
 
-export function getCanvasBounds(items: readonly CanvasTransformRect[]): CanvasRect | null {
+function getRawBounds(items: readonly CanvasRect[]): CanvasRect | null {
 	if (items.length === 0) return null;
 	const x = Math.min(...items.map((item) => item.x));
 	const y = Math.min(...items.map((item) => item.y));
@@ -113,36 +113,15 @@ export function getCanvasBounds(items: readonly CanvasTransformRect[]): CanvasRe
 	return { x, y, width: Math.max(1, right - x), height: Math.max(1, bottom - y) };
 }
 
-export function resolveCanvasGroupResize(
-	items: readonly CanvasTransformRect[],
-	targetSize: { width: number; height: number },
-): CanvasTransformRect[] {
-	const bounds = getCanvasBounds(items);
-	if (!bounds) return [];
-	const width = Math.max(1, targetSize.width);
-	const height = Math.max(1, targetSize.height);
-	const scaleX = width / bounds.width;
-	const scaleY = height / bounds.height;
-	return items.map((item) => ({
-		id: item.id,
-		x: Math.round(bounds.x + (item.x - bounds.x) * scaleX),
-		y: Math.round(bounds.y + (item.y - bounds.y) * scaleY),
-		width: Math.max(1, Math.round(item.width * scaleX)),
-		height: Math.max(1, Math.round(item.height * scaleY)),
-	}));
-}
-
-export function snapCanvasValue(value: number, step: number = CANVAS_SNAP_GRID): number {
-	return step > 0 ? Math.round(value / step) * step : value;
-}
-
-function toVisualTransformRect(item: CanvasTransformRect): CanvasTransformRect {
+function toVisualTransformRect(item: CanvasTransformRect): CanvasSelectableRect {
 	const offsetX = item.pivotAsAnchor ? (item.pivotX ?? 0) * item.width : 0;
 	const offsetY = item.pivotAsAnchor ? (item.pivotY ?? 0) * item.height : 0;
 	return {
-		...item,
+		id: item.id,
 		x: item.x - offsetX,
 		y: item.y - offsetY,
+		width: item.width,
+		height: item.height,
 	};
 }
 
@@ -158,6 +137,33 @@ function fromVisualTransformRect(visual: CanvasRect, item: CanvasTransformRect):
 		width,
 		height,
 	};
+}
+
+/** Returns the combined visual AABB of `items`, converting `pivotAsAnchor` rects to visual top-left coordinates. */
+export function getCanvasBounds(items: readonly CanvasTransformRect[]): CanvasRect | null {
+	return getRawBounds(items.map((item) => toVisualTransformRect(item)));
+}
+
+/**
+ * Scales a selection from its shared visual top-left corner to `targetSize`,
+ * preserving `pivotAsAnchor` coordinates. Prefer `resolveCanvasGroupBoundsResize` for 8-handle directional scaling.
+ */
+export function resolveCanvasGroupResize(
+	items: readonly CanvasTransformRect[],
+	targetSize: { width: number; height: number },
+): CanvasTransformRect[] {
+	const bounds = getCanvasBounds(items);
+	if (!bounds) return [];
+	return resolveCanvasGroupBoundsResize(items, bounds, {
+		x: bounds.x,
+		y: bounds.y,
+		width: Math.max(1, targetSize.width),
+		height: Math.max(1, targetSize.height),
+	});
+}
+
+export function snapCanvasValue(value: number, step: number = CANVAS_SNAP_GRID): number {
+	return step > 0 ? Math.round(value / step) * step : value;
 }
 
 export function resolveCanvasDirectionalResize(
@@ -282,7 +288,7 @@ export function resolveCanvasAlignment(
 	}
 
 	const visualItems = items.map((item) => toVisualTransformRect(item));
-	const bounds = getCanvasBounds(visualItems)!;
+	const bounds = getRawBounds(visualItems)!;
 	const primary = visualItems.find((item) => item.id === primaryId) ?? visualItems[0];
 	const visualResult = new Map(visualItems.map((item) => [item.id, { ...item }]));
 	if (mode === 'distributeX' || mode === 'distributeY') {
@@ -299,9 +305,14 @@ export function resolveCanvasAlignment(
 		let cursor = horizontal ? first.x + first.width : first.y + first.height;
 		for (const item of sorted.slice(1, -1)) {
 			const target = visualResult.get(item.id)!;
-			if (horizontal) target.x = Math.round(cursor + gap);
-			else target.y = Math.round(cursor + gap);
-			cursor = horizontal ? target.x + item.width : target.y + item.height;
+			cursor += gap;
+			if (horizontal) {
+				target.x = Math.round(cursor);
+				cursor += item.width;
+			} else {
+				target.y = Math.round(cursor);
+				cursor += item.height;
+			}
 		}
 		return items.map((item) => fromVisualTransformRect(visualResult.get(item.id)!, item));
 	}
@@ -323,7 +334,8 @@ export function resolveCanvasAlignment(
 export function inferCanvasSpacing(items: readonly CanvasTransformRect[], axis: 'x' | 'y'): number {
 	if (items.length < 2) return 0;
 	const horizontal = axis === 'x';
-	const sorted = [...items].sort(
+	const visualItems = items.map((item) => toVisualTransformRect(item));
+	const sorted = [...visualItems].sort(
 		(left, right) => (horizontal ? left.x - right.x : left.y - right.y) || left.id.localeCompare(right.id),
 	);
 	for (let index = 1; index < sorted.length; index += 1) {
@@ -337,7 +349,8 @@ export function inferCanvasSpacing(items: readonly CanvasTransformRect[], axis: 
 
 export function inferCanvasColumnCount(items: readonly CanvasTransformRect[]): number {
 	if (items.length < 2) return 1;
-	const sorted = [...items].sort(
+	const visualItems = items.map((item) => toVisualTransformRect(item));
+	const sorted = [...visualItems].sort(
 		(left, right) => left.y - right.y || left.x - right.x || left.id.localeCompare(right.id),
 	);
 	for (let index = 1; index < sorted.length; index += 1) {
@@ -354,25 +367,26 @@ export function resolveCanvasCustomArrange(
 	options: CanvasCustomArrangeOptions,
 ): CanvasTransformRect[] {
 	if (items.length < 2) return items.map((item) => ({ ...item }));
-	const result = new Map(items.map((item) => [item.id, { ...item }]));
+	const visualItems = items.map((item) => toVisualTransformRect(item));
+	const visualResult = new Map(visualItems.map((item) => [item.id, { ...item }]));
 	if (mode === 'rows' || mode === 'columns') {
 		const horizontal = mode === 'columns';
-		const sorted = [...items].sort(
+		const sorted = [...visualItems].sort(
 			(left, right) => (horizontal ? left.x - right.x : left.y - right.y) || left.id.localeCompare(right.id),
 		);
 		for (let index = 1; index < sorted.length; index += 1) {
-			const previous = result.get(sorted[index - 1].id)!;
-			const current = result.get(sorted[index].id)!;
+			const previous = visualResult.get(sorted[index - 1].id)!;
+			const current = visualResult.get(sorted[index].id)!;
 			if (horizontal) current.x = previous.x + previous.width + Math.round(options.columnSpacing);
 			else current.y = previous.y + previous.height + Math.round(options.lineSpacing);
 		}
-		return items.map((item) => result.get(item.id)!);
+		return items.map((item) => fromVisualTransformRect(visualResult.get(item.id)!, item));
 	}
 
-	const columnCount = Math.max(1, Math.min(items.length, Math.round(options.columnCount) || 1));
-	const baseX = Math.min(...items.map((item) => item.x));
-	let rowY = Math.min(...items.map((item) => item.y));
-	const pending = [...items].sort(
+	const columnCount = Math.max(1, Math.min(visualItems.length, Math.round(options.columnCount) || 1));
+	const baseX = Math.min(...visualItems.map((item) => item.x));
+	let rowY = Math.min(...visualItems.map((item) => item.y));
+	const pending = [...visualItems].sort(
 		(left, right) => left.y - right.y || left.x - right.x || left.id.localeCompare(right.id),
 	);
 	while (pending.length > 0) {
@@ -382,7 +396,7 @@ export function resolveCanvasCustomArrange(
 		let columnX = baseX;
 		let rowHeight = 0;
 		for (const item of row) {
-			const target = result.get(item.id)!;
+			const target = visualResult.get(item.id)!;
 			target.x = columnX;
 			target.y = rowY;
 			columnX += item.width + Math.round(options.columnSpacing);
@@ -390,7 +404,7 @@ export function resolveCanvasCustomArrange(
 		}
 		rowY += rowHeight + Math.round(options.lineSpacing);
 	}
-	return items.map((item) => result.get(item.id)!);
+	return items.map((item) => fromVisualTransformRect(visualResult.get(item.id)!, item));
 }
 
 export function resolveCanvasRotation(
@@ -419,31 +433,35 @@ export function resolveCanvasPivot(
 ): CanvasPivotTransform {
 	const width = Math.max(1, size.width);
 	const height = Math.max(1, size.height);
-	let pivotX: number;
-	let pivotY: number;
-	if (asAnchor) {
-		const radians = (rotation * Math.PI) / 180;
-		const cos = Math.cos(radians);
-		const sin = Math.sin(radians);
-		const dx = pointer.x - startPosition.x;
-		const dy = pointer.y - startPosition.y;
-		pivotX = startPivot.x + (dx * cos + dy * sin) / (width * scale.x);
-		pivotY = startPivot.y + (-dx * sin + dy * cos) / (height * scale.y);
-	} else {
-		pivotX = (pointer.x - startPosition.x) / width;
-		pivotY = (pointer.y - startPosition.y) / height;
-	}
-	pivotX = Math.round(Math.min(1, Math.max(0, pivotX)) * 10_000) / 10_000;
-	pivotY = Math.round(Math.min(1, Math.max(0, pivotY)) * 10_000) / 10_000;
+	const radians = (rotation * Math.PI) / 180;
+	const cos = Math.cos(radians);
+	const sin = Math.sin(radians);
+	const pivotWorldX = asAnchor ? startPosition.x : startPosition.x + startPivot.x * width;
+	const pivotWorldY = asAnchor ? startPosition.y : startPosition.y + startPivot.y * height;
+	const dx = pointer.x - pivotWorldX;
+	const dy = pointer.y - pivotWorldY;
+	const denomX = width * scale.x;
+	const denomY = height * scale.y;
+	const rawPivotX =
+		Number.isFinite(denomX) && Math.abs(denomX) > 1e-9
+			? startPivot.x + (dx * cos + dy * sin) / denomX
+			: startPivot.x;
+	const rawPivotY =
+		Number.isFinite(denomY) && Math.abs(denomY) > 1e-9
+			? startPivot.y + (-dx * sin + dy * cos) / denomY
+			: startPivot.y;
+	const safePivotX = Number.isFinite(rawPivotX) ? rawPivotX : startPivot.x;
+	const safePivotY = Number.isFinite(rawPivotY) ? rawPivotY : startPivot.y;
+	const pivotX = Math.round(Math.min(1, Math.max(0, safePivotX)) * 10_000) / 10_000;
+	const pivotY = Math.round(Math.min(1, Math.max(0, safePivotY)) * 10_000) / 10_000;
 	if (!asAnchor) {
 		return { x: startPosition.x, y: startPosition.y, pivotX, pivotY };
 	}
 
-	const radians = (rotation * Math.PI) / 180;
-	const cos = Math.cos(radians);
-	const sin = Math.sin(radians);
-	const localX = (pivotX - startPivot.x) * width * scale.x;
-	const localY = (pivotY - startPivot.y) * height * scale.y;
+	const safeScaleX = Number.isFinite(scale.x) ? scale.x : 1;
+	const safeScaleY = Number.isFinite(scale.y) ? scale.y : 1;
+	const localX = (pivotX - startPivot.x) * width * safeScaleX;
+	const localY = (pivotY - startPivot.y) * height * safeScaleY;
 	return {
 		x: Math.round(startPosition.x + localX * cos - localY * sin),
 		y: Math.round(startPosition.y + localX * sin + localY * cos),
@@ -507,6 +525,11 @@ export function removeCanvasPolygonPoint(points: readonly number[], pointIndex: 
 	return result;
 }
 
+/**
+ * Computes the normalized radial distance `[0, 1]` for a FairyGUI `GGraph` regular-polygon vertex handle.
+ * Matches FairyGUI `GGraph.drawRegularPolygon`, which centers the polygon at `(radius, radius)` where
+ * `radius = Math.min(width, height) / 2` (not `(width / 2, height / 2)` for non-square bounds).
+ */
 export function resolveCanvasRegularPolygonDistance(pointer: CanvasPoint, width: number, height: number): number {
 	const radius = Math.max(1, Math.min(width, height) / 2);
 	const distance = Math.hypot(pointer.x - radius, pointer.y - radius) / radius;
@@ -519,6 +542,10 @@ export function resolveCanvasSharedValue<T>(values: readonly T[]): T | undefined
 	return values.every((value) => value === first) ? first : undefined;
 }
 
+/**
+ * Orbits each item's anchor/origin `(x, y)` around `center` by `deltaDegrees` and adds `deltaDegrees`
+ * to its local rotation. Single-item selections keep their position unchanged.
+ */
 export function resolveCanvasGroupRotation(
 	items: readonly CanvasRotationTransform[],
 	center: CanvasPoint,

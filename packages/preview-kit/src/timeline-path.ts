@@ -1,4 +1,18 @@
+/**
+ * FairyGUI `CurveType` numeric values used in transition motion paths and custom ease curves:
+ * - `0`: `CRSpline` (Catmull-Rom spline)
+ * - `1`: `Bezier` (quadratic Bezier)
+ * - `2`: `CubicBezier` (cubic Bezier)
+ * - `3`: `Straight` (linear segment)
+ */
 export type TimelineCurveType = 0 | 1 | 2 | 3;
+
+export const TIMELINE_CURVE_TYPE = {
+	CRSpline: 0,
+	Bezier: 1,
+	CubicBezier: 2,
+	Straight: 3,
+} as const satisfies Record<string, TimelineCurveType>;
 
 export interface TimelinePathPoint {
 	curveType: TimelineCurveType;
@@ -18,8 +32,15 @@ function finite(value: number): boolean {
 export function parseTimelinePathData(value: string): TimelinePathPoint[] | null {
 	const source = value.trim();
 	if (!source) return [];
-	const values = source.split(',').map((part) => Number(part.trim()));
-	if (values.some((entry) => !finite(entry))) return null;
+	const rawParts = source.split(',');
+	const values: number[] = [];
+	for (const rawPart of rawParts) {
+		const trimmed = rawPart.trim();
+		if (!trimmed) return null;
+		const parsed = Number(trimmed);
+		if (!finite(parsed)) return null;
+		values.push(parsed);
+	}
 
 	const points: TimelinePathPoint[] = [];
 	for (let index = 0; index < values.length; ) {
@@ -53,6 +74,7 @@ export function parseTimelinePathData(value: string): TimelinePathPoint[] | null
 }
 
 function formatNumber(value: number): string {
+	if (!finite(value)) return '0';
 	return Object.is(value, -0) ? '0' : String(value);
 }
 
@@ -127,6 +149,23 @@ export function createDefaultCustomEasePath(): TimelinePathPoint[] {
 
 export function isValidCustomEasePath(points: readonly TimelinePathPoint[]): boolean {
 	if (points.length < 2) return false;
+	let previousX = -Infinity;
+	for (const point of points) {
+		if (!Number.isInteger(point.curveType) || point.curveType < 0 || point.curveType > 3) return false;
+		if (!finite(point.x) || !finite(point.y)) return false;
+		if (point.x < 0 || point.x > 1 || point.x < previousX) return false;
+		if (point.curveType === 1 && (!finite(point.control1X) || !finite(point.control1Y))) return false;
+		if (
+			point.curveType === 2 &&
+			(!finite(point.control1X) ||
+				!finite(point.control1Y) ||
+				!finite(point.control2X) ||
+				!finite(point.control2Y))
+		) {
+			return false;
+		}
+		previousX = point.x;
+	}
 	const first = points[0];
 	const last = points[points.length - 1];
 	return first.x === 0 && first.y === 0 && last.x === 1 && last.y === 1;

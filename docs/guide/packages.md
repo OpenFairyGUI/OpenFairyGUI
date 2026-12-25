@@ -7,6 +7,7 @@
 | `@openfairygui/backend` | 有状态工程会话、存储适配与运行时服务。 |
 | `@openfairygui/mcp` | 将 backend runtime 暴露为 MCP tools、resources 与 prompts 的薄适配层。 |
 | `@openfairygui/cli` | 面向脚本和终端的命令行入口。 |
+| `@openfairygui/preview-kit` | 运行时无关的预览几何、命中测试、画布交互数学与 Gear/Transition 求值工具。 |
 
 ## 选择入口
 
@@ -38,6 +39,7 @@ MCP 是 Backend 会话能力的适配层；发布与恢复使用显式授权的 
 | `@openfairygui/mcp` | backend runtime 的 MCP server、tools、resources 与 prompts 适配层。 |
 | `@openfairygui/mcp/stdio` | 本地 MCP stdio transport 入口。 |
 | `@openfairygui/cli` | `ofgui` 命令行程序，不提供库式子路径入口。 |
+| `@openfairygui/preview-kit` | 零 DOM、零依赖的预览几何、命中测试、画布交互与 Gear/Transition 求值入口，支持浏览器、Web Worker、iframe 沙箱与 Node。 |
 
 浏览器代码应使用运行时无关入口或明确的 `/web` 入口，不要从 `/node`、`/stdio` 或 CLI 入口引入 Node.js 能力。
 
