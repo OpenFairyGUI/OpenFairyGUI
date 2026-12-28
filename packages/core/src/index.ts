@@ -222,15 +222,22 @@ export {
 	probeRasterImage,
 	type RasterImageFormat,
 	type RasterImageInfo,
+	probeAudioBytes,
+	type AudioFormat,
+	type AudioInfo,
 } from './utils/index.js';
 
 // I/O
 export {
+	BinaryReader,
+	decodeBinaryPackage,
+	probeBinaryPackageHeader,
 	PlatformIO,
 	ProjectReader,
 	ProjectWriter,
 	type BinaryReadLimits,
 	type BinaryReaderOptions,
+	type ProbedBinaryPackageHeader,
 	type BinaryWriterOptions,
 	type BinaryPackageEncodingContext,
 	type FileSystem,

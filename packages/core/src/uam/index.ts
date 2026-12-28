@@ -122,8 +122,11 @@ export {
 } from './integrity.js';
 export {
 	collectInboundResourceReferences,
+	collectProjectResourceReferences,
 	planResourceReferenceRetarget,
 	type UamInboundResourceReferencesResult,
+	type UamInvalidResourceReference,
+	type UamProjectResourceReferencesResult,
 	type UamResourceReferenceKind,
 	type UamResourceReferenceLocation,
 	type UamResourceReferenceRetargetPlan,

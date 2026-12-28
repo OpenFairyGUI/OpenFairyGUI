@@ -12,7 +12,7 @@ import type {
 import { findPackageSpec, findResourceSpec, renamedResourceFileName } from './transaction-shared.js';
 import { primaryResourceFileName } from './preflight/resources.js';
 import { pushSupportIssue } from './preflight/support.js';
-import { describeValue, isSafeResourceFileName, isSafeResourcePath } from './preflight/values.js';
+import { describeValue, hasXmlFileExtension, isSafeResourceFileName, isSafeResourcePath } from './preflight/values.js';
 
 const EXTERNAL_FONT_PATTERN = /\.(?:ttf|ttc|otf)$/i;
 const FNT_CHAR_IMG_PATTERN = /\bimg=([^\s]+)/;
@@ -462,6 +462,16 @@ export function validateSetResourceBranchOverrideOperation(
 				`${operationPath}.detachTo.newName`,
 				'setResourceBranchOverride.detachTo.newName must be a safe resource or file name.',
 				{ operationKind: operation.kind, resourceKind: existing.kind },
+			);
+			return;
+		}
+		if (detach.newName !== undefined && existing.kind === 'component' && hasXmlFileExtension(detach.newName)) {
+			pushSupportIssue(
+				issues,
+				'invalid_resource_name',
+				`${operationPath}.detachTo.newName`,
+				`Component logical name "${describeValue(detach.newName)}" must not end with ".xml" (".xml" is appended automatically on save).`,
+				{ operationKind: operation.kind, resourceKind: 'component' },
 			);
 			return;
 		}

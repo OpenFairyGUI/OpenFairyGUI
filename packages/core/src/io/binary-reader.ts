@@ -25,6 +25,54 @@ export interface BinaryReaderOptions {
 	projectType?: number;
 }
 
+export interface ProbedBinaryPackageHeader {
+	version: number;
+	compressed: boolean;
+	packageId: string;
+	packageName: string;
+}
+
+/**
+ * Inspects the uncompressed FairyGUI `.fui` / `_fui.bytes` header without decompressing or
+ * decoding package blocks. Throws {@link BinaryFormatError} on bad magic or truncated headers.
+ */
+export function probeBinaryPackageHeader(bytes: Uint8Array): ProbedBinaryPackageHeader {
+	if (!(bytes instanceof Uint8Array)) {
+		throw new BinaryFormatError('Invalid FairyGUI binary input: expected Uint8Array.');
+	}
+	const outer = new ByteBuffer(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	let magic: number;
+	let version: number;
+	let compressed: boolean;
+	let packageId: string;
+	let packageName: string;
+	try {
+		magic = outer.getUint32();
+		if (magic !== FGUI_MAGIC) {
+			throw new BinaryFormatError('Invalid FairyGUI binary file: bad magic');
+		}
+		version = outer.getInt32();
+		compressed = outer.readBool();
+		packageId = outer.readUTFString();
+		packageName = outer.readUTFString();
+		outer.skip(20); // Reserved header bytes
+	} catch (error) {
+		if (error instanceof BinaryFormatError) throw error;
+		throw new BinaryFormatError(
+			`Invalid FairyGUI binary file: truncated header (${error instanceof Error ? error.message : String(error)})`,
+		);
+	}
+	return { version, compressed, packageId, packageName };
+}
+
+/**
+ * Decodes an in-memory FairyGUI `.fui` / `_fui.bytes` buffer into a {@link Document} without
+ * requiring a {@link FileSystem} adapter. Enforces full {@link BinaryReadLimits}.
+ */
+export function decodeBinaryPackage(bytes: Uint8Array, options: BinaryReaderOptions = {}): Document {
+	return BinaryReader.decode(bytes, options);
+}
+
 const DEFAULT_BINARY_READ_LIMITS: BinaryReadLimits = {
 	maxCompressedBytes: 64 * 1024 * 1024,
 	maxDecompressedBytes: 256 * 1024 * 1024,
@@ -248,15 +296,41 @@ function decodeFontGlyphs(doc: Document, resource: ReturnType<Document['createFo
  * @category I/O
  */
 export class BinaryReader {
-	private readonly _fs: FileSystem;
+	private readonly _fs?: FileSystem;
 	private readonly _limits: BinaryReadLimits;
 	private readonly _clockwiseAtlasRotation: boolean;
 
-	constructor(fs: FileSystem, options: BinaryReaderOptions = {}) {
+	constructor(fs?: FileSystem, options: BinaryReaderOptions = {}) {
 		this._fs = fs;
 		this._limits = readLimits(options);
 		this._clockwiseAtlasRotation =
 			options.projectType !== undefined && usesClockwiseAtlasRotation(options.projectType);
+	}
+
+	/** Decode a single in-memory `.fui` / `_fui.bytes` buffer without requiring a FileSystem. */
+	static decode(bytes: Uint8Array, options: BinaryReaderOptions = {}): Document {
+		return new BinaryReader(undefined, options).decode(bytes);
+	}
+
+	decode(bytes: Uint8Array): Document {
+		const doc = new Document();
+		return this.decodeIntoDocument(doc, bytes);
+	}
+
+	decodeIntoDocument(doc: Document, bytes: Uint8Array): Document {
+		if (!(bytes instanceof Uint8Array)) {
+			throw new BinaryFormatError('Invalid FairyGUI binary input: expected Uint8Array.');
+		}
+		const outer = new ByteBuffer(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+		return this._parsePackage(outer, doc);
+	}
+
+	decodeMany(buffers: readonly Uint8Array[]): Document {
+		const doc = new Document();
+		for (const bytes of buffers) {
+			this.decodeIntoDocument(doc, bytes);
+		}
+		return doc;
 	}
 
 	async read(filePath: string): Promise<Document> {
@@ -266,9 +340,13 @@ export class BinaryReader {
 	}
 
 	async readIntoDocument(doc: Document, filePath: string): Promise<Document> {
+		if (!this._fs) {
+			throw new BinaryFormatError(
+				'BinaryReader.read() requires a FileSystem instance; use decode() for in-memory input.',
+			);
+		}
 		const raw = await this._fs.readFileRaw(filePath);
-		const outer = new ByteBuffer(raw.buffer, raw.byteOffset, raw.byteLength);
-		return this._parsePackage(outer, doc);
+		return this.decodeIntoDocument(doc, raw);
 	}
 
 	async readMany(filePaths: string[]): Promise<Document> {

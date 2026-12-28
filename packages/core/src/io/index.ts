@@ -10,5 +10,12 @@ export {
 	type ProjectSourceFile,
 	type ProjectWriteOptions,
 } from './project-writer.js';
-export { BinaryReader, type BinaryReadLimits, type BinaryReaderOptions } from './binary-reader.js';
+export {
+	BinaryReader,
+	decodeBinaryPackage,
+	probeBinaryPackageHeader,
+	type BinaryReadLimits,
+	type BinaryReaderOptions,
+	type ProbedBinaryPackageHeader,
+} from './binary-reader.js';
 export { BinaryWriter, type BinaryWriterOptions, type BinaryPackageEncodingContext } from './binary-writer.js';
