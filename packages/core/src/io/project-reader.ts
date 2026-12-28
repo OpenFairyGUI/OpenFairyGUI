@@ -328,9 +328,10 @@ export class ProjectReader {
 		);
 		if (!parsed) return;
 		const { pkg, packageDir, resources } = parsed;
-		await hydratePackageImageSizes(this._fs, resources, packageDir, options);
 		if (options.hydrateResourceBytes) {
 			await hydratePackageResourceBytes(this._fs, ctx, resources, packageDir, pkg.getId(), options);
+		} else if (options.hydrateImageSizes !== false) {
+			await hydratePackageImageSizes(this._fs, resources, packageDir, options);
 		}
 	}
 

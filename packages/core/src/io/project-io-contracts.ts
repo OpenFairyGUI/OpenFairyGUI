@@ -9,6 +9,15 @@ export interface ProjectReadOptions {
 	 */
 	hydrateResourceBytes?: boolean;
 	/**
+	 * Probe raster image files via `fs.readFileRaw()` to populate missing
+	 * `<image>` width/height when `package.xml` omits `size`.
+	 * Defaults to `true` for backward compatibility; set to `false` for
+	 * XML/metadata-only reads with zero binary asset I/O.
+	 * Skipped automatically when `hydrateResourceBytes: true` hydrates the package
+	 * because binary hydration probes raster dimensions from the loaded bytes.
+	 */
+	hydrateImageSizes?: boolean;
+	/**
 	 * Optional abort signal checked at directory, package, component, and hydration boundaries.
 	 * When aborted, both `read()` and `readDetailed()` reject with `signal.reason`.
 	 */
