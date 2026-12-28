@@ -166,8 +166,8 @@ function createShapeProject(): UamProject {
 	pkg.resources.push({
 		kind: 'image',
 		id: 'img001_mobile',
-		name: 'background.png',
-		fileName: 'background.png',
+		name: 'background_mobile.png',
+		fileName: 'background_mobile.png',
 		path: '/images/',
 		exported: true,
 		favorite: false,

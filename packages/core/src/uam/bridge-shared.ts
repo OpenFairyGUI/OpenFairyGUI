@@ -57,7 +57,15 @@ export function liftEdgeInsets(edgeInsets: UamEdgeInsets): UamEdgeInsets {
 
 export function cloneListItems(items: UamListItemData[]): UamListItemData[] {
 	return items.map((item) => ({
-		...item,
+		title: item.title ?? null,
+		icon: item.icon ?? null,
+		url: item.url ?? null,
+		name: item.name ?? null,
+		selectedTitle: item.selectedTitle ?? null,
+		selectedIcon: item.selectedIcon ?? null,
+		level: item.level ?? 0,
+		isFolder: item.isFolder ?? null,
+		controllers: item.controllers ?? null,
 		...(item.propertyOverrides?.length
 			? { propertyOverrides: item.propertyOverrides.map((property) => ({ ...property })) }
 			: {}),

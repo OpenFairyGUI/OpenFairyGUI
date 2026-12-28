@@ -5,9 +5,11 @@ import {
 	liftDocumentToUamProject,
 	materializeUamProject,
 	normalizeUamProject,
+	packageHasBranchData,
 	staleBranchDirectories,
 	staleResourceFolders,
 	staleSourceFiles,
+	syncPackageBranchItemIds,
 	validateUamProject,
 	type UamComponentResource,
 	type UamComponentSelector,
@@ -438,12 +440,13 @@ export class RuntimeService {
 			const read = await reader.readDetailed(fairyPath, { hydrateResourceBytes: true });
 			if (!read.document) throw createProjectReadFailure(read.diagnostics[0]?.message);
 			const document = read.document;
-			const project = liftDocumentToUamProject(document);
-			const fidelity = await evaluateUamFidelity(document, project, {
+			const liftedProject = liftDocumentToUamProject(document);
+			const fidelity = await evaluateUamFidelity(document, liftedProject, {
 				readComplete: read.complete,
 				readDiagnostics: read.diagnostics,
 				fairyFileName: extractFairyFileName(fairyPath),
 			});
+			const project = normalizeUamProject(liftedProject);
 			const session: BackendSessionState = {
 				sessionId,
 				fairyPath,
@@ -653,12 +656,13 @@ export class RuntimeService {
 				);
 				const read = await reader.readDetailed(session.fairyPath, { hydrateResourceBytes: true });
 				if (!read.document) throw createProjectReadFailure(read.diagnostics[0]?.message);
-				const project = liftDocumentToUamProject(read.document);
-				const fidelity = await evaluateUamFidelity(read.document, project, {
+				const liftedProject = liftDocumentToUamProject(read.document);
+				const fidelity = await evaluateUamFidelity(read.document, liftedProject, {
 					readComplete: read.complete,
 					readDiagnostics: read.diagnostics,
 					fairyFileName: extractFairyFileName(session.fairyPath),
 				});
+				const project = normalizeUamProject(liftedProject);
 				session.project = project;
 				session.cleanBaselineProject = cloneUamProjectSharingBytes(project);
 				session.storageBaselineSynced = true;
@@ -910,6 +914,9 @@ export class RuntimeService {
 				projectedProject = cloneUamProjectSharingBytes(session.project);
 				const projectedPkg = projectedProject.packages.find((pkg) => pkg.id === selector.packageId)!;
 				projectedPkg.resources.splice(currentEntry.index, 1);
+				if (packageHasBranchData(projectedPkg)) {
+					syncPackageBranchItemIds(projectedPkg);
+				}
 				const newIssues = diffUamProjectIntegrityIssues(session.project, projectedProject, {
 					...(this.context.componentExtensions !== undefined
 						? { componentExtensions: this.context.componentExtensions }
@@ -947,6 +954,12 @@ export class RuntimeService {
 				projectedProject = cloneUamProjectSharingBytes(session.project);
 				const projectedPkg = projectedProject.packages.find((pkg) => pkg.id === selector.packageId)!;
 				projectedPkg.resources[currentEntry.index] = structuredClone(baselineComponent);
+				if (packageHasBranchData(projectedPkg)) {
+					syncPackageBranchItemIds(projectedPkg);
+				}
+				if (areUamValuesEqual(projectedPkg, currentPkg)) {
+					return success('runtime', startedAt, toSessionSnapshot(session), meta);
+				}
 				const newIssues = diffUamProjectIntegrityIssues(session.project, projectedProject, {
 					...(this.context.componentExtensions !== undefined
 						? { componentExtensions: this.context.componentExtensions }

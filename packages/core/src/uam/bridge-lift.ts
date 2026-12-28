@@ -240,6 +240,8 @@ function liftAssetResource(resource: LiftableAssetResource): UamAssetResource {
 		return {
 			...baseAssetResource('sound', sound),
 			file: sound.getFile(),
+			dimensions: null,
+			metadata: null,
 		};
 	}
 	if (resource.propertyType === PropertyType.MISC_RESOURCE) {
@@ -247,6 +249,8 @@ function liftAssetResource(resource: LiftableAssetResource): UamAssetResource {
 		return {
 			...baseAssetResource('misc', misc),
 			file: misc.getFile(),
+			dimensions: null,
+			metadata: null,
 		};
 	}
 	if (resource.propertyType === PropertyType.SWF_RESOURCE) {
@@ -254,6 +258,8 @@ function liftAssetResource(resource: LiftableAssetResource): UamAssetResource {
 		return {
 			...baseAssetResource('swf', swf),
 			file: swf.getFile(),
+			dimensions: null,
+			metadata: null,
 		};
 	}
 	if (resource.propertyType === PropertyType.FONT_RESOURCE) {
@@ -469,7 +475,7 @@ export function liftDisplayNode(child: GObject): UamDisplayNode {
 			kind: 'image',
 			...liftDisplayNodeBase(image),
 			group: image.getGroup(),
-			resource: { packageId: image.getPackageId(), resourceId: image.getSrc() },
+			resource: { packageId: image.getPackageId() || undefined, resourceId: image.getSrc() },
 			...(image.getFileName() ? { fileName: image.getFileName() } : {}),
 			color: image.getColor(),
 			flip: image.getFlip(),
@@ -545,7 +551,7 @@ export function liftDisplayNode(child: GObject): UamDisplayNode {
 			kind: 'component',
 			...liftDisplayNodeBase(component),
 			group: component.getGroup(),
-			resource: { packageId: component.getPackageId(), resourceId: component.getSrc() },
+			resource: { packageId: component.getPackageId() || undefined, resourceId: component.getSrc() },
 			...(component.getControllerOverrides() ? { controllerOverrides: component.getControllerOverrides() } : {}),
 			...(component.getPageController() ? { pageController: component.getPageController() } : {}),
 			...(component.getFileName() ? { fileName: component.getFileName() } : {}),
@@ -759,7 +765,7 @@ export function liftDisplayNode(child: GObject): UamDisplayNode {
 			kind: 'movieClip',
 			...liftDisplayNodeBase(movieClip),
 			group: movieClip.getGroup(),
-			resource: { packageId: movieClip.getPackageId(), resourceId: movieClip.getSrc() },
+			resource: { packageId: movieClip.getPackageId() || undefined, resourceId: movieClip.getSrc() },
 			fileName: movieClip.getFileName(),
 			playing: movieClip.getPlaying(),
 			frame: movieClip.getFrame(),

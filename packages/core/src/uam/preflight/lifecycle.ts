@@ -159,7 +159,7 @@ function validateProjectedOperation(
 			validateMoveResourceToPackageOperation(projected, operation, operationPath, issues);
 			return;
 		case 'setResourceBranchOverride':
-			validateSetResourceBranchOverrideOperation(projected, operation, operationPath, issues);
+			validateSetResourceBranchOverrideOperation(projected, operation, operationPath, issues, noopPolicy);
 			return;
 		case 'retargetResourceReferences':
 			validateRetargetResourceReferencesOperation(projected, operation, operationPath, issues);

@@ -6,6 +6,7 @@ import { walkInboundReferenceSites } from './resource-reference-walkers.js';
 import type {
 	MoveResourceToPackageOperation,
 	SetResourceBranchOverrideOperation,
+	UamTransactionNoopPolicy,
 	UamTransactionSupportIssue,
 } from './transaction-contracts.js';
 import { findPackageSpec, findResourceSpec, renamedResourceFileName } from './transaction-shared.js';
@@ -27,6 +28,11 @@ function setAssetPrimaryFileName(resource: UamAssetResource, fileName: string): 
 function resourceNameFromFileName(fileName: string): string {
 	const extensionIndex = fileName.lastIndexOf('.');
 	return extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+}
+
+function primaryFileExtension(fileName: string): string {
+	const extensionIndex = fileName.lastIndexOf('.');
+	return extensionIndex > 0 ? fileName.slice(extensionIndex).toLowerCase() : '';
 }
 
 function pinAssetSourcePath(resource: UamAssetResource): void {
@@ -179,6 +185,7 @@ export function validateSetResourceBranchOverrideOperation(
 	operation: SetResourceBranchOverrideOperation,
 	operationPath: string,
 	issues: UamTransactionSupportIssue[],
+	noopPolicy: UamTransactionNoopPolicy = 'error',
 ): void {
 	const pkg = findPackageSpec(projected, operation.selector.packageId);
 	if (!pkg) {
@@ -293,12 +300,41 @@ export function validateSetResourceBranchOverrideOperation(
 			);
 			return;
 		}
+		if (override.kind !== 'component') {
+			const mainExtension = primaryFileExtension(resourceBranchMatchName(main));
+			const overrideExtension = primaryFileExtension(resourceBranchMatchName(override));
+			if (overrideExtension !== mainExtension) {
+				pushSupportIssue(
+					issues,
+					'invalid_resource_payload',
+					`${operationPath}.overrideResourceId`,
+					`Override resource "${describeValue(override.id)}" file extension "${overrideExtension || '(none)'}" must match main resource "${describeValue(main.id)}" file extension "${mainExtension || '(none)'}".`,
+					{ operationKind: operation.kind, resourceKind: override.kind },
+				);
+				return;
+			}
+		}
 
 		const mainPath = normalizeResourceFolderPath(main.path);
 		const mainMatchName = resourceBranchMatchName(main);
 		const alreadyAligned =
 			normalizeResourceFolderPath(override.path) === mainPath &&
 			resourceBranchMatchName(override) === mainMatchName;
+		if (alreadyAligned) {
+			const slotIndex = pkg.branchNames.indexOf(operation.branch);
+			if (slotIndex >= 0 && main.branchItemIds[slotIndex] === override.id) {
+				if (noopPolicy !== 'ignore') {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_payload',
+						operationPath,
+						`Override resource "${describeValue(override.id)}" is already linked to main resource "${describeValue(main.id)}" in branch "${describeValue(operation.branch)}".`,
+						{ operationKind: operation.kind, resourceKind: override.kind },
+					);
+				}
+			}
+			return;
+		}
 		if (!alreadyAligned) {
 			// Prevent silently detaching an override that is already linked to a different main resource.
 			const otherMain = pkg.resources.find(
@@ -366,6 +402,18 @@ export function validateSetResourceBranchOverrideOperation(
 				'invalid_resource_selector',
 				`${operationPath}.detachTo`,
 				`No override resource exists in branch "${describeValue(operation.branch)}" for "${describeValue(main.id)}" to detach.`,
+				{ operationKind: operation.kind, resourceKind: main.kind },
+			);
+			return;
+		}
+		const slotIndex = pkg.branchNames.indexOf(operation.branch);
+		const hasStaleSlot = slotIndex >= 0 && Boolean(main.branchItemIds[slotIndex]);
+		if (!hasStaleSlot && noopPolicy !== 'ignore') {
+			pushSupportIssue(
+				issues,
+				'invalid_resource_payload',
+				operationPath,
+				`Main resource "${describeValue(main.id)}" has no override linked in branch "${describeValue(operation.branch)}".`,
 				{ operationKind: operation.kind, resourceKind: main.kind },
 			);
 		}

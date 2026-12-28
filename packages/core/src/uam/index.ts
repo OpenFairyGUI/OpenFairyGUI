@@ -128,6 +128,7 @@ export {
 	type UamResourceReferenceLocation,
 	type UamResourceReferenceRetargetPlan,
 } from './resource-references.js';
+export { packageHasBranchData, syncPackageBranchItemIds } from './resource-governance.js';
 export { validateUamSourceBytes, type UamSourceValidationResult } from './source-validation.js';
 export {
 	UAM_BUILTIN_COMPONENT_EXTENSION_TYPES,

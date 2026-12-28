@@ -385,6 +385,286 @@ test('branch override sync and setResourceBranchOverride link, align, detach, re
 	t.false(cleanedBranch.packages[0]!.resources.some((r) => r.id === 'imgHeroMobile'));
 });
 
+test('setResourceBranchOverride enforces primary file extension compatibility (P1) and honors noopPolicy (P2) (issue #222)', (t) => {
+	const project = createGovernanceProject();
+	const pkgA = project.packages[0]!;
+	pkgA.resources.push(
+		// Image extension mismatch (.jpg vs .png) and case-insensitive match (.PNG vs .png)
+		{
+			kind: 'image',
+			id: 'imgHeroJpg',
+			name: 'hero_mobile.jpg',
+			fileName: 'hero_mobile.jpg',
+			path: '/staging/',
+			exported: true,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			dimensions: { width: 1, height: 1 },
+			image: createDefaultUamImageResourceProperties(),
+			sourceBytes: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+		},
+		{
+			kind: 'image',
+			id: 'imgHeroUpperPng',
+			name: 'HERO_ALT.PNG',
+			fileName: 'HERO_ALT.PNG',
+			path: '/staging/',
+			exported: true,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			dimensions: { width: 1, height: 1 },
+			image: createDefaultUamImageResourceProperties(),
+			sourceBytes: new Uint8Array(PNG_1X1),
+		},
+		// Font extension mismatch (.ttf vs .fnt)
+		{
+			kind: 'font',
+			id: 'fntMain',
+			name: 'HudFont.fnt',
+			fileName: 'HudFont.fnt',
+			path: '/fonts/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			font: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: false,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 16,
+				xAdvance: 0,
+				lineHeight: 16,
+			},
+			sourceBytes: new TextEncoder().encode('info face=Hud size=16\n'),
+		},
+		{
+			kind: 'font',
+			id: 'fntMobileTtf',
+			name: 'HudFont.ttf',
+			fileName: 'HudFont.ttf',
+			path: '/fonts/',
+			exported: true,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			font: {
+				textureId: '',
+				renderMode: '',
+				samplePointSize: 0,
+				ttf: true,
+				tint: false,
+				autoScale: false,
+				hasChannel: false,
+				fontSize: 16,
+				xAdvance: 0,
+				lineHeight: 16,
+			},
+			sourceBytes: new Uint8Array([0x00, 0x01, 0x00, 0x00]),
+		},
+		// Sound extension mismatch (.wav vs .mp3)
+		{
+			kind: 'sound',
+			id: 'sndClick',
+			name: 'click',
+			file: 'click.mp3',
+			path: '/audio/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			sourceBytes: new Uint8Array([0x49, 0x44, 0x33, 0x03]),
+		},
+		{
+			kind: 'sound',
+			id: 'sndClickWav',
+			name: 'click_mobile',
+			file: 'click_mobile.wav',
+			path: '/audio/',
+			exported: true,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			sourceBytes: new Uint8Array([0x52, 0x49, 0x46, 0x46]),
+		},
+		// Spine extension mismatch (.json vs .skel)
+		{
+			kind: 'spine',
+			id: 'spnHero',
+			name: 'hero',
+			file: 'hero.skel',
+			path: '/spine/',
+			exported: true,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			dimensions: { width: 64, height: 64 },
+			skeleton: { anchorX: 0, anchorY: 0, requireIds: [], atlasNames: [] },
+			sourceBytes: new Uint8Array([1, 2, 3]),
+		},
+		{
+			kind: 'spine',
+			id: 'spnHeroJson',
+			name: 'hero_mobile',
+			file: 'hero_mobile.json',
+			path: '/spine/',
+			exported: true,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			dimensions: { width: 64, height: 64 },
+			skeleton: { anchorX: 0, anchorY: 0, requireIds: [], atlasNames: [] },
+			sourceBytes: new TextEncoder().encode('{}'),
+		},
+		// Misc extension mismatch (extensionless vs .txt)
+		{
+			kind: 'misc',
+			id: 'miscNotes',
+			name: 'notes',
+			file: 'notes.txt',
+			path: '/data/',
+			exported: false,
+			favorite: false,
+			branch: '',
+			branchItemIds: [],
+			sourceBytes: new TextEncoder().encode('hello'),
+		},
+		{
+			kind: 'misc',
+			id: 'miscNoExt',
+			name: 'README',
+			file: 'README',
+			path: '/data/',
+			exported: false,
+			favorite: false,
+			branch: 'mobile',
+			branchItemIds: [],
+			sourceBytes: new TextEncoder().encode('readme'),
+		},
+	);
+	const normalized = normalizeUamProject(project);
+
+	// P1: Mismatched primary file extensions fail closed with invalid_resource_payload
+	const mismatches: Array<[string, string]> = [
+		['imgHero', 'imgHeroJpg'],
+		['fntMain', 'fntMobileTtf'],
+		['sndClick', 'sndClickWav'],
+		['spnHero', 'spnHeroJson'],
+		['miscNotes', 'miscNoExt'],
+	];
+	for (const [mainId, overrideId] of mismatches) {
+		const issues = validateTransactionSupport(normalized, [
+			{
+				kind: 'setResourceBranchOverride',
+				selector: { packageId: 'pkgA', resourceId: mainId },
+				branch: 'mobile',
+				overrideResourceId: overrideId,
+			},
+		]);
+		t.true(
+			issues.some((i) => i.code === 'invalid_resource_payload' && i.path === 'operations[0].overrideResourceId'),
+			`Expected extension mismatch rejection for ${mainId} <- ${overrideId}, got: ${JSON.stringify(issues)}`,
+		);
+	}
+
+	// Case-insensitive matching extension (.PNG vs .png) succeeds
+	const linked = applyUamTransaction(normalized, [
+		{
+			kind: 'setResourceBranchOverride',
+			selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+			branch: 'mobile',
+			overrideResourceId: 'imgHeroUpperPng',
+		},
+	]);
+	t.deepEqual(linked.packages[0]!.resources.find((r) => r.id === 'imgHero')!.branchItemIds, ['imgHeroUpperPng']);
+
+	// P2: Re-linking an already-aligned & mapped override fails under noopPolicy: 'error' and succeeds under 'ignore'
+	const relinkErrorIssues = validateTransactionSupport(linked, [
+		{
+			kind: 'setResourceBranchOverride',
+			selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+			branch: 'mobile',
+			overrideResourceId: 'imgHeroUpperPng',
+		},
+	]);
+	t.true(relinkErrorIssues.some((i) => i.code === 'invalid_resource_payload' && i.path === 'operations[0]'));
+
+	const relinkIgnoredIssues = validateTransactionSupport(
+		linked,
+		[
+			{
+				kind: 'setResourceBranchOverride',
+				selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+				branch: 'mobile',
+				overrideResourceId: 'imgHeroUpperPng',
+			},
+		],
+		{ noopPolicy: 'ignore' },
+	);
+	t.deepEqual(relinkIgnoredIssues, []);
+	const relinkedNoop = applyUamTransaction(
+		linked,
+		[
+			{
+				kind: 'setResourceBranchOverride',
+				selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+				branch: 'mobile',
+				overrideResourceId: 'imgHeroUpperPng',
+			},
+		],
+		{ noopPolicy: 'ignore' },
+	);
+	t.deepEqual(relinkedNoop.packages[0]!.resources.find((r) => r.id === 'imgHero')!.branchItemIds, [
+		'imgHeroUpperPng',
+	]);
+
+	// P2: Unlinking when no override exists fails under noopPolicy: 'error' and succeeds under 'ignore'
+	const unlinkNoopErrorIssues = validateTransactionSupport(normalized, [
+		{
+			kind: 'setResourceBranchOverride',
+			selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+			branch: 'mobile',
+			overrideResourceId: null,
+		},
+	]);
+	t.true(unlinkNoopErrorIssues.some((i) => i.code === 'invalid_resource_payload' && i.path === 'operations[0]'));
+
+	const unlinkNoopIgnoredIssues = validateTransactionSupport(
+		normalized,
+		[
+			{
+				kind: 'setResourceBranchOverride',
+				selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+				branch: 'mobile',
+				overrideResourceId: null,
+			},
+		],
+		{ noopPolicy: 'ignore' },
+	);
+	t.deepEqual(unlinkNoopIgnoredIssues, []);
+
+	// Even with noopPolicy: 'ignore', detachTo when no override exists still fails closed with invalid_resource_selector
+	const detachMissingIssues = validateTransactionSupport(
+		normalized,
+		[
+			{
+				kind: 'setResourceBranchOverride',
+				selector: { packageId: 'pkgA', resourceId: 'imgHero' },
+				branch: 'mobile',
+				overrideResourceId: null,
+				detachTo: { newName: 'orphan.png' },
+			},
+		],
+		{ noopPolicy: 'ignore' },
+	);
+	t.true(detachMissingIssues.some((i) => i.code === 'invalid_resource_selector'));
+});
+
 test('moveResourceToPackage moves asset across packages, updates cross-package refs, promotes exported, survives XML round-trip, and enforces all fail-closed boundaries', async (t) => {
 	const project = createGovernanceProject();
 

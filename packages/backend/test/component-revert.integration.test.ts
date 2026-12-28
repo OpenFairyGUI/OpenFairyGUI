@@ -26,6 +26,7 @@ import {
 	createBackendHostController,
 	disposeBackendRuntime,
 	getBackendSessionDirtySummary,
+	revertBackendSession,
 	revertBackendSessionComponent,
 	type BackendSessionEvent,
 } from '../src/index.js';
@@ -1106,6 +1107,158 @@ test('pendingStaleSourceFiles stays accurate when renamed component is reverted 
 		const reloadedB = reloaded.packages[0]!.resources.find((r) => r.id === 'cmpB') as UamComponentResource;
 		t.is(reloadedA.name, 'ComponentA');
 		t.is((reloadedB.component.displayList[0] as { text: string }).text, 'Saved B Edit');
+	} finally {
+		await disposeBackendRuntime(runtime);
+		await fixture.cleanup();
+	}
+});
+
+test('revertComponent re-syncs branchItemIds across main revert, branch detach revert, and added branch removal (issue #220)', async (t) => {
+	const project = createMultiComponentProject();
+	project.branches = ['en', 'jp'];
+	const pkg = project.packages[0]!;
+	pkg.branchNames = ['en', 'jp'];
+	const mainCompA = pkg.resources.find((r) => r.id === 'cmpA') as UamComponentResource;
+	mainCompA.branchItemIds = ['cmpA_en', ''];
+	pkg.resources.push({
+		...createComponent('cmpA_en', 'ComponentA', 'English A'),
+		branch: 'en',
+		branchItemIds: [],
+	});
+
+	const fixture = await createTempMultiProject(project);
+	const runtime = createNodeBackendRuntime();
+	try {
+		const opened = await runtime.openSession({ projectPath: fixture.fairyPath });
+		assert(opened.ok);
+		const sessionId = opened.data.sessionId;
+		t.is(opened.data.uamFidelity, 'full');
+
+		const readMainBranchIds = async (): Promise<string[]> => {
+			const state = await runtime.readSessionState({ sessionId });
+			assert(state.ok);
+			const comp = state.data.project.packages[0]!.resources.find((r) => r.id === 'cmpA') as UamComponentResource;
+			return comp.branchItemIds;
+		};
+		t.deepEqual(await readMainBranchIds(), ['cmpA_en', '']);
+
+		// Scenario A: remove branch override cmpA_en and edit main cmpA -> reverting cmpA must NOT restore dangling 'cmpA_en'
+		const editedMainAndRemovedOverride = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: 0,
+			operations: [
+				{
+					kind: 'setResourceBranchOverride',
+					selector: { packageId: 'pkg001', resourceId: 'cmpA' },
+					branch: 'en',
+					overrideResourceId: null,
+					removeOverride: true,
+				},
+				{
+					kind: 'setDisplayNodeProps',
+					selector: { packageId: 'pkg001', componentResourceId: 'cmpA', displayNodeId: 'n1' },
+					props: { text: 'Edited Main A' },
+				},
+			],
+		});
+		assert(editedMainAndRemovedOverride.ok);
+		t.deepEqual(await readMainBranchIds(), ['', '']);
+
+		const revertedMain = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: editedMainAndRemovedOverride.data.revision,
+			selector: { packageId: 'pkg001', componentResourceId: 'cmpA' },
+		});
+		assert(revertedMain.ok);
+		t.true(revertedMain.data.dirty);
+		t.is(revertedMain.data.revision, editedMainAndRemovedOverride.data.revision + 1);
+		t.deepEqual(await readMainBranchIds(), ['', '']);
+
+		const mainAfterRevert = runtime.queryEntity({
+			sessionId,
+			target: {
+				kind: 'displayNode',
+				selector: { packageId: 'pkg001', componentResourceId: 'cmpA', displayNodeId: 'n1' },
+			},
+		});
+		assert(
+			mainAfterRevert.ok &&
+				mainAfterRevert.data.entity.kind === 'displayNode' &&
+				mainAfterRevert.data.entity.properties.kind === 'text',
+		);
+		t.is(mainAfterRevert.data.entity.properties.text, 'Original A');
+
+		// Second revert on cmpA (when only derived branchItemIds differs because cmpA_en is deleted) must be a clean no-op
+		const noopRevertMain = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: revertedMain.data.revision,
+			selector: { packageId: 'pkg001', componentResourceId: 'cmpA' },
+		});
+		assert(noopRevertMain.ok);
+		t.is(noopRevertMain.data.revision, revertedMain.data.revision);
+		t.deepEqual(await readMainBranchIds(), ['', '']);
+
+		// Scenario B: detach branch override cmpA_en -> reverting cmpA_en must re-sync cmpA.branchItemIds and clear dirty
+		const reset1 = await revertBackendSession(runtime, { sessionId, expectedRevision: revertedMain.data.revision });
+		assert(reset1.ok);
+		t.deepEqual(await readMainBranchIds(), ['cmpA_en', '']);
+
+		const detachedOverride = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: reset1.data.revision,
+			operations: [
+				{
+					kind: 'setResourceBranchOverride',
+					selector: { packageId: 'pkg001', resourceId: 'cmpA' },
+					branch: 'en',
+					overrideResourceId: null,
+					detachTo: { newName: 'ComponentA_Detached' },
+				},
+			],
+		});
+		assert(detachedOverride.ok);
+		t.deepEqual(await readMainBranchIds(), ['', '']);
+
+		const revertedBranch = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: detachedOverride.data.revision,
+			selector: { packageId: 'pkg001', componentResourceId: 'cmpA_en' },
+		});
+		assert(revertedBranch.ok);
+		t.deepEqual(await readMainBranchIds(), ['cmpA_en', '']);
+		t.false(revertedBranch.data.dirty);
+		t.is(revertedBranch.data.lastSavedRevision, revertedBranch.data.revision);
+
+		// Scenario C: add new branch override cmpA_jp -> reverting with allowRemoveAdded clears cmpA.branchItemIds[1] and clears dirty
+		const addedJp = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: revertedBranch.data.revision,
+			operations: [
+				{
+					kind: 'addComponent',
+					selector: { packageId: 'pkg001' },
+					atIndex: 4,
+					component: {
+						...createComponent('cmpA_jp', 'ComponentA', 'Japanese A'),
+						branch: 'jp',
+						branchItemIds: [],
+					},
+				},
+			],
+		});
+		assert(addedJp.ok);
+		t.deepEqual(await readMainBranchIds(), ['cmpA_en', 'cmpA_jp']);
+
+		const removedJp = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: addedJp.data.revision,
+			selector: { packageId: 'pkg001', componentResourceId: 'cmpA_jp' },
+			allowRemoveAdded: true,
+		});
+		assert(removedJp.ok);
+		t.deepEqual(await readMainBranchIds(), ['cmpA_en', '']);
+		t.false(removedJp.data.dirty);
+		t.is(removedJp.data.lastSavedRevision, removedJp.data.revision);
 	} finally {
 		await disposeBackendRuntime(runtime);
 		await fixture.cleanup();
