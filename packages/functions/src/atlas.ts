@@ -23,8 +23,9 @@ import type { HasOptionalSrc, HasOptionalUrl } from './shared-types.js';
 import { createTransform } from './utils.js';
 import {
 	collectFontTexture,
-	collectImage,
 	collectMovieClipFrames,
+	createRetainedHandleBudget,
+	prepareImageInput,
 	type InputItem,
 	type PackageResource,
 } from './atlas/inputs.js';
@@ -451,6 +452,7 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 				}
 			}
 
+			const packableEntries: PackageResource[] = [];
 			for (const res of orderedAllResources) {
 				if (isImageResource(res)) {
 					// Pack referenced images, plus explicitly exported standalone images.
@@ -463,7 +465,7 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 						!referencedIds.has(resId)
 					)
 						continue;
-					await collectImage(res, pkg, inputs, encoder, options, doTrim, logger);
+					packableEntries.push(res);
 				} else if (isMovieClipResource(res)) {
 					const resId = res.getId();
 					if (
@@ -473,8 +475,44 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 						!referencedIds.has(resId)
 					)
 						continue;
-					await collectMovieClipFrames(doc, res, pkg, inputs, encoder, options, logger);
+					packableEntries.push(res);
 				}
+			}
+
+			const retainedBudget = createRetainedHandleBudget();
+			try {
+				for (const res of packableEntries) {
+					if (isImageResource(res)) {
+						const prepared = await prepareImageInput(
+							res,
+							pkg,
+							encoder,
+							options,
+							doTrim,
+							logger,
+							retainedBudget,
+						);
+						if (!prepared) continue;
+						if (prepared.resolvedSize) {
+							res.setWidth(prepared.resolvedSize.width);
+							res.setHeight(prepared.resolvedSize.height);
+						}
+						inputs.push(prepared.item);
+					} else {
+						await collectMovieClipFrames(
+							doc,
+							res as MovieClipResource,
+							pkg,
+							inputs,
+							encoder,
+							options,
+							logger,
+						);
+					}
+				}
+			} catch (error) {
+				for (const item of inputs) item.directHandle?.dispose();
+				throw error;
 			}
 
 			if (inputs.length > 0 && options.strictOutput && (!encoder || !options.basePath || !options.outputPath)) {

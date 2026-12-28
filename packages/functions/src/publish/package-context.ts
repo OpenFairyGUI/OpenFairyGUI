@@ -12,6 +12,7 @@ import type {
 	SwfResource,
 } from '@openfairygui/core';
 import type { AtlasRasterBackend } from './contracts.js';
+import { getDirectAtlasController } from '../atlas/browser-fast-path.js';
 import { collectPackageResourceReferences } from './resource-references.js';
 import { getPublishTargetProfile } from './target-profiles.js';
 
@@ -675,11 +676,15 @@ async function applyPixelHitTests(
 	}
 	if (!basePath || !encoder || imageIds.size === 0) return;
 
+	const direct = getDirectAtlasController(encoder);
 	for (const image of images) {
-		const imageId = image.getId();
-		if (!imageIds.has(imageId)) continue;
+		if (!imageIds.has(image.getId())) continue;
 		try {
 			const sourcePath = resolveImagePath(image, pkg, basePath);
+			if (direct) {
+				image.setPixelHitTestData(await direct.extractPixelHitTest(sourcePath));
+				continue;
+			}
 			const metadata = await encoder(sourcePath).metadata();
 			if (!metadata.width || !metadata.height) continue;
 

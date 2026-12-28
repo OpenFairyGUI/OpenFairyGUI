@@ -1,5 +1,6 @@
 import { deriveMovieClipModel, parseJta, probeRasterImage, type RasterImageFormat } from '@openfairygui/core';
 import type { AtlasRasterBackend } from '../publish/contracts.js';
+import { getDirectAtlasController } from './browser-fast-path.js';
 
 export interface JtaFrameMeta {
 	addDelay: number;
@@ -97,6 +98,7 @@ export async function prepareJtaForPublish(
 		}
 	}
 
+	const direct = getDirectAtlasController(encoder);
 	const referencedTextures: PreparedJtaTexture[] = [];
 	for (let textureIndex = 0; textureIndex < extracted.frames.length; textureIndex += 1) {
 		const firstFrameIndex = firstFrameIndexByTextureIndex.get(textureIndex);
@@ -120,7 +122,14 @@ export async function prepareJtaForPublish(
 		}
 
 		let buffer = raw;
-		if (encoder) {
+		if (direct) {
+			try {
+				// Browser fast path validates decode without re-encoding back to PNG.
+				await direct.validateJtaFrame(raw);
+			} catch {
+				throw couldNotDecode(filePath, firstFrameIndex, textureIndex);
+			}
+		} else if (encoder) {
 			try {
 				buffer = await encoder(raw).png().toBuffer();
 			} catch {

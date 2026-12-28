@@ -12,6 +12,7 @@ import {
 } from '../publish/package-context.js';
 import { assertSafeOutputFileName, trimTrailingSlashes } from '../path-utils.js';
 import { parseTextureSetMode, usesClockwiseAtlasRotation, type TextureSetMode } from '../utils.js';
+import { getDirectAtlasController, type DirectAtlasSpriteDrawSpec } from './browser-fast-path.js';
 import {
 	getPublishedItemId,
 	type InputItem,
@@ -40,54 +41,72 @@ export async function emitAtlasInputs(input: {
 	const clockwiseRotation = usesClockwiseAtlasRotation(options.projectType ?? doc.getRoot().getProjectType());
 	let totalPageCount = 0;
 	let usedDirectOutput = false;
-	const { autoInputs, fixedPageGroups, standaloneGroups, reservedPageIndexes } = groupStandaloneInputs(
-		doc,
-		pkg,
-		inputs,
-		options,
-	);
-	const branchGroups = buildBranchAtlasGroups(doc, autoInputs, options);
-	const branchPageOffsets = new Map<number, number>();
-	const usedAtlasIndices = new Set<number>();
-	for (const group of fixedPageGroups) {
-		usedAtlasIndices.add(resolveAtlasIndex(group.branchOrdinal, group.pageIndex));
-	}
-
-	const allocateOverflowAtlasIndex = (start: number): number => {
-		let candidate = start;
-		while (usedAtlasIndices.has(candidate)) candidate += 1;
-		usedAtlasIndices.add(candidate);
-		return candidate;
-	};
-
-	for (const group of branchGroups) {
-		const directOutput =
-			fixedPageGroups.length === 0 && standaloneGroups.length === 0
-				? resolveDirectImageOutput(group.inputs, options)
-				: null;
-		if (directOutput) {
-			await emitDirectImageOutput(
-				doc,
-				pkg,
-				allResources,
-				directOutput,
-				encoder,
-				options,
-				logger,
-				group.branchName,
-				group.branchOrdinal,
-			);
-			usedAtlasIndices.add(resolveAtlasIndex(group.branchOrdinal, 0));
-			usedDirectOutput = true;
-			totalPageCount += 1;
-			continue;
+	try {
+		const { autoInputs, fixedPageGroups, standaloneGroups, reservedPageIndexes } = groupStandaloneInputs(
+			doc,
+			pkg,
+			inputs,
+			options,
+		);
+		const branchGroups = buildBranchAtlasGroups(doc, autoInputs, options);
+		const branchPageOffsets = new Map<number, number>();
+		const usedAtlasIndices = new Set<number>();
+		for (const group of fixedPageGroups) {
+			usedAtlasIndices.add(resolveAtlasIndex(group.branchOrdinal, group.pageIndex));
 		}
-		let nextAutoPageIndex = branchPageOffsets.get(group.branchOrdinal) ?? 0;
-		const emittedPageCount = await emitPagedAtlasGroup(doc, pkg, allResources, group.inputs, {
-			branchName: group.branchName,
-			branchOrdinal: group.branchOrdinal,
-			clockwiseRotation,
-			allocatePage: () => {
+
+		const allocateOverflowAtlasIndex = (start: number): number => {
+			let candidate = start;
+			while (usedAtlasIndices.has(candidate)) candidate += 1;
+			usedAtlasIndices.add(candidate);
+			return candidate;
+		};
+
+		// Pre-plan all atlas pages synchronously so pack progress finishes cleanly and
+		// encode progress reports strictly monotonic completed/total across every atlas page.
+		type PlannedAtlasTask =
+			| {
+					kind: 'direct';
+					input: InputItem;
+					branchName: string;
+					branchOrdinal: number;
+			  }
+			| {
+					kind: 'paged';
+					inputs: InputItem[];
+					pages: CompatPage[];
+					allocations: Array<{ atlasIndex: number; atlasName: string; fileName: string }>;
+			  }
+			| {
+					kind: 'standalone';
+					group: StandaloneAtlasGroup;
+					pages: CompatPage[];
+					atlasIndexStart: number;
+			  };
+
+		const plannedTasks: PlannedAtlasTask[] = [];
+
+		for (const group of branchGroups) {
+			const directOutput =
+				fixedPageGroups.length === 0 && standaloneGroups.length === 0
+					? resolveDirectImageOutput(group.inputs, options)
+					: null;
+			if (directOutput) {
+				usedAtlasIndices.add(resolveAtlasIndex(group.branchOrdinal, 0));
+				usedDirectOutput = true;
+				plannedTasks.push({
+					kind: 'direct',
+					input: directOutput,
+					branchName: group.branchName,
+					branchOrdinal: group.branchOrdinal,
+				});
+				continue;
+			}
+			if (group.inputs.length === 0) continue;
+			const pages = packAtlasPages(group.inputs, options, false);
+			assertPackedInputCoverage(pages, group.inputs.length, `package "${pkg.getName()}"`);
+			let nextAutoPageIndex = branchPageOffsets.get(group.branchOrdinal) ?? 0;
+			const allocations = pages.map(() => {
 				while (group.branchOrdinal === 0 && reservedPageIndexes.has(nextAutoPageIndex)) {
 					nextAutoPageIndex += 1;
 				}
@@ -100,22 +119,17 @@ export async function emitAtlasInputs(input: {
 					atlasName: `atlas${atlasIndex}`,
 					fileName: resolveAtlasOutputFileName(pkg, pageIndex, group.branchName),
 				};
-			},
-			options,
-			encoder,
-			logger,
-		});
-		totalPageCount += emittedPageCount;
-		branchPageOffsets.set(group.branchOrdinal, nextAutoPageIndex);
-	}
+			});
+			branchPageOffsets.set(group.branchOrdinal, nextAutoPageIndex);
+			plannedTasks.push({ kind: 'paged', inputs: group.inputs, pages, allocations });
+		}
 
-	let nextOverflowIndex = 100;
-	for (const group of fixedPageGroups) {
-		const emittedPageCount = await emitPagedAtlasGroup(doc, pkg, allResources, group.inputs, {
-			branchName: group.branchName,
-			branchOrdinal: group.branchOrdinal,
-			clockwiseRotation,
-			allocatePage: (pageOffset) => {
+		let nextOverflowIndex = 100;
+		for (const group of fixedPageGroups) {
+			if (group.inputs.length === 0) continue;
+			const pages = packAtlasPages(group.inputs, options, false);
+			assertPackedInputCoverage(pages, group.inputs.length, `package "${pkg.getName()}"`);
+			const allocations = pages.map((_, pageOffset) => {
 				if (pageOffset === 0) {
 					const atlasIndex = resolveAtlasIndex(group.branchOrdinal, group.pageIndex);
 					usedAtlasIndices.add(atlasIndex);
@@ -132,42 +146,145 @@ export async function emitAtlasInputs(input: {
 					atlasName: `atlas${atlasIndex}`,
 					fileName: resolveAtlasOverflowFileName(pkg, group.pageIndex, pageOffset, group.branchName),
 				};
-			},
-			options,
-			encoder,
-			logger,
-		});
-		totalPageCount += emittedPageCount;
-	}
+			});
+			plannedTasks.push({ kind: 'paged', inputs: group.inputs, pages, allocations });
+		}
 
-	const standalonePageOffsets = new Map(branchPageOffsets);
-	for (const group of fixedPageGroups) {
-		const nextPageIndex = group.pageIndex + 1;
-		const current = standalonePageOffsets.get(group.branchOrdinal) ?? 0;
-		if (nextPageIndex > current) standalonePageOffsets.set(group.branchOrdinal, nextPageIndex);
-	}
+		const standalonePageOffsets = new Map(branchPageOffsets);
+		for (const group of fixedPageGroups) {
+			const nextPageIndex = group.pageIndex + 1;
+			const current = standalonePageOffsets.get(group.branchOrdinal) ?? 0;
+			if (nextPageIndex > current) standalonePageOffsets.set(group.branchOrdinal, nextPageIndex);
+		}
 
-	for (const group of standaloneGroups) {
-		const emittedPageCount = await emitStandaloneAtlasGroup(doc, pkg, allResources, group, {
-			atlasIndexStart: standalonePageOffsets.get(group.branchOrdinal) ?? 0,
-			clockwiseRotation,
-			options,
-			encoder,
-			logger,
-		});
-		totalPageCount += emittedPageCount;
-		standalonePageOffsets.set(
-			group.branchOrdinal,
-			(standalonePageOffsets.get(group.branchOrdinal) ?? 0) + emittedPageCount,
+		for (const group of standaloneGroups) {
+			if (group.inputs.length === 0) continue;
+			const pages = packAtlasPages(
+				group.inputs,
+				options,
+				true,
+				group.sizeMode === 'npot'
+					? { powerOfTwo: false, multipleOfFour: false, square: false }
+					: group.sizeMode === 'multipleOf4'
+						? { powerOfTwo: false, multipleOfFour: true, square: false }
+						: undefined,
+			);
+			assertPackedInputCoverage(pages, group.inputs.length, `standalone texture in package "${pkg.getName()}"`);
+			const atlasIndexStart = standalonePageOffsets.get(group.branchOrdinal) ?? 0;
+			standalonePageOffsets.set(group.branchOrdinal, atlasIndexStart + pages.length);
+			plannedTasks.push({ kind: 'standalone', group, pages, atlasIndexStart });
+		}
+
+		for (const task of plannedTasks) {
+			if (task.kind === 'direct') {
+				await emitDirectImageOutput(
+					doc,
+					pkg,
+					allResources,
+					task.input,
+					encoder,
+					options,
+					logger,
+					task.branchName,
+					task.branchOrdinal,
+				);
+				totalPageCount += 1;
+			} else if (task.kind === 'paged') {
+				for (let pageOffset = 0; pageOffset < task.pages.length; pageOffset += 1) {
+					const page = task.pages[pageOffset]!;
+					const allocated = task.allocations[pageOffset]!;
+					const atlasNode = doc.createAtlas(allocated.atlasName);
+					atlasNode.setIndex(allocated.atlasIndex);
+					atlasNode.setFile(allocated.fileName);
+					atlasNode.setWidth(page.width);
+					atlasNode.setHeight(page.height);
+					pkg.addAtlas(atlasNode);
+
+					attachSpritesToAtlas(
+						doc,
+						pkg,
+						allResources,
+						task.inputs,
+						page.outputRects,
+						atlasNode,
+						clockwiseRotation,
+						options.publishResources,
+					);
+					await writeAtlasPageImage(
+						pkg,
+						task.inputs,
+						page,
+						atlasNode.getFile(),
+						encoder,
+						options,
+						logger,
+						clockwiseRotation,
+					);
+					totalPageCount += 1;
+				}
+			} else {
+				const { group, pages, atlasIndexStart } = task;
+				const publishedResourceId = getPublishedItemId(group.resource, options.publishResources);
+				for (let pageOffset = 0; pageOffset < pages.length; pageOffset += 1) {
+					const page = pages[pageOffset]!;
+					const baseFileName = resolveStandaloneAtlasOutputFileName(
+						pkg,
+						group.resource,
+						group.branchName,
+						options,
+					);
+					const atlasFileName =
+						pages.length <= 1 ? baseFileName : insertFileNameSuffix(baseFileName, `_${pageOffset}`);
+					const atlasIndex = atlasIndexStart + pageOffset;
+					const atlasId =
+						pageOffset === 0
+							? `atlas_${publishedResourceId}`
+							: `atlas_${publishedResourceId}_${pageOffset}`;
+					const atlasNode = doc.createAtlas(atlasId);
+					atlasNode.setIndex(resolveAtlasIndex(group.branchOrdinal, atlasIndex));
+					atlasNode.setFile(atlasFileName);
+					const standaloneSize = resolveStandaloneAtlasSize(page.width, page.height, group.sizeMode, options);
+					atlasNode.setWidth(standaloneSize.width);
+					atlasNode.setHeight(standaloneSize.height);
+					pkg.addAtlas(atlasNode);
+
+					attachSpritesToAtlas(
+						doc,
+						pkg,
+						allResources,
+						group.inputs,
+						page.outputRects,
+						atlasNode,
+						clockwiseRotation,
+						options.publishResources,
+					);
+					await writeAtlasPageImage(
+						pkg,
+						group.inputs,
+						{ ...page, width: standaloneSize.width, height: standaloneSize.height },
+						atlasFileName,
+						encoder,
+						options,
+						logger,
+						clockwiseRotation,
+					);
+					totalPageCount += 1;
+				}
+			}
+		}
+
+		if (usedDirectOutput) {
+			logger.info(`atlas: Direct output for single image package "${pkg.getName()}".`);
+		}
+		logger.info(
+			`atlas: Packed ${inputs.length} images into ${totalPageCount} atlas(es) for package "${pkg.getName()}".`,
 		);
+	} finally {
+		for (const item of inputs) {
+			item.directHandle?.dispose();
+			item.directHandle = undefined;
+		}
 	}
-
-	if (usedDirectOutput) {
-		logger.info(`atlas: Direct output for single image package "${pkg.getName()}".`);
-	}
-	logger.info(
-		`atlas: Packed ${inputs.length} images into ${totalPageCount} atlas(es) for package "${pkg.getName()}".`,
-	);
 }
 
 function buildBranchAtlasGroups(doc: Document, inputs: InputItem[], options: AtlasOptions): BranchAtlasGroup[] {
@@ -214,133 +331,6 @@ function buildBranchAtlasGroups(doc: Document, inputs: InputItem[], options: Atl
 			branchOrdinal: index,
 			inputs: groups.get(branchName) ?? [],
 		}));
-}
-
-async function emitPagedAtlasGroup(
-	doc: Document,
-	pkg: Package,
-	allResources: PackageResource[],
-	inputs: InputItem[],
-	context: {
-		branchName: string;
-		branchOrdinal: number;
-		clockwiseRotation: boolean;
-		allocatePage: (pageOffset: number) => { atlasIndex: number; atlasName: string; fileName: string };
-		options: AtlasOptions;
-		encoder: AtlasRasterBackend | undefined;
-		logger: ILogger;
-		forceSinglePage?: boolean;
-	},
-): Promise<number> {
-	if (inputs.length === 0) return 0;
-	const pages = packAtlasPages(inputs, context.options, context.forceSinglePage === true);
-	assertPackedInputCoverage(pages, inputs.length, `package "${pkg.getName()}"`);
-
-	for (let pageOffset = 0; pageOffset < pages.length; pageOffset += 1) {
-		const page = pages[pageOffset];
-		const allocated = context.allocatePage(pageOffset);
-		const atlasNode = doc.createAtlas(allocated.atlasName);
-		atlasNode.setIndex(allocated.atlasIndex);
-		atlasNode.setFile(allocated.fileName);
-		atlasNode.setWidth(page.width);
-		atlasNode.setHeight(page.height);
-		pkg.addAtlas(atlasNode);
-
-		attachSpritesToAtlas(
-			doc,
-			pkg,
-			allResources,
-			inputs,
-			page.outputRects,
-			atlasNode,
-			context.clockwiseRotation,
-			context.options.publishResources,
-		);
-		await writeAtlasPageImage(
-			pkg,
-			inputs,
-			page,
-			atlasNode.getFile(),
-			context.encoder,
-			context.options,
-			context.logger,
-			context.clockwiseRotation,
-		);
-	}
-
-	return pages.length;
-}
-
-async function emitStandaloneAtlasGroup(
-	doc: Document,
-	pkg: Package,
-	allResources: PackageResource[],
-	group: StandaloneAtlasGroup,
-	context: {
-		atlasIndexStart: number;
-		clockwiseRotation: boolean;
-		options: AtlasOptions;
-		encoder: AtlasRasterBackend | undefined;
-		logger: ILogger;
-	},
-): Promise<number> {
-	if (group.inputs.length === 0) return 0;
-	const pages = packAtlasPages(
-		group.inputs,
-		context.options,
-		true,
-		group.sizeMode === 'npot'
-			? { powerOfTwo: false, multipleOfFour: false, square: false }
-			: group.sizeMode === 'multipleOf4'
-				? { powerOfTwo: false, multipleOfFour: true, square: false }
-				: undefined,
-	);
-	assertPackedInputCoverage(pages, group.inputs.length, `standalone texture in package "${pkg.getName()}"`);
-
-	const publishedResourceId = getPublishedItemId(group.resource, context.options.publishResources);
-	for (let pageOffset = 0; pageOffset < pages.length; pageOffset += 1) {
-		const page = pages[pageOffset];
-		const baseFileName = resolveStandaloneAtlasOutputFileName(
-			pkg,
-			group.resource,
-			group.branchName,
-			context.options,
-		);
-		const atlasFileName = pages.length <= 1 ? baseFileName : insertFileNameSuffix(baseFileName, `_${pageOffset}`);
-		const atlasIndex = context.atlasIndexStart + pageOffset;
-		const atlasId =
-			pageOffset === 0 ? `atlas_${publishedResourceId}` : `atlas_${publishedResourceId}_${pageOffset}`;
-		const atlasNode = doc.createAtlas(atlasId);
-		atlasNode.setIndex(resolveAtlasIndex(group.branchOrdinal, atlasIndex));
-		atlasNode.setFile(atlasFileName);
-		const standaloneSize = resolveStandaloneAtlasSize(page.width, page.height, group.sizeMode, context.options);
-		atlasNode.setWidth(standaloneSize.width);
-		atlasNode.setHeight(standaloneSize.height);
-		pkg.addAtlas(atlasNode);
-
-		attachSpritesToAtlas(
-			doc,
-			pkg,
-			allResources,
-			group.inputs,
-			page.outputRects,
-			atlasNode,
-			context.clockwiseRotation,
-			context.options.publishResources,
-		);
-		await writeAtlasPageImage(
-			pkg,
-			group.inputs,
-			{ ...page, width: standaloneSize.width, height: standaloneSize.height },
-			atlasFileName,
-			context.encoder,
-			context.options,
-			context.logger,
-			context.clockwiseRotation,
-		);
-	}
-
-	return pages.length;
 }
 
 function packAtlasPages(
@@ -484,6 +474,65 @@ async function writeAtlasPageImage(
 		await options.mkdir(options.outputPath);
 	}
 
+	const outputRoot = trimTrailingSlashes(options.outputPath);
+	const safeAtlasFileName = assertSafeOutputFileName(atlasFileName, 'atlas filename');
+	const outputFile = `${outputRoot}/${safeAtlasFileName}`;
+	const alphaFile = options.extractAlpha
+		? `${outputRoot}/${assertSafeOutputFileName(insertFileNameSuffix(safeAtlasFileName, '!a'), 'alpha atlas filename')}`
+		: undefined;
+
+	const direct = getDirectAtlasController(encoder);
+	if (direct) {
+		const sprites: DirectAtlasSpriteDrawSpec[] = [];
+		for (const packedRect of page.outputRects) {
+			const input = inputs[packedRect.index];
+			if (!input) continue;
+			if (packedRect.width <= 0 || packedRect.height <= 0 || input.width <= 0 || input.height <= 0) continue;
+			let source: DirectAtlasSpriteDrawSpec['source'];
+			if (input.directHandle) {
+				source = input.directHandle;
+			} else if (input.trimBuffer) {
+				if (input.trimBuffer.length === 0) continue;
+				source = input.trimBuffer;
+			} else if (input.rasterizedBuffer) {
+				source = input.rasterizedBuffer;
+			} else {
+				if (!isImageResource(input.resource)) {
+					const message = `atlas: Non-image input "${input.id}" is missing inline buffer.`;
+					if (options.strictOutput) throw new Error(message);
+					logger.warn(`${message} Skipping compositing.`);
+					continue;
+				}
+				source = resolveImagePath(input.resource, pkg, options.basePath!);
+			}
+			const duplicatePadding = isImageResource(input.resource) && input.resource.getDuplicatePadding?.() === true;
+			sprites.push({
+				source,
+				x: packedRect.x,
+				y: packedRect.y,
+				width: packedRect.width,
+				height: packedRect.height,
+				rotated: packedRect.rotated,
+				clockwiseRotation,
+				duplicatePadding,
+			});
+		}
+
+		await direct.composeAtlasPage({
+			width: page.width,
+			height: page.height,
+			sprites,
+			outputFile,
+			alphaOutputFile: alphaFile,
+		});
+		options.onFileWritten?.(outputFile);
+		if (alphaFile) options.onFileWritten?.(alphaFile);
+		logger.info(
+			`atlas: Generated ${safeAtlasFileName} (${page.width}x${page.height}, ${page.outputRects.length} sprites)`,
+		);
+		return;
+	}
+
 	const compositeInputs: Array<{ input: Uint8Array; left: number; top: number }> = [];
 	for (const packedRect of page.outputRects) {
 		const input = inputs[packedRect.index];
@@ -586,9 +635,6 @@ async function writeAtlasPageImage(
 		}
 	}
 
-	const outputRoot = trimTrailingSlashes(options.outputPath);
-	const safeAtlasFileName = assertSafeOutputFileName(atlasFileName, 'atlas filename');
-	const outputFile = `${outputRoot}/${safeAtlasFileName}`;
 	const atlasPipeline = encoder({
 		create: {
 			width: page.width,
@@ -597,16 +643,11 @@ async function writeAtlasPageImage(
 			background: { r: 0, g: 0, b: 0, alpha: 0 },
 		},
 	}).composite(compositeInputs);
-	if (options.extractAlpha) {
+	if (options.extractAlpha && alphaFile) {
 		const atlasBuffer = await atlasPipeline.png().toBuffer();
 		await encoder(atlasBuffer).removeAlpha().png().toFile(outputFile);
 		options.onFileWritten?.(outputFile);
 		const alphaBuffer = await encoder(atlasBuffer).extractChannel('alpha').png().toBuffer();
-		const alphaFileName = assertSafeOutputFileName(
-			insertFileNameSuffix(safeAtlasFileName, '!a'),
-			'alpha atlas filename',
-		);
-		const alphaFile = `${outputRoot}/${alphaFileName}`;
 		await encoder(alphaBuffer).joinChannel([alphaBuffer, alphaBuffer]).png().toFile(alphaFile);
 		options.onFileWritten?.(alphaFile);
 	} else {
@@ -742,7 +783,18 @@ async function emitDirectImageOutput(
 	const filePath = resolveImagePath(input.resource, pkg, options.basePath);
 
 	try {
-		if (atlasSize.width === input.originalWidth && atlasSize.height === input.originalHeight) {
+		const direct = getDirectAtlasController(encoder);
+		if (direct) {
+			await direct.writeDirectSingleImage({
+				filePath,
+				handle: input.directHandle,
+				sourceWidth: input.originalWidth,
+				sourceHeight: input.originalHeight,
+				atlasWidth: atlasSize.width,
+				atlasHeight: atlasSize.height,
+				outputFile,
+			});
+		} else if (atlasSize.width === input.originalWidth && atlasSize.height === input.originalHeight) {
 			await encoder(filePath).png().toFile(outputFile);
 		} else {
 			const imageBuffer = await encoder(filePath).png().toBuffer();
