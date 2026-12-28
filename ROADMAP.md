@@ -2,7 +2,7 @@
 
 [English](./ROADMAP_EN.md)
 
-> **状态：方向参考，不是发布承诺。** 本文基于 `v0.15.0` 之后的仓库现状整理。已发布能力以[更新日志](./CHANGELOG_CN.md)与[文档](./docs/README.md)为准；`docs/` 只描述当前实现，演进方向与边界记录在本文件。
+> **状态：方向参考，不是发布承诺。** 本文基于 `v0.16.0` 之后的仓库现状整理。已发布能力以[更新日志](./CHANGELOG_CN.md)与[文档](./docs/README.md)为准；`docs/` 只描述当前实现，演进方向与边界记录在本文件。
 
 ## 定位与明确不做（Scope & Non-goals）
 
@@ -26,10 +26,10 @@ OpenFairyGUI 聚焦 **FairyGUI 无头工程工具链与运行时无关的底层�
 
 ## 当前焦点（Now）
 
-`v0.15.0` 已完成 `@openfairygui/preview-kit` 独立发布与 Node 发布插件系统重构。**当前暂无预排的 `v0.16.0` 固定特性清单**，仓库处于稳定观察与按需响应阶段：
+`v0.16.0` 已交付多文档单组件保存/回滚、52 个正式 UAM 创作与治理操作、浏览器端代码生成、`@openfairygui/preview-kit` 祖先遮罩裁剪、MCP `afterCall` 与元数据剥离工具，以及 Core 纯内存 `.fui`/音频/全工程引用图辅助能力。**当前暂无预排的 `v0.17.0` 固定特性清单**，仓库处于稳定观察与按需响应阶段：
 
 - 跟踪并修复下游宿主（FairyGUI Maker、FairyGUI Editor Online）及社区反馈的协议、发布与运行时缺陷。
-- 收集 `BACKEND_CONTRACT_VERSION = 6.0.0`、新发布插件协议与 `@openfairygui/preview-kit` 在真实消费端的反馈，为后续稳定化提供依据。
+- 收集 `BACKEND_CONTRACT_VERSION = 6.0.0`（Capability Schema `23`）、新发布插件协议与 `@openfairygui/preview-kit` 在真实消费端的反馈，为后续稳定化提供依据。
 
 ## 潜在方向（按需触发）
 
@@ -45,7 +45,7 @@ OpenFairyGUI 聚焦 **FairyGUI 无头工程工具链与运行时无关的底层�
 
 当前仍处于 `0.x` 演进阶段，在满足以下条件后再规划 `1.0.0` 冻结与迁移窗口：
 
-- **核心契约收敛**：UAM、Backend 与 MCP 契约（当前 `6.0.0` / Capability Schema `22`）经过多轮下游实战验证，不再出现高频结构性破坏变更。
+- **核心契约收敛**：UAM、Backend 与 MCP 契约（当前 `6.0.0` / Capability Schema `23`）经过多轮下游实战验证，不再出现高频结构性破坏变更。
 - **分包稳定边界明确**：厘清核心 5 包（`core`、`functions`、`backend`、`cli`、`mcp`）、新孵化的 `@openfairygui/preview-kit` 以及发布插件协议各自的稳定面与实验面策略。
 - **公开迁移窗口**：进入 `1.0.0` 前通过 `-rc.N` 预发布给外部宿主预留验证与迁移周期。
 

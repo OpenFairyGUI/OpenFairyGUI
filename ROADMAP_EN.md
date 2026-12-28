@@ -2,7 +2,7 @@
 
 [中文](./ROADMAP.md)
 
-> **Status: directional reference, not a release commitment.** This document reflects the repository state after `v0.15.0`. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, while direction and scope boundaries live in this file.
+> **Status: directional reference, not a release commitment.** This document reflects the repository state after `v0.16.0`. Shipped capabilities are defined by the [Changelog](./CHANGELOG.md) and the [documentation](./docs/en/README.md); `docs/` describes only the current implementation, while direction and scope boundaries live in this file.
 
 ## Scope and non-goals
 
@@ -26,10 +26,10 @@ The repository uses a single-trunk model: features and fixes merge into `main` v
 
 ## Current focus (Now)
 
-`v0.15.0` shipped `@openfairygui/preview-kit` and refactored the Node publish plugin system. **There is currently no fixed feature list pre-scheduled for `v0.16.0`**; the repository is in a stabilization and demand-driven maintenance phase:
+`v0.16.0` shipped multi-document component-scoped save/revert, 52 formal UAM authoring and governance operations, browser-safe code generation, `@openfairygui/preview-kit` ancestor mask clipping, MCP `afterCall` and client-metadata stripping helpers, and pure in-memory Core `.fui`/audio/project-graph helpers. **There is currently no fixed feature list pre-scheduled for `v0.17.0`**; the repository is in a stabilization and demand-driven maintenance phase:
 
 - Track and fix protocol, publish, and runtime issues reported by downstream hosts (FairyGUI Maker, FairyGUI Editor Online) and the community.
-- Gather real-world consumer feedback on `BACKEND_CONTRACT_VERSION = 6.0.0`, the hardened publish plugin protocol, and `@openfairygui/preview-kit` to guide future stabilization.
+- Gather real-world consumer feedback on `BACKEND_CONTRACT_VERSION = 6.0.0` (Capability Schema `23`), the hardened publish plugin protocol, and `@openfairygui/preview-kit` to guide future stabilization.
 
 ## Potential directions (demand-driven)
 
@@ -45,7 +45,7 @@ The items below are unscheduled and move into implementation only when their tri
 
 The project remains in `0.x` evolution and will plan a `1.0.0` freeze and migration window once the following milestones are met:
 
-- **Core contract convergence**: UAM, Backend, and MCP contracts (currently `6.0.0` / Capability Schema `22`) hold steady across multiple downstream host releases without frequent structural breaking changes.
+- **Core contract convergence**: UAM, Backend, and MCP contracts (currently `6.0.0` / Capability Schema `23`) hold steady across multiple downstream host releases without frequent structural breaking changes.
 - **Per-package stability boundaries**: Clear frozen-versus-experimental boundaries across the core 5 packages (`core`, `functions`, `backend`, `cli`, `mcp`), the newer `@openfairygui/preview-kit`, and the publish plugin protocol.
 - **Public migration window**: Publish `-rc.N` prereleases ahead of `1.0.0` so external hosts have time to verify and migrate.
 
