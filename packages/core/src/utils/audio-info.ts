@@ -159,7 +159,8 @@ function probeMp3(bytes: Uint8Array): AudioInfo | null {
 		}
 	}
 
-	// Skip zero padding after ID3 tag up to 4 KiB to locate first MPEG audio frame header
+	// Skip zero padding after ID3 tag (or contiguous leading 0x00 bytes on raw MP3) up to 4 KiB
+	// to locate the first MPEG audio frame header while failing fast on arbitrary non-zero bytes.
 	const scanLimit = Math.min(bytes.byteLength - 4, offset + 4096);
 	while (offset <= scanLimit) {
 		const frame = parseMpegFrameHeader(bytes, offset);
@@ -170,7 +171,7 @@ function probeMp3(bytes: Uint8Array): AudioInfo | null {
 				channels: frame.channels,
 			};
 		}
-		if (!hasId3) break;
+		if (!hasId3 && bytes[offset] !== 0x00) break;
 		offset += 1;
 	}
 

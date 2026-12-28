@@ -12,6 +12,7 @@ import {
 	formatFnt,
 	normalizeUamProject,
 	parseFnt,
+	parseFntBinary,
 	probeAudioBytes,
 	probeBinaryPackageHeader,
 	ProjectType,
@@ -372,12 +373,69 @@ test('#227.3: formatFnt() preserves byte-for-byte legacy output when new fields 
 	t.is(parsedAtlas.scaleH, 256);
 	t.is(parsedAtlas.pagesCount, 2);
 	t.deepEqual(parsedAtlas.pages, ['score_0.png', 'score_1.png']);
+
+	// parseFntBinary() also populates spacing, base, scaleW, scaleH, and pagesCount from BMFont binary v3
+	const faceBytes = new TextEncoder().encode('BinAtlas\0');
+	const infoSize = 14 + faceBytes.byteLength;
+	const commonSize = 15;
+	const pageBytes = new TextEncoder().encode('bin_0.png\0bin_1.png\0');
+	const bin = new Uint8Array(4 + (5 + infoSize) + (5 + commonSize) + (5 + pageBytes.byteLength));
+	const view = new DataView(bin.buffer);
+	let o = 0;
+	bin.set([0x42, 0x4d, 0x46, 0x03], o);
+	o += 4;
+	view.setUint8(o++, 1);
+	view.setUint32(o, infoSize, true);
+	o += 4;
+	view.setInt16(o, -32, true);
+	view.setInt8(o + 11, 2);
+	view.setInt8(o + 12, -1);
+	bin.set(faceBytes, o + 14);
+	o += infoSize;
+	view.setUint8(o++, 2);
+	view.setUint32(o, commonSize, true);
+	o += 4;
+	view.setUint16(o, 38, true); // lineHeight
+	view.setUint16(o + 2, 30, true); // base
+	view.setUint16(o + 4, 512, true); // scaleW
+	view.setUint16(o + 6, 256, true); // scaleH
+	view.setUint16(o + 8, 2, true); // pages
+	o += commonSize;
+	view.setUint8(o++, 3);
+	view.setUint32(o, pageBytes.byteLength, true);
+	o += 4;
+	bin.set(pageBytes, o);
+
+	const parsedBinary = parseFntBinary(bin);
+	t.deepEqual(parsedBinary.spacing, [2, -1]);
+	t.is(parsedBinary.base, 30);
+	t.is(parsedBinary.scaleW, 512);
+	t.is(parsedBinary.scaleH, 256);
+	t.is(parsedBinary.pagesCount, 2);
+	t.deepEqual(parsedBinary.pages, ['bin_0.png', 'bin_1.png']);
 });
 
 test('#227.4a: collectProjectResourceReferences() builds full edge list, invalidUrls, and uninspectedBitmapFonts in one pass', (t) => {
 	const project = createBaseProject();
+	project.branches = ['en', 'jp'];
 	const pkg = project.packages[0]!;
+	pkg.branchNames = ['en', 'jp'];
+	const mainImg = pkg.resources.find((r) => r.id === 'img01')!;
+	mainImg.branchItemIds = ['img01_en', 'missingBranchImg'];
 	pkg.resources.push(
+		{
+			kind: 'image',
+			id: 'img01_en',
+			name: 'bg.png',
+			fileName: 'bg.png',
+			path: '/',
+			exported: true,
+			favorite: false,
+			branch: 'en',
+			branchItemIds: [],
+			dimensions: { width: 1, height: 1 },
+			image: createDefaultUamImageResourceProperties(),
+		},
 		{
 			kind: 'font',
 			id: 'fntLive',
@@ -523,6 +581,29 @@ test('#227.4a: collectProjectResourceReferences() builds full edge list, invalid
 				entry.reason === 'missing_resource',
 		),
 	);
+	// Branch override edge emitted in project graph (non-retargetable) while inbound query stays untouched
+	const branchEdge = graph.references.find(
+		(entry) =>
+			entry.kind === 'branchOverride' &&
+			entry.ownerPackageId === 'pkgA' &&
+			entry.ownerResourceId === 'img01' &&
+			entry.target.resourceId === 'img01_en',
+	);
+	t.truthy(branchEdge);
+	t.false(branchEdge?.retargetable);
+	t.is(branchEdge?.path, 'packages.pkgA.resources.img01.branchItemIds[0]');
+	t.true(
+		graph.invalidUrls.some(
+			(entry) =>
+				entry.kind === 'branchOverride' &&
+				entry.rawValue === 'missingBranchImg' &&
+				entry.reason === 'missing_resource',
+		),
+	);
+	t.deepEqual(
+		collectInboundResourceReferences(project, { packageId: 'pkgA', resourceId: 'img01_en' }).references,
+		[],
+	);
 });
 
 test('#227.4b: probeAudioBytes() detects WAV, OGG Vorbis/Opus, and MP3 headers safely in memory', (t) => {
@@ -554,6 +635,23 @@ test('#227.4b: probeAudioBytes() detects WAV, OGG Vorbis/Opus, and MP3 headers s
 		sampleRate: 44100,
 		channels: 2,
 	});
+
+	// Raw MPEG-1 Layer III with leading 0x00 zero padding (up to 4096 bytes)
+	const paddedMp3 = new Uint8Array(128 + 4);
+	paddedMp3.set([0xff, 0xfb, 0x90, 0x00], 128);
+	t.deepEqual(probeAudioBytes(paddedMp3), {
+		format: 'mp3',
+		sampleRate: 44100,
+		channels: 2,
+	});
+
+	// Non-zero non-sync byte after leading zeros stops immediately (no false positive)
+	t.is(probeAudioBytes(new Uint8Array([0x00, 0x00, 0x42, 0xff, 0xfb, 0x90, 0x00])), null);
+	// All-zero buffer or padding exceeding 4096 bytes returns null
+	t.is(probeAudioBytes(new Uint8Array(64)), null);
+	const overPaddedMp3 = new Uint8Array(4105);
+	overPaddedMp3.set([0xff, 0xfb, 0x90, 0x00], 4100);
+	t.is(probeAudioBytes(overPaddedMp3), null);
 
 	// ID3v2 header followed by MPEG-1 Layer III mono frame (48000 Hz, mono: 0xFF 0xFB 0x94 0xC0)
 	const id3Mp3 = new Uint8Array(10 + 4 + 4);

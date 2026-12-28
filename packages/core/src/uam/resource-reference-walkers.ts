@@ -1206,6 +1206,36 @@ function walkComponentTransitionSites(
 	}
 }
 
+function walkResourceBranchOverrideSites(
+	ctx: ReferenceWalkContext,
+	pkg: UamPackage,
+	resource: UamResource,
+	resourcePath: string,
+): void {
+	if (ctx.target !== null) return;
+	if (resource.branch !== '' || !Array.isArray(resource.branchItemIds) || resource.branchItemIds.length === 0) {
+		return;
+	}
+	for (const [index, overrideId] of resource.branchItemIds.entries()) {
+		if (!overrideId) continue;
+		ctx.pushDirectResourceSite({
+			location: {
+				path: `${resourcePath}.branchItemIds[${index}]`,
+				kind: 'branchOverride',
+				ownerPackageId: pkg.id,
+				ownerResourceId: resource.id,
+				target: { packageId: pkg.id, resourceId: overrideId },
+				samePackageOnly: true,
+				allowedKinds: [resource.kind],
+				rawValue: overrideId,
+				retargetable: false,
+				unsupportedReason:
+					'Branch override mappings are managed via setResourceBranchOverride rather than retargetResourceReferences.',
+			},
+		});
+	}
+}
+
 function runReferenceWalk(ctx: ReferenceWalkContext): void {
 	walkProjectCommonSettingSites(ctx);
 
@@ -1213,6 +1243,7 @@ function runReferenceWalk(ctx: ReferenceWalkContext): void {
 		walkPackageExcludedResourceSites(ctx, pkg);
 		for (const resource of pkg.resources) {
 			const resourcePath = `packages.${pkg.id}.resources.${resource.id}`;
+			walkResourceBranchOverrideSites(ctx, pkg, resource, resourcePath);
 			if (resource.kind === 'font') {
 				walkFontResourceSites(ctx, pkg, resource, resourcePath);
 			} else if (resource.kind === 'spine' || resource.kind === 'dragonBones') {

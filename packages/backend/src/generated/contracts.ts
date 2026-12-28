@@ -15837,7 +15837,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"skeletonRequire",
 						"packageExcludedResource",
 						"projectCommonSetting",
-						"bitmapFontGlyph"
+						"bitmapFontGlyph",
+						"branchOverride"
 					]
 				},
 				"ownerPackageId": {
@@ -28517,5 +28518,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "5659c5c17c281a5c966eaee6bbae7cc747340143a5708114eea831a7a4020a1a"
+	"digest": "edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b"
 };

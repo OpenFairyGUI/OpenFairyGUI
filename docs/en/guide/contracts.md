@@ -152,7 +152,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `5659c5c17c281a5c966eaee6bbae7cc747340143a5708114eea831a7a4020a1a`
+SHA-256: `edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|

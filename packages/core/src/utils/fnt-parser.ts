@@ -226,6 +226,11 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 	let fontSize = 0;
 	let lineHeight = 0;
 	let hasChannel = false;
+	let spacing: [number, number] | undefined;
+	let base: number | undefined;
+	let scaleW: number | undefined;
+	let scaleH: number | undefined;
+	let pagesCount: number | undefined;
 	const pages: string[] = [];
 	const glyphs: ParsedFontGlyph[] = [];
 
@@ -246,6 +251,7 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 				// info block: 14 fixed bytes + null-terminated fontName
 				if (blockSize < 14) throw new Error('Invalid binary .fnt file: truncated info block.');
 				fontSize = Math.abs(view.getInt16(blockStart, true));
+				spacing = [view.getInt8(blockStart + 11), view.getInt8(blockStart + 12)];
 				const name = readNullTerminatedUtf8(data, blockStart + 14, blockEnd).value;
 				hasFace = name.length > 0;
 				break;
@@ -254,6 +260,10 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 				// common block: 15 bytes
 				if (blockSize < 15) throw new Error('Invalid binary .fnt file: truncated common block.');
 				lineHeight = view.getUint16(blockStart, true);
+				base = view.getUint16(blockStart + 2, true);
+				scaleW = view.getUint16(blockStart + 4, true);
+				scaleH = view.getUint16(blockStart + 6, true);
+				pagesCount = view.getUint16(blockStart + 8, true);
 				if (fontSize === 0) fontSize = lineHeight;
 				else if (lineHeight === 0) lineHeight = fontSize;
 				break;
@@ -318,6 +328,11 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 		fontSize,
 		xadvance: 0,
 		lineHeight,
+		...(spacing !== undefined ? { spacing } : {}),
+		...(base !== undefined ? { base } : {}),
+		...(scaleW !== undefined ? { scaleW } : {}),
+		...(scaleH !== undefined ? { scaleH } : {}),
+		...(pagesCount !== undefined ? { pagesCount } : {}),
 		glyphs,
 		...(pages.length > 0 ? { pages } : {}),
 	};
