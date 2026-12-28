@@ -218,8 +218,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				),
 			},
 			async (args: Record<string, unknown>) => {
-				const normalizedArgs = normalizeInput ? normalizeInput(args) : args;
-				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, normalizedArgs, policy, {
+				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {
 					prevalidatedInput: true,
 					textContentMode: textMirror.mode,
 					textContentMaxBytes: textMirror.maxBytes,
@@ -264,9 +263,8 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 			_meta: { 'openfairygui/contractDigest': CONTRACT_SNAPSHOT.digest },
 			annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 		},
-		async (rawArgs: Record<string, unknown>) => {
-			const normalized = normalizeDocsInput ? normalizeDocsInput(rawArgs) : rawArgs;
-			const id = typeof normalized.id === 'string' && normalized.id.length > 0 ? normalized.id : 'index';
+		async (args: Record<string, unknown>) => {
+			const id = typeof args.id === 'string' && args.id.length > 0 ? args.id : 'index';
 			try {
 				return {
 					content: [
@@ -322,7 +320,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				},
 			},
 			async (rawArgs: Record<string, unknown>) => {
-				const args = (normalizePublishInput ? normalizePublishInput(rawArgs) : rawArgs) as {
+				const args = rawArgs as {
 					projectPath: string;
 					outputDirectory: string;
 					packageNames?: string[];

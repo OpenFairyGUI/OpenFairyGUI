@@ -57,9 +57,14 @@ export interface OpenFairyGuiMcpToolPolicy {
 	 * `structuredContent`. Listener errors and oversized appendages are isolated so committed Backend
 	 * results stay intact.
 	 */
-	afterCall?: (
-		context: OpenFairyGuiMcpToolAfterCallContext,
-	) => OpenFairyGuiMcpToolAfterCallReturn | undefined | Promise<OpenFairyGuiMcpToolAfterCallReturn | undefined>;
+	afterCall?: (context: OpenFairyGuiMcpToolAfterCallContext) =>
+		| OpenFairyGuiMcpToolAfterCallReturn
+		| void
+		| Promise<
+				| OpenFairyGuiMcpToolAfterCallReturn
+				// biome-ignore lint/suspicious/noConfusingVoidType: allow async void callbacks under strict TS
+				| void
+		  >;
 	/**
 	 * Optional list of existing optional top-level fields of this tool's canonical `inputSchema`
 	 * that this host requires (for example, `['expectedRevision']` on `openfairygui_backend_save_session`).

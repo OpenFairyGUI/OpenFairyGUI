@@ -5,6 +5,7 @@ import {
 	OPENFAIRYGUI_OPERATION_SCHEMA_TEMPLATE,
 	type ContractSchema,
 } from '@openfairygui/backend/docs';
+import { replaceObjectProperties } from './client-metadata.js';
 export {
 	getOpenFairyGuiOperationCatalog,
 	getOpenFairyGuiOperationSchema,
@@ -149,8 +150,10 @@ export function compactToolSchema(
 				return;
 			}
 			if (io === 'input' && options?.requiredFields?.length) {
+				let missingRequired = false;
 				for (const field of options.requiredFields) {
-					if (value[field] === undefined) {
+					if (parsed.data[field] === undefined) {
+						missingRequired = true;
 						context.addIssue({
 							code: 'custom',
 							path: [field],
@@ -158,6 +161,10 @@ export function compactToolSchema(
 						});
 					}
 				}
+				if (missingRequired) return;
+			}
+			if (io === 'input') {
+				replaceObjectProperties(rawValue, parsed.data);
 			}
 		})
 		.meta(lazyMetadata);

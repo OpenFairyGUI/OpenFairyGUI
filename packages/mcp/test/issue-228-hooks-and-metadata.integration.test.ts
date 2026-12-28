@@ -201,3 +201,196 @@ test('#228 MCP: reusable client-metadata stripping helpers work on custom host t
 		await standalone.close();
 	}
 });
+
+test('#228 MCP: raw Zod shapes, direct schema wrapper stripping/defaults, single beforeValidate execution, and void afterCall callbacks', async (t) => {
+	// 1. Raw Zod shapes & direct wrapToolInputSchemaWithClientMetadataStripping() strip keys, apply defaults, and run beforeValidate once
+	const standalone = new McpServer({ name: 'standalone-raw-shape', version: '1.0.0' });
+	let rawShapeBeforeValidateCalls = 0;
+	let directWrapBeforeValidateCalls = 0;
+	const seenRawShapeArgs: Array<Record<string, unknown>> = [];
+	const seenDirectArgs: Array<Record<string, unknown>> = [];
+
+	registerToolWithClientMetadataStripping(
+		standalone,
+		'host_raw_shape_tool',
+		{
+			description: 'Uses a raw ZodRawShape directly',
+			inputSchema: {
+				handoffId: z.string().min(1),
+				limit: z.number().int().default(20),
+			},
+		},
+		(args) => {
+			// Compile-time check: args.handoffId is string, args.limit is number
+			const id: string = args.handoffId;
+			const limit: number = args.limit;
+			seenRawShapeArgs.push({ ...args });
+			return { content: [{ type: 'text', text: `${id}:${limit}` }] };
+		},
+		{
+			stripClientMetadataKeys: ['toolSummary'],
+			beforeValidate(_toolName, input) {
+				rawShapeBeforeValidateCalls += 1;
+				return {
+					...input,
+					...(typeof input.handoffId === 'string' ? { handoffId: input.handoffId.trim() } : {}),
+				};
+			},
+		},
+	);
+
+	const directWrappedSchema = wrapToolInputSchemaWithClientMetadataStripping(
+		'host_direct_wrapped',
+		{
+			tag: z.string().min(1),
+			page: z.number().int().default(1),
+		},
+		{
+			stripClientMetadataKeys: ['toolSummary'],
+			beforeValidate(_toolName, input) {
+				directWrapBeforeValidateCalls += 1;
+				return {
+					...input,
+					...(typeof input.tag === 'string' ? { tag: input.tag.trim() } : {}),
+				};
+			},
+		},
+	);
+
+	// Direct safeParse strips undeclared metadata, applies defaults, and never mutates caller input
+	const callerInput = { tag: '  alpha  ', toolSummary: 'Should stay on caller object' };
+	const parsedDirect = directWrappedSchema.safeParse(callerInput);
+	t.true(parsedDirect.success);
+	if (parsedDirect.success) {
+		t.deepEqual(parsedDirect.data, { tag: 'alpha', page: 1 });
+		t.false('toolSummary' in parsedDirect.data);
+	}
+	t.is(callerInput.toolSummary, 'Should stay on caller object');
+	t.is(directWrapBeforeValidateCalls, 1);
+	directWrapBeforeValidateCalls = 0;
+
+	standalone.registerTool(
+		'host_direct_wrapped',
+		{
+			description: 'Directly uses wrapToolInputSchemaWithClientMetadataStripping',
+			inputSchema: directWrappedSchema,
+		},
+		(args) => {
+			seenDirectArgs.push({ ...(args as Record<string, unknown>) });
+			return {
+				content: [{ type: 'text', text: `${String(args.tag)}:${String(args.page)}` }],
+			};
+		},
+	);
+
+	const standaloneClient = new Client({ name: 'raw-shape-client', version: '1.0.0' });
+	const [sct, sst] = InMemoryTransport.createLinkedPair();
+	await Promise.all([standaloneClient.connect(sct), standalone.connect(sst)]);
+	try {
+		const { tools } = await standaloneClient.listTools();
+		for (const [toolName, expectedProps] of [
+			['host_raw_shape_tool', ['handoffId', 'limit']],
+			['host_direct_wrapped', ['tag', 'page']],
+		] as const) {
+			const tool = tools.find((entry) => entry.name === toolName);
+			t.truthy(tool);
+			const schema = tool?.inputSchema as {
+				properties?: Record<string, unknown>;
+				additionalProperties?: boolean;
+			};
+			for (const prop of expectedProps) t.true(prop in (schema.properties ?? {}));
+			t.false('toolSummary' in (schema.properties ?? {}));
+			t.is(schema.additionalProperties, false);
+		}
+
+		const rawRes = await standaloneClient.callTool({
+			name: 'host_raw_shape_tool',
+			arguments: { handoffId: '  h1  ', toolSummary: 'Inspect handoff' },
+		});
+		t.false(Boolean(rawRes.isError));
+		t.is((rawRes.content as Array<{ text?: string }>)[0]?.text, 'h1:20');
+		t.deepEqual(seenRawShapeArgs, [{ handoffId: 'h1', limit: 20 }]);
+		t.is(rawShapeBeforeValidateCalls, 1);
+
+		const badRawRes = await standaloneClient.callTool({
+			name: 'host_raw_shape_tool',
+			arguments: { handoffId: 'h1', unknownFlag: true },
+		});
+		t.true(Boolean(badRawRes.isError));
+
+		const directRes = await standaloneClient.callTool({
+			name: 'host_direct_wrapped',
+			arguments: { tag: '  v2  ', toolSummary: 'Direct wrap call' },
+		});
+		t.false(Boolean(directRes.isError));
+		t.is((directRes.content as Array<{ text?: string }>)[0]?.text, 'v2:1');
+		t.deepEqual(seenDirectArgs, [{ tag: 'v2', page: 1 }]);
+		t.is(directWrapBeforeValidateCalls, 1);
+	} finally {
+		await standaloneClient.close();
+		await standalone.close();
+	}
+
+	// 2. createOpenFairyGuiMcpServer runs beforeValidate strictly once per call AND accepts void / Promise<void> afterCall callbacks
+	const seenBeforeValidateTools: string[] = [];
+	let syncVoidAfterCallCount = 0;
+	let asyncVoidAfterCallCount = 0;
+
+	const server = createOpenFairyGuiMcpServer({
+		runtime: new BackendRuntime(),
+		stripClientMetadataKeys: ['toolSummary'],
+		beforeValidate(toolName, input) {
+			seenBeforeValidateTools.push(toolName);
+			return input;
+		},
+		toolPolicies: {
+			openfairygui_backend_get_capabilities: {
+				// Synchronous void-returning callback (no explicit return)
+				afterCall() {
+					syncVoidAfterCallCount += 1;
+				},
+			},
+			openfairygui_backend_get_session: {
+				// Async Promise<void>-returning callback (no explicit return)
+				async afterCall() {
+					await Promise.resolve();
+					asyncVoidAfterCallCount += 1;
+				},
+			},
+		},
+	});
+
+	const mcpClient = new Client({ name: 'single-before-validate-client', version: '1.0.0' });
+	const [ct, st] = InMemoryTransport.createLinkedPair();
+	await Promise.all([mcpClient.connect(ct), server.connect(st)]);
+	try {
+		const capsRes = await mcpClient.callTool({
+			name: 'openfairygui_backend_get_capabilities',
+			arguments: { toolSummary: 'Check capabilities' },
+		});
+		t.false(Boolean(capsRes.isError));
+		t.is(syncVoidAfterCallCount, 1);
+
+		const sessRes = await mcpClient.callTool({
+			name: 'openfairygui_backend_get_session',
+			arguments: { sessionId: 'missing', toolSummary: 'Read session' },
+		});
+		t.truthy(sessRes.structuredContent);
+		t.is(asyncVoidAfterCallCount, 1);
+
+		const docsRes = await mcpClient.callTool({
+			name: 'openfairygui_docs_read',
+			arguments: { toolSummary: 'Read docs index' },
+		});
+		t.false(Boolean(docsRes.isError));
+
+		t.deepEqual(seenBeforeValidateTools, [
+			'openfairygui_backend_get_capabilities',
+			'openfairygui_backend_get_session',
+			'openfairygui_docs_read',
+		]);
+	} finally {
+		await mcpClient.close();
+		await server.close();
+	}
+});

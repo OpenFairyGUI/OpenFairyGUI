@@ -18,6 +18,7 @@ export {
 	stripClientMetadataArgs,
 	wrapToolInputSchemaWithClientMetadataStripping,
 	type ClientMetadataStrippingOptions,
+	type ClientMetadataToolInputSchema,
 	type RegisterToolWithClientMetadataStrippingConfig,
 } from './client-metadata.js';
 export {
