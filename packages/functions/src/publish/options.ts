@@ -4,6 +4,7 @@ import type { PublishCodeGenerationOverrides, PublishCodeGenerationResult } from
 import type { LoadedPlugin } from '../plugins/types.js';
 import type { CliPublishSettings, RootProjectSettings } from '../shared-types.js';
 import type { AtlasRasterBackend, PublishFileSystem } from './contracts.js';
+import type { PublishProgressEvent } from './concurrency.js';
 import {
 	assertPublishableTargetProfile,
 	getPublishTargetProfile,
@@ -105,6 +106,21 @@ export interface PublishOptions {
 	 * Optional host-injected custom component extension registry validated before emitting artifacts.
 	 */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+
+	/**
+	 * Optional bounded concurrency (1..8) for sprite/JTA preprocessing. Defaults to 1.
+	 */
+	concurrency?: number;
+
+	/**
+	 * Optional abort signal checked at package, sprite, atlas, binary, and codegen boundaries.
+	 */
+	signal?: AbortSignal;
+
+	/**
+	 * Optional monotonic progress callback across publish phases.
+	 */
+	onProgress?: (event: PublishProgressEvent) => void;
 }
 
 export interface ResolvedPublishAtlasOptions

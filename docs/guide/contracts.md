@@ -152,7 +152,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
+SHA-256: `f900d3329be08ebaeba2bfebbf02ae5e244e7bb0eb2c71c9ac2dad93b0579fab`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -236,6 +236,7 @@ SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
 | `publish` | `cli/publish` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `codegen` | `cli/codegen` |
 | `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
@@ -244,7 +245,6 @@ SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
 | `ofgui` | `cli/ofgui` |
 | `docs` | `cli/docs` |
 | `inspect` | `cli/inspect` |
-| `codegen` | `cli/codegen` |
 | `doctor` | `cli/doctor` |
 | `backend-capabilities` | `cli/backend-capabilities` |
 | `docs ls` | `cli/docs ls` |

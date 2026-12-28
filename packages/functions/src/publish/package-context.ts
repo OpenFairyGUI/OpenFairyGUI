@@ -13,6 +13,7 @@ import type {
 } from '@openfairygui/core';
 import type { AtlasRasterBackend } from './contracts.js';
 import { getDirectAtlasController } from '../atlas/browser-fast-path.js';
+import { isPublishAbortedError, mapPublishWithConcurrency, throwIfPublishAborted } from './concurrency.js';
 import { collectPackageResourceReferences } from './resource-references.js';
 import { getPublishTargetProfile } from './target-profiles.js';
 
@@ -669,6 +670,8 @@ async function applyPixelHitTests(
 	imageIds: Set<string>,
 	basePath: string | undefined,
 	encoder: AtlasRasterBackend | undefined,
+	concurrency?: number,
+	signal?: AbortSignal,
 ): Promise<void> {
 	const images = pkg.listImageResources();
 	for (const image of images) {
@@ -676,17 +679,17 @@ async function applyPixelHitTests(
 	}
 	if (!basePath || !encoder || imageIds.size === 0) return;
 
+	const targetImages = images.filter((image) => imageIds.has(image.getId()));
 	const direct = getDirectAtlasController(encoder);
-	for (const image of images) {
-		if (!imageIds.has(image.getId())) continue;
+	const results = await mapPublishWithConcurrency(targetImages, { concurrency, signal }, async (image) => {
+		throwIfPublishAborted(signal);
 		try {
 			const sourcePath = resolveImagePath(image, pkg, basePath);
 			if (direct) {
-				image.setPixelHitTestData(await direct.extractPixelHitTest(sourcePath));
-				continue;
+				return await direct.extractPixelHitTest(sourcePath, signal);
 			}
 			const metadata = await encoder(sourcePath).metadata();
-			if (!metadata.width || !metadata.height) continue;
+			if (!metadata.width || !metadata.height) return null;
 
 			const resizedWidth = Math.max(1, Math.floor(metadata.width / 2));
 			const resizedHeight = Math.max(1, Math.floor(metadata.height / 2));
@@ -720,14 +723,18 @@ async function applyPixelHitTests(
 				maskBytes[maskIndex] = byteValue;
 			}
 
-			image.setPixelHitTestData({
+			return {
 				pixelWidth: info.width,
 				scaleDenominator: 2,
 				pixels: maskBytes,
-			});
-		} catch {
-			image.setPixelHitTestData(null);
+			};
+		} catch (error) {
+			if (isPublishAbortedError(error, signal)) throw error;
+			return null;
 		}
+	});
+	for (let index = 0; index < targetImages.length; index += 1) {
+		targetImages[index]!.setPixelHitTestData(results[index] ?? null);
 	}
 }
 
@@ -741,15 +748,18 @@ export async function preparePackagePublishContext(
 		includeBranches: boolean;
 		activeBranch: string;
 		includeHighResolution: number;
+		concurrency?: number;
+		signal?: AbortSignal;
 	},
 ): Promise<PackagePublishContext> {
+	throwIfPublishAborted(options.signal);
 	const context = collectPackagePublishContext(pkg, options);
 	for (const resource of pkg.listResources()) {
 		if (isHighResolutionResource(resource)) {
 			resource.setHighResolutionItemIds(context.highResolutionItemIds.get(resource.getId()) ?? []);
 		}
 	}
-	await applyPixelHitTests(pkg, context.pixelHitTestImageIds, basePath, encoder);
+	await applyPixelHitTests(pkg, context.pixelHitTestImageIds, basePath, encoder, options.concurrency, options.signal);
 	const publishedFiles = new Map<string, string>();
 	for (const resource of pkg.listResources()) {
 		if (isMiscResource(resource)) {

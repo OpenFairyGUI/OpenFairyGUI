@@ -152,7 +152,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
+SHA-256: `f900d3329be08ebaeba2bfebbf02ae5e244e7bb0eb2c71c9ac2dad93b0579fab`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
@@ -236,6 +236,7 @@ SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
 | `publish` | `cli/publish` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `codegen` | `cli/codegen` |
 | `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
@@ -244,7 +245,6 @@ SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
 | `ofgui` | `cli/ofgui` |
 | `docs` | `cli/docs` |
 | `inspect` | `cli/inspect` |
-| `codegen` | `cli/codegen` |
 | `doctor` | `cli/doctor` |
 | `backend-capabilities` | `cli/backend-capabilities` |
 | `docs ls` | `cli/docs ls` |

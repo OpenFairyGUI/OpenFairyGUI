@@ -1,5 +1,6 @@
 export {
 	BROWSER_PUBLISH_PROJECT_TYPES,
+	BrowserDecodeCapabilityError,
 	publishBrowser,
 	type BrowserPublishedFile,
 	type BrowserPublishAtlasOptions,
@@ -8,7 +9,8 @@ export {
 	type BrowserPublishCodeGenerationOptions,
 	type BrowserPublishDiagnostic,
 	type BrowserPublishOptions,
-	type BrowserPublishProjectType,
+	type BrowserPublishProgressEvent,
+	type BrowserPublishProgressPhase,
 	type BrowserPublishResult,
 	type BrowserPublishOutputFileSystem,
 	type BrowserPublishSourceFileSystem,

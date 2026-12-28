@@ -1472,6 +1472,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"rename": {
 			"$ref": "#/$defs/CliEnvelope_b4fa1147d9_wire"
 		},
+		"codegen": {
+			"$ref": "#/$defs/CliEnvelope_55e2263f6b_wire"
+		},
 		"validate": {
 			"$ref": "#/$defs/CliEnvelope_dde966be7c_wire"
 		},
@@ -1495,9 +1498,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"inspect": {
 			"$ref": "#/$defs/CliEnvelope_54f391b1e9_wire"
-		},
-		"codegen": {
-			"$ref": "#/$defs/CliEnvelope_55e2263f6b_wire"
 		},
 		"doctor": {
 			"$ref": "#/$defs/CliEnvelope_5faeabe7ff_wire"
@@ -25714,6 +25714,97 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"CliEnvelope_55e2263f6b_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_47651e2b32_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_ba7bd6e59d_wire"
+				}
+			]
+		},
+		"__type_47651e2b32_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"CodegenReport_e2fbbdcf26_wire": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"files": {
+					"$ref": "#/$defs/Array_c7cb5c5238_wire"
+				},
+				"deletedFiles": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"projectPath",
+				"packages",
+				"files",
+				"deletedFiles"
+			],
+			"additionalProperties": false
+		},
+		"__type_ba7bd6e59d_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4_wire"
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
 		"CliEnvelope_dde966be7c_wire": {
 			"anyOf": [
 				{
@@ -26573,97 +26664,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"result": {
 					"$ref": "#/$defs/InspectReport_55a7994c5a_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"CliEnvelope_55e2263f6b_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_47651e2b32_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_ba7bd6e59d_wire"
-				}
-			]
-		},
-		"__type_47651e2b32_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "codegen"
-				},
-				"success": {
-					"type": "boolean",
-					"const": true
-				},
-				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"result"
-			],
-			"additionalProperties": false
-		},
-		"CodegenReport_e2fbbdcf26_wire": {
-			"type": "object",
-			"properties": {
-				"projectPath": {
-					"type": "string"
-				},
-				"packages": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"files": {
-					"$ref": "#/$defs/Array_c7cb5c5238_wire"
-				},
-				"deletedFiles": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				}
-			},
-			"required": [
-				"projectPath",
-				"packages",
-				"files",
-				"deletedFiles"
-			],
-			"additionalProperties": false
-		},
-		"__type_ba7bd6e59d_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "codegen"
-				},
-				"success": {
-					"type": "boolean",
-					"const": false
-				},
-				"error": {
-					"$ref": "#/$defs/CliError_53076daab4_wire"
-				},
-				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
 				}
 			},
 			"required": [
@@ -28584,5 +28584,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5"
+	"digest": "f900d3329be08ebaeba2bfebbf02ae5e244e7bb0eb2c71c9ac2dad93b0579fab"
 };

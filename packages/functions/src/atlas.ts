@@ -10,6 +10,7 @@ import {
 	TransitionActionType,
 } from '@openfairygui/core';
 import type { AtlasRasterBackend } from './publish/contracts.js';
+import { mapPublishWithConcurrency, throwIfPublishAborted, type PublishProgressEvent } from './publish/concurrency.js';
 import {
 	isComponentResource,
 	isFontResource,
@@ -150,6 +151,15 @@ export interface AtlasOptions {
 
 	/** Optional target project type override for this transform (defaults to Document root projectType). */
 	projectType?: ProjectType;
+
+	/** Optional bounded concurrency (1..8) for sprite decoding/trimming. Defaults to 1. */
+	concurrency?: number;
+
+	/** Optional abort signal checked across sprite decode and atlas page boundaries. */
+	signal?: AbortSignal;
+
+	/** Optional progress callback for decode, pack, and encode phases. */
+	onProgress?: (event: PublishProgressEvent) => void;
 }
 
 const ATLAS_DEFAULTS: Required<
@@ -165,6 +175,9 @@ const ATLAS_DEFAULTS: Required<
 		| 'preparedMovieClips'
 		| 'onFileWritten'
 		| 'projectType'
+		| 'concurrency'
+		| 'signal'
+		| 'onProgress'
 	>
 > = {
 	maxSize: 2048,
@@ -480,8 +493,36 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 			}
 
 			const retainedBudget = createRetainedHandleBudget();
-			try {
-				for (const res of packableEntries) {
+			type PreparedEntry =
+				| {
+						kind: 'image';
+						resource: ReturnType<Document['createImageResource']>;
+						prepared: Awaited<ReturnType<typeof prepareImageInput>>;
+				  }
+				| { kind: 'movieClip'; resource: MovieClipResource };
+
+			const preparedEntries: PreparedEntry[] = await mapPublishWithConcurrency(
+				packableEntries,
+				{
+					concurrency: options.concurrency,
+					signal: options.signal,
+					estimateBytes: (res) => {
+						if (!isImageResource(res)) return 0;
+						const w = res.getWidth() || 256;
+						const h = res.getHeight() || 256;
+						return Math.max(4096, w * h * 4);
+					},
+					onItemComplete: (completed, total) => {
+						options.onProgress?.({
+							phase: 'decode',
+							packageName: pkg.getName(),
+							completed,
+							total,
+						});
+					},
+				},
+				async (res): Promise<PreparedEntry> => {
+					throwIfPublishAborted(options.signal);
 					if (isImageResource(res)) {
 						const prepared = await prepareImageInput(
 							res,
@@ -492,25 +533,31 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 							logger,
 							retainedBudget,
 						);
-						if (!prepared) continue;
-						if (prepared.resolvedSize) {
-							res.setWidth(prepared.resolvedSize.width);
-							res.setHeight(prepared.resolvedSize.height);
+						return { kind: 'image', resource: res, prepared };
+					}
+					return { kind: 'movieClip', resource: res as MovieClipResource };
+				},
+			);
+
+			// Commit collected items in deterministic original declaration order.
+			try {
+				for (const entry of preparedEntries) {
+					throwIfPublishAborted(options.signal);
+					if (entry.kind === 'image') {
+						if (!entry.prepared) continue;
+						if (entry.prepared.resolvedSize) {
+							entry.resource.setWidth(entry.prepared.resolvedSize.width);
+							entry.resource.setHeight(entry.prepared.resolvedSize.height);
 						}
-						inputs.push(prepared.item);
+						inputs.push(entry.prepared.item);
 					} else {
-						await collectMovieClipFrames(
-							doc,
-							res as MovieClipResource,
-							pkg,
-							inputs,
-							encoder,
-							options,
-							logger,
-						);
+						await collectMovieClipFrames(doc, entry.resource, pkg, inputs, encoder, options, logger);
 					}
 				}
 			} catch (error) {
+				for (const entry of preparedEntries) {
+					if (entry.kind === 'image') entry.prepared?.item.directHandle?.dispose();
+				}
 				for (const item of inputs) item.directHandle?.dispose();
 				throw error;
 			}

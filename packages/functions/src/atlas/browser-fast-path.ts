@@ -52,6 +52,7 @@ export interface DirectAtlasRasterController {
 		options?: {
 			resizeSvgTo?: { width: number; height: number };
 			retainHandle?: boolean;
+			signal?: AbortSignal;
 		},
 	): Promise<DirectImageProbeResult>;
 
@@ -63,6 +64,7 @@ export interface DirectAtlasRasterController {
 		source: DirectRasterHandle | string,
 		originalWidth: number,
 		originalHeight: number,
+		signal?: AbortSignal,
 	): Promise<DirectTrimResult>;
 
 	/**
@@ -76,6 +78,7 @@ export interface DirectAtlasRasterController {
 		sprites: readonly DirectAtlasSpriteDrawSpec[];
 		outputFile: string;
 		alphaOutputFile?: string;
+		signal?: AbortSignal;
 	}): Promise<void>;
 
 	/**
@@ -89,12 +92,16 @@ export interface DirectAtlasRasterController {
 		atlasWidth: number;
 		atlasHeight: number;
 		outputFile: string;
+		signal?: AbortSignal;
 	}): Promise<void>;
 
 	/**
 	 * Extracts 1/2-scale pixel hit-test alpha mask in a single decode with 0 PNG encodes.
 	 */
-	extractPixelHitTest(filePath: string): Promise<{
+	extractPixelHitTest(
+		filePath: string,
+		signal?: AbortSignal,
+	): Promise<{
 		pixelWidth: number;
 		scaleDenominator: number;
 		pixels: Uint8Array;
@@ -103,7 +110,7 @@ export interface DirectAtlasRasterController {
 	/**
 	 * Validates a MovieClip JTA frame texture by decoding once without re-encoding to PNG.
 	 */
-	validateJtaFrame(raw: Uint8Array): Promise<void>;
+	validateJtaFrame(raw: Uint8Array, signal?: AbortSignal): Promise<void>;
 }
 
 const directControllers = new WeakMap<AtlasRasterBackend, DirectAtlasRasterController>();

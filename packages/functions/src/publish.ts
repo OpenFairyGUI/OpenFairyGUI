@@ -23,6 +23,7 @@ import { formatPluginError, type LoadedPlugin, shouldAbortPluginFailure } from '
 import { validateLoadedPluginEntry } from './plugins/validation.js';
 import { validateDocumentComponentExtensions } from './publish/component-extensions.js';
 import type { PublishFileSystem } from './publish/contracts.js';
+import { mapPublishWithConcurrency, throwIfPublishAborted } from './publish/concurrency.js';
 import {
 	preparePackagePublishContext,
 	type PackagePublishContext,
@@ -320,6 +321,7 @@ export function publish(options: PublishOptions): Transform {
 			packageIndex: number,
 			preparedMovieClips?: ReadonlyMap<MovieClipResource, PreparedJtaData>,
 		) => {
+			throwIfPublishAborted(options.signal);
 			if (options.fs && !plan.outputDir) {
 				throw new Error(
 					'publish: no output directory resolved. Provide --output, or configure global publish.path / package publishPath.',
@@ -328,6 +330,7 @@ export function publish(options: PublishOptions): Transform {
 
 			if (options.fs) {
 				await options.fs.mkdir(plan.outputDir!);
+				throwIfPublishAborted(options.signal);
 				await exportPackageSounds(
 					plan.pkg,
 					plan.context,
@@ -336,6 +339,7 @@ export function publish(options: PublishOptions): Transform {
 					options.fs,
 					options.atlas?.readFileRaw ?? options.fs.readFileRaw,
 				);
+				throwIfPublishAborted(options.signal);
 				await exportPackageExternalResources(
 					plan.pkg,
 					plan.context,
@@ -347,6 +351,7 @@ export function publish(options: PublishOptions): Transform {
 				);
 			}
 
+			throwIfPublishAborted(options.signal);
 			const atlasRuntimeOptions = resolvePublishAtlasRuntimeOptions(plan.projectType);
 			await atlas({
 				...plan.atlas,
@@ -360,6 +365,9 @@ export function publish(options: PublishOptions): Transform {
 				readFileRaw: options.atlas?.readFileRaw ?? options.fs?.readFileRaw,
 				strictOutput: options.fs !== undefined,
 				preparedMovieClips,
+				concurrency: options.concurrency,
+				signal: options.signal,
+				onProgress: options.onProgress,
 				publishResources: new Map(
 					plan.pkg
 						.listResources()
@@ -374,6 +382,7 @@ export function publish(options: PublishOptions): Transform {
 			})(doc);
 
 			if (!options.fs) return;
+			throwIfPublishAborted(options.signal);
 
 			const safeFileName = assertSafeOutputFileName(plan.fileName, 'published package binary filename');
 			const filePath = options.fs.join(plan.outputDir!, safeFileName);
@@ -432,9 +441,12 @@ export function publish(options: PublishOptions): Transform {
 		}
 
 		const contexts = new Map<Package, PackagePublishContext>();
-		for (const pkg of allPackages) {
+		for (let pkgIdx = 0; pkgIdx < allPackages.length; pkgIdx += 1) {
+			throwIfPublishAborted(options.signal);
+			const pkg = allPackages[pkgIdx]!;
 			// Font image dependencies must be known before selecting resources and merging branches.
 			for (const font of pkg.listResources().filter(isFontResource)) {
+				throwIfPublishAborted(options.signal);
 				await collectFontTexture(doc, font, pkg, {
 					basePath: options.basePath,
 					readFileRaw: options.atlas?.readFileRaw ?? options.fs?.readFileRaw,
@@ -454,8 +466,16 @@ export function publish(options: PublishOptions): Transform {
 					includeBranches: resolved.includeBranches,
 					activeBranch: resolved.activeBranch,
 					includeHighResolution: resolved.includeHighResolution,
+					concurrency: options.concurrency,
+					signal: options.signal,
 				}),
 			);
+			options.onProgress?.({
+				phase: 'prepare',
+				packageName: pkg.getName(),
+				completed: pkgIdx + 1,
+				total: allPackages.length,
+			});
 		}
 
 		const plans: ResolvedPackagePublishPlan[] = allPackages.map((pkg) => ({
@@ -514,22 +534,43 @@ export function publish(options: PublishOptions): Transform {
 				throw new Error('publish: MovieClip output requires readFileRaw.');
 			}
 
-			for (const { pkg, resource } of publishedMovieClips) {
-				preparedMovieClips.set(
+			const preparedList = await mapPublishWithConcurrency(
+				publishedMovieClips,
+				{ concurrency: options.concurrency, signal: options.signal },
+				async ({ pkg, resource }) => ({
 					resource,
-					await prepareMovieClipResource(resource, pkg, options.encoder, options.basePath, readFileRaw),
-				);
+					data: await prepareMovieClipResource(
+						resource,
+						pkg,
+						options.encoder,
+						options.basePath!,
+						readFileRaw,
+						options.signal,
+					),
+				}),
+			);
+			for (const { resource, data } of preparedList) {
+				preparedMovieClips.set(resource, data);
 			}
 		}
 
 		const writerFs = toBinaryWriterFileSystem(options.fs);
 
-		for (const plan of plans) {
+		for (let planIdx = 0; planIdx < plans.length; planIdx += 1) {
+			throwIfPublishAborted(options.signal);
+			const plan = plans[planIdx]!;
 			const pkgIndex = allDocPackages.indexOf(plan.pkg);
 			await publishPackage(plan, writerFs, pkgIndex, preparedMovieClips);
+			options.onProgress?.({
+				phase: 'binary',
+				packageName: plan.pkg.getName(),
+				completed: planIdx + 1,
+				total: plans.length,
+			});
 		}
 
 		if (options.codeGeneration !== false) {
+			throwIfPublishAborted(options.signal);
 			const codegenOverrides =
 				typeof options.codeGeneration === 'object' && options.codeGeneration !== null
 					? options.codeGeneration

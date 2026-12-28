@@ -15,6 +15,13 @@ import {
 import { isAbsolutePathLike, normalizeComparablePath, trimTrailingSlashes } from '../../path-utils.js';
 import { publish } from '../../publish.js';
 import { validateDocumentComponentExtensions } from '../../publish/component-extensions.js';
+import {
+	findErrorInCauseChain,
+	isPublishAbortedError,
+	throwIfPublishAborted,
+	type PublishProgressEvent,
+	type PublishProgressPhase,
+} from '../../publish/concurrency.js';
 import type { PublishFileSystem, PublishOutputFileSystem, PublishSourceFileSystem } from '../../publish/contracts.js';
 import { resolvePublishOptions } from '../../publish/options.js';
 import {
@@ -24,9 +31,11 @@ import {
 	resolveBrowserPublishProjectType,
 } from '../../publish/target-profiles.js';
 import type { CliPublishSettings, RootProjectSettings } from '../../shared-types.js';
-import { assertBrowserImageSupport, createBrowserImageEncoder } from './raster.js';
+import { assertBrowserImageSupport, BrowserDecodeCapabilityError, createBrowserImageEncoder } from './raster.js';
 
-export { BROWSER_PUBLISH_PROJECT_TYPES, type BrowserPublishProjectType };
+export { BROWSER_PUBLISH_PROJECT_TYPES, BrowserDecodeCapabilityError, type BrowserPublishProjectType };
+export type BrowserPublishProgressPhase = PublishProgressPhase;
+export type BrowserPublishProgressEvent = PublishProgressEvent;
 export type { PublishCodeGenerationOverrides, PublishCodeGenerationResult };
 
 export type BrowserPublishAtlasOptions = Pick<
@@ -96,6 +105,21 @@ export interface BrowserPublishOptions {
 	 * - `BrowserPublishCodeGenerationOptions`: run built-in browser-safe emitters into the contained `output` directory when `enabled: true` (or skip when `enabled: false`).
 	 */
 	codeGeneration?: BrowserPublishCodeGenerationMode;
+	/**
+	 * Optional bounded concurrency for browser image decoding/trimming (clamped to `1..8`,
+	 * bounded by an internal decoded RGBA memory budget). Defaults to `1`.
+	 */
+	concurrency?: number;
+	/**
+	 * Optional abort signal checked at package, sprite, atlas, binary, and codegen boundaries.
+	 * When aborted, `publishBrowser()` stops further work and returns `{ success: false }` with
+	 * a `publish_aborted` diagnostic without rolling back files already written for earlier packages.
+	 */
+	signal?: AbortSignal;
+	/**
+	 * Optional monotonic progress callback invoked across publish phases without affecting deterministic output.
+	 */
+	onProgress?: (event: BrowserPublishProgressEvent) => void;
 }
 
 export interface BrowserPublishDiagnostic {
@@ -106,6 +130,8 @@ export interface BrowserPublishDiagnostic {
 		| 'invalid_component_extension_registry'
 		| 'unknown_component_extension'
 		| 'component_extension_base_mismatch'
+		| 'decode_capability_unavailable'
+		| 'publish_aborted'
 		| 'publish_failed';
 	setting?: string;
 	path?: string;
@@ -448,6 +474,7 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 	options.document.setLogger(createDiagnosticLogger(previousLogger, diagnostics));
 
 	try {
+		throwIfPublishAborted(options.signal);
 		let targetProjectType: ProjectType;
 		if (options.projectType !== undefined) {
 			const resolvedProjectType = resolveBrowserPublishProjectType(options.projectType);
@@ -580,6 +607,9 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 				fs: outputFileSystem,
 				plugins: [],
 				codeGeneration: false,
+				concurrency: options.concurrency,
+				signal: options.signal,
+				onProgress: options.onProgress,
 				...(options.componentExtensions !== undefined
 					? { componentExtensions: options.componentExtensions }
 					: {}),
@@ -588,6 +618,7 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 
 		let codeGenerationResult: PublishCodeGenerationResult | undefined;
 		if (codegenPlan.mode === 'enabled') {
+			throwIfPublishAborted(options.signal);
 			const containedFs = createContainedCodegenFileSystem(codegenPlan.fs, codegenPlan.output);
 			codeGenerationResult = await publishCodeGeneration(options.document, {
 				fs: containedFs,
@@ -599,10 +630,31 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 					: {}),
 				overrides: codegenPlan.overrides,
 			});
+			options.onProgress?.({ phase: 'codegen', completed: 1, total: 1 });
 		}
 
 		return toResult(true, files, diagnostics, codeGenerationResult);
 	} catch (error) {
+		if (isPublishAbortedError(error, options.signal)) {
+			diagnostics.push({
+				level: 'error',
+				code: 'publish_aborted',
+				message: error instanceof Error ? error.message : String(error),
+			});
+			return toResult(false, files, diagnostics);
+		}
+		const decodeCapabilityError = findErrorInCauseChain(
+			error,
+			(value): value is BrowserDecodeCapabilityError => value instanceof BrowserDecodeCapabilityError,
+		);
+		if (decodeCapabilityError) {
+			diagnostics.push({
+				level: 'error',
+				code: 'decode_capability_unavailable',
+				message: error instanceof Error ? error.message : decodeCapabilityError.message,
+			});
+			return toResult(false, files, diagnostics);
+		}
 		diagnostics.push({
 			level: 'error',
 			code: 'publish_failed',

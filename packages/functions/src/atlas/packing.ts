@@ -3,6 +3,7 @@ import type { AtlasOptions } from '../atlas.js';
 import { COMPAT_NODE_RECT_FLAGS, type CompatNodeRect, type CompatPage } from '../max-rects-compat.js';
 import { MaxRectsPackerCompat } from '../max-rects-packer-compat.js';
 import type { AtlasRasterBackend } from '../publish/contracts.js';
+import { isPublishAbortedError, throwIfPublishAborted } from '../publish/concurrency.js';
 import {
 	extname,
 	isFontResource,
@@ -42,6 +43,7 @@ export async function emitAtlasInputs(input: {
 	let totalPageCount = 0;
 	let usedDirectOutput = false;
 	try {
+		throwIfPublishAborted(options.signal);
 		const { autoInputs, fixedPageGroups, standaloneGroups, reservedPageIndexes } = groupStandaloneInputs(
 			doc,
 			pkg,
@@ -85,6 +87,7 @@ export async function emitAtlasInputs(input: {
 			  };
 
 		const plannedTasks: PlannedAtlasTask[] = [];
+		let plannedTotalPages = 0;
 
 		for (const group of branchGroups) {
 			const directOutput =
@@ -100,6 +103,7 @@ export async function emitAtlasInputs(input: {
 					branchName: group.branchName,
 					branchOrdinal: group.branchOrdinal,
 				});
+				plannedTotalPages += 1;
 				continue;
 			}
 			if (group.inputs.length === 0) continue;
@@ -122,6 +126,7 @@ export async function emitAtlasInputs(input: {
 			});
 			branchPageOffsets.set(group.branchOrdinal, nextAutoPageIndex);
 			plannedTasks.push({ kind: 'paged', inputs: group.inputs, pages, allocations });
+			plannedTotalPages += pages.length;
 		}
 
 		let nextOverflowIndex = 100;
@@ -148,6 +153,7 @@ export async function emitAtlasInputs(input: {
 				};
 			});
 			plannedTasks.push({ kind: 'paged', inputs: group.inputs, pages, allocations });
+			plannedTotalPages += pages.length;
 		}
 
 		const standalonePageOffsets = new Map(branchPageOffsets);
@@ -173,9 +179,29 @@ export async function emitAtlasInputs(input: {
 			const atlasIndexStart = standalonePageOffsets.get(group.branchOrdinal) ?? 0;
 			standalonePageOffsets.set(group.branchOrdinal, atlasIndexStart + pages.length);
 			plannedTasks.push({ kind: 'standalone', group, pages, atlasIndexStart });
+			plannedTotalPages += pages.length;
 		}
 
+		options.onProgress?.({
+			phase: 'pack',
+			packageName: pkg.getName(),
+			completed: 1,
+			total: 1,
+		});
+
+		let encodedPages = 0;
+		const reportEncodedPage = () => {
+			encodedPages += 1;
+			options.onProgress?.({
+				phase: 'encode',
+				packageName: pkg.getName(),
+				completed: encodedPages,
+				total: plannedTotalPages,
+			});
+		};
+
 		for (const task of plannedTasks) {
+			throwIfPublishAborted(options.signal);
 			if (task.kind === 'direct') {
 				await emitDirectImageOutput(
 					doc,
@@ -189,8 +215,10 @@ export async function emitAtlasInputs(input: {
 					task.branchOrdinal,
 				);
 				totalPageCount += 1;
+				reportEncodedPage();
 			} else if (task.kind === 'paged') {
 				for (let pageOffset = 0; pageOffset < task.pages.length; pageOffset += 1) {
+					throwIfPublishAborted(options.signal);
 					const page = task.pages[pageOffset]!;
 					const allocated = task.allocations[pageOffset]!;
 					const atlasNode = doc.createAtlas(allocated.atlasName);
@@ -221,11 +249,13 @@ export async function emitAtlasInputs(input: {
 						clockwiseRotation,
 					);
 					totalPageCount += 1;
+					reportEncodedPage();
 				}
 			} else {
 				const { group, pages, atlasIndexStart } = task;
 				const publishedResourceId = getPublishedItemId(group.resource, options.publishResources);
 				for (let pageOffset = 0; pageOffset < pages.length; pageOffset += 1) {
+					throwIfPublishAborted(options.signal);
 					const page = pages[pageOffset]!;
 					const baseFileName = resolveStandaloneAtlasOutputFileName(
 						pkg,
@@ -269,6 +299,7 @@ export async function emitAtlasInputs(input: {
 						clockwiseRotation,
 					);
 					totalPageCount += 1;
+					reportEncodedPage();
 				}
 			}
 		}
@@ -469,6 +500,7 @@ async function writeAtlasPageImage(
 	logger: ILogger,
 	clockwiseRotation: boolean,
 ): Promise<void> {
+	throwIfPublishAborted(options.signal);
 	if (!encoder || !options.outputPath) return;
 	if (options.mkdir) {
 		await options.mkdir(options.outputPath);
@@ -524,6 +556,7 @@ async function writeAtlasPageImage(
 			sprites,
 			outputFile,
 			alphaOutputFile: alphaFile,
+			signal: options.signal,
 		});
 		options.onFileWritten?.(outputFile);
 		if (alphaFile) options.onFileWritten?.(alphaFile);
@@ -535,6 +568,7 @@ async function writeAtlasPageImage(
 
 	const compositeInputs: Array<{ input: Uint8Array; left: number; top: number }> = [];
 	for (const packedRect of page.outputRects) {
+		throwIfPublishAborted(options.signal);
 		const input = inputs[packedRect.index];
 		if (!input) continue;
 		if (packedRect.width <= 0 || packedRect.height <= 0 || input.width <= 0 || input.height <= 0) continue;
@@ -628,6 +662,7 @@ async function writeAtlasPageImage(
 				compositeInputs.push(...(await Promise.all(padTasks)));
 			}
 		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			const detail = error instanceof Error ? error.message : String(error);
 			const message = `atlas: Could not read image "${input.id}" for compositing: ${detail}`;
 			if (options.strictOutput) throw new Error(message, { cause: error });
@@ -783,6 +818,7 @@ async function emitDirectImageOutput(
 	const filePath = resolveImagePath(input.resource, pkg, options.basePath);
 
 	try {
+		throwIfPublishAborted(options.signal);
 		const direct = getDirectAtlasController(encoder);
 		if (direct) {
 			await direct.writeDirectSingleImage({
@@ -793,6 +829,7 @@ async function emitDirectImageOutput(
 				atlasWidth: atlasSize.width,
 				atlasHeight: atlasSize.height,
 				outputFile,
+				signal: options.signal,
 			});
 		} else if (atlasSize.width === input.originalWidth && atlasSize.height === input.originalHeight) {
 			await encoder(filePath).png().toFile(outputFile);
@@ -812,6 +849,7 @@ async function emitDirectImageOutput(
 		}
 		options.onFileWritten?.(outputFile);
 	} catch (error) {
+		if (isPublishAbortedError(error, options.signal)) throw error;
 		const detail = error instanceof Error ? error.message : String(error);
 		const message = `atlas: Could not write direct-output atlas "${atlasFileName}": ${detail}`;
 		if (options.strictOutput) throw new Error(message, { cause: error });

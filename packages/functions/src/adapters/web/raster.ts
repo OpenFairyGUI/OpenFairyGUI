@@ -12,6 +12,7 @@ import {
 	type DirectAtlasSpriteDrawSpec,
 	type DirectRasterHandle,
 } from '../../atlas/browser-fast-path.js';
+import { throwIfPublishAborted } from '../../publish/concurrency.js';
 import { validateSafeSvgSource } from '@openfairygui/core';
 import { XMLParser } from 'fast-xml-parser';
 
@@ -627,18 +628,21 @@ function createDirectBrowserController(
 	sourceFileSystem: PublishSourceFileSystem,
 	outputFileSystem: PublishFileSystem,
 ): DirectAtlasRasterController {
-	const decodeFromPath = async (filePath: string): Promise<BrowserRaster> => {
+	const decodeFromPath = async (filePath: string, signal?: AbortSignal): Promise<BrowserRaster> => {
+		throwIfPublishAborted(signal);
 		const bytes = await sourceFileSystem.readFileRaw(filePath);
+		throwIfPublishAborted(signal);
 		return decodeRaster(bytes, imageMimeType(filePath));
 	};
 
-	const decodeFromBytes = async (bytes: Uint8Array): Promise<BrowserRaster> => {
+	const decodeFromBytes = async (bytes: Uint8Array, signal?: AbortSignal): Promise<BrowserRaster> => {
+		throwIfPublishAborted(signal);
 		return decodeRaster(bytes, imageMimeTypeFromBytes(bytes));
 	};
 
 	return {
 		async probeImage(filePath, options) {
-			let raster = await decodeFromPath(filePath);
+			let raster = await decodeFromPath(filePath, options?.signal);
 			const isSvg = /\.svg$/iu.test(filePath);
 			if (isSvg && options?.resizeSvgTo && options.resizeSvgTo.width > 0 && options.resizeSvgTo.height > 0) {
 				const resized = createRaster(options.resizeSvgTo.width, options.resizeSvgTo.height);
@@ -661,17 +665,19 @@ function createDirectBrowserController(
 			return { width, height, hasAlpha: true };
 		},
 
-		async trimImage(source, originalWidth, originalHeight) {
+		async trimImage(source, originalWidth, originalHeight, signal) {
+			throwIfPublishAborted(signal);
 			const borrowedHandle = isDirectRasterHandle(source) && !source.disposed ? source : null;
 			const raster = borrowedHandle
 				? borrowedHandle.raster
 				: typeof source === 'string'
-					? await decodeFromPath(source)
+					? await decodeFromPath(source, signal)
 					: null;
 			if (!raster) {
 				throw new Error('publishBrowser: trimImage requires a valid raster source.');
 			}
 			try {
+				throwIfPublishAborted(signal);
 				const context = getBrowserContext(raster.canvas);
 				const { data } = context.getImageData(0, 0, raster.width, raster.height);
 				const width = raster.width;
@@ -755,12 +761,14 @@ function createDirectBrowserController(
 		},
 
 		async composeAtlasPage(input) {
+			throwIfPublishAborted(input.signal);
 			const atlas = createRaster(input.width, input.height);
 			try {
 				const context = getBrowserContext(atlas.canvas);
 				context.imageSmoothingEnabled = false;
 
 				for (const spec of input.sprites) {
+					throwIfPublishAborted(input.signal);
 					if (spec.width <= 0 || spec.height <= 0) continue;
 					if (isDirectRasterHandle(spec.source) && !spec.source.disposed) {
 						try {
@@ -780,9 +788,9 @@ function createDirectBrowserController(
 					}
 					const decoded =
 						spec.source instanceof Uint8Array
-							? await decodeFromBytes(spec.source)
+							? await decodeFromBytes(spec.source, input.signal)
 							: typeof spec.source === 'string'
-								? await decodeFromPath(spec.source)
+								? await decodeFromPath(spec.source, input.signal)
 								: null;
 					if (!decoded) continue;
 					try {
@@ -800,6 +808,7 @@ function createDirectBrowserController(
 					}
 				}
 
+				throwIfPublishAborted(input.signal);
 				if (input.alphaOutputFile) {
 					const imageData = context.getImageData(0, 0, input.width, input.height);
 					const alphaRaster = createRaster(input.width, input.height);
@@ -819,7 +828,9 @@ function createDirectBrowserController(
 						context.putImageData(imageData, 0, 0);
 						alphaCtx.putImageData(alphaImageData, 0, 0);
 
+						throwIfPublishAborted(input.signal);
 						await outputFileSystem.writeFileRaw(input.outputFile, await canvasToPng(atlas.canvas));
+						throwIfPublishAborted(input.signal);
 						await outputFileSystem.writeFileRaw(
 							input.alphaOutputFile,
 							await canvasToPng(alphaRaster.canvas),
@@ -836,9 +847,11 @@ function createDirectBrowserController(
 		},
 
 		async writeDirectSingleImage(input) {
+			throwIfPublishAborted(input.signal);
 			const borrowed = isDirectRasterHandle(input.handle) && !input.handle.disposed ? input.handle : null;
-			const decoded = borrowed ? borrowed.raster : await decodeFromPath(input.filePath);
+			const decoded = borrowed ? borrowed.raster : await decodeFromPath(input.filePath, input.signal);
 			try {
+				throwIfPublishAborted(input.signal);
 				if (input.atlasWidth === input.sourceWidth && input.atlasHeight === input.sourceHeight) {
 					await outputFileSystem.writeFileRaw(input.outputFile, await canvasToPng(decoded.canvas));
 					return;
@@ -848,6 +861,7 @@ function createDirectBrowserController(
 					const context = getBrowserContext(target.canvas);
 					context.imageSmoothingEnabled = false;
 					context.drawImage(decoded.canvas, 0, 0);
+					throwIfPublishAborted(input.signal);
 					await outputFileSystem.writeFileRaw(input.outputFile, await canvasToPng(target.canvas));
 				} finally {
 					disposeBrowserRaster(target);
@@ -858,8 +872,8 @@ function createDirectBrowserController(
 			}
 		},
 
-		async extractPixelHitTest(filePath) {
-			const decoded = await decodeFromPath(filePath);
+		async extractPixelHitTest(filePath, signal) {
+			const decoded = await decodeFromPath(filePath, signal);
 			try {
 				if (!decoded.width || !decoded.height) return null;
 				const resizedWidth = Math.max(1, Math.floor(decoded.width / 2));
@@ -868,6 +882,7 @@ function createDirectBrowserController(
 				try {
 					const context = getBrowserContext(resized.canvas);
 					context.drawImage(decoded.canvas, 0, 0, resizedWidth, resizedHeight);
+					throwIfPublishAborted(signal);
 					const { data } = context.getImageData(0, 0, resizedWidth, resizedHeight);
 					const pixelCount = resizedWidth * resizedHeight;
 					const maskBytes = new Uint8Array(Math.ceil(pixelCount / 8));
@@ -894,8 +909,8 @@ function createDirectBrowserController(
 			}
 		},
 
-		async validateJtaFrame(raw) {
-			const decoded = await decodeFromBytes(raw);
+		async validateJtaFrame(raw, signal) {
+			const decoded = await decodeFromBytes(raw, signal);
 			disposeBrowserRaster(decoded);
 		},
 	};

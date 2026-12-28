@@ -2,6 +2,11 @@ import type { Document, FontResource, ILogger, ImageResource, MovieClipResource,
 import type { AtlasOptions } from '../atlas.js';
 import type { AtlasRasterBackend, AtlasRasterInput, AtlasRasterResolvedBuffer } from '../publish/contracts.js';
 import {
+	DEFAULT_BROWSER_DECODE_MEMORY_BUDGET_BYTES,
+	isPublishAbortedError,
+	throwIfPublishAborted,
+} from '../publish/concurrency.js';
+import {
 	isFontResource,
 	isImageResource,
 	isMovieClipResource,
@@ -149,9 +154,9 @@ export interface RetainedHandleBudget {
 	remainingBytes: number;
 }
 
-const DEFAULT_RETAINED_HANDLE_BUDGET_BYTES = 64 * 1024 * 1024;
-
-export function createRetainedHandleBudget(maxBytes = DEFAULT_RETAINED_HANDLE_BUDGET_BYTES): RetainedHandleBudget {
+export function createRetainedHandleBudget(
+	maxBytes = DEFAULT_BROWSER_DECODE_MEMORY_BUDGET_BYTES,
+): RetainedHandleBudget {
 	return { remainingBytes: maxBytes };
 }
 
@@ -180,18 +185,22 @@ export async function prepareMovieClipResource(
 	encoder: AtlasRasterBackend | undefined,
 	basePath: string,
 	readFileRaw: (path: string) => Promise<Uint8Array>,
+	signal?: AbortSignal,
 ): Promise<PreparedJtaData> {
+	throwIfPublishAborted(signal);
 	const filePath = resolveMovieClipSourcePath(resource, pkg, basePath);
 	let raw: Uint8Array;
 	try {
 		raw = await readFileRaw(filePath);
 	} catch (error) {
+		if (isPublishAbortedError(error, signal)) throw error;
 		throw new Error(`atlas: Could not read MovieClip "${filePath}".`, { cause: error });
 	}
 
 	try {
-		return await prepareJtaForPublish(raw, encoder, filePath);
+		return await prepareJtaForPublish(raw, encoder, filePath, signal);
 	} catch (error) {
+		if (isPublishAbortedError(error, signal)) throw error;
 		if (error instanceof Error && error.message.startsWith('atlas:')) throw error;
 		const detail = error instanceof Error ? ` ${error.message}` : '';
 		throw new Error(`atlas: Could not parse MovieClip "${filePath}".${detail}`, { cause: error });
@@ -208,6 +217,7 @@ export async function prepareImageInput(
 	logger: ILogger,
 	retainedBudget?: RetainedHandleBudget,
 ): Promise<{ item: InputItem; resolvedSize?: { width: number; height: number } } | null> {
+	throwIfPublishAborted(options.signal);
 	let origW = resource.getWidth() ?? 0;
 	let origH = resource.getHeight() ?? 0;
 	const declaredWidth = origW;
@@ -233,6 +243,7 @@ export async function prepareImageInput(
 			const probed = await direct.probeImage(filePath, {
 				resizeSvgTo,
 				retainHandle: shouldRetain,
+				signal: options.signal,
 			});
 			if (origW === 0 || origH === 0) {
 				origW = probed.width ?? 0;
@@ -250,6 +261,7 @@ export async function prepareImageInput(
 				}
 			}
 		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			if (options.strictOutput) {
 				const detail =
 					error instanceof Error && error.message.startsWith('publishBrowser:') ? ` ${error.message}` : '';
@@ -274,7 +286,7 @@ export async function prepareImageInput(
 
 		if (willTrim && sourceHasAlpha) {
 			try {
-				const trimResult = await direct.trimImage(directHandle ?? filePath, origW, origH);
+				const trimResult = await direct.trimImage(directHandle ?? filePath, origW, origH, options.signal);
 				packW = trimResult.width;
 				packH = trimResult.height;
 				offX = trimResult.offsetX;
@@ -289,7 +301,8 @@ export async function prepareImageInput(
 						retainedBudget.remainingBytes - trimResult.handle.byteSize,
 					);
 				}
-			} catch {
+			} catch (error) {
+				if (isPublishAbortedError(error, options.signal)) throw error;
 				logger.warn(`atlas: Could not trim "${filePath}", using original.`);
 			}
 		}
@@ -330,6 +343,7 @@ export async function prepareImageInput(
 				sourceHasAlpha = true;
 			}
 		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			if (options.strictOutput) {
 				const detail =
 					error instanceof Error && error.message.startsWith('publishBrowser:') ? ` ${error.message}` : '';
@@ -359,7 +373,8 @@ export async function prepareImageInput(
 			offX = trimResult.offsetX;
 			offY = trimResult.offsetY;
 			trimBuf = trimResult.buffer;
-		} catch {
+		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			logger.warn(`atlas: Could not trim "${filePath}", using original.`);
 		}
 	}

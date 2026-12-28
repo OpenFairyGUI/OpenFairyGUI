@@ -2,7 +2,7 @@ import test from 'ava';
 import sharp from 'sharp';
 import { Document, ProjectType } from '@openfairygui/core';
 import { publish } from '../src/publish.js';
-import { publishBrowser } from '../src/web.js';
+import { publishBrowser, type BrowserPublishProgressEvent } from '../src/web.js';
 
 interface PixelSurface {
 	width: number;
@@ -493,6 +493,182 @@ test.serial(
 					}
 				}
 			}
+		} finally {
+			env.restore();
+		}
+	},
+);
+
+test.serial(
+	'publishBrowser supports Dedicated Web Worker, bounded concurrency determinism, monotonic onProgress, and structured SVG capability error (#235)',
+	async (t) => {
+		const env = installSoftwareBrowserCanvas();
+		try {
+			// Verify zero window/document/Image globals (Worker environment)
+			t.is(typeof (globalThis as Record<string, unknown>).window, 'undefined');
+			t.is(typeof (globalThis as Record<string, unknown>).document, 'undefined');
+			t.is(typeof (globalThis as Record<string, unknown>).Image, 'undefined');
+
+			// 1. Concurrency 1 vs concurrency 4 with out-of-order async delays -> identical deterministic outputs
+			const serialFixture = await buildRichAtlasProject();
+			const serialOut = new MemoryFs();
+			const serialResult = await publishBrowser({
+				document: serialFixture.document,
+				sourceFileSystem: serialFixture.source,
+				outputFileSystem: serialOut,
+				projectType: 'layabox',
+				output: 'out',
+				concurrency: 1,
+				atlas: { maxSize: 32, powerOfTwo: true, allowRotation: true, trimImage: true, padding: 2 },
+			});
+			t.true(serialResult.success);
+
+			let readIdx = 0;
+			const concurrentFixture = await buildRichAtlasProject();
+			const delayedSource = new MemoryFs({
+				async onRead() {
+					readIdx += 1;
+					await new Promise((resolve) => setTimeout(resolve, (4 - (readIdx % 4)) * 4));
+				},
+			});
+			for (const [k, v] of concurrentFixture.source.files) delayedSource.files.set(k, v);
+			const concurrentOut = new MemoryFs();
+			const progressEvents: BrowserPublishProgressEvent[] = [];
+			const concurrentResult = await publishBrowser({
+				document: concurrentFixture.document,
+				sourceFileSystem: delayedSource,
+				outputFileSystem: concurrentOut,
+				projectType: 'layabox',
+				output: 'out',
+				concurrency: 4,
+				onProgress: (event) => progressEvents.push({ ...event }),
+				atlas: { maxSize: 32, powerOfTwo: true, allowRotation: true, trimImage: true, padding: 2 },
+			});
+			t.true(concurrentResult.success);
+			t.deepEqual([...concurrentOut.files.keys()].sort(), [...serialOut.files.keys()].sort());
+			for (const [filePath, bytes] of serialOut.files) {
+				t.true(
+					Buffer.from(concurrentOut.files.get(filePath)!).equals(Buffer.from(bytes)),
+					`concurrency=4 matches concurrency=1 for ${filePath}`,
+				);
+			}
+
+			// Verify monotonic onProgress updates per (phase, packageName)
+			t.true(progressEvents.length >= 5);
+			const lastByKey = new Map<string, { completed: number; total: number }>();
+			for (const event of progressEvents) {
+				t.true(event.completed >= 0 && event.completed <= event.total, `bounds: ${JSON.stringify(event)}`);
+				const key = `${event.phase}:${event.packageName ?? ''}`;
+				const prev = lastByKey.get(key);
+				if (prev) {
+					t.true(event.completed >= prev.completed, `monotonic completed for ${key}`);
+					t.is(event.total, prev.total, `stable total for ${key}`);
+				}
+				lastByKey.set(key, { completed: event.completed, total: event.total });
+			}
+			t.true(progressEvents.some((e) => e.phase === 'prepare'));
+			t.true(progressEvents.some((e) => e.phase === 'decode'));
+			t.true(progressEvents.some((e) => e.phase === 'pack'));
+			t.true(progressEvents.some((e) => e.phase === 'encode'));
+			t.true(progressEvents.some((e) => e.phase === 'binary'));
+
+			// 2. Worker SVG decode fallback unavailable -> structured decode_capability_unavailable diagnostic
+			const svgDoc = new Document();
+			const svgPkg = svgDoc.createPackage('SvgWorker').setId('svgwrk01');
+			const svgImg = svgDoc.createImageResource('icon.svg');
+			svgImg.setId('svg0001').setPath('/').setFileName('icon.svg').setWidth(4).setHeight(4).setExported(true);
+			svgPkg.addResource(svgImg);
+			const svgSource = new MemoryFs();
+			svgSource.files.set(
+				'assets/SvgWorker/icon.svg',
+				new TextEncoder().encode(
+					'<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"><rect width="4" height="4"/></svg>',
+				),
+			);
+			const svgOut = new MemoryFs();
+			const svgResult = await publishBrowser({
+				document: svgDoc,
+				sourceFileSystem: svgSource,
+				outputFileSystem: svgOut,
+				projectType: 'layabox',
+				output: 'out',
+			});
+			t.false(svgResult.success);
+			t.true(
+				svgResult.diagnostics.some((d) => d.code === 'decode_capability_unavailable'),
+				`expected decode_capability_unavailable, got ${JSON.stringify(svgResult.diagnostics)}`,
+			);
+			t.is(svgOut.files.size, 0);
+		} finally {
+			env.restore();
+		}
+	},
+);
+
+test.serial(
+	'publishBrowser AbortSignal returns publish_aborted without rolling back prior completed packages (#235)',
+	async (t) => {
+		const env = installSoftwareBrowserCanvas();
+		try {
+			// 1. Pre-aborted signal -> immediate publish_aborted, zero files
+			const preAborted = new AbortController();
+			preAborted.abort(new Error('already-cancelled'));
+			const f1 = await buildRichAtlasProject();
+			const out1 = new MemoryFs();
+			const res1 = await publishBrowser({
+				document: f1.document,
+				sourceFileSystem: f1.source,
+				outputFileSystem: out1,
+				projectType: 'layabox',
+				output: 'out',
+				signal: preAborted.signal,
+			});
+			t.false(res1.success);
+			t.is(res1.files.length, 0);
+			t.is(out1.files.size, 0);
+			t.true(res1.diagnostics.some((d) => d.code === 'publish_aborted'));
+
+			// 2. Abort mid-publish between Package A (completed) and Package B (aborted)
+			const doc = new Document();
+			const png = await makeRgbaPng(8, 8, () => [255, 0, 0, 255]);
+			const pkgA = doc.createPackage('PkgA').setId('pkga0001');
+			const imgA = doc.createImageResource('a.png');
+			imgA.setId('imga0001').setPath('/').setFileName('a.png').setWidth(8).setHeight(8).setExported(true);
+			pkgA.addResource(imgA);
+
+			const pkgB = doc.createPackage('PkgB').setId('pkgb0002');
+			const imgB = doc.createImageResource('b.png');
+			imgB.setId('imgb0002').setPath('/').setFileName('b.png').setWidth(8).setHeight(8).setExported(true);
+			pkgB.addResource(imgB);
+
+			const controller = new AbortController();
+			const source = new MemoryFs({
+				onRead(filePath) {
+					if (filePath.includes('PkgB')) {
+						controller.abort(new Error('cancel-before-pkgB'));
+					}
+				},
+			});
+			source.files.set('assets/PkgA/a.png', png);
+			source.files.set('assets/PkgB/b.png', png);
+
+			const out2 = new MemoryFs();
+			const res2 = await publishBrowser({
+				document: doc,
+				sourceFileSystem: source,
+				outputFileSystem: out2,
+				projectType: 'layabox',
+				output: 'out',
+				signal: controller.signal,
+			});
+			t.false(res2.success);
+			t.true(res2.diagnostics.some((d) => d.code === 'publish_aborted'));
+			// Package A outputs remain intact (not rolled back); Package B produces 0 files
+			t.true(out2.files.has('out/PkgA.fui'));
+			t.true(out2.files.has('out/PkgA_atlas0.png'));
+			t.false(out2.files.has('out/PkgB.fui'));
+			t.false(out2.files.has('out/PkgB_atlas0.png'));
+			t.true(res2.files.some((f) => f.path === 'out/PkgA.fui'));
 		} finally {
 			env.restore();
 		}
