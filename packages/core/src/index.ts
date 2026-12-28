@@ -244,6 +244,8 @@ export {
 	type ProjectReadOptions,
 	type ProjectReadResult,
 	type ProjectBranchDirectory,
+	type ProjectIncrementalWritePlan,
+	type ProjectSettingKey,
 	type ProjectSourceFile,
 	type ProjectWriteOptions,
 	type ProjectImageWriteHints,

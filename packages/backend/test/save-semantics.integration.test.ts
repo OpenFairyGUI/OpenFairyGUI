@@ -364,9 +364,10 @@ test('file sessions preserve display pivot and anchor through apply, save, and r
 test('saveSession failure rolls back the Node project tree', async (t) => {
 	const fixture = await createTempBackendProject();
 	try {
-		const failingFs = createFailingFileSystem((filePath) => filePath.endsWith(`${path.sep}package.xml`));
+		const failingFs = createFailingFileSystem((filePath) => filePath.endsWith(`${path.sep}MainView.xml`));
 		const runtime = createBackendRuntime({ fileSystem: failingFs });
 		const before = await fs.readFile(path.join(fixture.rootDir, 'assets', 'Main', 'MainView.xml'), 'utf8');
+		const beforePackage = await fs.readFile(path.join(fixture.rootDir, 'assets', 'Main', 'package.xml'), 'utf8');
 		const opened = await runtime.openSession({ projectPath: fixture.rootDir });
 		t.true(opened.ok);
 		if (!opened.ok) return;
@@ -375,6 +376,11 @@ test('saveSession failure rolls back the Node project tree', async (t) => {
 			sessionId: opened.data.sessionId,
 			expectedRevision: 0,
 			operations: [
+				{
+					kind: 'setResourceExported',
+					selector: { packageId: 'pkg001', resourceId: 'cmp001' },
+					exported: false,
+				},
 				{
 					kind: 'setDisplayNodeProps',
 					selector: { packageId: 'pkg001', componentResourceId: 'cmp001', displayNodeId: 'n1' },
@@ -395,6 +401,7 @@ test('saveSession failure rolls back the Node project tree', async (t) => {
 			t.deepEqual(failure.error.committedPaths, []);
 		}
 		t.is(await fs.readFile(path.join(fixture.rootDir, 'assets', 'Main', 'MainView.xml'), 'utf8'), before);
+		t.is(await fs.readFile(path.join(fixture.rootDir, 'assets', 'Main', 'package.xml'), 'utf8'), beforePackage);
 		t.truthy(failure.session);
 		t.true(failure.session?.dirty ?? false);
 		t.is(failure.session?.lastSavedRevision, 0);

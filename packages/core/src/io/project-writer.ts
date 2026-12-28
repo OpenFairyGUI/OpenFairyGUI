@@ -16,7 +16,9 @@ import type {
 	ProjectBranchDirectory,
 	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
+	ProjectIncrementalWritePlan,
 	ProjectResourceFolder,
+	ProjectSettingKey,
 	ProjectSourceFile,
 	ProjectWriteOptions,
 } from './project-io-contracts.js';
@@ -27,7 +29,9 @@ export type {
 	ProjectBranchDirectory,
 	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
+	ProjectIncrementalWritePlan,
 	ProjectResourceFolder,
+	ProjectSettingKey,
 	ProjectSourceFile,
 	ProjectWriteOptions,
 } from './project-io-contracts.js';
@@ -140,10 +144,20 @@ export class ProjectWriter {
 		this._fs = fs;
 	}
 
+	async writeIncremental(
+		doc: Document,
+		projectPath: string,
+		incremental: ProjectIncrementalWritePlan,
+		options: Omit<ProjectWriteOptions, 'incremental'> = {},
+	): Promise<void> {
+		return this.write(doc, projectPath, { ...options, incremental });
+	}
+
 	async write(doc: Document, projectPath: string, options: ProjectWriteOptions = {}): Promise<void> {
 		const fs = this._fs;
 		const root = doc.getRoot();
 		const basePath = fs.dirname(projectPath);
+		const incremental = options.incremental;
 		const currentSourceFilePaths = new Set<string>();
 		const currentResourceFolderPaths = new Set<string>();
 		const currentBranchDirectoryPaths = new Set<string>();
@@ -170,13 +184,31 @@ export class ProjectWriter {
 				}
 			}
 		}
+		for (const branchName of root.listBranches()) {
+			this._assertSafePathSegment(branchName, 'branch name');
+			currentBranchDirectoryPaths.add(fs.join(basePath, `assets_${branchName}`));
+		}
+		// Always register full project live paths so stale cleanups never remove untouched active files/folders.
+		for (const plan of packagePlans) {
+			const [main, ...branches] = plan.branches;
+			currentSourceFilePaths.add(main.descriptorPath);
+			this._collectBranchCurrentPaths(main, currentSourceFilePaths, currentResourceFolderPaths);
+			for (const branch of branches) {
+				currentBranchDirectoryPaths.add(branch.directory);
+				currentSourceFilePaths.add(branch.descriptorPath);
+				this._collectBranchCurrentPaths(branch, currentSourceFilePaths, currentResourceFolderPaths);
+			}
+		}
+
 		const settings = root.getSettings?.() ?? {};
 		const settingsPath = fs.join(basePath, 'settings');
+		const dirtySettingKeys = incremental ? new Set<ProjectSettingKey>(incremental.dirtySettings ?? []) : null;
 		const staleOptionalSettings: string[] = [];
 		for (const [fileName, key] of [
 			['CustomProperties.json', 'customProperties'],
 			['i18n.json', 'i18n'],
 		] as const) {
+			if (dirtySettingKeys && !dirtySettingKeys.has(key)) continue;
 			const filePath = fs.join(settingsPath, fileName);
 			if (settings[key] === undefined && (await fs.exists(filePath))) staleOptionalSettings.push(filePath);
 		}
@@ -185,26 +217,31 @@ export class ProjectWriter {
 		}
 
 		// 1. Write .fairy file
-		const fairyXml =
-			`<?xml version="1.0" encoding="utf-8"?>\n` +
-			`<projectDescription${renderXmlAttrs({
-				id: root.getProjectId(),
-				type: this._projectTypeName(root.getProjectType()),
-				version: root.getVersion() || '3.0',
-			})}/>\n`;
-		await fs.writeFile(projectPath, fairyXml);
+		if (!incremental || incremental.writeProjectFile === true) {
+			const fairyXml =
+				`<?xml version="1.0" encoding="utf-8"?>\n` +
+				`<projectDescription${renderXmlAttrs({
+					id: root.getProjectId(),
+					type: this._projectTypeName(root.getProjectType()),
+					version: root.getVersion() || '3.0',
+				})}/>\n`;
+			await fs.writeFile(projectPath, fairyXml);
+		}
 
 		// 2. Write settings
-		await fs.mkdir(settingsPath);
-		const settingFiles: Record<string, string> = {
-			'Publish.json': 'publish',
-			'Common.json': 'common',
-			'Adaptation.json': 'adaptation',
-			'CustomProperties.json': 'customProperties',
-			'i18n.json': 'i18n',
-		};
-		for (const [fileName, key] of Object.entries(settingFiles)) {
-			if (settings[key]) {
+		const settingFiles: ReadonlyArray<readonly [string, ProjectSettingKey]> = [
+			['Publish.json', 'publish'],
+			['Common.json', 'common'],
+			['Adaptation.json', 'adaptation'],
+			['CustomProperties.json', 'customProperties'],
+			['i18n.json', 'i18n'],
+		];
+		const settingsToWrite = settingFiles.filter(
+			([, key]) => (!dirtySettingKeys || dirtySettingKeys.has(key)) && Boolean(settings[key]),
+		);
+		if (!incremental || settingsToWrite.length > 0) {
+			await fs.mkdir(settingsPath);
+			for (const [fileName, key] of settingsToWrite) {
 				await fs.writeFile(fs.join(settingsPath, fileName), JSON.stringify(settings[key], null, '\t'));
 			}
 		}
@@ -212,22 +249,20 @@ export class ProjectWriter {
 
 		// 3. Write packages
 		const assetsPath = fs.join(basePath, 'assets');
-		await fs.mkdir(assetsPath);
-		for (const branchName of root.listBranches()) {
-			this._assertSafePathSegment(branchName, 'branch name');
-			const branchPath = fs.join(basePath, `assets_${branchName}`);
-			await fs.mkdir(branchPath);
-			currentBranchDirectoryPaths.add(branchPath);
+		if (!incremental) {
+			await fs.mkdir(assetsPath);
+			for (const branchName of root.listBranches()) {
+				await fs.mkdir(fs.join(basePath, `assets_${branchName}`));
+			}
+		} else {
+			for (const branchName of incremental.dirtyRootBranches ?? []) {
+				this._assertSafePathSegment(branchName, 'branch name');
+				await fs.mkdir(fs.join(basePath, `assets_${branchName}`));
+			}
 		}
 		const concurrency = normalizeIoConcurrency(options.concurrency);
 		for (const plan of packagePlans) {
-			await this._writePackage(
-				plan,
-				currentSourceFilePaths,
-				currentResourceFolderPaths,
-				currentBranchDirectoryPaths,
-				concurrency,
-			);
+			await this._writePackage(plan, concurrency, incremental);
 		}
 
 		await this._removeStaleSourceFiles(currentSourceFilePaths, staleSourceFilePaths);
@@ -346,176 +381,228 @@ export class ProjectWriter {
 		return writtenPaths;
 	}
 
-	private async _writePackage(
-		plan: PackageOutputPlan,
+	private _collectBranchCurrentPaths(
+		plan: BranchOutputPlan,
 		currentSourceFilePaths: Set<string>,
 		currentResourceFolderPaths: Set<string>,
-		currentBranchDirectoryPaths: Set<string>,
+	): void {
+		for (const { targetPath } of plan.folders) {
+			currentResourceFolderPaths.add(targetPath);
+		}
+		for (const { targetPath } of plan.resources) {
+			if (targetPath) currentSourceFilePaths.add(targetPath);
+		}
+	}
+
+	private async _writePackage(
+		plan: PackageOutputPlan,
 		concurrency = 1,
+		incremental?: ProjectIncrementalWritePlan,
 	): Promise<void> {
 		const fs = this._fs;
 		const pkg = plan.package;
+		const pkgId = pkg.getId();
+		const dirtyDescriptors = incremental ? new Set(incremental.dirtyPackageDescriptors?.[pkgId] ?? []) : null;
+		const dirtyFolders = incremental
+			? new Set(
+					(incremental.dirtyResourceFolders?.[pkgId] ?? []).map(
+						(folder) => `${folder.branch}\0${folder.path}`,
+					),
+				)
+			: null;
+		const dirtyResources = incremental ? new Set(incremental.dirtyResources?.[pkgId] ?? []) : null;
 		const [main, ...branches] = plan.branches;
-		await fs.mkdir(main.directory);
-		const publishName = pkg.getPublishName() || pkg.getName();
-		const publishPath = pkg.getPublishPath();
-		const publishBranchPath = pkg.getPublishBranchPath();
-		const publishPackageCount = pkg.getPublishPackageCount();
-		const genCode = pkg.getGenCode();
-		const codePath = pkg.getCodePath();
-		const packageDescriptionAttrs: Record<string, unknown> = {};
-		writeXmlAttr(packageDescriptionAttrs, PROJECT_XML_PROTOCOL.packageDescription.attrs.id, pkg.getId());
-		const packageBranchNames = pkg.listBranchNames();
-		writeXmlAttr(
-			packageDescriptionAttrs,
-			PROJECT_XML_PROTOCOL.packageDescription.attrs.branchNames,
-			packageBranchNames.length > 0 ? JSON.stringify(packageBranchNames) : undefined,
-		);
-		if (
-			pkg.listResources().some((resource) => (resource as WritableResource).getFavorite?.()) ||
-			pkg.listResourceFolders().some((folder) => folder.favorite)
-		) {
-			writeXmlAttr(packageDescriptionAttrs, PROJECT_XML_PROTOCOL.packageDescription.attrs.hasFavorites, 'true');
+
+		const shouldWriteMainDescriptor = !dirtyDescriptors || dirtyDescriptors.has('');
+		const mainFoldersToCreate = dirtyFolders
+			? main.folders.filter(({ folder }) => dirtyFolders.has(`\0${folder.path}`))
+			: main.folders;
+		const mainResourcesToWrite = dirtyResources
+			? main.resources.filter(({ resource }) => dirtyResources.has(resource.getId()))
+			: main.resources;
+
+		if (shouldWriteMainDescriptor || mainFoldersToCreate.length > 0 || mainResourcesToWrite.length > 0) {
+			await fs.mkdir(main.directory);
 		}
-		const compressPNG = pkg.getCompressPNG();
-		if (compressPNG !== null) {
+		if (shouldWriteMainDescriptor) {
+			const publishName = pkg.getPublishName() || pkg.getName();
+			const publishPath = pkg.getPublishPath();
+			const publishBranchPath = pkg.getPublishBranchPath();
+			const publishPackageCount = pkg.getPublishPackageCount();
+			const genCode = pkg.getGenCode();
+			const codePath = pkg.getCodePath();
+			const packageDescriptionAttrs: Record<string, unknown> = {};
+			writeXmlAttr(packageDescriptionAttrs, PROJECT_XML_PROTOCOL.packageDescription.attrs.id, pkg.getId());
+			const packageBranchNames = pkg.listBranchNames();
 			writeXmlAttr(
 				packageDescriptionAttrs,
-				PROJECT_XML_PROTOCOL.packageDescription.attrs.compressPNG,
-				compressPNG ? 'true' : 'false',
+				PROJECT_XML_PROTOCOL.packageDescription.attrs.branchNames,
+				packageBranchNames.length > 0 ? JSON.stringify(packageBranchNames) : undefined,
 			);
-		}
-		const jpegQuality = pkg.getJpegQuality();
-		if (jpegQuality !== null) {
-			writeXmlAttr(
-				packageDescriptionAttrs,
-				PROJECT_XML_PROTOCOL.packageDescription.attrs.jpegQuality,
-				String(jpegQuality),
-			);
-		}
-		const publishAttrs: Record<string, unknown> = {};
-		writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.name, publishName);
-		writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.path, publishPath || undefined);
-		writeXmlAttr(
-			publishAttrs,
-			PROJECT_XML_PROTOCOL.packagePublish.attrs.branchPath,
-			publishBranchPath || undefined,
-		);
-		writeXmlAttr(
-			publishAttrs,
-			PROJECT_XML_PROTOCOL.packagePublish.attrs.packageCount,
-			publishPackageCount > 0 ? publishPackageCount : undefined,
-		);
-		writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.genCode, genCode ? 'true' : undefined);
-		writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.codePath, codePath || undefined);
-		const sourceAtlasSettings = pkg.getSourceAtlasSettings();
-		if (!sourceAtlasSettings.useGlobal) {
-			writeXmlAttr(
-				publishAttrs,
-				PROJECT_XML_PROTOCOL.packagePublish.attrs.maxAtlasSize,
-				String(sourceAtlasSettings.maxSize),
-			);
-			writeXmlAttr(
-				publishAttrs,
-				PROJECT_XML_PROTOCOL.packagePublish.attrs.sizeOption,
-				sourceAtlasSettings.sizeOption,
-			);
-			writeXmlAttr(
-				publishAttrs,
-				PROJECT_XML_PROTOCOL.packagePublish.attrs.square,
-				sourceAtlasSettings.forceSquare ? 'true' : 'false',
-			);
-			writeXmlAttr(
-				publishAttrs,
-				PROJECT_XML_PROTOCOL.packagePublish.attrs.rotation,
-				sourceAtlasSettings.allowRotation ? 'true' : 'false',
-			);
-			writeXmlAttr(
-				publishAttrs,
-				PROJECT_XML_PROTOCOL.packagePublish.attrs.multiPage,
-				sourceAtlasSettings.paging ? 'true' : 'false',
-			);
-		}
-		writeXmlAttr(
-			publishAttrs,
-			PROJECT_XML_PROTOCOL.packagePublish.attrs.extractAlpha,
-			sourceAtlasSettings.extractAlpha ? 'true' : undefined,
-		);
-		writeXmlAttr(
-			publishAttrs,
-			PROJECT_XML_PROTOCOL.packagePublish.attrs.maxAtlasIndex,
-			sourceAtlasSettings.maxIndex === 10 ? undefined : String(sourceAtlasSettings.maxIndex),
-		);
-		writeXmlAttr(
-			publishAttrs,
-			PROJECT_XML_PROTOCOL.packagePublish.attrs.excluded,
-			sourceAtlasSettings.excludedResourceIds.length > 0
-				? sourceAtlasSettings.excludedResourceIds.join(',')
-				: undefined,
-		);
-		const publishAtlases = [...sourceAtlasSettings.atlases]
-			.sort((left, right) => left.index - right.index)
-			.map((atlas) => {
-				const attrs: Record<string, unknown> = {};
-				writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.name, atlas.name || undefined);
-				writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.index, String(atlas.index));
+			if (
+				pkg.listResources().some((resource) => (resource as WritableResource).getFavorite?.()) ||
+				pkg.listResourceFolders().some((folder) => folder.favorite)
+			) {
 				writeXmlAttr(
-					attrs,
-					PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.compression,
-					atlas.compression ? 'true' : undefined,
+					packageDescriptionAttrs,
+					PROJECT_XML_PROTOCOL.packageDescription.attrs.hasFavorites,
+					'true',
 				);
-				return attrs;
-			});
-		if (publishAtlases.length > 0) {
-			publishAttrs.atlas = publishAtlases;
-		}
-		await fs.writeFile(
-			main.descriptorPath,
-			this._renderPackageDescriptionXml(
-				packageDescriptionAttrs,
-				main.folders.map(({ folder }) => folder),
-				main.orderedResources,
+			}
+			const compressPNG = pkg.getCompressPNG();
+			if (compressPNG !== null) {
+				writeXmlAttr(
+					packageDescriptionAttrs,
+					PROJECT_XML_PROTOCOL.packageDescription.attrs.compressPNG,
+					compressPNG ? 'true' : 'false',
+				);
+			}
+			const jpegQuality = pkg.getJpegQuality();
+			if (jpegQuality !== null) {
+				writeXmlAttr(
+					packageDescriptionAttrs,
+					PROJECT_XML_PROTOCOL.packageDescription.attrs.jpegQuality,
+					String(jpegQuality),
+				);
+			}
+			const publishAttrs: Record<string, unknown> = {};
+			writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.name, publishName);
+			writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.path, publishPath || undefined);
+			writeXmlAttr(
 				publishAttrs,
-			),
-		);
-		currentSourceFilePaths.add(main.descriptorPath);
-		await this._writeBranchContents(main, currentSourceFilePaths, currentResourceFolderPaths, concurrency);
-		for (const branch of branches) {
-			await fs.mkdir(branch.directory);
-			currentBranchDirectoryPaths.add(branch.directory);
+				PROJECT_XML_PROTOCOL.packagePublish.attrs.branchPath,
+				publishBranchPath || undefined,
+			);
+			writeXmlAttr(
+				publishAttrs,
+				PROJECT_XML_PROTOCOL.packagePublish.attrs.packageCount,
+				publishPackageCount > 0 ? publishPackageCount : undefined,
+			);
+			writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.genCode, genCode ? 'true' : undefined);
+			writeXmlAttr(publishAttrs, PROJECT_XML_PROTOCOL.packagePublish.attrs.codePath, codePath || undefined);
+			const sourceAtlasSettings = pkg.getSourceAtlasSettings();
+			if (!sourceAtlasSettings.useGlobal) {
+				writeXmlAttr(
+					publishAttrs,
+					PROJECT_XML_PROTOCOL.packagePublish.attrs.maxAtlasSize,
+					String(sourceAtlasSettings.maxSize),
+				);
+				writeXmlAttr(
+					publishAttrs,
+					PROJECT_XML_PROTOCOL.packagePublish.attrs.sizeOption,
+					sourceAtlasSettings.sizeOption,
+				);
+				writeXmlAttr(
+					publishAttrs,
+					PROJECT_XML_PROTOCOL.packagePublish.attrs.square,
+					sourceAtlasSettings.forceSquare ? 'true' : 'false',
+				);
+				writeXmlAttr(
+					publishAttrs,
+					PROJECT_XML_PROTOCOL.packagePublish.attrs.rotation,
+					sourceAtlasSettings.allowRotation ? 'true' : 'false',
+				);
+				writeXmlAttr(
+					publishAttrs,
+					PROJECT_XML_PROTOCOL.packagePublish.attrs.multiPage,
+					sourceAtlasSettings.paging ? 'true' : 'false',
+				);
+			}
+			writeXmlAttr(
+				publishAttrs,
+				PROJECT_XML_PROTOCOL.packagePublish.attrs.extractAlpha,
+				sourceAtlasSettings.extractAlpha ? 'true' : undefined,
+			);
+			writeXmlAttr(
+				publishAttrs,
+				PROJECT_XML_PROTOCOL.packagePublish.attrs.maxAtlasIndex,
+				sourceAtlasSettings.maxIndex === 10 ? undefined : String(sourceAtlasSettings.maxIndex),
+			);
+			writeXmlAttr(
+				publishAttrs,
+				PROJECT_XML_PROTOCOL.packagePublish.attrs.excluded,
+				sourceAtlasSettings.excludedResourceIds.length > 0
+					? sourceAtlasSettings.excludedResourceIds.join(',')
+					: undefined,
+			);
+			const publishAtlases = [...sourceAtlasSettings.atlases]
+				.sort((left, right) => left.index - right.index)
+				.map((atlas) => {
+					const attrs: Record<string, unknown> = {};
+					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.name, atlas.name || undefined);
+					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.index, String(atlas.index));
+					writeXmlAttr(
+						attrs,
+						PROJECT_XML_PROTOCOL.packagePublishAtlas.attrs.compression,
+						atlas.compression ? 'true' : undefined,
+					);
+					return attrs;
+				});
+			if (publishAtlases.length > 0) {
+				publishAttrs.atlas = publishAtlases;
+			}
 			await fs.writeFile(
-				branch.descriptorPath,
-				this._renderBranchDescriptionXml(
-					branch.folders.map(({ folder }) => folder),
-					branch.orderedResources,
+				main.descriptorPath,
+				this._renderPackageDescriptionXml(
+					packageDescriptionAttrs,
+					main.folders.map(({ folder }) => folder),
+					main.orderedResources,
+					publishAttrs,
 				),
 			);
-			currentSourceFilePaths.add(branch.descriptorPath);
-			await this._writeBranchContents(branch, currentSourceFilePaths, currentResourceFolderPaths, concurrency);
+		}
+		if (mainFoldersToCreate.length > 0 || mainResourcesToWrite.length > 0) {
+			await this._writeBranchContents(main, mainFoldersToCreate, mainResourcesToWrite, concurrency);
+		}
+		for (const branch of branches) {
+			const shouldWriteBranchDescriptor = !dirtyDescriptors || dirtyDescriptors.has(branch.branch);
+			const branchFoldersToCreate = dirtyFolders
+				? branch.folders.filter(({ folder }) => dirtyFolders.has(`${branch.branch}\0${folder.path}`))
+				: branch.folders;
+			const branchResourcesToWrite = dirtyResources
+				? branch.resources.filter(({ resource }) => dirtyResources.has(resource.getId()))
+				: branch.resources;
+			if (
+				!shouldWriteBranchDescriptor &&
+				branchFoldersToCreate.length === 0 &&
+				branchResourcesToWrite.length === 0
+			) {
+				continue;
+			}
+			await fs.mkdir(branch.directory);
+			if (shouldWriteBranchDescriptor) {
+				await fs.writeFile(
+					branch.descriptorPath,
+					this._renderBranchDescriptionXml(
+						branch.folders.map(({ folder }) => folder),
+						branch.orderedResources,
+					),
+				);
+			}
+			if (branchFoldersToCreate.length > 0 || branchResourcesToWrite.length > 0) {
+				await this._writeBranchContents(branch, branchFoldersToCreate, branchResourcesToWrite, concurrency);
+			}
 		}
 	}
 
 	private async _writeBranchContents(
 		plan: BranchOutputPlan,
-		currentSourceFilePaths: Set<string>,
-		currentResourceFolderPaths: Set<string>,
+		foldersToCreate: BranchOutputPlan['folders'],
+		resourcesToWrite: BranchOutputPlan['resources'],
 		concurrency = 1,
 	): Promise<void> {
 		const fs = this._fs;
-		for (const { targetPath } of plan.folders) {
+		for (const { targetPath } of foldersToCreate) {
 			await fs.mkdir(targetPath);
-			currentResourceFolderPaths.add(targetPath);
 		}
 		const componentItems: Array<{ resource: Component; relativePath: string; targetPath: string }> = [];
 		const binaryItems: Array<{ data: Uint8Array; targetPath: string }> = [];
-		for (const { resource, relativePath, targetPath } of plan.resources) {
+		for (const { resource, relativePath, targetPath } of resourcesToWrite) {
 			if (resource.propertyType === 'Component') {
-				currentSourceFilePaths.add(targetPath);
 				componentItems.push({ resource, relativePath, targetPath });
 				continue;
 			}
 			if (!targetPath) continue;
-			currentSourceFilePaths.add(targetPath);
 			const data = (resource as WritableSourceDataResource).getSourceData?.()?.getData();
 			if (!data) continue;
 			binaryItems.push({ data, targetPath });

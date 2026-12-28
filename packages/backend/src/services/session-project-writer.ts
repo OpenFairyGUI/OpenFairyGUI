@@ -3,6 +3,7 @@ import {
 	type FileSystem,
 	type ProjectBranchDirectory,
 	type ProjectComponentWriteSelector,
+	type ProjectIncrementalWritePlan,
 	type ProjectSourceFile,
 	ProjectWriter,
 } from '@openfairygui/core/project-io';
@@ -83,6 +84,7 @@ export async function writeSessionProject(input: {
 	staleSourceFiles: ProjectSourceFile[];
 	staleResourceFolders: import('@openfairygui/core/project-io').ProjectResourceFolder[];
 	staleBranchDirectories: ProjectBranchDirectory[];
+	incremental?: ProjectIncrementalWritePlan;
 	writtenPaths: string[];
 	failedPaths: string[];
 }): Promise<BackendMessage[]> {
@@ -95,6 +97,7 @@ export async function writeSessionProject(input: {
 			staleSourceFiles: input.staleSourceFiles,
 			staleResourceFolders: input.staleResourceFolders,
 			staleBranchDirectories: input.staleBranchDirectories,
+			incremental: input.incremental,
 		});
 	};
 

@@ -7,6 +7,8 @@ export {
 	type ProjectBranchDirectory,
 	type ProjectComponentWriteSelector,
 	type ProjectImageWriteHints,
+	type ProjectIncrementalWritePlan,
+	type ProjectSettingKey,
 	type ProjectSourceFile,
 	type ProjectWriteOptions,
 } from './project-writer.js';

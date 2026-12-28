@@ -40,6 +40,7 @@ import {
 	success,
 } from './context.js';
 import { areUamValuesEqual, hasSessionBaselineChanges } from './host-queries.js';
+import { buildIncrementalWritePlan } from './incremental-save-plan.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import {
@@ -727,6 +728,10 @@ export class PersistenceService {
 
 		const committedPaths: string[] = [];
 		const failedPaths: string[] = [];
+		const incremental =
+			session.storageBaselineSynced && fileSystem === session.fileSystem
+				? buildIncrementalWritePlan(session.cleanBaselineProject, session.project)
+				: undefined;
 		try {
 			const warnings = await writeSessionProject({
 				fileSystem,
@@ -735,6 +740,7 @@ export class PersistenceService {
 				staleSourceFiles: [...session.pendingStaleSourceFiles.values()],
 				staleResourceFolders: [...session.pendingStaleResourceFolders.values()],
 				staleBranchDirectories: [...session.pendingStaleBranchDirectories.values()],
+				incremental,
 				writtenPaths: committedPaths,
 				failedPaths,
 			});
