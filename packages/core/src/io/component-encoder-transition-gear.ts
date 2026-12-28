@@ -8,6 +8,7 @@ import {
 	remapLocalUiRefsInText,
 	remapLocalUiUrl,
 } from './component-encoder-shared.js';
+import { normalizeBinaryInt32 } from './integer-coercion.js';
 import type { WriteBuffer } from './write-buffer.js';
 
 function writeGearAnimationExtStatus(buf: WriteBuffer, valueStr: string): void {
@@ -38,9 +39,9 @@ export function writeTransitions(
 		buf.writeUint16(0); // placeholder
 
 		buf.writeS(trans.getName?.() ?? '');
-		buf.writeInt32(trans.getOptions?.() ?? 0);
+		buf.writeInt32(normalizeBinaryInt32(trans.getOptions?.() ?? 0, 'transition options'));
 		buf.writeBool(trans.getAutoPlay?.() ?? false);
-		buf.writeInt32(trans.getAutoPlayTimes?.() ?? 1);
+		buf.writeInt32(normalizeBinaryInt32(trans.getAutoPlayTimes?.() ?? 1, 'transition autoPlayTimes'));
 		buf.writeFloat32(trans.getAutoPlayDelay?.() ?? 0);
 
 		// Build displayList ID→index map for target resolution
@@ -86,7 +87,7 @@ export function writeTransitions(
 				const ib1 = buf.pos - itemIndexPos;
 				buf.writeFloat32((item.getDuration?.() ?? 0) * secondsPerFrame);
 				buf.writeUint8(item.getEaseType?.() ?? 5); // QuadOut default
-				buf.writeInt32(item.getRepeat?.() ?? 1);
+				buf.writeInt32(normalizeBinaryInt32(item.getRepeat?.() ?? 1, 'transition item repeat'));
 				buf.writeBool(item.getYoyo?.() ?? false);
 				buf.writeSEx(item.getEndLabel?.() ?? null);
 

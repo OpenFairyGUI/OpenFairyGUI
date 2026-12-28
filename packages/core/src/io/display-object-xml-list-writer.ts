@@ -3,9 +3,9 @@ import type { GTree } from '../properties/g-tree.js';
 import { PROJECT_XML_PROTOCOL, writeXmlAttr } from './project-xml-protocol.js';
 import {
 	formatInsets,
-	formatProjectInt32List,
 	getProtocolChildName,
 	hasNonZeroInsets,
+	normalizeProjectInt32,
 	serializePropertyOverrideXmlNode,
 } from './project-xml-writer-utils.js';
 
@@ -28,9 +28,9 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 		};
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.layout, layoutName[layout] ?? 'row');
 	}
-	const lineGap = object.getLineGap() ?? 0;
+	const lineGap = normalizeProjectInt32(object.getLineGap() ?? 0, 'list lineGap');
 	if (lineGap !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.lineGap, String(lineGap));
-	const columnGap = object.getColumnGap() ?? 0;
+	const columnGap = normalizeProjectInt32(object.getColumnGap() ?? 0, 'list columnGap');
 	if (columnGap !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.columnGap, String(columnGap));
 	const align = object.getAlign();
 	if (align !== undefined && align !== 0) {
@@ -42,8 +42,8 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 		const vAlignName: Record<number, string> = { 0: 'top', 1: 'middle', 2: 'bottom' };
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.vAlign, vAlignName[vAlign] ?? 'top');
 	}
-	const lineCount = object.getLineCount() ?? 0;
-	const columnCount = object.getColumnCount() ?? 0;
+	const lineCount = normalizeProjectInt32(object.getLineCount() ?? 0, 'list lineCount');
+	const columnCount = normalizeProjectInt32(object.getColumnCount() ?? 0, 'list columnCount');
 	if ((layout === 2 || layout === 4) && columnCount !== 0) {
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.lineItemCount, String(columnCount));
 	} else if (layout === 3 && lineCount !== 0) {
@@ -64,7 +64,7 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 			PROJECT_XML_PROTOCOL.list.attrs.childrenRenderOrder,
 			renderOrderName[childrenRenderOrder] ?? 'ascent',
 		);
-		const apexIndex = object.getApexIndex() ?? 0;
+		const apexIndex = normalizeProjectInt32(object.getApexIndex() ?? 0, 'list apexIndex');
 		if (childrenRenderOrder === 2 && apexIndex !== 0) {
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.apexIndex, String(apexIndex));
 		}
@@ -86,9 +86,9 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.selectionController, selectionController);
 	if (isTree) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.treeView, 'true');
 	if (isTree) {
-		const indent = object.getIndent() ?? 0;
+		const indent = normalizeProjectInt32(object.getIndent() ?? 0, 'tree indent');
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.indent, String(indent));
-		const clickToExpand = object.getClickToExpand() ?? 0;
+		const clickToExpand = normalizeProjectInt32(object.getClickToExpand() ?? 0, 'tree clickToExpand');
 		if (clickToExpand !== 0)
 			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.clickToExpand, String(clickToExpand));
 	}
@@ -107,7 +107,7 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 		const scrollBarName: Record<number, string> = { 0: 'default', 1: 'visible', 2: 'auto', 3: 'hidden' };
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.scrollBar, scrollBarName[scrollBarDisplay] ?? 'default');
 	}
-	const scrollBarFlags = object.getScrollBarFlags() ?? 0;
+	const scrollBarFlags = normalizeProjectInt32(object.getScrollBarFlags() ?? 0, 'list scrollBarFlags');
 	if (scrollBarFlags !== 0)
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.scrollBarFlags, String(scrollBarFlags));
 	const scrollBarMargin = object.getScrollBarMargin();
@@ -130,12 +130,12 @@ export function writeListXmlNode(attrs: Record<string, unknown>, object: GList |
 	if (hasNonZeroInsets(margin))
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.margin, formatInsets(margin!, 'list margin'));
 	const clipSoftness = object.getClipSoftness();
-	if (clipSoftness && ((clipSoftness.x ?? 0) !== 0 || (clipSoftness.y ?? 0) !== 0)) {
-		writeXmlAttr(
-			attrs,
-			PROJECT_XML_PROTOCOL.list.attrs.clipSoftness,
-			formatProjectInt32List([clipSoftness.x ?? 0, clipSoftness.y ?? 0], 'list clipSoftness'),
-		);
+	if (clipSoftness) {
+		const clipX = normalizeProjectInt32(clipSoftness.x ?? 0, 'list clipSoftness');
+		const clipY = normalizeProjectInt32(clipSoftness.y ?? 0, 'list clipSoftness');
+		if (clipX !== 0 || clipY !== 0) {
+			writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.clipSoftness, `${clipX},${clipY}`);
+		}
 	}
 	if (object.getScrollItemToViewOnClick() === false) {
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.list.attrs.scrollItemToViewOnClick, 'false');

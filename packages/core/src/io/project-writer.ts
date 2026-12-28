@@ -20,6 +20,7 @@ import type {
 	ProjectWriteOptions,
 } from './project-io-contracts.js';
 import { PROJECT_XML_PROTOCOL, writeXmlAttr } from './project-xml-protocol.js';
+import { formatProjectInt32List, normalizeProjectInt32 } from './project-xml-writer-utils.js';
 
 export type {
 	ProjectBranchDirectory,
@@ -902,20 +903,20 @@ export class ProjectWriter {
 						writeXmlAttr(
 							attrs,
 							PROJECT_XML_PROTOCOL.packageImageResource.attrs.scale9grid,
-							`${g[0]},${g[1]},${g[2]},${g[3]}`,
+							formatProjectInt32List(g, 'image scale9grid'),
 						);
 				} else if (scaleOpt === 2) {
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.scale, 'tile');
 				}
 				if (imageWriteHints.get(res)?.omitPackageSize !== true) {
-					const width = imgRes.getWidth?.() ?? 0;
+					const width = normalizeProjectInt32(imgRes.getWidth?.() ?? 0, 'image width');
 					if (width !== 0)
 						writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.width, String(width));
-					const height = imgRes.getHeight?.() ?? 0;
+					const height = normalizeProjectInt32(imgRes.getHeight?.() ?? 0, 'image height');
 					if (height !== 0)
 						writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.height, String(height));
 				}
-				const gridTile = imgRes.getTileGridIndice?.() ?? 0;
+				const gridTile = normalizeProjectInt32(imgRes.getTileGridIndice?.() ?? 0, 'image tileGridIndice');
 				if (gridTile !== 0)
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.gridTile, String(gridTile));
 				const qualityOption = imgRes.getQualityOption?.() ?? '';
@@ -925,7 +926,7 @@ export class ProjectWriter {
 					writeXmlAttr(
 						attrs,
 						PROJECT_XML_PROTOCOL.packageImageResource.attrs.quality,
-						String(imgRes.getQuality?.() ?? 80),
+						String(normalizeProjectInt32(imgRes.getQuality?.() ?? 80, 'image quality')),
 					);
 				}
 				if (imgRes.getDuplicatePadding?.())
@@ -944,7 +945,10 @@ export class ProjectWriter {
 				const renderMode = fontRes.getRenderMode?.() ?? '';
 				if (renderMode)
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageFontResource.attrs.renderMode, renderMode);
-				const samplePointSize = fontRes.getSamplePointSize?.() ?? 0;
+				const samplePointSize = normalizeProjectInt32(
+					fontRes.getSamplePointSize?.() ?? 0,
+					'font samplePointSize',
+				);
 				if (samplePointSize !== 0)
 					writeXmlAttr(
 						attrs,

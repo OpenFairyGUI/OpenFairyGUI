@@ -52,6 +52,7 @@ function colorFilterValues(child: EncoderChildLike): number[] | null {
 }
 import { writeRelations } from './component-encoder-behavior.js';
 import { writeGear } from './component-encoder-transition-gear.js';
+import { normalizeBinaryInt16, normalizeBinaryInt32, normalizeBinaryUint8 } from './integer-coercion.js';
 import type { WriteBuffer } from './write-buffer.js';
 
 const OBJECT_TYPE_MAP: Record<string, number> = {
@@ -119,14 +120,14 @@ export function writeDisplayList(
 		buf.writeS(child.getId?.() ?? '');
 		buf.writeS(child.getName?.() ?? '');
 
-		const x = child.getX?.() ?? 0;
-		const y = child.getY?.() ?? 0;
+		const x = normalizeBinaryInt32(child.getX?.() ?? 0, 'display object x');
+		const y = normalizeBinaryInt32(child.getY?.() ?? 0, 'display object y');
 		buf.writeInt32(x);
 		buf.writeInt32(y);
 
 		// Size
-		const w = child.getWidth?.() ?? 0;
-		const h = child.getHeight?.() ?? 0;
+		const w = normalizeBinaryInt32(child.getWidth?.() ?? 0, 'display object width');
+		const h = normalizeBinaryInt32(child.getHeight?.() ?? 0, 'display object height');
 		const hasSize = w > 0 || h > 0;
 		buf.writeBool(hasSize);
 		if (hasSize) {
@@ -136,10 +137,10 @@ export function writeDisplayList(
 
 		// Restrict size
 		const restrictSize = [
-			child.getMinWidth?.() ?? 0,
-			child.getMaxWidth?.() ?? 0,
-			child.getMinHeight?.() ?? 0,
-			child.getMaxHeight?.() ?? 0,
+			normalizeBinaryInt32(child.getMinWidth?.() ?? 0, 'display object minWidth'),
+			normalizeBinaryInt32(child.getMaxWidth?.() ?? 0, 'display object maxWidth'),
+			normalizeBinaryInt32(child.getMinHeight?.() ?? 0, 'display object minHeight'),
+			normalizeBinaryInt32(child.getMaxHeight?.() ?? 0, 'display object maxHeight'),
 		];
 		const hasRestrictSize = restrictSize.some((value) => value !== 0);
 		buf.writeBool(hasRestrictSize);
@@ -357,12 +358,12 @@ function _writeChildSpecific(
 		case 'GRichTextField':
 		case 'GTextInput': {
 			buf.writeS(remapLocalUiUrl(context, resolveFontName(doc, child.getFont?.() ?? '') || null));
-			buf.writeInt16(child.getFontSize?.() ?? 12);
+			buf.writeInt16(normalizeBinaryInt16(child.getFontSize?.() ?? 12, 'text fontSize'));
 			buf.writeColor(child.getColor?.() ?? '#000000', false);
 			buf.writeUint8(child.getAlign?.() ?? 0);
 			buf.writeUint8(child.getVAlign?.() ?? 0);
-			buf.writeInt16(child.getLeading?.() ?? 3);
-			buf.writeInt16(child.getLetterSpacing?.() ?? 0);
+			buf.writeInt16(normalizeBinaryInt16(child.getLeading?.() ?? 3, 'text leading'));
+			buf.writeInt16(normalizeBinaryInt16(child.getLetterSpacing?.() ?? 0, 'text letterSpacing'));
 			buf.writeBool(child.getUbbEnabled?.() ?? false);
 			buf.writeUint8(numVal(child.getAutoSize?.(), 1));
 			buf.writeBool(child.getUnderline?.() ?? false);
@@ -404,7 +405,7 @@ function _writeChildSpecific(
 			// The Unity runtime reads the first byte as type=0 and ignores the trailing defaults,
 			// so clamp lineSize to keep the high byte (graphType) strictly 0.
 			if (graphType === 0) {
-				const rawLineSize = child.getLineSize?.() ?? 1;
+				const rawLineSize = normalizeBinaryInt32(child.getLineSize?.() ?? 1, 'graph lineSize');
 				const safeLineSize = rawLineSize >= 0 && rawLineSize <= 0x00ffffff ? rawLineSize : 1;
 				buf.writeInt32(safeLineSize);
 				buf.writeColor(child.getLineColor?.() ?? '#ff000000', true);
@@ -412,7 +413,7 @@ function _writeChildSpecific(
 				buf.writeBool(false);
 			} else {
 				buf.writeUint8(graphType);
-				buf.writeInt32(child.getLineSize?.() ?? 1);
+				buf.writeInt32(normalizeBinaryInt32(child.getLineSize?.() ?? 1, 'graph lineSize'));
 				buf.writeColor(child.getLineColor?.() ?? '#ff000000', true);
 				buf.writeColor(child.getFillColor?.() ?? '#ffffffff', true, 0xffffffff);
 				// Corner radius
@@ -438,7 +439,7 @@ function _writeChildSpecific(
 				}
 				// Regular polygon (type=4)
 				if (graphType === 4) {
-					buf.writeInt16(child.getSides?.() ?? 3);
+					buf.writeInt16(normalizeBinaryInt16(child.getSides?.() ?? 3, 'graph sides'));
 					buf.writeFloat32(child.getStartAngle?.() ?? 0);
 					const distances = child.getDistances?.();
 					if (distances) {
@@ -454,12 +455,12 @@ function _writeChildSpecific(
 
 		case 'GGroup':
 			buf.writeUint8(child.getLayout?.() ?? 0);
-			buf.writeInt32(child.getLineGap?.() ?? 0);
-			buf.writeInt32(child.getColumnGap?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getLineGap?.() ?? 0, 'group lineGap'));
+			buf.writeInt32(normalizeBinaryInt32(child.getColumnGap?.() ?? 0, 'group columnGap'));
 			if (version >= 2) {
 				buf.writeBool(child.getExcludeInvisibles?.() ?? false);
 				buf.writeBool(child.getAutoSizeDisabled?.() ?? false);
-				buf.writeInt16(child.getMainGridIndex?.() ?? -1);
+				buf.writeInt16(normalizeBinaryInt16(child.getMainGridIndex?.() ?? -1, 'group mainGridIndex'));
 			}
 			break;
 
@@ -472,7 +473,7 @@ function _writeChildSpecific(
 			buf.writeBool(boolVal(child.getAutoSize?.(), false));
 			buf.writeBool(child.getShowErrorSign?.() ?? false);
 			buf.writeBool(child.getPlaying?.() ?? true);
-			buf.writeInt32(child.getFrame?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getFrame?.() ?? 0, 'loader frame'));
 			const loaderColor = child.getColor?.() ?? null;
 			const loaderColorLower = loaderColor?.toLowerCase?.() ?? '';
 			const hasLoaderColor = loaderColor && loaderColorLower !== '#ffffff' && loaderColorLower !== '#ffffffff';
@@ -501,7 +502,7 @@ function _writeChildSpecific(
 			buf.writeS(child.getAnimationName?.() ?? null);
 			buf.writeS(child.getSkinName?.() ?? null);
 			buf.writeBool(child.getPlaying?.() ?? true);
-			buf.writeInt32(child.getFrame?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getFrame?.() ?? 0, 'loader3D frame'));
 			buf.writeBool(child.getLoop?.() ?? false);
 			const loader3DColor = child.getColor?.() ?? null;
 			const loader3DColorLower = loader3DColor?.toLowerCase?.() ?? '';
@@ -519,7 +520,7 @@ function _writeChildSpecific(
 			buf.writeBool(!!hasMcColor);
 			if (hasMcColor) buf.writeColor(mcColor, false);
 			buf.writeUint8(0); // flip
-			buf.writeInt32(child.getFrame?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getFrame?.() ?? 0, 'movieClip frame'));
 			buf.writeBool(child.getPlaying?.() ?? true);
 			break;
 		}
@@ -532,44 +533,47 @@ function _writeChildSpecific(
 			buf.writeUint8(child.getSelectionMode?.() ?? 0); // selectionMode
 			buf.writeUint8(child.getAlign?.() ?? 0); // align
 			buf.writeUint8(child.getVAlign?.() ?? 0); // verticalAlign
-			buf.writeInt16(child.getLineGap?.() ?? 0); // lineGap
-			buf.writeInt16(child.getColumnGap?.() ?? 0); // columnGap
-			buf.writeInt16(child.getLineCount?.() ?? 0); // lineCount
-			buf.writeInt16(child.getColumnCount?.() ?? 0); // columnCount
+			buf.writeInt16(normalizeBinaryInt16(child.getLineGap?.() ?? 0, 'list lineGap')); // lineGap
+			buf.writeInt16(normalizeBinaryInt16(child.getColumnGap?.() ?? 0, 'list columnGap')); // columnGap
+			buf.writeInt16(normalizeBinaryInt16(child.getLineCount?.() ?? 0, 'list lineCount')); // lineCount
+			buf.writeInt16(normalizeBinaryInt16(child.getColumnCount?.() ?? 0, 'list columnCount')); // columnCount
 			buf.writeBool(child.getAutoResizeItem?.() ?? true); // autoResizeItem
 			buf.writeUint8(child.getChildrenRenderOrder?.() ?? 0); // childrenRenderOrder
-			buf.writeInt16(child.getApexIndex?.() ?? 0); // apexIndex
+			buf.writeInt16(normalizeBinaryInt16(child.getApexIndex?.() ?? 0, 'list apexIndex')); // apexIndex
 			// margin
 			const listMargin = child.getMargin?.();
+			const normalizedListMargin: [number, number, number, number] | null = listMargin
+				? Array.isArray(listMargin)
+					? [
+							normalizeBinaryInt32(listMargin[0] ?? 0, 'list margin.top'),
+							normalizeBinaryInt32(listMargin[1] ?? 0, 'list margin.bottom'),
+							normalizeBinaryInt32(listMargin[2] ?? 0, 'list margin.left'),
+							normalizeBinaryInt32(listMargin[3] ?? 0, 'list margin.right'),
+						]
+					: [
+							normalizeBinaryInt32(listMargin.top ?? 0, 'list margin.top'),
+							normalizeBinaryInt32(listMargin.bottom ?? 0, 'list margin.bottom'),
+							normalizeBinaryInt32(listMargin.left ?? 0, 'list margin.left'),
+							normalizeBinaryInt32(listMargin.right ?? 0, 'list margin.right'),
+						]
+				: null;
 			const hasListMargin =
-				!!listMargin &&
-				(overflow === 2 ||
-					(Array.isArray(listMargin)
-						? !!(listMargin[0] || listMargin[1] || listMargin[2] || listMargin[3])
-						: !!(listMargin.top || listMargin.bottom || listMargin.left || listMargin.right)));
+				!!normalizedListMargin && (overflow === 2 || normalizedListMargin.some((value) => value !== 0));
 			buf.writeBool(hasListMargin);
-			if (hasListMargin && listMargin) {
-				if (Array.isArray(listMargin)) {
-					buf.writeInt32(listMargin[0] ?? 0);
-					buf.writeInt32(listMargin[1] ?? 0);
-					buf.writeInt32(listMargin[2] ?? 0);
-					buf.writeInt32(listMargin[3] ?? 0);
-				} else {
-					buf.writeInt32(listMargin.top ?? 0);
-					buf.writeInt32(listMargin.bottom ?? 0);
-					buf.writeInt32(listMargin.left ?? 0);
-					buf.writeInt32(listMargin.right ?? 0);
-				}
+			if (hasListMargin && normalizedListMargin) {
+				for (const value of normalizedListMargin) buf.writeInt32(value);
 			}
 			// overflow
 			buf.writeUint8(overflow);
 			// clipSoftness
 			const clipSoft = child.getClipSoftness?.();
-			const hasClipSoftness = !!clipSoft && !!((clipSoft.x ?? 0) || (clipSoft.y ?? 0));
+			const clipSoftX = clipSoft ? normalizeBinaryInt32(clipSoft.x ?? 0, 'list clipSoftness.x') : 0;
+			const clipSoftY = clipSoft ? normalizeBinaryInt32(clipSoft.y ?? 0, 'list clipSoftness.y') : 0;
+			const hasClipSoftness = !!clipSoft && (clipSoftX !== 0 || clipSoftY !== 0);
 			if (hasClipSoftness) {
 				buf.writeBool(true);
-				buf.writeInt32(clipSoft.x ?? 0);
-				buf.writeInt32(clipSoft.y ?? 0);
+				buf.writeInt32(clipSoftX);
+				buf.writeInt32(clipSoftY);
 			} else {
 				buf.writeBool(false);
 			}
@@ -641,7 +645,7 @@ function _writeChildAfterAdd(
 			buf.writeBool(!!comboTitleColor);
 			if (comboTitleColor) buf.writeColor(comboTitleColor, true);
 			// visibleItemCount
-			buf.writeInt32(child.getVisibleItemCount?.() ?? 10);
+			buf.writeInt32(normalizeBinaryInt32(child.getVisibleItemCount?.() ?? 10, 'comboBox visibleItemCount'));
 			// popupDirection
 			buf.writeUint8(child.getPopupDirection?.() ?? 0);
 			// selectionController
@@ -663,10 +667,10 @@ function _writeChildAfterAdd(
 		case 'GSlider': {
 			// GProgressBar/GSlider.setup_afterAdd: block 6
 			buf.writeUint8(child.propertyType === 'GSlider' ? 15 : 14); // EXT_SLIDER or EXT_PROGRESS_BAR
-			buf.writeInt32(child.getValue?.() ?? 0);
-			buf.writeInt32(child.getMax?.() ?? 100);
+			buf.writeInt32(normalizeBinaryInt32(child.getValue?.() ?? 0, 'range value'));
+			buf.writeInt32(normalizeBinaryInt32(child.getMax?.() ?? 100, 'range max'));
 			if (version >= 2) {
-				buf.writeInt32(child.getMin?.() ?? 0);
+				buf.writeInt32(normalizeBinaryInt32(child.getMin?.() ?? 0, 'range min'));
 			}
 			if (version >= 5 && child.propertyType === 'GProgressBar') {
 				buf.writeS(remapLocalUiUrl(context, child.getSound?.() ?? null));
@@ -722,7 +726,7 @@ function _writeExtensionInstanceData(
 			const titleColor = child.getInstanceTitleColor?.() ?? null;
 			buf.writeBool(!!titleColor);
 			if (titleColor) buf.writeColor(titleColor, true);
-			buf.writeInt32(child.getInstanceTitleFontSize?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getInstanceTitleFontSize?.() ?? 0, 'button titleFontSize'));
 			const relatedController = child.getInstanceController?.() ?? '';
 			if (relatedController) {
 				const ctrlIdx = comp.listControllers().findIndex((c) => c.getName() === relatedController);
@@ -749,14 +753,14 @@ function _writeExtensionInstanceData(
 			const labelTitleColor = child.getInstanceTitleColor?.() ?? null;
 			buf.writeBool(!!labelTitleColor);
 			if (labelTitleColor) buf.writeColor(labelTitleColor, true);
-			buf.writeInt32(child.getInstanceTitleFontSize?.() ?? 0);
+			buf.writeInt32(normalizeBinaryInt32(child.getInstanceTitleFontSize?.() ?? 0, 'label titleFontSize'));
 			const input = child.getInstanceLabelInputSettings?.() ?? null;
 			buf.writeBool(input !== null);
 			if (input) {
 				buf.writeSEx(input.promptText, true, false);
 				buf.writeS(input.restrict);
-				buf.writeInt32(input.maxLength);
-				buf.writeInt32(input.keyboardType);
+				buf.writeInt32(normalizeBinaryInt32(input.maxLength, 'label input maxLength'));
+				buf.writeInt32(normalizeBinaryInt32(input.keyboardType, 'label input keyboardType'));
 				buf.writeBool(input.password);
 			}
 			if (version >= 5) {
@@ -787,7 +791,9 @@ function _writeExtensionInstanceData(
 			const comboTitleColor = child.getInstanceTitleColor?.() ?? null;
 			buf.writeBool(!!comboTitleColor);
 			if (comboTitleColor) buf.writeColor(comboTitleColor, true);
-			buf.writeInt32(child.getInstanceVisibleItemCount?.() ?? 10);
+			buf.writeInt32(
+				normalizeBinaryInt32(child.getInstanceVisibleItemCount?.() ?? 10, 'comboBox instance visibleItemCount'),
+			);
 			buf.writeUint8(child.getInstancePopupDirection?.() ?? 0);
 			const selectionController = child.getInstanceSelectionController?.() ?? '';
 			if (selectionController) {
@@ -804,10 +810,10 @@ function _writeExtensionInstanceData(
 		}
 		case 'ProgressBar':
 		case 'Slider':
-			buf.writeInt32(child.getInstanceValue?.() ?? 0);
-			buf.writeInt32(child.getInstanceMax?.() ?? 100);
+			buf.writeInt32(normalizeBinaryInt32(child.getInstanceValue?.() ?? 0, 'instance range value'));
+			buf.writeInt32(normalizeBinaryInt32(child.getInstanceMax?.() ?? 100, 'instance range max'));
 			if (version >= 2) {
-				buf.writeInt32(child.getInstanceMin?.() ?? 0);
+				buf.writeInt32(normalizeBinaryInt32(child.getInstanceMin?.() ?? 0, 'instance range min'));
 			}
 			if (version >= 5 && extType === 'ProgressBar') {
 				buf.writeS(remapLocalUiUrl(context, child.getInstanceSound?.() ?? null));
@@ -824,16 +830,21 @@ function _writeExtensionInstanceData(
 function _writeScrollPane(buf: WriteBuffer, child: EncoderChildLike, context: ResourceReferenceEncodingContext): void {
 	buf.writeUint8(child.getScrollType?.() ?? 1); // scrollType
 	buf.writeUint8(child.getScrollBarDisplay?.() ?? 0); // scrollBarDisplay
-	buf.writeInt32(child.getScrollBarFlags?.() ?? 0); // flags
+	buf.writeInt32(normalizeBinaryInt32(child.getScrollBarFlags?.() ?? 0, 'list scrollBarFlags')); // flags
 	// scrollBar margin
 	const sbMargin = child.getScrollBarMargin?.();
-	const hasSbMargin = !!sbMargin && !!(sbMargin.top || sbMargin.bottom || sbMargin.left || sbMargin.right);
+	const normalizedSbMargin = sbMargin
+		? [
+				normalizeBinaryInt32(sbMargin.top ?? 0, 'list scrollBarMargin.top'),
+				normalizeBinaryInt32(sbMargin.bottom ?? 0, 'list scrollBarMargin.bottom'),
+				normalizeBinaryInt32(sbMargin.left ?? 0, 'list scrollBarMargin.left'),
+				normalizeBinaryInt32(sbMargin.right ?? 0, 'list scrollBarMargin.right'),
+			]
+		: null;
+	const hasSbMargin = !!normalizedSbMargin && normalizedSbMargin.some((value) => value !== 0);
 	buf.writeBool(hasSbMargin);
-	if (hasSbMargin && sbMargin) {
-		buf.writeInt32(sbMargin.top ?? 0);
-		buf.writeInt32(sbMargin.bottom ?? 0);
-		buf.writeInt32(sbMargin.left ?? 0);
-		buf.writeInt32(sbMargin.right ?? 0);
+	if (hasSbMargin && normalizedSbMargin) {
+		for (const value of normalizedSbMargin) buf.writeInt32(value);
 	}
 	buf.writeSEx(remapLocalUiUrl(context, child.getVtScrollBarRes?.() ?? null)); // vtScrollBarRes
 	buf.writeSEx(remapLocalUiUrl(context, child.getHzScrollBarRes?.() ?? null)); // hzScrollBarRes
@@ -860,7 +871,12 @@ function _writeListItems(
 		buf.writeS(remapLocalUiUrl(context, item.url ?? null));
 		if (isTree) {
 			buf.writeBool(resolveTreeItemIsFolder(listItems, index));
-			buf.writeUint8(Math.max(0, item.level ?? 0));
+			buf.writeUint8(
+				normalizeBinaryUint8(
+					Math.max(0, normalizeBinaryInt32(item.level ?? 0, 'tree item level')),
+					'tree item level',
+				),
+			);
 		}
 		buf.writeSEx(item.title ?? null, true); // noCache
 		buf.writeSEx(item.selectedTitle ?? null, true); // noCache
@@ -895,8 +911,8 @@ function _writeListItems(
 }
 
 function _writeTreeSettings(buf: WriteBuffer, child: EncoderChildLike): void {
-	buf.writeInt32(child.getIndent?.() ?? 0);
-	buf.writeUint8(child.getClickToExpand?.() ?? 0);
+	buf.writeInt32(normalizeBinaryInt32(child.getIndent?.() ?? 0, 'tree indent'));
+	buf.writeUint8(normalizeBinaryUint8(child.getClickToExpand?.() ?? 0, 'tree clickToExpand'));
 }
 
 // ─── Block 4: Component/List child controller overrides ──────────────────
@@ -955,7 +971,7 @@ function _writePropertyOverrides(
 	buf.writeInt16(overrides.length);
 	for (const property of overrides) {
 		buf.writeS(property.target);
-		buf.writeInt16(property.propertyId);
+		buf.writeInt16(normalizeBinaryInt16(property.propertyId, 'propertyOverride propertyId'));
 		const remappedValue =
 			property.propertyId === 1
 				? (remapLocalUiUrl(context, property.value) ?? property.value)
@@ -969,8 +985,8 @@ function _writePropertyOverrides(
 function _writeChildBlock4TextInput(buf: WriteBuffer, child: EncoderChildLike): void {
 	buf.writeSEx(child.getPromptText?.() ?? child.getPrompt?.() ?? null);
 	buf.writeSEx(child.getRestrict?.() ?? null);
-	buf.writeInt32(child.getMaxLength?.() ?? 0);
-	buf.writeInt32(child.getKeyboardType?.() ?? 0);
+	buf.writeInt32(normalizeBinaryInt32(child.getMaxLength?.() ?? 0, 'textInput maxLength'));
+	buf.writeInt32(normalizeBinaryInt32(child.getKeyboardType?.() ?? 0, 'textInput keyboardType'));
 	buf.writeBool(child.getPassword?.() ?? false);
 }
 
