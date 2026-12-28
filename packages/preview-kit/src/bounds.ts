@@ -33,6 +33,7 @@ export interface FguiObjectLike {
 	name?: string;
 	parent?: FguiObjectLike | null;
 	mask?: FguiDisplayObjectLike | null;
+	reversedMask?: boolean;
 	type?: number;
 	_type?: number;
 	visible?: boolean;
@@ -229,7 +230,8 @@ function isMaskObjectOfParent(
 }
 
 function getActiveMaskDisplay(obj: FguiObjectLike): FguiDisplayObjectLike | null {
-	const maskDisplay = obj.displayObject?.mask ?? obj._container?.mask ?? null;
+	if (obj.reversedMask) return null;
+	const maskDisplay = obj.displayObject?.mask ?? obj._container?.mask ?? obj.mask ?? null;
 	if (!maskDisplay || maskDisplay.blendMode === 'destination-out') return null;
 	return maskDisplay;
 }

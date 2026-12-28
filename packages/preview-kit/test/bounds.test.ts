@@ -591,3 +591,43 @@ test('bounds: ellipse mask rejects exterior corners, reversed mask preserves out
 		height: 20,
 	});
 });
+
+test('bounds: component-level obj.mask fallback clips hits/bounds and reversedMask skips positive clipping', (t) => {
+	const content = createMockFguiObject({ id: 'content', x: 0, y: 0, width: 200, height: 200 });
+	const stencil = createMockFguiObject({ id: 'stencil', x: 40, y: 40, width: 60, height: 60 });
+	const box = createMockFguiObject({
+		id: 'box',
+		x: 0,
+		y: 0,
+		width: 200,
+		height: 200,
+		children: [content, stencil],
+	});
+	// Runtime sets component.mask directly without mirroring onto displayObject.mask.
+	box.mask = stencil.displayObject;
+	box.displayObject!.mask = null;
+	content.parent = box;
+	stencil.parent = box;
+
+	t.is(
+		hitTestFguiObjectTree(box, 10, 10, (o) => o.id),
+		null,
+	);
+	t.is(hitTestFguiObjectTree(box, 60, 60, (o) => o.id)?.targetId, 'content');
+	t.deepEqual(readFguiObjectGlobalBounds(content, { clipToAncestors: true }), {
+		x: 40,
+		y: 40,
+		width: 60,
+		height: 60,
+	});
+
+	// Reversed mask via component.reversedMask (non-Laya runtimes without destination-out blendMode)
+	box.reversedMask = true;
+	t.is(hitTestFguiObjectTree(box, 10, 10, (o) => o.id)?.targetId, 'content');
+	t.deepEqual(readFguiObjectGlobalBounds(content, { clipToAncestors: true }), {
+		x: 0,
+		y: 0,
+		width: 200,
+		height: 200,
+	});
+});
