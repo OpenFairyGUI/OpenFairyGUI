@@ -10,6 +10,7 @@ import { resourceFolderName, resourceFolderParentPath } from '../utils/resource-
 import { renderXmlAttrs } from '../utils/xml-utils.js';
 import { writeComponent } from './component-xml-writer.js';
 import { assertDisplayObjectGearXmlValues } from './display-object-xml-behaviors-writer.js';
+import { mapWithBoundedConcurrency, normalizeIoConcurrency } from './bounded-concurrency.js';
 import type { FileSystem } from './file-system.js';
 import type {
 	ProjectBranchDirectory,
@@ -218,12 +219,14 @@ export class ProjectWriter {
 			await fs.mkdir(branchPath);
 			currentBranchDirectoryPaths.add(branchPath);
 		}
+		const concurrency = normalizeIoConcurrency(options.concurrency);
 		for (const plan of packagePlans) {
 			await this._writePackage(
 				plan,
 				currentSourceFilePaths,
 				currentResourceFolderPaths,
 				currentBranchDirectoryPaths,
+				concurrency,
 			);
 		}
 
@@ -348,6 +351,7 @@ export class ProjectWriter {
 		currentSourceFilePaths: Set<string>,
 		currentResourceFolderPaths: Set<string>,
 		currentBranchDirectoryPaths: Set<string>,
+		concurrency = 1,
 	): Promise<void> {
 		const fs = this._fs;
 		const pkg = plan.package;
@@ -475,7 +479,7 @@ export class ProjectWriter {
 			),
 		);
 		currentSourceFilePaths.add(main.descriptorPath);
-		await this._writeBranchContents(main, currentSourceFilePaths, currentResourceFolderPaths);
+		await this._writeBranchContents(main, currentSourceFilePaths, currentResourceFolderPaths, concurrency);
 		for (const branch of branches) {
 			await fs.mkdir(branch.directory);
 			currentBranchDirectoryPaths.add(branch.directory);
@@ -487,7 +491,7 @@ export class ProjectWriter {
 				),
 			);
 			currentSourceFilePaths.add(branch.descriptorPath);
-			await this._writeBranchContents(branch, currentSourceFilePaths, currentResourceFolderPaths);
+			await this._writeBranchContents(branch, currentSourceFilePaths, currentResourceFolderPaths, concurrency);
 		}
 	}
 
@@ -495,25 +499,53 @@ export class ProjectWriter {
 		plan: BranchOutputPlan,
 		currentSourceFilePaths: Set<string>,
 		currentResourceFolderPaths: Set<string>,
+		concurrency = 1,
 	): Promise<void> {
 		const fs = this._fs;
 		for (const { targetPath } of plan.folders) {
 			await fs.mkdir(targetPath);
 			currentResourceFolderPaths.add(targetPath);
 		}
+		const componentItems: Array<{ resource: Component; relativePath: string; targetPath: string }> = [];
+		const binaryItems: Array<{ data: Uint8Array; targetPath: string }> = [];
 		for (const { resource, relativePath, targetPath } of plan.resources) {
-			if (resource.propertyType !== 'Component') continue;
-			currentSourceFilePaths.add(targetPath);
-			await writeComponent(fs, resource, plan.directory, relativePath);
-		}
-		for (const { resource, targetPath } of plan.resources) {
-			if (resource.propertyType === 'Component' || !targetPath) continue;
+			if (resource.propertyType === 'Component') {
+				currentSourceFilePaths.add(targetPath);
+				componentItems.push({ resource, relativePath, targetPath });
+				continue;
+			}
+			if (!targetPath) continue;
 			currentSourceFilePaths.add(targetPath);
 			const data = (resource as WritableSourceDataResource).getSourceData?.()?.getData();
 			if (!data) continue;
-			await fs.mkdir(fs.dirname(targetPath));
-			await fs.writeFileRaw(targetPath, new Uint8Array(data));
+			binaryItems.push({ data, targetPath });
 		}
+
+		if (concurrency <= 1) {
+			for (const { resource, relativePath } of componentItems) {
+				await writeComponent(fs, resource, plan.directory, relativePath);
+			}
+			for (const { data, targetPath } of binaryItems) {
+				await fs.mkdir(fs.dirname(targetPath));
+				await fs.writeFileRaw(targetPath, new Uint8Array(data));
+			}
+			return;
+		}
+
+		// Pre-create all unique parent directories serially so concurrent file writes never race on mkdir.
+		const parentDirs = new Set<string>();
+		for (const { targetPath } of componentItems) parentDirs.add(fs.dirname(targetPath));
+		for (const { targetPath } of binaryItems) parentDirs.add(fs.dirname(targetPath));
+		for (const dir of parentDirs) {
+			await fs.mkdir(dir);
+		}
+
+		await mapWithBoundedConcurrency(componentItems, concurrency, async ({ resource, relativePath }) => {
+			await writeComponent(fs, resource, plan.directory, relativePath, { skipMkdir: true });
+		});
+		await mapWithBoundedConcurrency(binaryItems, concurrency, async ({ data, targetPath }) => {
+			await fs.writeFileRaw(targetPath, new Uint8Array(data));
+		});
 	}
 
 	private async _stalePaths(currentPaths: Set<string>, stalePaths: Set<string>): Promise<string[]> {
