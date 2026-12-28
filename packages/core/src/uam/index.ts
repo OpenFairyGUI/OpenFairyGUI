@@ -116,6 +116,11 @@ export {
 } from './lint.js';
 export { validateUamReferences } from './reference-validation.js';
 export {
+	diffUamProjectIntegrityIssues,
+	validateUamCrossComponentIntegrity,
+	type ValidateUamProjectIntegrityOptions,
+} from './integrity.js';
+export {
 	collectInboundResourceReferences,
 	planResourceReferenceRetarget,
 	type UamInboundResourceReferencesResult,

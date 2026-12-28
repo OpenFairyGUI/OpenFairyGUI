@@ -10,6 +10,7 @@ import { planResourceReferenceRetarget } from '../resource-references.js';
 import type {
 	RetargetResourceReferencesOperation,
 	SetComponentPropsOperation,
+	SetListTreeViewOperation,
 	UamTransactionNoopPolicy,
 	UamTransactionOperation,
 	UamTransactionSupportIssue,
@@ -23,6 +24,8 @@ import {
 	validatePackagePayload,
 } from './lifecycle-checks.js';
 import {
+	collectResourceFolderSubtree,
+	findResourceFolderSubtreeCollision,
 	folderBranch,
 	folderContainsItems,
 	folderParentExists,
@@ -564,29 +567,32 @@ export function validateResourceFolderLifecycleOperation(
 			}
 			if (found) {
 				const branch = folderBranch(operation.selector);
-				if (folderContainsItems(found.pkg, branch, found.folder.path)) {
-					pushSupportIssue(
-						issues,
-						'resource_folder_not_empty',
-						`${operationPath}.selector`,
-						'renameResourceFolder only supports empty folders.',
-						{ operationKind: operation.kind },
-					);
+				const { resources } = collectResourceFolderSubtree(found.pkg, branch, found.folder.path);
+				for (const resource of resources) {
+					if (resource.kind !== 'component' && !(resource.sourceBytes instanceof Uint8Array)) {
+						pushSupportIssue(
+							issues,
+							'unavailable_resource_source_bytes',
+							`${operationPath}.selector`,
+							`Cannot rename folder "${describeValue(found.folder.path)}" because binary resource "${describeValue(found.pkg.id)}/${describeValue(resource.id)}" has no hydrated primary source bytes.`,
+							{ operationKind: operation.kind, resourceKind: resource.kind },
+						);
+					}
 				}
 				if (isSafePackageName(operation.newName)) {
 					const destination = normalizeResourceFolderPath(
 						`${resourceFolderParentPath(found.folder.path)}/${operation.newName}`,
 					);
-					if (
-						destination === found.folder.path ||
-						found.pkg.folders.some((folder) => folder.branch === branch && folder.path === destination) ||
-						folderPathConflictsWithResource(found.pkg, branch, destination)
-					) {
+					const collision =
+						destination === found.folder.path
+							? destination
+							: findResourceFolderSubtreeCollision(found.pkg, branch, found.folder.path, destination);
+					if (collision) {
 						pushSupportIssue(
 							issues,
 							'resource_folder_conflict',
 							`${operationPath}.newName`,
-							`Resource folder path "${describeValue(destination)}" already exists or conflicts with a resource.`,
+							`Resource folder path "${describeValue(collision)}" already exists or conflicts with another folder, resource, or package descriptor.`,
 							{ operationKind: operation.kind },
 						);
 					}
@@ -625,37 +631,40 @@ export function validateResourceFolderLifecycleOperation(
 						{ operationKind: operation.kind },
 					);
 				}
-				if (operation.toPath.startsWith(found.folder.path)) {
+				if (operation.toPath.toLowerCase().startsWith(found.folder.path.toLowerCase())) {
 					pushSupportIssue(
 						issues,
 						'invalid_resource_folder_path',
 						`${operationPath}.toPath`,
-						'A resource folder cannot be moved into itself.',
+						'A resource folder cannot be moved into itself or one of its descendants.',
 						{ operationKind: operation.kind },
 					);
 				}
-				if (folderContainsItems(found.pkg, branch, found.folder.path)) {
-					pushSupportIssue(
-						issues,
-						'resource_folder_not_empty',
-						`${operationPath}.selector`,
-						'moveResourceFolder only supports empty folders.',
-						{ operationKind: operation.kind },
-					);
+				const { resources } = collectResourceFolderSubtree(found.pkg, branch, found.folder.path);
+				for (const resource of resources) {
+					if (resource.kind !== 'component' && !(resource.sourceBytes instanceof Uint8Array)) {
+						pushSupportIssue(
+							issues,
+							'unavailable_resource_source_bytes',
+							`${operationPath}.selector`,
+							`Cannot move folder "${describeValue(found.folder.path)}" because binary resource "${describeValue(found.pkg.id)}/${describeValue(resource.id)}" has no hydrated primary source bytes.`,
+							{ operationKind: operation.kind, resourceKind: resource.kind },
+						);
+					}
 				}
 				const destination = normalizeResourceFolderPath(
 					`${operation.toPath}/${resourceFolderName(found.folder.path)}`,
 				);
-				if (
-					destination === found.folder.path ||
-					found.pkg.folders.some((folder) => folder.branch === branch && folder.path === destination) ||
-					folderPathConflictsWithResource(found.pkg, branch, destination)
-				) {
+				const collision =
+					destination === found.folder.path
+						? destination
+						: findResourceFolderSubtreeCollision(found.pkg, branch, found.folder.path, destination);
+				if (collision) {
 					pushSupportIssue(
 						issues,
 						'resource_folder_conflict',
 						`${operationPath}.toPath`,
-						`Resource folder path "${describeValue(destination)}" already exists or conflicts with a resource.`,
+						`Resource folder path "${describeValue(collision)}" already exists or conflicts with another folder, resource, or package descriptor.`,
 						{ operationKind: operation.kind },
 					);
 				}
@@ -670,14 +679,32 @@ export function validateResourceFolderLifecycleOperation(
 				issues,
 				operation.kind,
 			);
-			if (found && folderContainsItems(found.pkg, folderBranch(operation.selector), found.folder.path)) {
-				pushSupportIssue(
-					issues,
-					'resource_folder_not_empty',
-					`${operationPath}.selector`,
-					'removeResourceFolder only supports empty folders.',
-					{ operationKind: operation.kind },
-				);
+			if (found) {
+				const branch = folderBranch(operation.selector);
+				if (!operation.recursive) {
+					if (folderContainsItems(found.pkg, branch, found.folder.path)) {
+						pushSupportIssue(
+							issues,
+							'resource_folder_not_empty',
+							`${operationPath}.selector`,
+							'removeResourceFolder only supports empty folders unless recursive is true.',
+							{ operationKind: operation.kind },
+						);
+					}
+				} else {
+					const { resources } = collectResourceFolderSubtree(found.pkg, branch, found.folder.path);
+					for (const resource of resources) {
+						if (resource.kind !== 'component' && !(resource.sourceBytes instanceof Uint8Array)) {
+							pushSupportIssue(
+								issues,
+								'unavailable_resource_source_bytes',
+								`${operationPath}.selector`,
+								`Cannot recursively remove folder "${describeValue(found.folder.path)}" because binary resource "${describeValue(found.pkg.id)}/${describeValue(resource.id)}" has no hydrated primary source bytes.`,
+								{ operationKind: operation.kind, resourceKind: resource.kind },
+							);
+						}
+					}
+				}
 			}
 			break;
 		}
@@ -817,6 +844,97 @@ export function validateDisplayListLifecycleOperation(
 			);
 			validateDisplayPropsPayload(operation, projected, operationPath, issues, undefined, noopPolicy);
 			break;
+	}
+}
+
+export function validateSetListTreeViewOperation(
+	projected: UamProject,
+	operation: SetListTreeViewOperation,
+	operationPath: string,
+	issues: UamTransactionSupportIssue[],
+	noopPolicy: UamTransactionNoopPolicy = 'error',
+): void {
+	const found = validateTouchedDisplayNodeKind(
+		projected,
+		operation.selector,
+		`${operationPath}.selector.displayNodeId`,
+		issues,
+		operation.kind,
+	);
+	if (!operation.treeView) {
+		if (operation.indent !== undefined) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${operationPath}.indent`,
+				'setListTreeView.indent is only valid when treeView is true.',
+				{ operationKind: operation.kind, nodeKind: found?.node.kind, field: 'indent' },
+			);
+		}
+		if (operation.clickToExpand !== undefined) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${operationPath}.clickToExpand`,
+				'setListTreeView.clickToExpand is only valid when treeView is true.',
+				{ operationKind: operation.kind, nodeKind: found?.node.kind, field: 'clickToExpand' },
+			);
+		}
+	} else {
+		if (operation.indent !== undefined && (!Number.isFinite(operation.indent) || operation.indent < 0)) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${operationPath}.indent`,
+				'setListTreeView.indent must be a finite non-negative number.',
+				{ operationKind: operation.kind, nodeKind: found?.node.kind, field: 'indent' },
+			);
+		}
+		if (operation.clickToExpand !== undefined && !isIntegerBetween(operation.clickToExpand, 0, 2)) {
+			pushSupportIssue(
+				issues,
+				'invalid_display_node_payload',
+				`${operationPath}.clickToExpand`,
+				'setListTreeView.clickToExpand must be an integer between 0 and 2.',
+				{ operationKind: operation.kind, nodeKind: found?.node.kind, field: 'clickToExpand' },
+			);
+		}
+	}
+	if (!found) return;
+	if (found.node.kind !== 'list' && found.node.kind !== 'tree') {
+		pushSupportIssue(
+			issues,
+			'unsupported_display_node_mutation',
+			`${operationPath}.selector.displayNodeId`,
+			`setListTreeView only supports list or tree display nodes, not "${describeValue(found.node.kind)}".`,
+			{ operationKind: operation.kind, nodeKind: found.node.kind },
+		);
+		return;
+	}
+	if (operation.treeView && found.node.kind === 'tree') {
+		const nextIndent = operation.indent ?? found.node.indent;
+		const nextClickToExpand = operation.clickToExpand ?? found.node.clickToExpand;
+		if (nextIndent === found.node.indent && nextClickToExpand === found.node.clickToExpand) {
+			if (noopPolicy !== 'ignore') {
+				pushSupportIssue(
+					issues,
+					'display_node_props_unchanged',
+					operationPath,
+					'setListTreeView must change the target node kind or tree properties.',
+					{ operationKind: operation.kind, nodeKind: found.node.kind },
+				);
+			}
+		}
+	} else if (!operation.treeView && found.node.kind === 'list') {
+		if (noopPolicy !== 'ignore') {
+			pushSupportIssue(
+				issues,
+				'display_node_props_unchanged',
+				operationPath,
+				'setListTreeView must change the target node kind.',
+				{ operationKind: operation.kind, nodeKind: found.node.kind },
+			);
+		}
 	}
 }
 

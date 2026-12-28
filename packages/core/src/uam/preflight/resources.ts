@@ -150,6 +150,15 @@ export function validateAssetResourcePayload(
 			{ operationKind, resourceKind: resource.kind },
 		);
 	}
+	if (resource.branch && !project.branches.includes(resource.branch)) {
+		pushSupportIssue(
+			issues,
+			'invalid_branch_selector',
+			`${path}.resource.branch`,
+			`Branch "${describeValue(resource.branch)}" is not defined by the project.`,
+			{ operationKind, resourceKind: resource.kind },
+		);
+	}
 	if (!(resource.sourceBytes instanceof Uint8Array)) {
 		pushSupportIssue(
 			issues,

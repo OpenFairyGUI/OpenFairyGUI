@@ -106,9 +106,11 @@ Results are bound to the current `revision` and return `totalMatched`, `truncate
 
 ### Query inbound resource references
 
-To list project-wide inbound references pointing at a single resource (such as previewing duplicate-merge impact or capturing exact paths for Undo), call `queryResourceReferences` / `openfairygui_backend_query_resource_references` with `{ sessionId, selector: { packageId, resourceId }, limit? }`. The default `limit` is 500 and the maximum is 2000; response data is bounded by `read.resourceReferences.limits` (262144 UTF-8 bytes, depth 32, 100000 nodes), reusing `entity_query_failed` for invalid queries, missing/ambiguous targets, or budget/non-JSON failures.
+To list project-wide inbound references pointing at a single resource (such as previewing duplicate-merge impact or capturing exact paths for Undo), call `queryResourceReferences` / `openfairygui_backend_query_resource_references` with `{ sessionId, selector: { packageId, resourceId }, expectedRevision?, cursor?, limit? }`. The default `limit` is 500 and the maximum is 2000; each page is bounded by `read.resourceReferences.limits` (262144 UTF-8 bytes, depth 32, 100000 nodes), and `read.resourceReferences.pagination` advertises revision-pinned cursor pagination.
 
-Results are bound to the current `revision` and return `target`, `totalMatched`, `truncated`, ordered `references` (each carrying a deterministic `path`, `kind`, owner package/resource/node IDs, `samePackageOnly`, `allowedKinds`, `rawValue`, `retargetable`, and optional `unsupportedReason`), and `uninspectedBitmapFonts` (same-package bitmap fonts whose `.fnt` bytes are not hydrated so glyph `img=` references could not be inspected). Values from `references[].path` can be passed directly to `retargetResourceReferences.paths` for exact subset retargeting or lossless Undo.
+When more references remain beyond the current page, `truncated` is `true` and an opaque `nextCursor` is returned. Resuming pagination requires passing both `cursor: nextCursor` and the `expectedRevision` from the earlier page; omitting `expectedRevision`, or supplying a malformed, out-of-range, or target-mismatched cursor, returns `entity_query_failed` (`reason: 'invalid_query'`), while a revision mismatch after session mutations returns `stale_read` so callers restart cleanly from page 1.
+
+Results are bound to the current `revision` and return `target`, `totalMatched`, `truncated`, optional `nextCursor`, ordered `references` (each carrying a deterministic `path`, `kind`, owner package/resource/node IDs, `samePackageOnly`, `allowedKinds`, `rawValue`, `retargetable`, and optional `unsupportedReason`), and `uninspectedBitmapFonts` (same-package bitmap fonts whose `.fnt` bytes are not hydrated so glyph `img=` references could not be inspected). Values from `references[].path` (including same-package text `.fnt` `sourceBytes.line[lineIndex].img` glyph paths) can be passed directly to `retargetResourceReferences.paths` for exact subset retargeting or lossless Undo.
 
 ## Preview a transaction
 
@@ -143,21 +145,24 @@ A preview reserves no revision and does not guarantee later apply/save or public
 - The same contract snapshot also generates Core's payload table (`packages/core/src/uam/generated/operation-payload-schema.ts`), so SDK transactions accept the same snapshot structure as MCP; transport limits belong to MCP only.
 - Method-specific outputs preserve Backend error categories. Unhandled adapter errors use `backend_unhandled_error` without exposing internal exceptions. Structural schemas do not promise response budgets or diagnostic recovery policies.
 - The MCP factory's `toolPolicies` declare a Host `failureSchema`, `beforeCall` check, and monotonic `requiredFields` narrowing (tightening existing optional canonical inputs in both `tools/list` schemas and runtime validation without inventing or relaxing fields); `createOpenFairyGuiMcpServer` also supports `stripClientMetadataKeys` and `beforeValidate` to strip host-forwarded client metadata before input validation. `beforeCall` checks receive detached validated wire input; returning `undefined` invokes Backend once with the original input, while a declared `ok: false` branch stops the call. Tool response budgets also apply to Host failures; Backend results always use the canonical schema. SDK discovery includes subsequently registered Host tools and policy output extensions, marked by `openfairygui/hostPolicy` metadata. The fixed contract digest and installed corpus describe only the Backend branch.
-- Host-oriented helpers for dirty-diff summaries, async SHA-256 resource digests, batch byte reads, and disk path resolution live on `createBackendHostController(runtime)` (browser-safe root), `createNodeBackendHostController(runtime)` (`@openfairygui/backend/node`), and `BackendRuntimeOptions.onMethodCall`, keeping `BackendRuntime`'s formal protocol method surface unchanged.
+- Host-oriented helpers for dirty-diff summaries, component-scoped revert and save (`revertComponent` / `revertBackendSessionComponent`, `saveComponents` / `saveBackendSessionComponents`), async SHA-256 resource digests, batch byte reads, and disk path resolution live on `createBackendHostController(runtime)` (browser-safe root), `createNodeBackendHostController(runtime)` (`@openfairygui/backend/node`), and `BackendRuntimeOptions.onMethodCall`, keeping `BackendRuntime`'s formal protocol method surface unchanged.
 
 ## Generated catalog
 
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
+SHA-256: `5659c5c17c281a5c966eaee6bbae7cc747340143a5708114eea831a7a4020a1a`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|
 | `updateProjectSettings` | `settings`, `opId?` |
+| `setProjectType` | `projectType`, `opId?` |
 | `updatePackageSettings` | `selector`, `settings`, `opId?` |
 | `renameResource` | `selector`, `newName`, `opId?` |
 | `moveResource` | `selector`, `toPath`, `opId?` |
+| `moveResourceToPackage` | `selector`, `toPackageId`, `toPath?`, `toIndex?`, `opId?` |
+| `setResourceBranchOverride` | `selector`, `branch`, `overrideResourceId`, `detachTo?`, `removeOverride?`, `opId?` |
 | `setResourceFavorite` | `selector`, `favorite`, `opId?` |
 | `setResourceFolderFavorite` | `selector`, `favorite`, `opId?` |
 | `setResourceFolderAtlas` | `selector`, `atlas`, `opId?` |
@@ -165,7 +170,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `addResourceFolder` | `selector`, `path`, `branch?`, `favorite?`, `atlas?`, `opId?` |
 | `renameResourceFolder` | `selector`, `newName`, `opId?` |
 | `moveResourceFolder` | `selector`, `toPath`, `opId?` |
-| `removeResourceFolder` | `selector`, `opId?` |
+| `removeResourceFolder` | `selector`, `recursive?`, `opId?` |
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
 | `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
 | `setFontResourceProps` | `selector`, `props`, `opId?` |
@@ -184,6 +189,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `replaceResourceBytes` | `selector`, `sourceBytes`, `fileName?`, `opId?` |
 | `removeResource` | `selector`, `opId?` |
 | `setDisplayNodeProps` | `selector`, `props`, `opId?` |
+| `setListTreeView` | `selector`, `treeView`, `indent?`, `clickToExpand?`, `opId?` |
 | `setComponentProps` | `selector`, `props`, `opId?` |
 | `attachDisplayNode` | `selector`, `atIndex`, `node`, `opId?` |
 | `detachDisplayNode` | `selector`, `opId?` |
@@ -191,9 +197,11 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `addController` | `selector`, `controller`, `opId?` |
 | `updateController` | `selector`, `controller`, `opId?` |
 | `removeController` | `selector`, `opId?` |
+| `renameController` | `selector`, `newName`, `opId?` |
 | `addTransition` | `selector`, `transition`, `opId?` |
 | `updateTransition` | `selector`, `transition`, `opId?` |
 | `removeTransition` | `selector`, `opId?` |
+| `renameTransition` | `selector`, `newName`, `opId?` |
 | `addLookGear` | `selector`, `gear`, `opId?` |
 | `updateLookGear` | `selector`, `gear`, `opId?` |
 | `removeLookGear` | `selector`, `opId?` |
@@ -212,7 +220,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `queryEntities` | `openfairygui_backend_query_entities` | `sessionId`, `targets` | `true` |
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
-| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
+| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `expectedRevision?`, `cursor?`, `limit?` | `true` |
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |

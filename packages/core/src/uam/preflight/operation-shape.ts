@@ -18,10 +18,11 @@ import { validatePayloadSchema } from './payload-schema.js';
 import { pushSupportIssue } from './support.js';
 import { isPlainRecord } from './values.js';
 
-type ShapeCheck = 'string' | 'boolean' | 'number' | 'bytes' | 'object' | 'stringArray';
+type ShapeCheck = 'string' | 'nullableString' | 'boolean' | 'number' | 'bytes' | 'object' | 'stringArray';
 
 const EXPECTED: Record<ShapeCheck, string> = {
 	string: 'a string',
+	nullableString: 'a string or null',
 	boolean: 'a boolean',
 	number: 'a number',
 	bytes: 'a Uint8Array',
@@ -92,6 +93,7 @@ function shape<T>(fields: FieldRules<T>): Rule<T> {
 }
 
 const text = rule<string>('string');
+const nullableText = rule<string | null>('nullableString');
 const textList = rule<string[]>('stringArray');
 const flag = rule<boolean>('boolean');
 const count = rule<number>('number');
@@ -152,11 +154,27 @@ const gearSelector = shape<UamGearSelector>({
 	controllerName: text,
 });
 
+const branchOverrideDetachTarget = payload({ code: 'invalid_resource_payload' });
+
 const OPERATION_FIELDS: OperationFields = {
 	updateProjectSettings: { settings: projectSettings },
+	setProjectType: { projectType: count },
 	updatePackageSettings: { selector: packageSelector, settings: packageSettings },
 	renameResource: { selector: resourceSelector, newName: text },
 	moveResource: { selector: resourceSelector, toPath: text },
+	moveResourceToPackage: {
+		selector: resourceSelector,
+		toPackageId: text,
+		toPath: optional(text),
+		toIndex: optional(count),
+	},
+	setResourceBranchOverride: {
+		selector: resourceSelector,
+		branch: text,
+		overrideResourceId: nullableText,
+		detachTo: optional(branchOverrideDetachTarget),
+		removeOverride: optional(flag),
+	},
 	setResourceFavorite: { selector: resourceSelector, favorite: flag },
 	setResourceFolderFavorite: { selector: folderSelector, favorite: flag },
 	setResourceFolderAtlas: { selector: folderSelector, atlas: text },
@@ -170,7 +188,7 @@ const OPERATION_FIELDS: OperationFields = {
 	},
 	renameResourceFolder: { selector: folderSelector, newName: text },
 	moveResourceFolder: { selector: folderSelector, toPath: text },
-	removeResourceFolder: { selector: folderSelector },
+	removeResourceFolder: { selector: folderSelector, recursive: optional(flag) },
 	setImageResourceProps: { selector: resourceSelector, props: resourceProps },
 	setMovieClipResourceProps: { selector: resourceSelector, props: resourceProps },
 	setFontResourceProps: { selector: resourceSelector, props: resourceProps },
@@ -195,15 +213,23 @@ const OPERATION_FIELDS: OperationFields = {
 	removeResource: { selector: resourceSelector },
 	setComponentProps: { selector: componentSelector, props: componentPayload },
 	setDisplayNodeProps: { selector: displayNodeSelector, props: displayNodeProps },
+	setListTreeView: {
+		selector: displayNodeSelector,
+		treeView: flag,
+		indent: optional(count),
+		clickToExpand: optional(count),
+	},
 	attachDisplayNode: { selector: componentSelector, atIndex: count, node: displayNode },
 	detachDisplayNode: { selector: displayNodeSelector },
 	moveDisplayNode: { selector: displayNodeSelector, toIndex: count },
 	addController: { selector: controllerSelector, controller },
 	updateController: { selector: controllerSelector, controller },
 	removeController: { selector: controllerSelector },
+	renameController: { selector: controllerSelector, newName: text },
 	addTransition: { selector: transitionSelector, transition },
 	updateTransition: { selector: transitionSelector, transition },
 	removeTransition: { selector: transitionSelector },
+	renameTransition: { selector: transitionSelector, newName: text },
 	addLookGear: { selector: lookGearSelector, gear },
 	updateLookGear: { selector: lookGearSelector, gear },
 	removeLookGear: { selector: lookGearSelector },
@@ -225,6 +251,8 @@ function matches(value: unknown, field: FieldRule<never>): boolean {
 		case 'boolean':
 		case 'number':
 			return typeof value === field.check;
+		case 'nullableString':
+			return value === null || typeof value === 'string';
 		case 'bytes':
 			return value instanceof Uint8Array;
 		case 'object':

@@ -31,9 +31,9 @@ await restoreNode({
 
 `validateProjectNode` combines detailed project reads, UAM integrity checks, source checks, and Sharp image decoding without writing files. `publishNode` owns the standard Node filesystem, Sharp raster backend, and project plugin discovery. `restoreNode` owns the Node filesystem and Sharp image extraction required by trusted-local artifact recovery. The root package also exports runtime-neutral transforms and workflow helpers including `inspect()`, `prune()`, `rename()`, `validateProject()`, `publish()`, `publishCodeGeneration()`, and `restore()` for custom hosts.
 
-## Browser LayaBox publish
+## Browser publish
 
-Use `@openfairygui/core/web` to read the raw project, then publish through the browser-only entry. Both filesystems are caller-owned, so they can be File System Access, OPFS, IndexedDB, ZIP, or memory adapters.
+Use `@openfairygui/core/web` to read the raw project, then publish through the browser-only entry (`layabox`, `cocoscreator`, `unity`, `threejs`, or `egret`). Both filesystems are caller-owned, so they can be File System Access, OPFS, IndexedDB, ZIP, or memory adapters.
 
 ```ts
 import { liftDocumentToUamProject } from '@openfairygui/core';
@@ -48,14 +48,18 @@ const result = await publishBrowser({
 	outputFileSystem,
 	projectType: 'layabox',
 	output: '.fairygui-runtime',
+	codeGeneration: {
+		enabled: true,
+		output: '.fairygui-code',
+	},
 });
 
 if (!result.success) console.error(result.diagnostics);
 ```
 
-The browser entry uses native Canvas APIs for atlas PNGs, writes only through `outputFileSystem`, and supplies no Node plugin capability. Persisted Laya publish compression, atlas, and safe file-extension settings apply; explicit `compressed` and `atlas` options override their corresponding settings. Explicit `output`, `branch`, and `packages` also keep their normal precedence, so desktop-only configured output paths are not used when `output` is supplied.
+The browser entry uses native Canvas APIs for atlas PNGs, writes only through `outputFileSystem`, and supplies no Node plugin capability. Persisted publish compression, atlas, and safe file-extension settings apply according to the target profile; explicit `compressed` and `atlas` options override their corresponding settings. Explicit `output`, `branch`, and `packages` also keep their normal precedence, so desktop-only configured output paths are not used when `output` is supplied.
 
-Browser code generation is not supported. If global code generation is enabled and a selected package requests it, preflight returns `unsupported_publish_setting` with `setting` and `path` before Canvas checks or output writes. On any failure, `files` lists only `writeFileRaw` operations that completed successfully; `success: false` with a non-empty list therefore means built-in output is partial. Callers needing atomic publication should provide a transactional or staging `outputFileSystem`.
+Code generation in `publishBrowser()` is controlled through `codeGeneration`: omitted or `'reject'` keeps fail-closed behavior (`unsupported_publish_setting` with `setting` and `path` before Canvas checks or output writes when global and package `genCode` are enabled); `'skip'`, `false`, or `{ enabled: false }` skips code generation without mutating settings; `{ enabled: true, output, outputFileSystem?, overrides? }` runs built-in browser-safe emitters into the contained relative `output` directory (ignoring persisted host-disk `codePath` values, enforcing strict path containment, and returning results in `result.codeGeneration`). On any failure, `files` lists only `writeFileRaw` operations that completed successfully; `success: false` with a non-empty list therefore means built-in output is partial. Callers needing atomic publication should provide a transactional or staging `outputFileSystem`.
 
 Publish plugins are documented in the repository guide:
 

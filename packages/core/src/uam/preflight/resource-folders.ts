@@ -38,13 +38,93 @@ export function folderContainsItems(pkg: UamPackage, branch: string, path: strin
 	);
 }
 
+export function collectResourceFolderSubtree(pkg: UamPackage, branch: string, rootPath: string) {
+	const folders = pkg.folders.filter(
+		(folder) => folder.branch === branch && (folder.path === rootPath || folder.path.startsWith(rootPath)),
+	);
+	const resources = pkg.resources.filter(
+		(resource) => resource.branch === branch && normalizeResourceFolderPath(resource.path).startsWith(rootPath),
+	);
+	return { folders, resources };
+}
+
+export function remapResourceFolderSubtreePath(path: string, sourceRoot: string, targetRoot: string): string {
+	const normalized = normalizeResourceFolderPath(path);
+	if (!normalized.startsWith(sourceRoot)) return normalized;
+	return normalizeResourceFolderPath(`${targetRoot}${normalized.slice(sourceRoot.length)}`);
+}
+
+function resourceOutputTargetForPath(resource: UamPackage['resources'][number], folderPath: string): string {
+	const fileName =
+		resource.kind === 'component' ? `${describeValue(resource.name)}.xml` : primaryResourceFileName(resource);
+	return normalizeResourceFolderPath(`${folderPath}/${fileName}`).slice(1, -1);
+}
+
+/**
+ * Checks case-insensitive collisions across every remapped descendant folder and resource output path
+ * against sibling/outside folders, outside resources, and the package descriptor file.
+ */
+export function findResourceFolderSubtreeCollision(
+	pkg: UamPackage,
+	branch: string,
+	sourceRoot: string,
+	targetRoot: string,
+): string | null {
+	const { folders: movingFolders, resources: movingResources } = collectResourceFolderSubtree(
+		pkg,
+		branch,
+		sourceRoot,
+	);
+	const movingFolderSet = new Set(movingFolders);
+	const movingResourceSet = new Set(movingResources);
+	const branchLower = branch.toLowerCase();
+	const descriptor = branch ? 'package_branch.xml' : 'package.xml';
+
+	const outsideOutputs = new Set<string>();
+	for (const folder of pkg.folders) {
+		if (movingFolderSet.has(folder)) continue;
+		if (folder.branch.toLowerCase() !== branchLower) continue;
+		outsideOutputs.add(folder.path.replace(/^\/+|\/+$/g, '').toLowerCase());
+	}
+	for (const resource of pkg.resources) {
+		if (movingResourceSet.has(resource)) continue;
+		if (resource.branch.toLowerCase() !== branchLower) continue;
+		outsideOutputs.add(
+			resourceOutputTargetForPath(resource, normalizeResourceFolderPath(resource.path)).toLowerCase(),
+		);
+	}
+
+	const remappedOutputs = new Set<string>();
+	for (const folder of movingFolders) {
+		const nextPath = remapResourceFolderSubtreePath(folder.path, sourceRoot, targetRoot);
+		const target = nextPath.replace(/^\/+|\/+$/g, '');
+		const key = target.toLowerCase();
+		if (key === descriptor || outsideOutputs.has(key) || remappedOutputs.has(key)) {
+			return nextPath;
+		}
+		remappedOutputs.add(key);
+	}
+	for (const resource of movingResources) {
+		const nextPath = remapResourceFolderSubtreePath(resource.path, sourceRoot, targetRoot);
+		const target = resourceOutputTargetForPath(resource, nextPath);
+		const key = target.toLowerCase();
+		if (key === descriptor || outsideOutputs.has(key) || remappedOutputs.has(key)) {
+			return `/${target}`;
+		}
+		remappedOutputs.add(key);
+	}
+	return null;
+}
+
 export function folderPathConflictsWithResource(pkg: UamPackage, branch: string, path: string): boolean {
-	const folderTarget = path.replace(/^\/+|\/+$/g, '');
+	const folderTarget = path.replace(/^\/+|\/+$/g, '').toLowerCase();
+	const branchLower = branch.toLowerCase();
 	return pkg.resources.some((resource) => {
-		if (resource.branch !== branch) return false;
-		const fileName =
-			resource.kind === 'component' ? `${describeValue(resource.name)}.xml` : primaryResourceFileName(resource);
-		return normalizeResourceFolderPath(`${describeValue(resource.path)}/${fileName}`).slice(1, -1) === folderTarget;
+		if (resource.branch.toLowerCase() !== branchLower) return false;
+		return (
+			resourceOutputTargetForPath(resource, normalizeResourceFolderPath(resource.path)).toLowerCase() ===
+			folderTarget
+		);
 	});
 }
 

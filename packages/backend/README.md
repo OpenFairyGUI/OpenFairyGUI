@@ -30,7 +30,7 @@ It also provides:
 - bounded, detached public UAM model and primary resource-byte reads with edit-revision checks
 - revision-bound read-only project validation reports and optional host-registered custom component extensions
 - standalone browser-safe installed documentation and generated contract queries via `@openfairygui/backend/docs`
-- in-process host session controls (`listBackendSessions`, `onSessionEvent`, `revertBackendSession`, and bounded in-session checkpoints via `createBackendSessionCheckpoint` / `listBackendSessionCheckpoints` / `restoreBackendSessionCheckpoint` / `discardBackendSessionCheckpoint`) kept as standalone helpers so `keyof BackendRuntime` stays 1:1 with formal Backend/MCP methods
+- in-process host session controls (`listBackendSessions`, `onSessionEvent`, `revertBackendSession`, `revertBackendSessionComponent`, `saveBackendSessionComponents`, and bounded in-session checkpoints via `createBackendSessionCheckpoint` / `listBackendSessionCheckpoints` / `restoreBackendSessionCheckpoint` / `discardBackendSessionCheckpoint`) kept as standalone helpers and exposed on `createBackendHostController` so `keyof BackendRuntime` stays 1:1 with formal Backend/MCP methods
 - explicit Node bridge boundaries via `@openfairygui/backend/node` (`materializeSessionDocument`, `publishBackendSession` with an in-memory source-byte overlay and safe defaults `allowDirty: false`, `allowProjectPlugins: false`, `codeGeneration: false`)
 
 The browser-safe root `@openfairygui/backend` does **not** redefine transaction grammar, expose `Document`, or implement MCP or any transport-specific wire protocol.

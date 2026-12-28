@@ -641,6 +641,9 @@ export function validateProjectedState(
 		operations.some(
 			(operation) => operation.kind === 'setSkeletonResourceProps' && operation.props.requireIds !== undefined,
 		) ||
+		operations.some((operation) => operation.kind === 'removeResourceFolder' && operation.recursive === true) ||
+		operations.some((operation) => operation.kind === 'moveResourceToPackage') ||
+		operations.some((operation) => operation.kind === 'setResourceBranchOverride') ||
 		operations.some((operation) => operation.kind === 'retargetResourceReferences');
 	const touchedPropertyOverrideScopes = collectTouchedPropertyOverrideReferenceScopes(operations);
 	if (hasFullReferenceCheckTrigger) {

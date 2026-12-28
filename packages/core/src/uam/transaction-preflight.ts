@@ -255,6 +255,13 @@ function validateOperationPayloads(
 			case 'removeGear':
 				validateBehaviorOperation(project, operations, operationIndex, operation, operationPath, issues);
 				break;
+			case 'setProjectType':
+			case 'setListTreeView':
+			case 'renameController':
+			case 'renameTransition':
+			case 'moveResourceToPackage':
+			case 'setResourceBranchOverride':
+				break;
 			case 'addBranch':
 			case 'renameBranch':
 			case 'removeBranch':

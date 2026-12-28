@@ -4,11 +4,14 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 	"schemaVersion": 2,
 	"versions": {
 		"BACKEND_CONTRACT_VERSION": "6.0.0",
-		"BACKEND_CAPABILITY_SCHEMA_VERSION": 22
+		"BACKEND_CAPABILITY_SCHEMA_VERSION": 23
 	},
 	"operations": {
 		"updateProjectSettings": {
 			"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7_wire"
+		},
+		"setProjectType": {
+			"$ref": "#/$defs/SetProjectTypeOperation_1422f955d8_wire"
 		},
 		"updatePackageSettings": {
 			"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261_wire"
@@ -18,6 +21,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"moveResource": {
 			"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb_wire"
+		},
+		"moveResourceToPackage": {
+			"$ref": "#/$defs/MoveResourceToPackageOperation_bb55d838fb_wire"
+		},
+		"setResourceBranchOverride": {
+			"$ref": "#/$defs/SetResourceBranchOverrideOperation_3b968c0546_wire"
 		},
 		"setResourceFavorite": {
 			"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0_wire"
@@ -97,6 +106,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"setDisplayNodeProps": {
 			"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545_wire"
 		},
+		"setListTreeView": {
+			"$ref": "#/$defs/SetListTreeViewOperation_ff53830d97_wire"
+		},
 		"setComponentProps": {
 			"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c_wire"
 		},
@@ -118,6 +130,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"removeController": {
 			"$ref": "#/$defs/RemoveControllerOperation_1e7756c561_wire"
 		},
+		"renameController": {
+			"$ref": "#/$defs/RenameControllerOperation_edd867e75d_wire"
+		},
 		"addTransition": {
 			"$ref": "#/$defs/AddTransitionOperation_85e0053d24_wire"
 		},
@@ -126,6 +141,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"removeTransition": {
 			"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94_wire"
+		},
+		"renameTransition": {
+			"$ref": "#/$defs/RenameTransitionOperation_2c9ec7f3b6_wire"
 		},
 		"addLookGear": {
 			"$ref": "#/$defs/AddLookGearOperation_4e93cae672_wire"
@@ -880,7 +898,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"name": "openfairygui_backend_query_resource_references",
 			"backendMethod": "queryResourceReferences",
 			"title": "Query Inbound Resource References",
-			"description": "List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths and an explicit limit (default 500, max 2000). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.",
+			"description": "List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths, an explicit page limit (default 500, max 2000), and revision-pinned cursor pagination (pass expectedRevision with nextCursor; mismatches fail with stale_read). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.",
 			"annotations": {
 				"readOnlyHint": true,
 				"idempotentHint": true,
@@ -895,6 +913,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					},
 					"selector": {
 						"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
+					},
+					"expectedRevision": {
+						"type": "integer",
+						"minimum": 0
+					},
+					"cursor": {
+						"type": "string"
 					},
 					"limit": {
 						"type": "integer",
@@ -913,7 +938,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"backendResult": {
 						"anyOf": [
 							{
-								"$ref": "#/$defs/BackendResult_1c50f4423f_wire"
+								"$ref": "#/$defs/BackendResult_eb740eb2d8_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
@@ -1835,6 +1860,47 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"SetProjectTypeOperation_1422f955d8_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setProjectType"
+				},
+				"projectType": {
+					"enum": [
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17
+					]
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"projectType"
+			],
+			"additionalProperties": false
+		},
 		"UpdatePackageSettingsOperation_94b4fa2261_wire": {
 			"type": "object",
 			"properties": {
@@ -2144,6 +2210,137 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"selector",
 				"toPath"
 			],
+			"additionalProperties": false
+		},
+		"MoveResourceToPackageOperation_bb55d838fb_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "moveResourceToPackage"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"toPackageId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"toPath": {
+					"type": "string",
+					"maxLength": 4096
+				},
+				"toIndex": {
+					"type": "integer",
+					"minimum": 0
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"toPackageId"
+			],
+			"additionalProperties": false
+		},
+		"SetResourceBranchOverrideOperation_3b968c0546_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setResourceBranchOverride"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"resourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"packageId",
+						"resourceId"
+					],
+					"additionalProperties": false
+				},
+				"branch": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"overrideResourceId": {
+					"$ref": "#/$defs/Shape_5eeb3f060e_wire"
+				},
+				"detachTo": {
+					"$ref": "#/$defs/SetResourceBranchOverrideDetachTarget_b7fd39a4a1_wire"
+				},
+				"removeOverride": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"branch",
+				"overrideResourceId"
+			],
+			"additionalProperties": false
+		},
+		"Shape_5eeb3f060e_wire": {
+			"anyOf": [
+				{
+					"type": "null"
+				},
+				{
+					"type": "string"
+				}
+			]
+		},
+		"SetResourceBranchOverrideDetachTarget_b7fd39a4a1_wire": {
+			"type": "object",
+			"properties": {
+				"path": {
+					"type": "string"
+				},
+				"newName": {
+					"type": "string"
+				}
+			},
+			"required": [],
 			"additionalProperties": false
 		},
 		"SetResourceFavoriteOperation_776adaabe0_wire": {
@@ -2522,6 +2719,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"packageId"
 					],
 					"additionalProperties": false
+				},
+				"recursive": {
+					"$ref": "#/$defs/Shape_6b49a92435_wire"
 				},
 				"opId": {
 					"type": "string",
@@ -4920,16 +5120,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"outlineColor"
 			],
 			"additionalProperties": false
-		},
-		"Shape_5eeb3f060e_wire": {
-			"anyOf": [
-				{
-					"type": "null"
-				},
-				{
-					"type": "string"
-				}
-			]
 		},
 		"UamAnimationGearBinding_f6f5f06994_wire": {
 			"type": "object",
@@ -10353,6 +10543,61 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"SetListTreeViewOperation_ff53830d97_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "setListTreeView"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"displayNodeId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"displayNodeId",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"treeView": {
+					"type": "boolean"
+				},
+				"indent": {
+					"type": "number"
+				},
+				"clickToExpand": {
+					"type": "number"
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"treeView"
+			],
+			"additionalProperties": false
+		},
 		"SetComponentPropsOperation_6fee46b98c_wire": {
 			"type": "object",
 			"properties": {
@@ -10933,6 +11178,57 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"RenameControllerOperation_edd867e75d_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "renameController"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"controllerName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"controllerName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"newName"
+			],
+			"additionalProperties": false
+		},
 		"AddTransitionOperation_85e0053d24_wire": {
 			"type": "object",
 			"properties": {
@@ -11093,6 +11389,57 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [
 				"kind",
 				"selector"
+			],
+			"additionalProperties": false
+		},
+		"RenameTransitionOperation_2c9ec7f3b6_wire": {
+			"type": "object",
+			"properties": {
+				"kind": {
+					"type": "string",
+					"const": "renameTransition"
+				},
+				"selector": {
+					"type": "object",
+					"properties": {
+						"transitionName": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"packageId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						},
+						"componentResourceId": {
+							"type": "string",
+							"minLength": 1,
+							"maxLength": 256
+						}
+					},
+					"required": [
+						"transitionName",
+						"packageId",
+						"componentResourceId"
+					],
+					"additionalProperties": false
+				},
+				"newName": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				},
+				"opId": {
+					"type": "string",
+					"minLength": 1,
+					"maxLength": 256
+				}
+			},
+			"required": [
+				"kind",
+				"selector",
+				"newName"
 			],
 			"additionalProperties": false
 		},
@@ -11613,7 +11960,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 22
+					"const": 23
 				}
 			},
 			"required": [
@@ -11969,7 +12316,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"capabilitySchemaVersion": {
 					"type": "number",
-					"const": 22
+					"const": 23
 				},
 				"transactionKernelOwner": {
 					"type": "string",
@@ -11987,7 +12334,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Shape_58e3718e52_wire"
 				},
 				"read": {
-					"$ref": "#/$defs/__type_56e724797e_wire"
+					"$ref": "#/$defs/__type_0894090e2a_wire"
 				},
 				"authoring": {
 					"$ref": "#/$defs/__type_69f6b4a059_wire"
@@ -12101,7 +12448,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"maxItems": 18,
 			"items": false
 		},
-		"__type_56e724797e_wire": {
+		"__type_0894090e2a_wire": {
 			"type": "object",
 			"properties": {
 				"capabilitySnapshot": {
@@ -12129,7 +12476,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/__type_c82b7019a2_wire"
 				},
 				"resourceReferences": {
-					"$ref": "#/$defs/__type_e1d68a2dd3_wire"
+					"$ref": "#/$defs/__type_704c58ccc9_wire"
 				},
 				"sessionState": {
 					"$ref": "#/$defs/__type_a9fa8e430d_wire"
@@ -12391,7 +12738,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"__type_e1d68a2dd3_wire": {
+		"__type_704c58ccc9_wire": {
 			"type": "object",
 			"properties": {
 				"scope": {
@@ -12402,6 +12749,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "boolean",
 					"const": false
 				},
+				"pagination": {
+					"$ref": "#/$defs/__type_47334ee26e_wire"
+				},
 				"limits": {
 					"$ref": "#/$defs/__object_4a60e59c3d_wire"
 				}
@@ -12409,7 +12759,26 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [
 				"scope",
 				"sourceBytes",
+				"pagination",
 				"limits"
+			],
+			"additionalProperties": false
+		},
+		"__type_47334ee26e_wire": {
+			"type": "object",
+			"properties": {
+				"cursor": {
+					"type": "boolean",
+					"const": true
+				},
+				"expectedRevisionRequiredForCursor": {
+					"type": "boolean",
+					"const": true
+				}
+			},
+			"required": [
+				"cursor",
+				"expectedRevisionRequiredForCursor"
 			],
 			"additionalProperties": false
 		},
@@ -15363,13 +15732,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"BackendResult_1c50f4423f_wire": {
+		"BackendResult_eb740eb2d8_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/BackendFailure_c6f2a9c77b_wire"
+					"$ref": "#/$defs/BackendSuccess_dc15f00eb0_wire"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_dc15f00eb0_wire"
+					"$ref": "#/$defs/BackendFailure_31ab3c67b4_wire"
 				}
 			]
 		},
@@ -15411,6 +15780,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"truncated": {
 					"type": "boolean"
+				},
+				"nextCursor": {
+					"type": "string"
 				},
 				"references": {
 					"$ref": "#/$defs/Array_faa0a27a65_wire"
@@ -15530,6 +15902,72 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"$ref": "#/$defs/UamResourceSelector_0dbeb5faa6_wire"
 			}
 		},
+		"BackendFailure_31ab3c67b4_wire": {
+			"type": "object",
+			"properties": {
+				"ok": {
+					"type": "boolean",
+					"const": false
+				},
+				"meta": {
+					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
+				},
+				"error": {
+					"$ref": "#/$defs/Shape_c043ec3ca1_wire"
+				},
+				"session": {
+					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+				}
+			},
+			"required": [
+				"ok",
+				"meta",
+				"error"
+			],
+			"additionalProperties": false
+		},
+		"Shape_c043ec3ca1_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/SessionNotFoundError_878fae4543_wire"
+				},
+				{
+					"$ref": "#/$defs/EntityQueryError_5b50efde28_wire"
+				},
+				{
+					"$ref": "#/$defs/SessionStaleReadError_ebb253f443_wire"
+				}
+			]
+		},
+		"SessionStaleReadError_ebb253f443_wire": {
+			"type": "object",
+			"properties": {
+				"code": {
+					"type": "string",
+					"const": "stale_read"
+				},
+				"message": {
+					"type": "string"
+				},
+				"sessionId": {
+					"type": "string"
+				},
+				"expectedRevision": {
+					"type": "number"
+				},
+				"actualRevision": {
+					"type": "number"
+				}
+			},
+			"required": [
+				"code",
+				"message",
+				"sessionId",
+				"expectedRevision",
+				"actualRevision"
+			],
+			"additionalProperties": false
+		},
 		"BackendResult_cb2883923d_wire": {
 			"anyOf": [
 				{
@@ -15607,35 +16045,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"message",
 				"sessionId",
 				"reason"
-			],
-			"additionalProperties": false
-		},
-		"SessionStaleReadError_ebb253f443_wire": {
-			"type": "object",
-			"properties": {
-				"code": {
-					"type": "string",
-					"const": "stale_read"
-				},
-				"message": {
-					"type": "string"
-				},
-				"sessionId": {
-					"type": "string"
-				},
-				"expectedRevision": {
-					"type": "number"
-				},
-				"actualRevision": {
-					"type": "number"
-				}
-			},
-			"required": [
-				"code",
-				"message",
-				"sessionId",
-				"expectedRevision",
-				"actualRevision"
 			],
 			"additionalProperties": false
 		},
@@ -16257,6 +16666,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/UpdateProjectSettingsOperation_3ec628dee7_wire"
 				},
 				{
+					"$ref": "#/$defs/SetProjectTypeOperation_1422f955d8_wire"
+				},
+				{
 					"$ref": "#/$defs/UpdatePackageSettingsOperation_94b4fa2261_wire"
 				},
 				{
@@ -16264,6 +16676,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"$ref": "#/$defs/MoveResourceOperation_34bbcd25cb_wire"
+				},
+				{
+					"$ref": "#/$defs/MoveResourceToPackageOperation_bb55d838fb_wire"
+				},
+				{
+					"$ref": "#/$defs/SetResourceBranchOverrideOperation_3b968c0546_wire"
 				},
 				{
 					"$ref": "#/$defs/SetResourceFavoriteOperation_776adaabe0_wire"
@@ -16344,6 +16762,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/SetDisplayNodePropsOperation_9856715545_wire"
 				},
 				{
+					"$ref": "#/$defs/SetListTreeViewOperation_ff53830d97_wire"
+				},
+				{
 					"$ref": "#/$defs/SetComponentPropsOperation_6fee46b98c_wire"
 				},
 				{
@@ -16365,6 +16786,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/RemoveControllerOperation_1e7756c561_wire"
 				},
 				{
+					"$ref": "#/$defs/RenameControllerOperation_edd867e75d_wire"
+				},
+				{
 					"$ref": "#/$defs/AddTransitionOperation_85e0053d24_wire"
 				},
 				{
@@ -16372,6 +16796,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				{
 					"$ref": "#/$defs/RemoveTransitionOperation_fa9d423c94_wire"
+				},
+				{
+					"$ref": "#/$defs/RenameTransitionOperation_2c9ec7f3b6_wire"
 				},
 				{
 					"$ref": "#/$defs/AddLookGearOperation_4e93cae672_wire"
@@ -16642,9 +17069,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"opKind": {
 					"enum": [
 						"updateProjectSettings",
+						"setProjectType",
 						"updatePackageSettings",
 						"renameResource",
 						"moveResource",
+						"moveResourceToPackage",
+						"setResourceBranchOverride",
 						"setResourceFavorite",
 						"setResourceFolderFavorite",
 						"setResourceFolderAtlas",
@@ -16671,6 +17101,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"replaceResourceBytes",
 						"removeResource",
 						"setDisplayNodeProps",
+						"setListTreeView",
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
@@ -16678,9 +17109,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"addController",
 						"updateController",
 						"removeController",
+						"renameController",
 						"addTransition",
 						"updateTransition",
 						"removeTransition",
+						"renameTransition",
 						"addLookGear",
 						"updateLookGear",
 						"removeLookGear",
@@ -16692,9 +17125,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"operationKind": {
 					"enum": [
 						"updateProjectSettings",
+						"setProjectType",
 						"updatePackageSettings",
 						"renameResource",
 						"moveResource",
+						"moveResourceToPackage",
+						"setResourceBranchOverride",
 						"setResourceFavorite",
 						"setResourceFolderFavorite",
 						"setResourceFolderAtlas",
@@ -16721,6 +17157,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"replaceResourceBytes",
 						"removeResource",
 						"setDisplayNodeProps",
+						"setListTreeView",
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
@@ -16728,9 +17165,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"addController",
 						"updateController",
 						"removeController",
+						"renameController",
 						"addTransition",
 						"updateTransition",
 						"removeTransition",
+						"renameTransition",
 						"addLookGear",
 						"updateLookGear",
 						"removeLookGear",
@@ -16938,9 +17377,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"operationKind": {
 					"enum": [
 						"updateProjectSettings",
+						"setProjectType",
 						"updatePackageSettings",
 						"renameResource",
 						"moveResource",
+						"moveResourceToPackage",
+						"setResourceBranchOverride",
 						"setResourceFavorite",
 						"setResourceFolderFavorite",
 						"setResourceFolderAtlas",
@@ -16967,6 +17409,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"replaceResourceBytes",
 						"removeResource",
 						"setDisplayNodeProps",
+						"setListTreeView",
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
@@ -16974,9 +17417,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"addController",
 						"updateController",
 						"removeController",
+						"renameController",
 						"addTransition",
 						"updateTransition",
 						"removeTransition",
+						"renameTransition",
 						"addLookGear",
 						"updateLookGear",
 						"removeLookGear",
@@ -17157,9 +17602,12 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"operationKind": {
 					"enum": [
 						"updateProjectSettings",
+						"setProjectType",
 						"updatePackageSettings",
 						"renameResource",
 						"moveResource",
+						"moveResourceToPackage",
+						"setResourceBranchOverride",
 						"setResourceFavorite",
 						"setResourceFolderFavorite",
 						"setResourceFolderAtlas",
@@ -17186,6 +17634,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"replaceResourceBytes",
 						"removeResource",
 						"setDisplayNodeProps",
+						"setListTreeView",
 						"setComponentProps",
 						"attachDisplayNode",
 						"detachDisplayNode",
@@ -17193,9 +17642,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"addController",
 						"updateController",
 						"removeController",
+						"renameController",
 						"addTransition",
 						"updateTransition",
 						"removeTransition",
+						"renameTransition",
 						"addLookGear",
 						"updateLookGear",
 						"removeLookGear",
@@ -17886,11 +18337,11 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				"settings": {
 					"$ref": "#/$defs/ProjectSettings_eb04257954_read_wire"
 				},
-				"projectId": {
-					"type": "string"
-				},
 				"projectType": {
 					"type": "number"
+				},
+				"projectId": {
+					"type": "string"
 				},
 				"version": {
 					"type": "string"
@@ -17902,8 +18353,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			"required": [
 				"packages",
 				"settings",
-				"projectId",
 				"projectType",
+				"projectId",
 				"version",
 				"branches"
 			],
@@ -28066,5 +28517,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131"
+	"digest": "5659c5c17c281a5c966eaee6bbae7cc747340143a5708114eea831a7a4020a1a"
 };

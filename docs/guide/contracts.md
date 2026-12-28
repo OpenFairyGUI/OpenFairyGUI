@@ -106,9 +106,11 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 ### 查询资源入向引用
 
-需要列出工程内所有指向某个资源的引用位置（例如在重复资源合并前预览影响面，或为精确 Undo 记录受影响路径）时，调用 `queryResourceReferences` / `openfairygui_backend_query_resource_references`，传入 `{ sessionId, selector: { packageId, resourceId }, limit? }`。默认 `limit` 为 500，上限 2000，响应受 `read.resourceReferences.limits`（262144 UTF-8 字节、深度 32、节点 100000）约束，无效查询、目标资源不存在/冲突或超预算返回 `entity_query_failed`。
+需要列出工程内所有指向某个资源的引用位置（例如在重复资源合并前预览影响面，或为精确 Undo 记录受影响路径）时，调用 `queryResourceReferences` / `openfairygui_backend_query_resource_references`，传入 `{ sessionId, selector: { packageId, resourceId }, expectedRevision?, cursor?, limit? }`。默认 `limit` 为 500，上限 2000，单页响应受 `read.resourceReferences.limits`（262144 UTF-8 字节、深度 32、节点 100000）约束，且在 `read.resourceReferences.pagination` 声明 revision 绑定游标分页能力。
 
-返回结果绑定当前 `revision`，包含 `target`、`totalMatched`、`truncated`、有序 `references`（每项含确定性 `path`、`kind`、所属包/资源/节点 ID、`samePackageOnly`、`allowedKinds`、`rawValue`、`retargetable` 及可选 `unsupportedReason`）以及 `uninspectedBitmapFonts`（同包内缺少已水合 `.fnt` 源字节、无法检查字形 `img=` 的位图字体列表）。`references[].path` 可直接传入 `retargetResourceReferences.paths` 做精确子集重指向或无损 Undo。
+当结果超过单页数量时，`truncated` 为 `true` 并返回不透明 `nextCursor`。继续翻页时必须同时传入 `cursor: nextCursor` 与上一页对应的 `expectedRevision`；若省略 `expectedRevision`、游标格式非法/越界或指向其他目标资源，返回 `entity_query_failed`（`reason: 'invalid_query'`）；若会话已发生变更导致 revision 不匹配，返回 `stale_read`（需重新从首页查询）。
+
+返回结果绑定当前 `revision`，包含 `target`、`totalMatched`、`truncated`、可选 `nextCursor`、有序 `references`（每项含确定性 `path`、`kind`、所属包/资源/节点 ID、`samePackageOnly`、`allowedKinds`、`rawValue`、`retargetable` 及可选 `unsupportedReason`）以及 `uninspectedBitmapFonts`（同包内缺少已水合 `.fnt` 源字节、无法检查字形 `img=` 的位图字体列表）。`references[].path`（包括同包文本 `.fnt` 的 `sourceBytes.line[lineIndex].img` 字形路径）可直接传入 `retargetResourceReferences.paths` 做精确子集重指向或无损 Undo。
 
 ## 预演一次事务
 
@@ -143,21 +145,24 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 - 同一契约快照还生成 Core 的载荷结构表（`packages/core/src/uam/generated/operation-payload-schema.ts`），因此直接调用 SDK 的事务与 MCP 接受相同的快照结构；传输上限只属于 MCP。
 - 方法专属结果保留 Backend 的错误分类；适配层抛出的未处理错误使用 `backend_unhandled_error`，不暴露内部异常详情。响应预算及诊断修复策略不由结构 schema 承诺。
 - MCP 工厂的 `toolPolicies` 可为指定工具声明 Host `failureSchema`、`beforeCall` 检查和单调收窄的 `requiredFields`（将已有可选入参在 `tools/list` schema 与运行期同步收紧为必填，禁止虚构或放宽字段）；`createOpenFairyGuiMcpServer` 还支持 `stripClientMetadataKeys` 与 `beforeValidate` 在输入校验前清理宿主透传的客户端元数据。`beforeCall` 检查在输入校验后收到独立的 wire 参数副本；返回 `undefined` 以原参数调用 Backend 一次，返回已声明的 `ok: false` 分支则停止。Host 失败同样受工具响应预算约束；Backend 返回值始终按正式 schema 校验。SDK 动态发现包含后注册的 Host 工具及对应策略的输出扩展，`openfairygui/hostPolicy` 元数据标识策略；固定契约摘要和随包语料仅描述 Backend 分支。
-- 宿主专用的脏差异摘要、异步 SHA-256 摘要列表、批量字节读取和磁盘路径解析统一通过 `createBackendHostController(runtime)`（根入口，browser-safe）、`createNodeBackendHostController(runtime)`（`@openfairygui/backend/node`）及 `BackendRuntimeOptions.onMethodCall` 钩子提供，不扩展 `BackendRuntime` 的正式协议方法集合。
+- 宿主专用的脏差异摘要、组件级回退与保存（`revertComponent` / `revertBackendSessionComponent`、`saveComponents` / `saveBackendSessionComponents`）、异步 SHA-256 摘要列表、批量字节读取和磁盘路径解析统一通过 `createBackendHostController(runtime)`（根入口，browser-safe）、`createNodeBackendHostController(runtime)`（`@openfairygui/backend/node`）及 `BackendRuntimeOptions.onMethodCall` 钩子提供，不扩展 `BackendRuntime` 的正式协议方法集合。
 
 ## 当前生成目录
 
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
+SHA-256: `5659c5c17c281a5c966eaee6bbae7cc747340143a5708114eea831a7a4020a1a`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
 | `updateProjectSettings` | `settings`, `opId?` |
+| `setProjectType` | `projectType`, `opId?` |
 | `updatePackageSettings` | `selector`, `settings`, `opId?` |
 | `renameResource` | `selector`, `newName`, `opId?` |
 | `moveResource` | `selector`, `toPath`, `opId?` |
+| `moveResourceToPackage` | `selector`, `toPackageId`, `toPath?`, `toIndex?`, `opId?` |
+| `setResourceBranchOverride` | `selector`, `branch`, `overrideResourceId`, `detachTo?`, `removeOverride?`, `opId?` |
 | `setResourceFavorite` | `selector`, `favorite`, `opId?` |
 | `setResourceFolderFavorite` | `selector`, `favorite`, `opId?` |
 | `setResourceFolderAtlas` | `selector`, `atlas`, `opId?` |
@@ -165,7 +170,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `addResourceFolder` | `selector`, `path`, `branch?`, `favorite?`, `atlas?`, `opId?` |
 | `renameResourceFolder` | `selector`, `newName`, `opId?` |
 | `moveResourceFolder` | `selector`, `toPath`, `opId?` |
-| `removeResourceFolder` | `selector`, `opId?` |
+| `removeResourceFolder` | `selector`, `recursive?`, `opId?` |
 | `setImageResourceProps` | `selector`, `props`, `opId?` |
 | `setMovieClipResourceProps` | `selector`, `props`, `opId?` |
 | `setFontResourceProps` | `selector`, `props`, `opId?` |
@@ -184,6 +189,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `replaceResourceBytes` | `selector`, `sourceBytes`, `fileName?`, `opId?` |
 | `removeResource` | `selector`, `opId?` |
 | `setDisplayNodeProps` | `selector`, `props`, `opId?` |
+| `setListTreeView` | `selector`, `treeView`, `indent?`, `clickToExpand?`, `opId?` |
 | `setComponentProps` | `selector`, `props`, `opId?` |
 | `attachDisplayNode` | `selector`, `atIndex`, `node`, `opId?` |
 | `detachDisplayNode` | `selector`, `opId?` |
@@ -191,9 +197,11 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `addController` | `selector`, `controller`, `opId?` |
 | `updateController` | `selector`, `controller`, `opId?` |
 | `removeController` | `selector`, `opId?` |
+| `renameController` | `selector`, `newName`, `opId?` |
 | `addTransition` | `selector`, `transition`, `opId?` |
 | `updateTransition` | `selector`, `transition`, `opId?` |
 | `removeTransition` | `selector`, `opId?` |
+| `renameTransition` | `selector`, `newName`, `opId?` |
 | `addLookGear` | `selector`, `gear`, `opId?` |
 | `updateLookGear` | `selector`, `gear`, `opId?` |
 | `removeLookGear` | `selector`, `opId?` |
@@ -212,7 +220,7 @@ SHA-256: `ac0861818808e9f39b07e214c8c2dbb6332ccfef8ae9e3ff7617cf1787254131`
 | `queryEntities` | `openfairygui_backend_query_entities` | `sessionId`, `targets` | `true` |
 | `queryDisplayNodes` | `openfairygui_backend_query_display_nodes` | `sessionId`, `selector`, `filter?`, `limit?` | `true` |
 | `searchDisplayNodes` | `openfairygui_backend_search_display_nodes` | `sessionId`, `packageId?`, `filter?`, `limit?` | `true` |
-| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `limit?` | `true` |
+| `queryResourceReferences` | `openfairygui_backend_query_resource_references` | `sessionId`, `selector`, `expectedRevision?`, `cursor?`, `limit?` | `true` |
 | `readSessionState` | `openfairygui_backend_read_session_state` | `sessionId`, `expectedRevision?`, `packageId?` | `true` |
 | `readResourceBytes` | `openfairygui_backend_read_resource_bytes` | `sessionId`, `expectedRevision`, `selector` | `true` |
 | `validateSession` | `openfairygui_backend_validate_session` | `sessionId` | `true` |

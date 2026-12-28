@@ -1,3 +1,4 @@
+import { isBinaryFnt } from '../utils/fnt-parser.js';
 import { buildURL, parseUiUrl } from '../utils/id-utils.js';
 import type {
 	UamComponentResource,
@@ -8,6 +9,7 @@ import type {
 	UamResource,
 	UamSkeletonResource,
 } from './model.js';
+import { defaultAssetSourcePath } from './project-source-files.js';
 import type { UamResourceReferenceKind, UamResourceReferenceLocation } from './resource-references.js';
 import type { UamResourceSelector } from './transaction-contracts.js';
 
@@ -36,7 +38,11 @@ export function findResource(
 	return resource ? { pkg, resource } : null;
 }
 
-export function resolveUiSelector(project: UamProject, url: string): UamResourceSelector | null {
+export function resolveUiSelector(
+	project: UamProject,
+	url: string,
+	fallbackTarget?: { packageId: string; resourceId: string; name?: string },
+): UamResourceSelector | null {
 	const parsed = parseUiUrl(url);
 	if (!parsed) return null;
 	if (parsed.kind === 'named') {
@@ -50,7 +56,18 @@ export function resolveUiSelector(project: UamProject, url: string): UamResource
 				candidate.name === parsed.resourceKey ||
 				candidate.name.replace(/\.[^.]+$/, '') === parsed.resourceKey,
 		);
-		return resource ? { packageId: pkg.id, resourceId: resource.id } : null;
+		if (resource) return { packageId: pkg.id, resourceId: resource.id };
+		if (
+			fallbackTarget &&
+			fallbackTarget.packageId === pkg.id &&
+			(fallbackTarget.resourceId === parsed.resourceKey ||
+				(fallbackTarget.name !== undefined &&
+					(fallbackTarget.name === parsed.resourceKey ||
+						fallbackTarget.name.replace(/\.[^.]+$/, '') === parsed.resourceKey)))
+		) {
+			return { packageId: pkg.id, resourceId: fallbackTarget.resourceId };
+		}
+		return null;
 	}
 	const pkg = [...project.packages]
 		.sort((left, right) => right.id.length - left.id.length)
@@ -130,11 +147,19 @@ interface ReferenceWalkContext {
 	): void;
 }
 
-function createReferenceWalkContext(project: UamProject, target: UamResourceSelector): ReferenceWalkContext {
+function createReferenceWalkContext(
+	project: UamProject,
+	target: UamResourceSelector,
+	options?: { targetKindHint?: UamResource['kind']; targetNameHint?: string },
+): ReferenceWalkContext {
 	const sites: WalkedReferenceSite[] = [];
 	const uninspectedBitmapFonts: UamResourceSelector[] = [];
 	const targetEntry = findResource(project, target);
-	const targetIsImage = targetEntry?.resource.kind === 'image';
+	const targetIsImage = (targetEntry?.resource.kind ?? options?.targetKindHint) === 'image';
+	const fallbackTarget =
+		options?.targetNameHint !== undefined
+			? { packageId: target.packageId, resourceId: target.resourceId, name: options.targetNameHint }
+			: undefined;
 
 	const pushExactUiSite: ReferenceWalkContext['pushExactUiSite'] = (
 		path,
@@ -147,7 +172,7 @@ function createReferenceWalkContext(project: UamProject, target: UamResourceSele
 	) => {
 		const raw = getValue();
 		if (typeof raw !== 'string' || !raw.startsWith('ui://')) return;
-		const resolved = resolveUiSelector(project, raw);
+		const resolved = resolveUiSelector(project, raw, fallbackTarget);
 		if (!resolved || !sameSelector(resolved, target)) return;
 		sites.push({
 			location: {
@@ -182,7 +207,7 @@ function createReferenceWalkContext(project: UamProject, target: UamResourceSele
 		const spans = extractUiUrlSpans(raw);
 		const matchedSpans: Array<{ index: number; span: UiUrlMatchSpan; resolved: UamResourceSelector }> = [];
 		for (const [index, span] of spans.entries()) {
-			const resolved = resolveUiSelector(project, span.url);
+			const resolved = resolveUiSelector(project, span.url, fallbackTarget);
 			if (resolved && sameSelector(resolved, target)) {
 				matchedSpans.push({ index, span, resolved });
 			}
@@ -368,16 +393,20 @@ function walkFontResourceSites(
 	const fileName = resource.fileName || resource.name;
 	if (pkg.id !== ctx.target.packageId || !ctx.targetIsImage || EXTERNAL_FONT_PATTERN.test(fileName)) return;
 	if (resource.sourceBytes instanceof Uint8Array) {
-		const text = new TextDecoder().decode(resource.sourceBytes);
-		let glyphMatchIndex = 0;
-		for (const line of text.split(/\r?\n/)) {
-			if (!line.trimStart().startsWith('char ')) continue;
+		if (isBinaryFnt(resource.sourceBytes)) return;
+		const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(resource.sourceBytes);
+		const lines = text.split(/\r?\n/);
+		for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+			const line = lines[lineIndex]!;
+			const trimmed = line.replace(/^\ufeff/, '').trimStart();
+			if (!trimmed.startsWith('char ')) continue;
 			for (const match of line.matchAll(FNT_CHAR_IMG_PATTERN)) {
 				const imgId = match[1];
 				if (imgId !== ctx.target.resourceId) continue;
+				const expectedTargetId = ctx.target.resourceId;
 				ctx.sites.push({
 					location: {
-						path: `${resourcePath}.sourceBytes.glyph[${glyphMatchIndex}].img`,
+						path: `${resourcePath}.sourceBytes.line[${lineIndex}].img`,
 						kind: 'bitmapFontGlyph',
 						ownerPackageId: pkg.id,
 						ownerResourceId: resource.id,
@@ -385,12 +414,22 @@ function walkFontResourceSites(
 						samePackageOnly: true,
 						allowedKinds: IMAGE_KINDS,
 						rawValue: imgId,
-						retargetable: false,
-						unsupportedReason:
-							'Bitmap font .fnt glyph image references live inside primary sourceBytes and cannot be rewritten in UAM.',
+						retargetable: true,
+					},
+					rewrite: (next) => {
+						if (!(resource.sourceBytes instanceof Uint8Array)) return;
+						if (!resource.sourcePath) resource.sourcePath = defaultAssetSourcePath(resource);
+						const currentText = new TextDecoder('utf-8', { ignoreBOM: true }).decode(resource.sourceBytes);
+						const parts = currentText.split(/(\r?\n)/);
+						const partIndex = lineIndex * 2;
+						const currentLine = parts[partIndex];
+						if (typeof currentLine !== 'string') return;
+						parts[partIndex] = currentLine.replace(FNT_CHAR_IMG_PATTERN, (token, currentImgId: string) =>
+							currentImgId === expectedTargetId ? `img=${next.resourceId}` : token,
+						);
+						resource.sourceBytes = new TextEncoder().encode(parts.join(''));
 					},
 				});
-				glyphMatchIndex += 1;
 			}
 		}
 	} else {
@@ -1053,8 +1092,9 @@ function walkComponentTransitionSites(
 export function walkInboundReferenceSites(
 	project: UamProject,
 	target: UamResourceSelector,
+	options?: { targetKindHint?: UamResource['kind']; targetNameHint?: string },
 ): { sites: WalkedReferenceSite[]; uninspectedBitmapFonts: UamResourceSelector[] } {
-	const ctx = createReferenceWalkContext(project, target);
+	const ctx = createReferenceWalkContext(project, target, options);
 	walkProjectCommonSettingSites(ctx);
 
 	for (const pkg of project.packages) {

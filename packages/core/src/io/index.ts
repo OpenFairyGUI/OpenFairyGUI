@@ -5,6 +5,7 @@ export { ProjectReader, type ProjectReadOptions, type ProjectReadResult } from '
 export {
 	ProjectWriter,
 	type ProjectBranchDirectory,
+	type ProjectComponentWriteSelector,
 	type ProjectImageWriteHints,
 	type ProjectSourceFile,
 	type ProjectWriteOptions,

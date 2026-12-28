@@ -71,3 +71,9 @@ export interface ProjectBranchDirectory {
 	branch: string;
 	packageName?: string;
 }
+
+/** Identifies one component XML resource to write via `ProjectWriter.writeComponents()`. */
+export interface ProjectComponentWriteSelector {
+	packageId: string;
+	componentResourceId: string;
+}

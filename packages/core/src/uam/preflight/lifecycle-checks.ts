@@ -1,8 +1,9 @@
 import { deriveMovieClipModelFromJta } from '../../utils/jta-parser.js';
-import type { UamComponentResource, UamDisplayNode, UamPackage, UamProject } from '../model.js';
+import type { UamComponentResource, UamDisplayNode, UamPackage, UamProject, UamResource } from '../model.js';
 import { normalizeUamProjectInternal } from '../normalize.js';
+import { walkInboundReferenceSites } from '../resource-reference-walkers.js';
 import type { UamTransactionOperation, UamTransactionSupportIssue } from '../transaction-contracts.js';
-import { findComponentSpec, findPackageSpec } from '../transaction-shared.js';
+import { findComponentSpec, findPackageSpec, findResourceSpec } from '../transaction-shared.js';
 import { validateUamProject } from '../validate.js';
 import { validatePackageSettingsPayload } from './settings.js';
 import { pushSupportIssue, validateOperationDisplayNodeOverrides, validateSupportedDisplayNode } from './support.js';
@@ -42,6 +43,13 @@ export type UamLifecycleReferenceCheck =
 			ownerPackageId: string;
 			path: string;
 			operationKind: 'attachDisplayNode';
+	  }
+	| {
+			kind: 'removeResourceFolder';
+			packageId: string;
+			removedResources: Array<{ id: string; name: string; kind: UamResource['kind'] }>;
+			path: string;
+			operationKind: 'removeResourceFolder' | 'setResourceBranchOverride';
 	  };
 
 /** Normalizes and validates a snapshot payload in isolation; the shape gate has already checked its structure. */
@@ -142,7 +150,14 @@ export function validateComponentPayload(
 	issues: UamTransactionSupportIssue[],
 	operationKind: UamTransactionOperation['kind'],
 ): void {
-	const snapshot = validateSnapshotModel({ ...project, packages: [{ ...pkg, resources: [component] }] });
+	const branchNames =
+		component.branch && project.branches.includes(component.branch) && !pkg.branchNames.includes(component.branch)
+			? [...pkg.branchNames, component.branch]
+			: pkg.branchNames;
+	const snapshot = validateSnapshotModel({
+		...project,
+		packages: [{ ...pkg, branchNames, resources: [component] }],
+	});
 	if (typeof component.id !== 'string' || !component.id) {
 		pushSupportIssue(
 			issues,
@@ -297,6 +312,7 @@ export function recordLifecycleReferenceCheck(
 	operationPath: string,
 	referenceChecks: UamLifecycleReferenceCheck[],
 	removeBranchMappedResources?: UamPackage['resources'][number][],
+	removedFolderResources?: Array<{ id: string; name: string; kind: UamResource['kind'] }>,
 ): void {
 	switch (operation.kind) {
 		case 'removeBranch':
@@ -350,6 +366,35 @@ export function recordLifecycleReferenceCheck(
 					node,
 					ownerPackageId: operation.selector.packageId,
 					path: `${operationPath}.node`,
+					operationKind: operation.kind,
+				});
+			}
+			break;
+		}
+		case 'removeResourceFolder': {
+			if (operation.recursive && removedFolderResources && removedFolderResources.length > 0) {
+				referenceChecks.push({
+					kind: 'removeResourceFolder',
+					packageId: operation.selector.packageId,
+					removedResources: removedFolderResources,
+					path: `${operationPath}.selector`,
+					operationKind: operation.kind,
+				});
+			}
+			break;
+		}
+		case 'setResourceBranchOverride': {
+			if (
+				operation.overrideResourceId === null &&
+				operation.removeOverride === true &&
+				removedFolderResources &&
+				removedFolderResources.length > 0
+			) {
+				referenceChecks.push({
+					kind: 'removeResourceFolder',
+					packageId: operation.selector.packageId,
+					removedResources: removedFolderResources,
+					path: `${operationPath}.removeOverride`,
 					operationKind: operation.kind,
 				});
 			}
@@ -493,6 +538,57 @@ export function validateLifecycleReferenceChecks(
 					`Display node "${describeValue(check.node.id)}" references missing component "${describeValue(reference.packageId)}/${describeValue(reference.componentId)}".`,
 					{ operationKind: check.operationKind },
 				);
+				break;
+			}
+			case 'removeResourceFolder': {
+				const pkg = findPackageSpec(project, check.packageId);
+				for (const removed of check.removedResources) {
+					if (findResourceSpec(project, { packageId: check.packageId, resourceId: removed.id })) continue;
+					const { sites, uninspectedBitmapFonts } = walkInboundReferenceSites(
+						project,
+						{ packageId: check.packageId, resourceId: removed.id },
+						{ targetKindHint: removed.kind, targetNameHint: removed.name },
+					);
+					if (removed.kind === 'image' && uninspectedBitmapFonts.length > 0) {
+						const firstFont = uninspectedBitmapFonts[0]!;
+						pushSupportIssue(
+							issues,
+							'unavailable_resource_source_bytes',
+							check.path,
+							`Cannot recursively remove image "${describeValue(check.packageId)}/${describeValue(removed.id)}" because bitmap font "${describeValue(firstFont.packageId)}/${describeValue(firstFont.resourceId)}" has no hydrated .fnt sourceBytes to check glyph references.`,
+							{ operationKind: check.operationKind, resourceKind: removed.kind },
+						);
+					}
+					if (sites.length > 0) {
+						const firstSite = sites[0]!;
+						if (removed.kind === 'component') {
+							pushSupportIssue(
+								issues,
+								'component_referenced',
+								check.path,
+								`Component "${describeValue(removed.id)}" inside folder is still referenced by ${firstSite.location.path}.`,
+								{ operationKind: check.operationKind, resourceKind: removed.kind },
+							);
+						} else {
+							pushSupportIssue(
+								issues,
+								'invalid_resource_reference',
+								check.path,
+								`Resource "${describeValue(check.packageId)}/${describeValue(removed.id)}" inside folder is still referenced by ${firstSite.location.path}.`,
+								{ operationKind: check.operationKind, resourceKind: removed.kind },
+							);
+						}
+					}
+					if (pkg?.resources.some((candidate) => candidate.branchItemIds.includes(removed.id))) {
+						pushSupportIssue(
+							issues,
+							'branch_referenced',
+							check.path,
+							`Resource "${describeValue(check.packageId)}/${describeValue(removed.id)}" inside folder is still mapped by a surviving resource's branchItemIds.`,
+							{ operationKind: check.operationKind, resourceKind: removed.kind },
+						);
+					}
+				}
 				break;
 			}
 		}

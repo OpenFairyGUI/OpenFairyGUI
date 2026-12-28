@@ -64,7 +64,9 @@ import type {
 	BackendSessionStateSnapshot,
 	BackendResourceBytesSnapshot,
 	RestoreBackendSessionCheckpointInput,
+	RevertBackendSessionComponentInput,
 	RevertBackendSessionInput,
+	SaveBackendSessionComponentsInput,
 	SessionReadError,
 	SessionStaleReadError,
 	ValidateSessionInput,
@@ -97,6 +99,8 @@ interface BackendRuntimeHostControl {
 	dispose(): Promise<void>;
 	listSessions(): BackendSessionSnapshot[];
 	revertSession: RuntimeService['revertSession'];
+	revertComponent: RuntimeService['revertComponent'];
+	saveComponents: PersistenceService['saveComponents'];
 	createCheckpoint: RuntimeService['createCheckpoint'];
 	listCheckpoints: RuntimeService['listCheckpoints'];
 	restoreCheckpoint: RuntimeService['restoreCheckpoint'];
@@ -152,6 +156,8 @@ export interface BackendHostController {
 	dispose(): Promise<void>;
 	listSessions(): BackendSessionSnapshot[];
 	revertSession: RuntimeService['revertSession'];
+	revertComponent: RuntimeService['revertComponent'];
+	saveComponents: PersistenceService['saveComponents'];
 	createCheckpoint: RuntimeService['createCheckpoint'];
 	listCheckpoints: RuntimeService['listCheckpoints'];
 	restoreCheckpoint: RuntimeService['restoreCheckpoint'];
@@ -177,6 +183,8 @@ export function createBackendHostController(runtime: BackendRuntime): BackendHos
 		dispose: () => control.dispose(),
 		listSessions: () => control.listSessions(),
 		revertSession: (input) => control.revertSession(input),
+		revertComponent: (input) => control.revertComponent(input),
+		saveComponents: (input) => control.saveComponents(input),
 		createCheckpoint: (input) => control.createCheckpoint(input),
 		listCheckpoints: (input) => control.listCheckpoints(input),
 		restoreCheckpoint: (input) => control.restoreCheckpoint(input),
@@ -307,6 +315,28 @@ export function revertBackendSession(
 	input: RevertBackendSessionInput,
 ): ReturnType<RuntimeService['revertSession']> {
 	return requireRuntimeHostControl(runtime).revertSession(input);
+}
+
+/**
+ * Restore a single component back to the session's clean baseline without discarding unsaved edits
+ * in other components/packages. Fails closed on broken references, cross-package moves, or conflicts.
+ */
+export function revertBackendSessionComponent(
+	runtime: BackendRuntime,
+	input: RevertBackendSessionComponentInput,
+): ReturnType<RuntimeService['revertComponent']> {
+	return requireRuntimeHostControl(runtime).revertComponent(input);
+}
+
+/**
+ * Persist only the selected component XML files when their edits are self-contained against the
+ * synchronized storage baseline, preserving unrelated dirty components in memory untouched on disk.
+ */
+export function saveBackendSessionComponents(
+	runtime: BackendRuntime,
+	input: SaveBackendSessionComponentsInput,
+): ReturnType<PersistenceService['saveComponents']> {
+	return requireRuntimeHostControl(runtime).saveComponents(input);
 }
 
 /** Capture a bounded in-memory session checkpoint (sharing immutable asset `sourceBytes` references). */
@@ -496,6 +526,8 @@ export class BackendRuntime {
 			},
 			listSessions: () => this.runtimeService.listSessions(),
 			revertSession: (input) => this.runtimeService.revertSession(input),
+			revertComponent: (input) => this.runtimeService.revertComponent(input),
+			saveComponents: (input) => this.persistenceService.saveComponents(input),
 			createCheckpoint: (input) => this.runtimeService.createCheckpoint(input),
 			listCheckpoints: (input) => this.runtimeService.listCheckpoints(input),
 			restoreCheckpoint: (input) => this.runtimeService.restoreCheckpoint(input),
@@ -642,7 +674,10 @@ export class BackendRuntime {
 
 	public queryResourceReferences(
 		input: QueryResourceReferencesInput,
-	): BackendResult<BackendResourceReferencesSnapshot, SessionNotFoundError | EntityQueryError> {
+	): BackendResult<
+		BackendResourceReferencesSnapshot,
+		SessionNotFoundError | EntityQueryError | SessionStaleReadError
+	> {
 		return this.observeSync('queryResourceReferences', input.sessionId, () =>
 			this.readService.queryResourceReferences(input),
 		);

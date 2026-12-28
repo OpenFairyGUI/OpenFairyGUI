@@ -49,6 +49,8 @@ export interface BackendSessionState {
 	project: import('@openfairygui/core/uam').UamProject;
 	/** Clean baseline snapshot captured on open, save, or revert (sharing immutable sourceBytes refs). */
 	cleanBaselineProject: import('@openfairygui/core/uam').UamProject;
+	/** True only when storage at `fairyPath` has been synchronized with `cleanBaselineProject` via open, save, materialize, or revert. */
+	storageBaselineSynced: boolean;
 	readDiagnostics: import('@openfairygui/core').ProjectDiagnostic[];
 	readComplete: boolean;
 	uamFidelity: 'full' | 'unsupported';
@@ -121,7 +123,11 @@ export function emitSessionEvent(
 		BackendSessionState,
 		'sessionId' | 'canonicalProjectPath' | 'revision' | 'lastSavedRevision' | 'dirty' | 'lockHeld'
 	>,
-	extra?: { checkpointId?: string },
+	extra?: {
+		checkpointId?: string;
+		componentSelector?: import('@openfairygui/core/uam').UamComponentSelector;
+		componentSelectors?: readonly import('@openfairygui/core/uam').UamComponentSelector[];
+	},
 ): void {
 	const listener = context.onSessionEvent;
 	if (!listener) return;
@@ -134,6 +140,22 @@ export function emitSessionEvent(
 		dirty: session.dirty,
 		lockHeld: session.lockHeld,
 		...(extra?.checkpointId !== undefined ? { checkpointId: extra.checkpointId } : {}),
+		...(extra?.componentSelector !== undefined
+			? {
+					componentSelector: {
+						packageId: extra.componentSelector.packageId,
+						componentResourceId: extra.componentSelector.componentResourceId,
+					},
+				}
+			: {}),
+		...(extra?.componentSelectors !== undefined
+			? {
+					componentSelectors: extra.componentSelectors.map((selector) => ({
+						packageId: selector.packageId,
+						componentResourceId: selector.componentResourceId,
+					})),
+				}
+			: {}),
 	};
 	try {
 		listener(event);

@@ -1,15 +1,32 @@
+import { isValidProjectType } from '../project-types.js';
+import { applyRenameController, applyRenameTransition } from './behavior-rename.js';
 import {
 	applyComponentPropertiesUpdate,
 	applyDisplayNodePropsUpdate,
 	applyImageResourcePropsUpdate,
 } from './property-updates.js';
+import {
+	applyMoveResourceToPackage,
+	applySetResourceBranchOverride,
+	packageHasBranchData,
+	syncPackageBranchItemIds,
+} from './resource-governance.js';
 import { applyResourceReferenceRetarget } from './resource-references.js';
-import type { UamAssetResource, UamComponentResource, UamDisplayNode, UamPackage, UamProject } from './model.js';
+import type {
+	UamAssetResource,
+	UamComponentResource,
+	UamDisplayNode,
+	UamListNode,
+	UamPackage,
+	UamProject,
+	UamTreeNode,
+} from './model.js';
 import { deriveFontMetadataFromFnt } from '../utils/fnt-parser.js';
 import { probeRasterImageDimensions, rasterImageFormatFromFileName } from '../utils/image-info.js';
 import { normalizeResourceFolderPath, resourceFolderName, resourceFolderParentPath } from '../utils/resource-folder.js';
 import { deriveMovieClipModelFromJta } from '../utils/jta-parser.js';
 import { normalizeUamProject, normalizeUamProjectInternal } from './normalize.js';
+import { collectResourceFolderSubtree, remapResourceFolderSubtreePath } from './preflight/resource-folders.js';
 import { defaultAssetSourcePath } from './project-source-files.js';
 import {
 	UamTransactionError,
@@ -191,6 +208,7 @@ export function applyUamLifecycleOperation(project: UamProject, operation: UamLi
 			}
 			assertInsertionIndex(operation.atIndex, pkg.resources.length, 'addComponent.atIndex');
 			pkg.resources.splice(operation.atIndex, 0, cloneComponentSnapshot(project, pkg, operation.component));
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 			return;
 		}
 		case 'removeComponent': {
@@ -202,6 +220,7 @@ export function applyUamLifecycleOperation(project: UamProject, operation: UamLi
 				);
 			}
 			pkg.resources.splice(index, 1);
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 			return;
 		}
 		case 'moveComponent': {
@@ -223,6 +242,8 @@ export function applyUamLifecycleOperation(project: UamProject, operation: UamLi
 			assertInsertionIndex(operation.toIndex, target.resources.length, 'moveComponent.toIndex');
 			source.resources.splice(sourceIndex, 1);
 			target.resources.splice(operation.toIndex, 0, component);
+			if (packageHasBranchData(source)) syncPackageBranchItemIds(source);
+			if (packageHasBranchData(target)) syncPackageBranchItemIds(target);
 			return;
 		}
 	}
@@ -470,6 +491,7 @@ export function applyUamResourceLifecycleOperation(
 				0,
 				cloneAssetSnapshot(project, pkg, operation.resource),
 			);
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 			return;
 		case 'removeResource': {
 			const resourceIndex = pkg.resources.findIndex((resource) => resource.id === operation.selector.resourceId);
@@ -480,6 +502,7 @@ export function applyUamResourceLifecycleOperation(
 				);
 			}
 			pkg.resources.splice(resourceIndex, 1);
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 		}
 	}
 }
@@ -509,14 +532,48 @@ export function applyUamResourceFolderLifecycleOperation(
 	}
 
 	switch (operation.kind) {
-		case 'renameResourceFolder':
-			folder.path = normalizeResourceFolderPath(`${resourceFolderParentPath(folder.path)}/${operation.newName}`);
+		case 'renameResourceFolder': {
+			const sourceRoot = folder.path;
+			const targetRoot = normalizeResourceFolderPath(
+				`${resourceFolderParentPath(sourceRoot)}/${operation.newName}`,
+			);
+			const { folders, resources } = collectResourceFolderSubtree(pkg, branch, sourceRoot);
+			for (const entry of folders) {
+				entry.path = remapResourceFolderSubtreePath(entry.path, sourceRoot, targetRoot);
+			}
+			for (const resource of resources) {
+				if (resource.kind !== 'component') pinAssetSourcePath(resource);
+				resource.path = remapResourceFolderSubtreePath(resource.path, sourceRoot, targetRoot);
+			}
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 			return;
-		case 'moveResourceFolder':
-			folder.path = normalizeResourceFolderPath(`${operation.toPath}/${resourceFolderName(folder.path)}`);
+		}
+		case 'moveResourceFolder': {
+			const sourceRoot = folder.path;
+			const targetRoot = normalizeResourceFolderPath(`${operation.toPath}/${resourceFolderName(sourceRoot)}`);
+			const { folders, resources } = collectResourceFolderSubtree(pkg, branch, sourceRoot);
+			for (const entry of folders) {
+				entry.path = remapResourceFolderSubtreePath(entry.path, sourceRoot, targetRoot);
+			}
+			for (const resource of resources) {
+				if (resource.kind !== 'component') pinAssetSourcePath(resource);
+				resource.path = remapResourceFolderSubtreePath(resource.path, sourceRoot, targetRoot);
+			}
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
 			return;
-		case 'removeResourceFolder':
-			pkg.folders.splice(folderIndex, 1);
+		}
+		case 'removeResourceFolder': {
+			if (!operation.recursive) {
+				pkg.folders.splice(folderIndex, 1);
+				return;
+			}
+			const { folders, resources } = collectResourceFolderSubtree(pkg, branch, folder.path);
+			const removedFolders = new Set(folders);
+			const removedResources = new Set(resources);
+			pkg.folders = pkg.folders.filter((entry) => !removedFolders.has(entry));
+			pkg.resources = pkg.resources.filter((entry) => !removedResources.has(entry));
+			if (packageHasBranchData(pkg)) syncPackageBranchItemIds(pkg);
+		}
 	}
 }
 
@@ -538,6 +595,13 @@ export function applyUamNativeOperation(
 		case 'updateProjectSettings':
 			project.settings = structuredClone(operation.settings);
 			return;
+		case 'setProjectType': {
+			if (!isValidProjectType(operation.projectType)) {
+				throw new Error(`Invalid projectType "${String(operation.projectType)}".`);
+			}
+			project.projectType = operation.projectType;
+			return;
+		}
 		case 'updatePackageSettings': {
 			const pkg = requirePackageSpec(project, operation.selector.packageId);
 			pkg.compressPNG = operation.settings.compressPNG;
@@ -554,6 +618,7 @@ export function applyUamNativeOperation(
 			}
 			if (found.resource.kind === 'component') {
 				found.resource.name = operation.newName;
+				if (packageHasBranchData(found.pkg)) syncPackageBranchItemIds(found.pkg);
 				return;
 			}
 			pinAssetSourcePath(found.resource);
@@ -563,6 +628,7 @@ export function applyUamNativeOperation(
 			}
 			setAssetPrimaryFileName(found.resource, fileName);
 			found.resource.name = resourceNameFromFileName(fileName);
+			if (packageHasBranchData(found.pkg)) syncPackageBranchItemIds(found.pkg);
 			return;
 		}
 		case 'moveResource': {
@@ -574,8 +640,15 @@ export function applyUamNativeOperation(
 			}
 			if (found.resource.kind !== 'component') pinAssetSourcePath(found.resource);
 			found.resource.path = operation.toPath;
+			if (packageHasBranchData(found.pkg)) syncPackageBranchItemIds(found.pkg);
 			return;
 		}
+		case 'moveResourceToPackage':
+			applyMoveResourceToPackage(project, operation);
+			return;
+		case 'setResourceBranchOverride':
+			applySetResourceBranchOverride(project, operation);
+			return;
 		case 'replaceResourceBytes': {
 			const found = findResourceSpecWithPath(project, operation.selector);
 			if (!found) {
@@ -775,6 +848,53 @@ export function applyUamNativeOperation(
 			applyDisplayNodePropsUpdate(found.node, operation.props);
 			return;
 		}
+		case 'setListTreeView': {
+			const { component, node } = requireDisplayNodeSpec(project, operation.selector);
+			if (node.kind !== 'list' && node.kind !== 'tree') {
+				throw new Error(`Display node "${operation.selector.displayNodeId}" is not a list or tree node.`);
+			}
+			const nodeIndex = component.component.displayList.indexOf(node);
+			if (operation.treeView) {
+				if (node.kind === 'tree') {
+					node.treeView = true;
+					if (operation.indent !== undefined) node.indent = operation.indent;
+					if (operation.clickToExpand !== undefined) node.clickToExpand = operation.clickToExpand;
+				} else {
+					const { kind: _kind, ...rest } = node;
+					const treeNode: UamTreeNode = {
+						...rest,
+						kind: 'tree',
+						treeView: true,
+						indent: operation.indent ?? 15,
+						clickToExpand: operation.clickToExpand ?? 0,
+						listItems: node.listItems.map((item) => ({
+							...item,
+							isFolder: item.isFolder ?? false,
+						})),
+					};
+					component.component.displayList[nodeIndex] = treeNode;
+				}
+			} else if (node.kind === 'tree') {
+				const {
+					kind: _kind,
+					treeView: _treeView,
+					indent: _indent,
+					clickToExpand: _clickToExpand,
+					...rest
+				} = node;
+				const listNode: UamListNode = {
+					...rest,
+					kind: 'list',
+					listItems: node.listItems.map((item) => ({
+						...item,
+						level: 0,
+						isFolder: null,
+					})),
+				};
+				component.component.displayList[nodeIndex] = listNode;
+			}
+			return;
+		}
 		case 'addResource':
 		case 'removeResource':
 			applyUamResourceLifecycleOperation(project, operation);
@@ -818,6 +938,9 @@ export function applyUamNativeOperation(
 			component.component.controllers.splice(index, 1);
 			return;
 		}
+		case 'renameController':
+			applyRenameController(project, operation);
+			return;
 		case 'addTransition': {
 			const component = requireComponentSpec(project, operation.selector);
 			if (component.component.transitions.some((t) => t.name === operation.selector.transitionName)) {
@@ -840,6 +963,9 @@ export function applyUamNativeOperation(
 			component.component.transitions.splice(index, 1);
 			return;
 		}
+		case 'renameTransition':
+			applyRenameTransition(project, operation);
+			return;
 		case 'addLookGear':
 		case 'addGear': {
 			const { component, node } = requireDisplayNodeSpec(project, operation.selector);

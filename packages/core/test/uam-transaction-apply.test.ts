@@ -820,19 +820,13 @@ test('resource folder preflight rejects invalid selectors, conflicts, and non-em
 		{ kind: 'addResourceFolder' as const, selector: { packageId: 'pkg001' }, path: '/missing/child/' },
 		{ kind: 'addResourceFolder' as const, selector: { packageId: 'pkg001' }, path: '/empty/' },
 		{ kind: 'addResourceFolder' as const, selector: { packageId: 'pkg001' }, path: '/images/background.png/' },
-		{
-			kind: 'renameResourceFolder' as const,
-			selector: { packageId: 'pkg001', path: '/images/' },
-			newName: 'renamed',
-		},
-		{ kind: 'moveResourceFolder' as const, selector: { packageId: 'pkg001', path: '/images/' }, toPath: '/empty/' },
 		{ kind: 'removeResourceFolder' as const, selector: { packageId: 'pkg001', path: '/images/' } },
 	];
 	const issues = validateTransactionSupport(project, operations);
 	t.true(issues.some((issue) => issue.code === 'invalid_resource_folder_selector'));
 	t.true(issues.some((issue) => issue.code === 'invalid_resource_folder_path'));
 	t.true(issues.some((issue) => issue.code === 'resource_folder_conflict'));
-	t.true(issues.filter((issue) => issue.code === 'resource_folder_not_empty').length >= 3);
+	t.is(issues.filter((issue) => issue.code === 'resource_folder_not_empty').length, 1);
 	t.throws(() => applyUamTransaction(project, operations), { instanceOf: UamTransactionError });
 	t.deepEqual(
 		project.packages[0]!.folders.map((folder) => folder.path),

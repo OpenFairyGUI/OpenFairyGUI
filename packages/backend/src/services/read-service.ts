@@ -82,7 +82,32 @@ const DISPLAY_NODE_FILTER_CONTAINS_STRINGS = ['nameContains', 'textContains', 't
 const DISPLAY_NODE_FILTER_BOOLEANS = ['visible', 'locked', 'touchable', 'hasGears', 'hasRelations'] as const;
 const DISPLAY_NODE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'filter', 'limit']);
 const DISPLAY_NODE_SEARCH_INPUT_KEYS = new Set(['sessionId', 'packageId', 'filter', 'limit']);
-const RESOURCE_REFERENCE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'limit']);
+const RESOURCE_REFERENCE_QUERY_INPUT_KEYS = new Set(['sessionId', 'selector', 'expectedRevision', 'cursor', 'limit']);
+
+function encodeResourceReferencesCursor(offset: number, target: { packageId: string; resourceId: string }): string {
+	return `v1:${offset}:${encodeURIComponent(target.packageId)}:${encodeURIComponent(target.resourceId)}`;
+}
+
+function parseResourceReferencesCursor(
+	cursor: unknown,
+	expectedTarget: { packageId: string; resourceId: string },
+): number | null {
+	if (typeof cursor !== 'string' || !cursor.length || cursor.length > 1024) return null;
+	const parts = cursor.split(':');
+	if (parts.length !== 4 || parts[0] !== 'v1') return null;
+	const offsetText = parts[1]!;
+	if (!/^[1-9]\d*$/.test(offsetText)) return null;
+	const offset = Number(offsetText);
+	if (!Number.isSafeInteger(offset) || offset <= 0) return null;
+	try {
+		const packageId = decodeURIComponent(parts[2]!);
+		const resourceId = decodeURIComponent(parts[3]!);
+		if (packageId !== expectedTarget.packageId || resourceId !== expectedTarget.resourceId) return null;
+	} catch {
+		return null;
+	}
+	return offset;
+}
 const BATCH_ENTITY_QUERY_INPUT_KEYS = new Set(['sessionId', 'targets']);
 const SESSION_STATE_READ_INPUT_KEYS = new Set(['sessionId', 'expectedRevision', 'packageId']);
 
@@ -727,7 +752,10 @@ export class ReadService {
 
 	public queryResourceReferences(
 		input: QueryResourceReferencesInput,
-	): BackendResult<BackendResourceReferencesSnapshot, SessionNotFoundError | EntityQueryError> {
+	): BackendResult<
+		BackendResourceReferencesSnapshot,
+		SessionNotFoundError | EntityQueryError | SessionStaleReadError
+	> {
 		const startedAt = Date.now();
 		const sessionId = typeof input?.sessionId === 'string' ? input.sessionId : '';
 		const session = this.getSessionState(sessionId);
@@ -763,6 +791,17 @@ export class ReadService {
 		) {
 			return reject('invalid_query');
 		}
+		if (
+			input.expectedRevision !== undefined &&
+			(typeof input.expectedRevision !== 'number' ||
+				!Number.isSafeInteger(input.expectedRevision) ||
+				input.expectedRevision < 0)
+		) {
+			return reject('invalid_query');
+		}
+		if (input.cursor !== undefined && input.expectedRevision === undefined) {
+			return reject('invalid_query');
+		}
 		const limit = input.limit ?? BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS.defaultLimit;
 		if (
 			typeof limit !== 'number' ||
@@ -772,22 +811,45 @@ export class ReadService {
 		) {
 			return reject('invalid_query');
 		}
+		const target = {
+			packageId: selector.packageId as string,
+			resourceId: selector.resourceId as string,
+		};
+		const offset = input.cursor === undefined ? 0 : parseResourceReferencesCursor(input.cursor, target);
+		if (offset === null) return reject('invalid_query');
+		if (input.expectedRevision !== undefined && input.expectedRevision !== session.revision) {
+			return failure(
+				'read',
+				startedAt,
+				{
+					code: 'stale_read' as const,
+					sessionId: session.sessionId,
+					expectedRevision: input.expectedRevision,
+					actualRevision: session.revision,
+					message: 'The session edit revision changed. Restart the resource reference query from page 1.',
+				},
+				undefined,
+				meta,
+			);
+		}
 		const packages = session.project.packages.filter((pkg) => pkg.id === selector.packageId);
 		if (packages.length !== 1) return reject(packages.length ? 'ambiguous' : 'not_found');
 		const resources = packages[0].resources.filter((resource) => resource.id === selector.resourceId);
 		if (resources.length !== 1) return reject(resources.length ? 'ambiguous' : 'not_found');
 
-		const target = {
-			packageId: selector.packageId as string,
-			resourceId: selector.resourceId as string,
-		};
 		const collected = collectInboundResourceReferences(session.project as unknown as UamProject, target);
-		const references = collected.references.slice(0, limit);
+		if (offset > 0 && offset >= collected.references.length) {
+			return reject('invalid_query');
+		}
+		const references = collected.references.slice(offset, offset + limit);
+		const nextOffset = offset + references.length;
+		const truncated = nextOffset < collected.references.length;
 		const data: BackendResourceReferencesSnapshot = {
 			...meta,
 			target,
 			totalMatched: collected.references.length,
-			truncated: collected.references.length > references.length,
+			truncated,
+			...(truncated ? { nextCursor: encodeResourceReferencesCursor(nextOffset, target) } : {}),
 			references,
 			uninspectedBitmapFonts: collected.uninspectedBitmapFonts,
 		};

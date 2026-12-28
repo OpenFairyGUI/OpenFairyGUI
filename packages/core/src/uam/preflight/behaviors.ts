@@ -254,9 +254,8 @@ function projectedDisplayGearsForController(
 	>();
 	const keyFor = (displayNodeId: string, kind: 'display' | 'display2') => `${displayNodeId}\u0000${kind}`;
 	const include = (displayNodeId: string, gear: UamGearBinding) => {
-		if ((gear.kind !== 'display' && gear.kind !== 'display2') || gear.controllerName !== selector.controllerName)
-			return;
-		projected.set(keyFor(displayNodeId, gear.kind), { displayNodeId, gear });
+		if (gear.kind !== 'display' && gear.kind !== 'display2') return;
+		projected.set(keyFor(displayNodeId, gear.kind), { displayNodeId, gear: { ...gear } });
 	};
 
 	for (const node of component.component.displayList) {
@@ -264,6 +263,18 @@ function projectedDisplayGearsForController(
 	}
 
 	for (const operation of operations) {
+		if (
+			operation.kind === 'renameController' &&
+			operation.selector.packageId === selector.packageId &&
+			operation.selector.componentResourceId === selector.componentResourceId
+		) {
+			for (const entry of projected.values()) {
+				if (entry.gear.controllerName === operation.selector.controllerName) {
+					entry.gear = { ...entry.gear, controllerName: operation.newName };
+				}
+			}
+			continue;
+		}
 		if (
 			operation.kind === 'attachDisplayNode' &&
 			operation.selector.packageId === selector.packageId &&
@@ -285,16 +296,19 @@ function projectedDisplayGearsForController(
 			!isControllerGearOperation(operation) ||
 			operation.selector.packageId !== selector.packageId ||
 			operation.selector.componentResourceId !== selector.componentResourceId ||
-			operation.selector.controllerName !== selector.controllerName ||
 			(operation.selector.kind !== 'display' && operation.selector.kind !== 'display2')
 		)
 			continue;
 		const key = keyFor(operation.selector.displayNodeId, operation.selector.kind);
-		if (operation.kind === 'removeGear') projected.delete(key);
-		else include(operation.selector.displayNodeId, operation.gear);
+		if (operation.kind === 'removeGear') {
+			const current = projected.get(key);
+			if (current?.gear.controllerName === operation.selector.controllerName) projected.delete(key);
+		} else {
+			include(operation.selector.displayNodeId, operation.gear);
+		}
 	}
 
-	return [...projected.values()];
+	return [...projected.values()].filter((entry) => entry.gear.controllerName === selector.controllerName);
 }
 
 function isFinalControllerMutation(
@@ -307,7 +321,8 @@ function isFinalControllerMutation(
 		if (
 			(operation.kind !== 'addController' &&
 				operation.kind !== 'updateController' &&
-				operation.kind !== 'removeController') ||
+				operation.kind !== 'removeController' &&
+				operation.kind !== 'renameController') ||
 			operation.selector.packageId !== selector.packageId ||
 			operation.selector.componentResourceId !== selector.componentResourceId ||
 			operation.selector.controllerName !== selector.controllerName
@@ -366,8 +381,10 @@ function plannedControllerForOperation(
 	selector: UamGearSelector,
 ): UamControllerModel | null {
 	const component = findComponentSpec(project, selector);
-	let controller =
-		component?.component.controllers.find((candidate) => candidate.name === selector.controllerName) ?? null;
+	const controllers = new Map<string, UamControllerModel>();
+	for (const candidate of component?.component.controllers ?? []) {
+		controllers.set(candidate.name, candidate);
+	}
 	for (let index = 0; index < operationIndex; index += 1) {
 		const operation = operations[index]!;
 		if (!('selector' in operation)) continue;
@@ -375,14 +392,22 @@ function plannedControllerForOperation(
 		if (
 			candidate.packageId !== selector.packageId ||
 			candidate.componentResourceId !== selector.componentResourceId ||
-			candidate.controllerName !== selector.controllerName
+			!candidate.controllerName
 		)
 			continue;
-		if (operation.kind === 'addController' || operation.kind === 'updateController')
-			controller = operation.controller;
-		if (operation.kind === 'removeController') controller = null;
+		if (operation.kind === 'addController' || operation.kind === 'updateController') {
+			controllers.set(candidate.controllerName, operation.controller);
+		} else if (operation.kind === 'removeController') {
+			controllers.delete(candidate.controllerName);
+		} else if (operation.kind === 'renameController') {
+			const existing = controllers.get(candidate.controllerName);
+			if (existing) {
+				controllers.delete(candidate.controllerName);
+				controllers.set(operation.newName, { ...existing, name: operation.newName });
+			}
+		}
 	}
-	return controller;
+	return controllers.get(selector.controllerName) ?? null;
 }
 
 function validateGearSelector(
@@ -521,6 +546,17 @@ function projectedGearControllers(
 	for (let index = 0; index < operationIndex; index += 1) {
 		const operation = operations[index]!;
 		if (!('selector' in operation)) continue;
+		if (operation.kind === 'renameController') {
+			if (
+				operation.selector.packageId === selector.packageId &&
+				operation.selector.componentResourceId === selector.componentResourceId &&
+				controllers.has(operation.selector.controllerName)
+			) {
+				controllers.delete(operation.selector.controllerName);
+				controllers.add(operation.newName);
+			}
+			continue;
+		}
 		if (
 			operation.kind !== 'addGear' &&
 			operation.kind !== 'updateGear' &&

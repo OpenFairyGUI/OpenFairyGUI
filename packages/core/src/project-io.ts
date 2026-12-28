@@ -1,6 +1,7 @@
 export type { FileSystem } from './io/file-system.js';
 export type {
 	ProjectBranchDirectory,
+	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
 	ProjectReadOptions,
 	ProjectResourceFolder,
