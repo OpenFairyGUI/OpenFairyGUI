@@ -1,7 +1,7 @@
 import type { GTextField } from '../properties/g-text-field.js';
 import type { GTextInput } from '../properties/g-text-input.js';
 import { PROJECT_XML_PROTOCOL, writeXmlAttr } from './project-xml-protocol.js';
-import { formatXmlColor, isDefaultBlackColor } from './project-xml-writer-utils.js';
+import { formatXmlColor, isDefaultBlackColor, normalizeProjectInt32 } from './project-xml-writer-utils.js';
 
 export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: GTextField): void {
 	const type = object.propertyType;
@@ -36,7 +36,7 @@ export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: G
 	if (text !== undefined && text !== null) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.text, text);
 	const font = object.getFont();
 	if (font) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.font, font);
-	const fontSize = object.getFontSize();
+	const fontSize = normalizeProjectInt32(object.getFontSize() ?? 0, 'text fontSize');
 	if (fontSize) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.fontSize, String(fontSize));
 	const color = object.getColor();
 	if (color && !isDefaultBlackColor(color))
@@ -58,9 +58,9 @@ export function writeTextXmlAttributes(attrs: Record<string, unknown>, object: G
 	}
 	if (object.getSingleLine()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.singleLine, 'true');
 	if (object.getUbbEnabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.ubb, 'true');
-	const leading = object.getLeading() ?? 3;
+	const leading = normalizeProjectInt32(object.getLeading() ?? 3, 'text leading');
 	if (leading !== 3) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.leading, String(leading));
-	const letterSpacing = object.getLetterSpacing() ?? 0;
+	const letterSpacing = normalizeProjectInt32(object.getLetterSpacing() ?? 0, 'text letterSpacing');
 	if (letterSpacing !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.letterSpacing, String(letterSpacing));
 	if (object.getUnderline()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.underline, 'true');
 	if (object.getItalic()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.italic, 'true');
@@ -87,12 +87,12 @@ export function writeTextInputXmlAttributes(attrs: Record<string, unknown>, obje
 	writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.text.attrs.input, 'true');
 	const promptText = object.getPromptText();
 	if (promptText) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.textInput.attrs.prompt, promptText);
-	const maxLength = object.getMaxLength() ?? 0;
+	const maxLength = normalizeProjectInt32(object.getMaxLength() ?? 0, 'textInput maxLength');
 	if (maxLength !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.textInput.attrs.maxLength, String(maxLength));
 	const restrict = object.getRestrict();
 	if (restrict) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.textInput.attrs.restrict, restrict);
 	if (object.getPassword()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.textInput.attrs.password, 'true');
-	const keyboardType = object.getKeyboardType() ?? 0;
+	const keyboardType = normalizeProjectInt32(object.getKeyboardType() ?? 0, 'textInput keyboardType');
 	if (keyboardType !== 0)
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.textInput.attrs.keyboardType, String(keyboardType));
 }

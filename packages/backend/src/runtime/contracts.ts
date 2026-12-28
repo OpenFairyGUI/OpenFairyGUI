@@ -329,7 +329,11 @@ export interface BackendDisplayNodeSearchResult {
 export interface QueryResourceReferencesInput {
 	sessionId: string;
 	selector: UamResourceSelector;
-	/** Maximum reference locations to return (default 500, max 2000). */
+	/** Optional revision pin; required when `cursor` is provided. Mismatches fail with `stale_read`. */
+	expectedRevision?: number;
+	/** Opaque continuation cursor returned by a previous page's `nextCursor`. Requires `expectedRevision`. */
+	cursor?: string;
+	/** Maximum reference locations to return per page (default 500, max 2000). */
 	limit?: number;
 }
 export interface BackendResourceReferencesSnapshot {
@@ -338,6 +342,8 @@ export interface BackendResourceReferencesSnapshot {
 	target: UamResourceSelector;
 	totalMatched: number;
 	truncated: boolean;
+	/** Opaque continuation cursor when more reference locations remain after this page. */
+	nextCursor?: string;
 	references: UamResourceReferenceLocation[];
 	/** Same-package bitmap fonts whose `.fnt` sourceBytes were not hydrated, preventing glyph `img=` inspection. */
 	uninspectedBitmapFonts: UamResourceSelector[];
@@ -503,6 +509,10 @@ export interface BackendCapabilities {
 		resourceReferences: {
 			scope: 'project';
 			sourceBytes: false;
+			pagination: {
+				cursor: true;
+				expectedRevisionRequiredForCursor: true;
+			};
 			limits: typeof BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS;
 		};
 		sessionState: {
@@ -912,8 +922,10 @@ export type BackendSessionEventKind =
 	| 'opened'
 	| 'transactionApplied'
 	| 'saved'
+	| 'componentsSaved'
 	| 'materialized'
 	| 'reverted'
+	| 'componentReverted'
 	| 'checkpointRestored'
 	| 'closed'
 	| 'idleExpired';
@@ -928,11 +940,84 @@ export interface BackendSessionEvent {
 	lockHeld: boolean;
 	/** Present when `kind` is `'checkpointRestored'`. */
 	checkpointId?: string;
+	/** Present when `kind` is `'componentReverted'`. */
+	componentSelector?: UamComponentSelector;
+	/** Present when `kind` is `'componentsSaved'`. */
+	componentSelectors?: UamComponentSelector[];
 }
 
 export interface RevertBackendSessionInput {
 	sessionId: string;
 	expectedRevision?: number;
+}
+
+export interface RevertBackendSessionComponentInput {
+	sessionId: string;
+	expectedRevision?: number;
+	selector: UamComponentSelector;
+	/** Allow removing a component added after the last save when unreferenced (default: false, fail-closed). */
+	allowRemoveAdded?: boolean;
+}
+
+export type RevertComponentFailureReason =
+	| 'invalid_selector'
+	| 'package_not_found'
+	| 'package_renamed'
+	| 'component_not_found'
+	| 'component_not_in_baseline'
+	| 'component_moved'
+	| 'component_referenced'
+	| 'branch_mismatch'
+	| 'path_conflict'
+	| 'integrity_failed';
+
+export interface RevertComponentFailedError {
+	code: 'component_revert_failed';
+	reason: RevertComponentFailureReason;
+	message: string;
+	sessionId: string;
+	selector: UamComponentSelector;
+	diagnostics?: BackendDiagnostic[];
+}
+
+export const BACKEND_SCOPED_SAVE_MAX_SELECTORS = 256;
+
+export interface SaveBackendSessionComponentsInput {
+	sessionId: string;
+	expectedRevision?: number;
+	selectors: readonly UamComponentSelector[];
+	targetPath?: string;
+	fileSystem?: BackendFileSystem;
+}
+
+export interface SaveBackendSessionComponentsSnapshot extends BackendSessionSnapshot {
+	savedSelectors: UamComponentSelector[];
+	writtenPaths: string[];
+}
+
+export type ScopedSaveFailureReason =
+	| 'invalid_selectors'
+	| 'no_baseline_on_storage'
+	| 'storage_out_of_sync'
+	| 'package_not_found'
+	| 'package_manifest_changed'
+	| 'component_not_found'
+	| 'component_not_in_baseline'
+	| 'component_manifest_changed'
+	| 'unsaved_dependency'
+	| 'integrity_failed'
+	| 'write_error';
+
+export interface ScopedSaveFailedError {
+	code: 'scoped_save_failed';
+	reason: ScopedSaveFailureReason;
+	message: string;
+	sessionId: string;
+	selectors: UamComponentSelector[];
+	diagnostics?: BackendDiagnostic[];
+	committedPaths?: string[];
+	failedPaths?: string[];
+	diskMayBePartiallyUpdated?: boolean;
 }
 
 export interface CreateBackendSessionCheckpointInput {

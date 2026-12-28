@@ -69,4 +69,9 @@ export {
 	type RasterImageFormat,
 	type RasterImageInfo,
 } from './image-info.js';
+export {
+	probeAudioBytes,
+	type AudioFormat,
+	type AudioInfo,
+} from './audio-info.js';
 export { validateSafeSvgSource } from './svg-validation.js';

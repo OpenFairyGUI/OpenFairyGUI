@@ -23,7 +23,7 @@ import {
 } from '../transaction-shared.js';
 import { pushSupportIssue, validateTouchedResourceKind } from './support.js';
 import { isCanonicalAtlasAssignment, resourceFolderMaxAtlasIndexAt } from './resource-folders.js';
-import { isSafeResourceFileName, isSafeResourcePath, describeValue } from './values.js';
+import { hasXmlFileExtension, isSafeResourceFileName, isSafeResourcePath, describeValue } from './values.js';
 
 const FONT_RENDER_MODES = new Set<string>(['', 'smooth', 'smooth_hinted', 'raster_hinted', 'sdfaa']);
 const EXTERNAL_FONT_FILE_PATTERN = /\.(?:ttf|ttc|otf)$/i;
@@ -147,6 +147,15 @@ export function validateAssetResourcePayload(
 			'invalid_resource_path',
 			`${path}.resource.path`,
 			'Added binary resource path must not contain traversal segments.',
+			{ operationKind, resourceKind: resource.kind },
+		);
+	}
+	if (resource.branch && !project.branches.includes(resource.branch)) {
+		pushSupportIssue(
+			issues,
+			'invalid_branch_selector',
+			`${path}.resource.branch`,
+			`Branch "${describeValue(resource.branch)}" is not defined by the project.`,
 			{ operationKind, resourceKind: resource.kind },
 		);
 	}
@@ -276,7 +285,7 @@ export function validateResourceOperation(
 	issues: UamTransactionSupportIssue[],
 ): void {
 	switch (operation.kind) {
-		case 'renameResource':
+		case 'renameResource': {
 			validateTouchedResourceKind(
 				project,
 				operations,
@@ -303,8 +312,20 @@ export function validateResourceOperation(
 					'renameResource.newName must be a safe file or resource name.',
 					{ operationKind: operation.kind },
 				);
+			} else {
+				const target = findProjectedResource(project, operations, operationIndex, operation.selector);
+				if (target?.kind === 'component' && hasXmlFileExtension(operation.newName)) {
+					pushSupportIssue(
+						issues,
+						'invalid_resource_name',
+						`${operationPath}.newName`,
+						`Component logical name "${describeValue(operation.newName)}" must not end with ".xml" (".xml" is appended automatically on save).`,
+						{ operationKind: operation.kind, resourceKind: 'component' },
+					);
+				}
 			}
 			break;
+		}
 		case 'moveResource':
 			validateTouchedResourceKind(
 				project,

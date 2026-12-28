@@ -113,6 +113,10 @@ export function createCapabilities(
 			resourceReferences: {
 				scope: 'project',
 				sourceBytes: false,
+				pagination: {
+					cursor: true,
+					expectedRevisionRequiredForCursor: true,
+				},
 				limits: BACKEND_RESOURCE_REFERENCE_QUERY_LIMITS,
 			},
 			sessionState: {

@@ -9,6 +9,7 @@ import { FGUI_MAGIC, type ProjectType } from '../constants.js';
 import { usesClockwiseAtlasRotation } from '../project-types.js';
 import { WriteBuffer } from './write-buffer.js';
 import { encodeComponent } from './component-encoder.js';
+import { normalizeBinaryInt32, normalizeBinaryUint16, normalizeBinaryUint8 } from './integer-coercion.js';
 import type { FileSystem } from './file-system.js';
 
 /**
@@ -364,18 +365,18 @@ export class BinaryWriter {
 					data.writeS(res.getPath() ?? '/');
 					data.writeS(null); // file: null for Image (editor behavior)
 					data.writeBool(res.getExported());
-					data.writeInt32(res.getWidth());
-					data.writeInt32(res.getHeight());
+					data.writeInt32(normalizeBinaryInt32(res.getWidth(), 'image width'));
+					data.writeInt32(normalizeBinaryInt32(res.getHeight(), 'image height'));
 
 					const scaleOpt = res.getScaleOption();
-					data.writeUint8(scaleOpt);
+					data.writeUint8(normalizeBinaryUint8(scaleOpt, 'image scaleOption'));
 					if (scaleOpt === 1) {
 						const grid = res.getScale9Grid() ?? [0, 0, 0, 0];
-						data.writeInt32(grid[0]);
-						data.writeInt32(grid[1]);
-						data.writeInt32(grid[2]);
-						data.writeInt32(grid[3]);
-						data.writeInt32(res.getTileGridIndice());
+						data.writeInt32(normalizeBinaryInt32(grid[0], 'image scale9Grid[0]'));
+						data.writeInt32(normalizeBinaryInt32(grid[1], 'image scale9Grid[1]'));
+						data.writeInt32(normalizeBinaryInt32(grid[2], 'image scale9Grid[2]'));
+						data.writeInt32(normalizeBinaryInt32(grid[3], 'image scale9Grid[3]'));
+						data.writeInt32(normalizeBinaryInt32(res.getTileGridIndice(), 'image tileGridIndice'));
 					}
 					data.writeBool(res.getSmoothing());
 					break;
@@ -387,8 +388,8 @@ export class BinaryWriter {
 					data.writeS(res.getPath() ?? '/');
 					data.writeS(null); // file: null for MovieClip
 					data.writeBool(res.getExported());
-					data.writeInt32(getOptionalNumber(res, 'getWidth'));
-					data.writeInt32(getOptionalNumber(res, 'getHeight'));
+					data.writeInt32(normalizeBinaryInt32(getOptionalNumber(res, 'getWidth'), 'movieClip width'));
+					data.writeInt32(normalizeBinaryInt32(getOptionalNumber(res, 'getHeight'), 'movieClip height'));
 					data.writeBool(res.getSmoothing());
 					const frameData = _encodeMovieClipFrames(
 						{
@@ -452,8 +453,8 @@ export class BinaryWriter {
 					data.writeS(res.getPath());
 					data.writeS(null); // file: null for Component
 					data.writeBool(res.getExported());
-					data.writeInt32(res.getWidth());
-					data.writeInt32(res.getHeight());
+					data.writeInt32(normalizeBinaryInt32(res.getWidth(), 'component width'));
+					data.writeInt32(normalizeBinaryInt32(res.getHeight(), 'component height'));
 					// Extension type: 0=None, 11=Label, 12=Button, 13=ComboBox, 14=ProgressBar, 15=Slider, 16=ScrollBar
 
 					data.writeUint8(extTypeMap[res.getExtensionType()] ?? 0);
@@ -503,8 +504,8 @@ export class BinaryWriter {
 					data.writeS(res.getPath());
 					data.writeS(getPublishedFileName(res, context));
 					data.writeBool(res.getExported());
-					data.writeInt32(res.getWidth());
-					data.writeInt32(res.getHeight());
+					data.writeInt32(normalizeBinaryInt32(res.getWidth(), 'spine width'));
+					data.writeInt32(normalizeBinaryInt32(res.getHeight(), 'spine height'));
 					data.writeFloat32(res.getAnchorX());
 					data.writeFloat32(res.getAnchorY());
 					break;
@@ -516,8 +517,8 @@ export class BinaryWriter {
 					data.writeS(res.getPath());
 					data.writeS(getPublishedFileName(res, context));
 					data.writeBool(res.getExported());
-					data.writeInt32(res.getWidth());
-					data.writeInt32(res.getHeight());
+					data.writeInt32(normalizeBinaryInt32(res.getWidth(), 'dragonBones width'));
+					data.writeInt32(normalizeBinaryInt32(res.getHeight(), 'dragonBones height'));
 					data.writeFloat32(res.getAnchorX());
 					data.writeFloat32(res.getAnchorY());
 					break;
@@ -532,8 +533,8 @@ export class BinaryWriter {
 						data.writeS(atlasItem.getPath());
 						data.writeS(atlasItem.getFile());
 						data.writeBool(false);
-						data.writeInt32(atlasItem.getWidth());
-						data.writeInt32(atlasItem.getHeight());
+						data.writeInt32(normalizeBinaryInt32(atlasItem.getWidth(), 'atlas width'));
+						data.writeInt32(normalizeBinaryInt32(atlasItem.getHeight(), 'atlas height'));
 					} else {
 						// Unknown type: write as Misc
 						const miscItem = res as PackageResource;
@@ -586,27 +587,31 @@ export class BinaryWriter {
 			const spriteStartPos = data.pos;
 			data.writeUint16(0); // placeholder for nextPos offset
 
+			const spX = normalizeBinaryInt32(sp.x, 'sprite x');
+			const spY = normalizeBinaryInt32(sp.y, 'sprite y');
+			const spW = normalizeBinaryInt32(sp.w, 'sprite width');
+			const spH = normalizeBinaryInt32(sp.h, 'sprite height');
 			data.writeS(sp.itemId);
 			data.writeS(sp.atlasId);
-			data.writeInt32(sp.x);
-			data.writeInt32(sp.y);
-			data.writeInt32(sp.w);
-			data.writeInt32(sp.h);
+			data.writeInt32(spX);
+			data.writeInt32(spY);
+			data.writeInt32(spW);
+			data.writeInt32(spH);
 			data.writeBool(sp.rotated);
 			if (version >= 2) {
-				const ox = sp.offsetX ?? 0;
-				const oy = sp.offsetY ?? 0;
-				const ow = sp.originalWidth ?? 0;
-				const oh = sp.originalHeight ?? 0;
+				const ox = normalizeBinaryInt32(sp.offsetX ?? 0, 'sprite offsetX');
+				const oy = normalizeBinaryInt32(sp.offsetY ?? 0, 'sprite offsetY');
+				const ow = normalizeBinaryInt32(sp.originalWidth ?? 0, 'sprite originalWidth');
+				const oh = normalizeBinaryInt32(sp.originalHeight ?? 0, 'sprite originalHeight');
 				const isPackageItemSprite = packageItemIds.has(sp.itemId);
-				const isZeroSizedDirectOutput = isPackageItemSprite && sp.w === 0 && sp.h === 0;
+				const isZeroSizedDirectOutput = isPackageItemSprite && spW === 0 && spH === 0;
 				// Align with the Unity CLI writer:
 				// - package item sprites keep their pre-rotation original size
 				// - trimmed sprites keep offset + original size
 				// - fully transparent direct-output package items keep a 0x0 rect with original size
 				// - generated movieclip frame sprites only emit this payload when they carry trim offsets
-				const unrotatedWidth = sp.rotated && !clockwiseAtlasRotation ? sp.h : sp.w;
-				const unrotatedHeight = sp.rotated && !clockwiseAtlasRotation ? sp.w : sp.h;
+				const unrotatedWidth = sp.rotated && !clockwiseAtlasRotation ? spH : spW;
+				const unrotatedHeight = sp.rotated && !clockwiseAtlasRotation ? spW : spH;
 				const originalWidth = ow || unrotatedWidth;
 				const originalHeight = oh || unrotatedHeight;
 				const hasOriginal =
@@ -642,8 +647,8 @@ export class BinaryWriter {
 				data.writeInt32(0); // placeholder for nextPos offset
 				data.writeS(hitTest.itemId);
 				data.writeInt32(0); // deprecated byte offset in editor format
-				data.writeInt32(hitTest.pixelWidth);
-				data.writeUint8(hitTest.scaleDenominator);
+				data.writeInt32(normalizeBinaryInt32(hitTest.pixelWidth, 'pixelHitTest pixelWidth'));
+				data.writeUint8(normalizeBinaryUint8(hitTest.scaleDenominator, 'pixelHitTest scaleDenominator'));
 				data.writeInt32(hitTest.pixels.byteLength);
 				data.writeBytes(hitTest.pixels);
 
@@ -749,9 +754,9 @@ function _encodeMovieClipFrames(jtaData: MovieClipFrameData, parentBuf: WriteBuf
 
 	// Block 0: global animation settings
 	const block0Offset = buf.pos - indexTablePos;
-	buf.writeInt32(jtaData.interval);
+	buf.writeInt32(normalizeBinaryInt32(jtaData.interval, 'movieClip interval'));
 	buf.writeBool(jtaData.swing);
-	buf.writeInt32(jtaData.repeatDelay);
+	buf.writeInt32(normalizeBinaryInt32(jtaData.repeatDelay, 'movieClip repeatDelay'));
 
 	// Block 1: frame list
 	const block1Offset = buf.pos - indexTablePos;
@@ -761,11 +766,11 @@ function _encodeMovieClipFrames(jtaData: MovieClipFrameData, parentBuf: WriteBuf
 		const frameStart = buf.pos;
 		buf.writeUint16(0); // placeholder for chunk size
 
-		buf.writeInt32(frame.x);
-		buf.writeInt32(frame.y);
-		buf.writeInt32(frame.width);
-		buf.writeInt32(frame.height);
-		buf.writeInt32(frame.addDelay);
+		buf.writeInt32(normalizeBinaryInt32(frame.x, 'movieClip frame x'));
+		buf.writeInt32(normalizeBinaryInt32(frame.y, 'movieClip frame y'));
+		buf.writeInt32(normalizeBinaryInt32(frame.width, 'movieClip frame width'));
+		buf.writeInt32(normalizeBinaryInt32(frame.height, 'movieClip frame height'));
+		buf.writeInt32(normalizeBinaryInt32(frame.addDelay, 'movieClip frame addDelay'));
 		buf.writeS(frame.spriteId);
 
 		// Patch chunk size
@@ -812,9 +817,9 @@ function _encodeFontGlyphs(fntData: FntData, parentBuf: WriteBuffer): Uint8Array
 	buf.writeBool(fntData.colored);
 	buf.writeBool(fntData.resizable);
 	buf.writeBool(fntData.hasChannel);
-	buf.writeInt32(fntData.fontSize);
-	buf.writeInt32(fntData.xadvance);
-	buf.writeInt32(fntData.lineHeight);
+	buf.writeInt32(normalizeBinaryInt32(fntData.fontSize, 'font fontSize'));
+	buf.writeInt32(normalizeBinaryInt32(fntData.xadvance, 'font xadvance'));
+	buf.writeInt32(normalizeBinaryInt32(fntData.lineHeight, 'font lineHeight'));
 
 	// Block 1: glyphs
 	const block1Offset = buf.pos - indexTablePos;
@@ -824,16 +829,16 @@ function _encodeFontGlyphs(fntData: FntData, parentBuf: WriteBuffer): Uint8Array
 		const glyphStart = buf.pos;
 		buf.writeUint16(0); // placeholder for chunk size
 
-		buf.writeUint16(glyph.charId);
+		buf.writeUint16(normalizeBinaryUint16(glyph.charId, 'font glyph charId'));
 		buf.writeS(glyph.img);
-		buf.writeInt32(glyph.x);
-		buf.writeInt32(glyph.y);
-		buf.writeInt32(glyph.xoffset);
-		buf.writeInt32(glyph.yoffset);
-		buf.writeInt32(glyph.width);
-		buf.writeInt32(glyph.height);
-		buf.writeInt32(glyph.xadvance);
-		buf.writeUint8(glyph.channel);
+		buf.writeInt32(normalizeBinaryInt32(glyph.x, 'font glyph x'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.y, 'font glyph y'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.xoffset, 'font glyph xoffset'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.yoffset, 'font glyph yoffset'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.width, 'font glyph width'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.height, 'font glyph height'));
+		buf.writeInt32(normalizeBinaryInt32(glyph.xadvance, 'font glyph xadvance'));
+		buf.writeUint8(normalizeBinaryUint8(glyph.channel, 'font glyph channel'));
 
 		const glyphEnd = buf.pos;
 		const saved = buf.pos;

@@ -1,14 +1,22 @@
 import { type FileSystem, ProjectReader } from '@openfairygui/core/project-io';
 import {
+	collectInboundResourceReferences,
+	diffUamProjectIntegrityIssues,
 	liftDocumentToUamProject,
 	materializeUamProject,
 	normalizeUamProject,
+	packageHasBranchData,
 	staleBranchDirectories,
 	staleResourceFolders,
 	staleSourceFiles,
+	syncPackageBranchItemIds,
 	validateUamProject,
+	type UamComponentResource,
+	type UamComponentSelector,
+	type UamPackage,
 	type UamProject,
 } from '@openfairygui/core/uam';
+import type { BackendDiagnostic } from '../contracts.js';
 import {
 	assertProjectPathContained,
 	classifyProjectOpenFailure,
@@ -41,7 +49,10 @@ import type {
 	ProjectRootNotAllowedError,
 	ReadResourceBytesBatchInput,
 	RestoreBackendSessionCheckpointInput,
+	RevertBackendSessionComponentInput,
 	RevertBackendSessionInput,
+	RevertComponentFailedError,
+	RevertComponentFailureReason,
 	SessionIdConflictError,
 	SessionLimitExceededError,
 	SessionNotFoundError,
@@ -62,7 +73,9 @@ import {
 	success,
 } from './context.js';
 import {
+	areUamValuesEqual,
 	computeSessionDirtySummary,
+	hasSessionBaselineChanges,
 	inspectSessionResourceLocation,
 	type InspectedSessionResourceLocation,
 	listSessionResourceDigests,
@@ -172,17 +185,116 @@ function hostFailure<E extends { code: string; message: string }>(
 	startedAt: number,
 	error: E,
 	session?: BackendSessionSnapshot,
-	options?: { sessionId?: string; revision?: number },
+	options?: { sessionId?: string; revision?: number; diagnostics?: BackendDiagnostic[] },
 ): { ok: false; meta: ReturnType<typeof createMeta>; error: E; session?: BackendSessionSnapshot } {
 	return {
 		ok: false,
 		meta: createMeta(stage, startedAt, {
-			...options,
-			diagnostics: [{ code: error.code as never, message: error.message, severity: 'error' }],
+			sessionId: options?.sessionId,
+			revision: options?.revision,
+			diagnostics: options?.diagnostics ?? [
+				{ code: error.code as never, message: error.message, severity: 'error' },
+			],
 		}),
 		error,
 		session,
 	};
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		!Array.isArray(value) &&
+		(Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null)
+	);
+}
+
+function parseComponentRevertSelector(
+	raw: unknown,
+): { ok: true; selector: UamComponentSelector } | { ok: false; fallback: UamComponentSelector } {
+	const fallback: UamComponentSelector = {
+		packageId: isPlainRecord(raw) && typeof raw.packageId === 'string' ? raw.packageId.slice(0, 256) : '',
+		componentResourceId:
+			isPlainRecord(raw) && typeof raw.componentResourceId === 'string'
+				? raw.componentResourceId.slice(0, 256)
+				: '',
+	};
+	if (!isPlainRecord(raw)) return { ok: false, fallback };
+	for (const key of Object.keys(raw)) {
+		if (key !== 'packageId' && key !== 'componentResourceId') return { ok: false, fallback };
+	}
+	if (
+		typeof raw.packageId !== 'string' ||
+		raw.packageId.length === 0 ||
+		raw.packageId.length > 256 ||
+		typeof raw.componentResourceId !== 'string' ||
+		raw.componentResourceId.length === 0 ||
+		raw.componentResourceId.length > 256
+	) {
+		return { ok: false, fallback };
+	}
+	return {
+		ok: true,
+		selector: { packageId: raw.packageId, componentResourceId: raw.componentResourceId },
+	};
+}
+
+function hasBranchAlignmentMismatch(
+	baselinePkg: UamPackage,
+	currentPkg: UamPackage,
+	baselineComponent: UamComponentResource,
+	currentComponent: UamComponentResource,
+): boolean {
+	if (baselineComponent.branch !== '' && !currentPkg.branchNames.includes(baselineComponent.branch)) {
+		return true;
+	}
+	if (baselineComponent.branchItemIds.length > currentPkg.branchNames.length) {
+		return true;
+	}
+	for (let index = 0; index < baselineComponent.branchItemIds.length; index += 1) {
+		if (
+			baselineComponent.branchItemIds[index] &&
+			currentPkg.branchNames[index] !== baselinePkg.branchNames[index]
+		) {
+			return true;
+		}
+	}
+	for (let index = 0; index < currentComponent.branchItemIds.length; index += 1) {
+		if (currentComponent.branchItemIds[index] && currentPkg.branchNames[index] !== baselinePkg.branchNames[index]) {
+			return true;
+		}
+	}
+	if (
+		(baselineComponent.branch !== '' || currentComponent.branch !== '') &&
+		baselineComponent.branch !== currentComponent.branch &&
+		!areUamValuesEqual(baselinePkg.branchNames, currentPkg.branchNames)
+	) {
+		return true;
+	}
+	return false;
+}
+
+function rebuildPendingStaleStateFromBaseline(session: BackendSessionState, projectedProject: UamProject): void {
+	if (!session.fileSystem) return;
+	session.pendingStaleSourceFiles.clear();
+	session.pendingStaleResourceFolders.clear();
+	session.pendingStaleBranchDirectories.clear();
+	for (const source of staleSourceFiles(session.cleanBaselineProject, projectedProject)) {
+		session.pendingStaleSourceFiles.set(
+			[source.branch, source.packageName, source.path, source.fileName].join('\0'),
+			source,
+		);
+	}
+	for (const folder of staleResourceFolders(session.cleanBaselineProject, projectedProject)) {
+		session.pendingStaleResourceFolders.set([folder.branch, folder.packageName, folder.path].join('\0'), folder);
+	}
+	for (const directory of staleBranchDirectories(session.cleanBaselineProject, projectedProject)) {
+		session.pendingStaleBranchDirectories.set(
+			[directory.branch, directory.packageName ?? ''].join('\0'),
+			directory,
+		);
+	}
 }
 
 export interface SessionDirtyError {
@@ -328,12 +440,13 @@ export class RuntimeService {
 			const read = await reader.readDetailed(fairyPath, { hydrateResourceBytes: true });
 			if (!read.document) throw createProjectReadFailure(read.diagnostics[0]?.message);
 			const document = read.document;
-			const project = liftDocumentToUamProject(document);
-			const fidelity = await evaluateUamFidelity(document, project, {
+			const liftedProject = liftDocumentToUamProject(document);
+			const fidelity = await evaluateUamFidelity(document, liftedProject, {
 				readComplete: read.complete,
 				readDiagnostics: read.diagnostics,
 				fairyFileName: extractFairyFileName(fairyPath),
 			});
+			const project = normalizeUamProject(liftedProject);
 			const session: BackendSessionState = {
 				sessionId,
 				fairyPath,
@@ -344,6 +457,7 @@ export class RuntimeService {
 				fileSystem,
 				project,
 				cleanBaselineProject: cloneUamProjectSharingBytes(project),
+				storageBaselineSynced: true,
 				readDiagnostics: read.diagnostics,
 				readComplete: read.complete,
 				uamFidelity: fidelity.uamFidelity,
@@ -433,6 +547,7 @@ export class RuntimeService {
 			fileSystem: storage?.fileSystem,
 			project,
 			cleanBaselineProject: cloneUamProjectSharingBytes(project),
+			storageBaselineSynced: false,
 			readDiagnostics: [],
 			readComplete: true,
 			uamFidelity: 'full',
@@ -541,14 +656,16 @@ export class RuntimeService {
 				);
 				const read = await reader.readDetailed(session.fairyPath, { hydrateResourceBytes: true });
 				if (!read.document) throw createProjectReadFailure(read.diagnostics[0]?.message);
-				const project = liftDocumentToUamProject(read.document);
-				const fidelity = await evaluateUamFidelity(read.document, project, {
+				const liftedProject = liftDocumentToUamProject(read.document);
+				const fidelity = await evaluateUamFidelity(read.document, liftedProject, {
 					readComplete: read.complete,
 					readDiagnostics: read.diagnostics,
 					fairyFileName: extractFairyFileName(session.fairyPath),
 				});
+				const project = normalizeUamProject(liftedProject);
 				session.project = project;
 				session.cleanBaselineProject = cloneUamProjectSharingBytes(project);
+				session.storageBaselineSynced = true;
 				session.readDiagnostics = read.diagnostics;
 				session.readComplete = read.complete;
 				session.uamFidelity = fidelity.uamFidelity;
@@ -582,6 +699,307 @@ export class RuntimeService {
 					meta,
 				);
 			}
+		});
+	}
+
+	public async revertComponent(
+		input: RevertBackendSessionComponentInput,
+	): Promise<
+		| ReturnType<typeof success<BackendSessionSnapshot>>
+		| BackendFailure<SessionNotFoundError | SessionStaleWriteError>
+		| ReturnType<typeof hostFailure<RevertComponentFailedError>>
+	> {
+		const captured = {
+			...input,
+			selector: isPlainRecord(input?.selector) ? { ...input.selector } : input?.selector,
+		};
+		return this.sessionOperations.run(captured.sessionId, async () => {
+			const startedAt = Date.now();
+			const session = this.context.sessions.get(captured.sessionId);
+			if (!session || session.closed) {
+				return failure('runtime', startedAt, createSessionNotFoundError(captured.sessionId));
+			}
+			const meta = { sessionId: session.sessionId, revision: session.revision };
+			if (captured.expectedRevision !== undefined && captured.expectedRevision !== session.revision) {
+				return failure(
+					'runtime',
+					startedAt,
+					createStaleWriteError(session, captured.expectedRevision),
+					toSessionSnapshot(session),
+					meta,
+				);
+			}
+
+			const reject = (
+				reason: RevertComponentFailureReason,
+				selector: UamComponentSelector,
+				message: string,
+				diagnostics?: BackendDiagnostic[],
+			) => {
+				const error: RevertComponentFailedError = {
+					code: 'component_revert_failed',
+					reason,
+					message,
+					sessionId: session.sessionId,
+					selector: { packageId: selector.packageId, componentResourceId: selector.componentResourceId },
+					...(diagnostics && diagnostics.length > 0 ? { diagnostics } : {}),
+				};
+				return hostFailure('runtime', startedAt, error, toSessionSnapshot(session), {
+					...meta,
+					...(diagnostics && diagnostics.length > 0 ? { diagnostics } : {}),
+				});
+			};
+
+			const parsedSelector = parseComponentRevertSelector(captured.selector);
+			if (!parsedSelector.ok) {
+				return reject(
+					'invalid_selector',
+					parsedSelector.fallback,
+					'revertBackendSessionComponent requires selector with non-empty packageId and componentResourceId strings.',
+				);
+			}
+			const selector = parsedSelector.selector;
+			if (captured.allowRemoveAdded !== undefined && typeof captured.allowRemoveAdded !== 'boolean') {
+				return reject('invalid_selector', selector, 'allowRemoveAdded must be a boolean when provided.');
+			}
+
+			const currentPackages = session.project.packages.filter((pkg) => pkg.id === selector.packageId);
+			const baselinePackages = session.cleanBaselineProject.packages.filter(
+				(pkg) => pkg.id === selector.packageId,
+			);
+			const currentPkg = currentPackages.length === 1 ? currentPackages[0] : undefined;
+			const baselinePkg = baselinePackages.length === 1 ? baselinePackages[0] : undefined;
+
+			const baselineComponent = baselinePkg?.resources.find(
+				(resource): resource is UamComponentResource =>
+					resource.kind === 'component' && resource.id === selector.componentResourceId,
+			);
+
+			if (!currentPkg) {
+				if (baselineComponent) {
+					const movedToPkg = session.project.packages.find(
+						(pkg) =>
+							pkg.id !== selector.packageId &&
+							pkg.resources.some(
+								(res) => res.kind === 'component' && res.id === selector.componentResourceId,
+							),
+					);
+					if (movedToPkg) {
+						return reject(
+							'component_moved',
+							selector,
+							`Component "${selector.componentResourceId}" was moved from package "${selector.packageId}" to "${movedToPkg.id}" since the last save; use revertBackendSession to restore project state.`,
+						);
+					}
+					return reject(
+						'package_not_found',
+						selector,
+						`Package "${selector.packageId}" was removed since the last save; use revertBackendSession to restore project state.`,
+					);
+				}
+				return reject(
+					'package_not_found',
+					selector,
+					currentPackages.length > 1
+						? `Package "${selector.packageId}" is ambiguous in the current session.`
+						: `Package "${selector.packageId}" was not found in the current session.`,
+				);
+			}
+
+			if (baselinePkg && baselinePkg.name !== currentPkg.name) {
+				return reject(
+					'package_renamed',
+					selector,
+					`Package "${selector.packageId}" was renamed from "${baselinePkg.name}" to "${currentPkg.name}" since the last save; use revertBackendSession to restore project state.`,
+				);
+			}
+
+			const matchedCurrent = currentPkg.resources
+				.map((resource, index) => ({ resource, index }))
+				.filter((entry) => entry.resource.id === selector.componentResourceId);
+			const currentEntry = matchedCurrent.length === 1 ? matchedCurrent[0] : undefined;
+			const currentComponent = currentEntry?.resource.kind === 'component' ? currentEntry.resource : undefined;
+
+			// Detect cross-package moveComponent regardless of whether caller passed source or destination packageId.
+			if (currentComponent && !baselineComponent) {
+				const movedFromPkg = session.cleanBaselineProject.packages.find((otherBaselinePkg) => {
+					if (otherBaselinePkg.id === selector.packageId) return false;
+					const existedInBaseline = otherBaselinePkg.resources.some(
+						(res) => res.kind === 'component' && res.id === selector.componentResourceId,
+					);
+					if (!existedInBaseline) return false;
+					const stillInCurrent = session.project.packages
+						.find((pkg) => pkg.id === otherBaselinePkg.id)
+						?.resources.some((res) => res.kind === 'component' && res.id === selector.componentResourceId);
+					return !stillInCurrent;
+				});
+				if (movedFromPkg) {
+					return reject(
+						'component_moved',
+						selector,
+						`Component "${selector.componentResourceId}" was moved from package "${movedFromPkg.id}" to "${selector.packageId}" since the last save; use revertBackendSession to restore project state.`,
+					);
+				}
+			}
+			if (!currentComponent && baselineComponent) {
+				const movedToPkg = session.project.packages.find((otherCurrentPkg) => {
+					if (otherCurrentPkg.id === selector.packageId) return false;
+					const existsInCurrent = otherCurrentPkg.resources.some(
+						(res) => res.kind === 'component' && res.id === selector.componentResourceId,
+					);
+					if (!existsInCurrent) return false;
+					const existedInBaseline = session.cleanBaselineProject.packages
+						.find((pkg) => pkg.id === otherCurrentPkg.id)
+						?.resources.some((res) => res.kind === 'component' && res.id === selector.componentResourceId);
+					return !existedInBaseline;
+				});
+				if (movedToPkg) {
+					return reject(
+						'component_moved',
+						selector,
+						`Component "${selector.componentResourceId}" was moved from package "${selector.packageId}" to "${movedToPkg.id}" since the last save; use revertBackendSession to restore project state.`,
+					);
+				}
+				return reject(
+					'component_not_found',
+					selector,
+					`Component "${selector.packageId}/${selector.componentResourceId}" was removed since the last save; use revertBackendSession to restore deleted components.`,
+				);
+			}
+			if (!currentComponent || currentEntry === undefined) {
+				return reject(
+					'component_not_found',
+					selector,
+					matchedCurrent.length > 1
+						? `Component "${selector.packageId}/${selector.componentResourceId}" is ambiguous in the current session.`
+						: `Component "${selector.packageId}/${selector.componentResourceId}" was not found in the current session.`,
+				);
+			}
+
+			let projectedProject: UamProject;
+			if (!baselineComponent) {
+				if (captured.allowRemoveAdded !== true) {
+					return reject(
+						'component_not_in_baseline',
+						selector,
+						`Component "${selector.packageId}/${selector.componentResourceId}" does not exist in the clean baseline (added after the last save). Pass allowRemoveAdded: true to remove it when unreferenced, or use revertBackendSession.`,
+					);
+				}
+				const inbound = collectInboundResourceReferences(session.project, {
+					packageId: selector.packageId,
+					resourceId: selector.componentResourceId,
+				});
+				const externalRefs = inbound.references.filter(
+					(ref) =>
+						!(
+							ref.ownerPackageId === selector.packageId &&
+							ref.ownerResourceId === selector.componentResourceId
+						),
+				);
+				if (externalRefs.length > 0) {
+					const diagnostics: BackendDiagnostic[] = externalRefs.map((ref) => ({
+						code: 'component_referenced',
+						severity: 'error',
+						path: ref.path,
+						message: `Component "${selector.packageId}/${selector.componentResourceId}" is referenced at ${ref.path} (${ref.kind}).`,
+						owner: 'core.transaction',
+					}));
+					return reject(
+						'component_referenced',
+						selector,
+						`Cannot remove added component "${selector.packageId}/${selector.componentResourceId}" because it is referenced by ${externalRefs.length} external site(s).`,
+						diagnostics,
+					);
+				}
+				projectedProject = cloneUamProjectSharingBytes(session.project);
+				const projectedPkg = projectedProject.packages.find((pkg) => pkg.id === selector.packageId)!;
+				projectedPkg.resources.splice(currentEntry.index, 1);
+				if (packageHasBranchData(projectedPkg)) {
+					syncPackageBranchItemIds(projectedPkg);
+				}
+				const newIssues = diffUamProjectIntegrityIssues(session.project, projectedProject, {
+					...(this.context.componentExtensions !== undefined
+						? { componentExtensions: this.context.componentExtensions }
+						: {}),
+				});
+				if (newIssues.length > 0) {
+					const diagnostics: BackendDiagnostic[] = newIssues.map((issue) => ({
+						code: issue.code,
+						severity: 'error',
+						path: issue.path,
+						message: issue.message,
+						owner: 'core.validation',
+					}));
+					return reject(
+						'integrity_failed',
+						selector,
+						`Removing added component "${selector.packageId}/${selector.componentResourceId}" failed integrity validation with ${newIssues.length} issue(s).`,
+						diagnostics,
+					);
+				}
+			} else {
+				if (areUamValuesEqual(currentComponent, baselineComponent)) {
+					return success('runtime', startedAt, toSessionSnapshot(session), meta);
+				}
+				if (
+					baselinePkg &&
+					hasBranchAlignmentMismatch(baselinePkg, currentPkg, baselineComponent, currentComponent)
+				) {
+					return reject(
+						'branch_mismatch',
+						selector,
+						`Package "${selector.packageId}" branch table changed incompatibly for component "${selector.componentResourceId}"; use revertBackendSession to restore project state.`,
+					);
+				}
+				projectedProject = cloneUamProjectSharingBytes(session.project);
+				const projectedPkg = projectedProject.packages.find((pkg) => pkg.id === selector.packageId)!;
+				projectedPkg.resources[currentEntry.index] = structuredClone(baselineComponent);
+				if (packageHasBranchData(projectedPkg)) {
+					syncPackageBranchItemIds(projectedPkg);
+				}
+				if (areUamValuesEqual(projectedPkg, currentPkg)) {
+					return success('runtime', startedAt, toSessionSnapshot(session), meta);
+				}
+				const newIssues = diffUamProjectIntegrityIssues(session.project, projectedProject, {
+					...(this.context.componentExtensions !== undefined
+						? { componentExtensions: this.context.componentExtensions }
+						: {}),
+				});
+				if (newIssues.length > 0) {
+					const diagnostics: BackendDiagnostic[] = newIssues.map((issue) => ({
+						code: issue.code,
+						severity: 'error',
+						path: issue.path,
+						message: issue.message,
+						owner: 'core.validation',
+					}));
+					const hasPathConflict = newIssues.some(
+						(issue) => issue.code === 'path_collision' || issue.code === 'duplicate_resource_id',
+					);
+					return reject(
+						hasPathConflict ? 'path_conflict' : 'integrity_failed',
+						selector,
+						hasPathConflict
+							? `Reverting component "${selector.packageId}/${selector.componentResourceId}" conflicts with another resource path or identity in package "${selector.packageId}".`
+							: `Reverting component "${selector.packageId}/${selector.componentResourceId}" failed integrity validation with ${newIssues.length} issue(s).`,
+						diagnostics,
+					);
+				}
+			}
+
+			rebuildPendingStaleStateFromBaseline(session, projectedProject);
+			session.project = projectedProject;
+			session.revision += 1;
+			const stillDirty = hasSessionBaselineChanges(session);
+			session.dirty = stillDirty;
+			if (!stillDirty) {
+				session.lastSavedRevision = session.revision;
+			}
+			emitSessionEvent(this.context, 'componentReverted', session, { componentSelector: selector });
+			return success('runtime', startedAt, toSessionSnapshot(session), {
+				sessionId: session.sessionId,
+				revision: session.revision,
+			});
 		});
 	}
 

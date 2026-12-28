@@ -1256,8 +1256,8 @@ function normalizeAssetResource(resource: UamAssetResource, cloneBytes: boolean)
 	return {
 		...base,
 		kind: resource.kind,
-		fileName: resource.fileName,
-		file: resource.file,
+		...(resource.fileName !== undefined ? { fileName: resource.fileName } : {}),
+		...(resource.file !== undefined ? { file: resource.file } : {}),
 		dimensions: resource.dimensions
 			? { width: resource.dimensions.width ?? 0, height: resource.dimensions.height ?? 0 }
 			: null,

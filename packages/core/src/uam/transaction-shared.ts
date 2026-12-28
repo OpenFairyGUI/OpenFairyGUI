@@ -85,9 +85,15 @@ export function isResourceFolderLifecycleOperation(
 export function isUamNativeOperation(operation: UamTransactionOperation): boolean {
 	return (
 		operation.kind === 'updateProjectSettings' ||
+		operation.kind === 'setProjectType' ||
 		operation.kind === 'updatePackageSettings' ||
 		operation.kind === 'setComponentProps' ||
 		operation.kind === 'setDisplayNodeProps' ||
+		operation.kind === 'setListTreeView' ||
+		operation.kind === 'renameController' ||
+		operation.kind === 'renameTransition' ||
+		operation.kind === 'moveResourceToPackage' ||
+		operation.kind === 'setResourceBranchOverride' ||
 		operation.kind === 'setResourceFavorite' ||
 		operation.kind === 'setResourceFolderFavorite' ||
 		operation.kind === 'setResourceFolderAtlas' ||

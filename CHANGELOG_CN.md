@@ -4,6 +4,31 @@
 
 ## 未发布
 
+## v0.16.x
+
+### v0.16.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.16.0)）
+
+多文档编辑器工作流、UAM 编辑与治理能力扩展、浏览器端代码生成、预览遮罩裁剪及 MCP/Core 宿主增强（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `23`、52 个 UAM 操作）：集中落地 [#220](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/220)–[#228](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/228) 与 [#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219)，涵盖单组件回滚与单组件原子保存、6 个新增正式 UAM 操作（控制器/动效重命名、List↔Tree 转换、工程类型修改、XML 对齐分支覆写治理与跨包移动资源）、游标分页引用查询、`publishBrowser()` 受控内置代码生成、`@openfairygui/preview-kit` 祖先遮罩/滚动裁剪、MCP 受控 `afterCall` 钩子与零 monkey-patch 客户端元数据剥离工具、纯内存 `.fui`/音频/BMFont/全工程引用图 Core 辅助，以及 `openSession()` 基线漂移与整数截断一致性修复。
+
+新功能：
+
+- backend、core（[#220](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/220)）：面向多文档编辑器新增单组件回滚（`revertBackendSessionComponent`、`hostController.revertComponent`）与单组件原子保存（`saveBackendSessionComponents`、`hostController.saveComponents`），内置 `storageBaselineSynced` 守卫、暂存 XML 写入与回滚、`unsaved_dependency` 及跨组件完整性差分校验、`allowRemoveAdded` 保护，并在主组件或分支组件回滚后自动重同步 `syncPackageBranchItemIds`。
+- core、backend、mcp（[#221](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/221)）：新增 4 个正式 UAM 创作操作（`renameController`、`renameTransition`、`setListTreeView`、`setProjectType`），扩展非空目录的 `moveResourceFolder`、`renameResourceFolder` 与 `removeResourceFolder({ recursive: true })` 子树生命周期操作，并解除旧版 `unsupported_cross_package_image_ref` 限制以支持跨包图片引用。
+- core、backend、mcp（[#222](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/222)）：新增与 XML 派生规则对齐的分支覆写治理（`setResourceBranchOverride`、全链路自动 `syncPackageBranchItemIds`、大小写无关主文件扩展名一致性校验与 `noopPolicy` 语义）、跨包资产移动（`moveResourceToPackage`，自动重写引用并提升 `exported`）、不可变行索引文本 `.fnt` 字形 `img=` 重定向，以及 `queryResourceReferences` 的 revision 锁定游标分页（`BACKEND_CAPABILITY_SCHEMA_VERSION` 由 `22` 升至 `23`，`BACKEND_CONTRACT_VERSION` 保持 `6.0.0`）。
+- functions（[#223](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/223)）：在浏览器安全 `publishBrowser()` 中支持受控内置代码生成（`codeGeneration` 选项及虚拟文件系统路径收口校验），随发布产物一并返回结构化 `PublishCodeGenerationResult`。
+- preview-kit（[#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219)、[#226](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/226)）：为边界计算与命中测试新增祖先遮罩与 `scrollRect` 裁剪支持（`clipToAncestors`），兼容组件 `obj.mask` 回退与 `reversedMask` 反向遮罩标记。
+- core（[#227](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/227)）：导出纯内存 `.fui` 解码与包头探测（`BinaryReader.decode()`、`decodeBinaryPackage()`、`probeBinaryPackageHeader()`），在 UAM 校验与变更操作中拒绝以 `.xml` 结尾的组件逻辑名，为 `formatFnt()`、`parseFnt()` 与 `parseFntBinary()` 补齐 BMFont 图集头指标（`spacing`、`base`、`scaleW`、`scaleH`、`pagesCount`），新增单趟 `collectProjectResourceReferences()`（含不可重定向 `branchOverride` 边），并导出浏览器安全音频头探测 `probeAudioBytes()`（支持 WAV、OGG Vorbis/Opus 与含 ID3 或前导零填充的原始 MP3）。
+- mcp（[#228](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/228)）：新增可选 `OpenFairyGuiMcpToolPolicy.afterCall` 钩子（兼容 `void` / `Promise<void>` 或向 `content[1+]` 追加的 `{ appendContent }`，提供上下文克隆保护、异常隔离与 `maxResponseBytes` 预算守卫，并将 `beforeCall` 与 `failureSchema` 放宽为可选），导出支持 `z.ZodObject` 与 `z.ZodRawShape` 且单趟执行 `beforeValidate` 的零 monkey-patch 客户端元数据剥离工具（`stripClientMetadataArgs`、`wrapToolInputSchemaWithClientMetadataStripping`、`registerToolWithClientMetadataStripping`）。
+
+修复：
+
+- core、backend（[#224](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/224)）：消除 `liftDocumentToUamProject()` 与 `normalizeUamProjectInternal()` 之间的结构键漂移（`resource.packageId`、`listItems[].controllers` 及 `sound`/`misc`/`swf` 可选字段），并在 `openSession()` 与 `revertSession()` 中于 `evaluateUamFidelity()` 之后统一规范化项目基线，根除文件会话上的 `getSessionDirtySummary()` 假阳性 diff 并恢复准确的 no-op 判定与 `dirty === false` 清零。
+- core、functions（[#225](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/225)）：通过共享 `formatProjectInt32` / `truncateInt32` 逻辑统一 `BinaryWriter`、`ProjectWriter` 与发布编码器的整数截断语义，修复负小数坐标与整数字段在 XML 与二进制 `.fui` 输出之间的不一致问题。
+
+其他：
+
+- 发布、契约与路线图（[#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219)）：将六个发布包（`core`、`functions`、`backend`、`cli`、`mcp`、`preview-kit`）及 `examples/package.json` 统一升至 `0.16.0`，重新生成 Core/Backend 契约快照与随包离线文档（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `23`、52 个 UAM 操作），并将 `ROADMAP.md` / `ROADMAP_EN.md` 重写为反映 `v0.16.0` 现状的范围与里程碑导向路线图。
+
 ## v0.15.x
 
 ### v0.15.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.15.0)）

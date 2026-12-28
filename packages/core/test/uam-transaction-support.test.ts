@@ -504,7 +504,7 @@ test('image source replacement validates format and refreshes dimensions through
 	t.deepEqual(replacedJpeg?.kind === 'image' ? replacedJpeg.dimensions : undefined, jpegDonor.resource.dimensions);
 });
 
-test('assertTransactionSupported accepts current materialization scope and rejects unsupported cross-package refs', (t) => {
+test('assertTransactionSupported accepts current materialization scope including cross-package image refs', (t) => {
 	const buttonNodeProject = createSupportedProject();
 	const componentResource = buttonNodeProject.packages[0]!.resources[1];
 	if (componentResource?.kind !== 'component') {
@@ -599,7 +599,7 @@ test('assertTransactionSupported accepts current materialization scope and rejec
 		packageId: 'pkg002',
 		resourceId: 'img002',
 	};
-	t.throws(() => assertTransactionSupported(crossPackageImageRefProject), { instanceOf: UamTransactionError });
+	t.notThrows(() => assertTransactionSupported(crossPackageImageRefProject));
 });
 
 test('preflight preserves cross-domain issue order, public errors, and binary inputs', (t) => {

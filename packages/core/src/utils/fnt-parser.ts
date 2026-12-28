@@ -21,6 +21,11 @@ export interface ParsedFont {
 	fontSize: number;
 	xadvance: number;
 	lineHeight: number;
+	spacing?: [number, number];
+	base?: number;
+	scaleW?: number;
+	scaleH?: number;
+	pagesCount?: number;
 	glyphs: ParsedFontGlyph[];
 	pages?: string[];
 }
@@ -56,6 +61,16 @@ export interface FormatFntInput {
 	xadvance?: number;
 	colored?: boolean;
 	resizable?: boolean;
+	/** Optional `[horizontal, vertical]` spacing emitted as `spacing=x,y` on `info`. */
+	spacing?: readonly [number, number];
+	/** Optional baseline metric emitted as `base=...` on `common`. */
+	base?: number;
+	/** Optional atlas page width emitted as `scaleW=...` on `common`. */
+	scaleW?: number;
+	/** Optional atlas page height emitted as `scaleH=...` on `common`. */
+	scaleH?: number;
+	/** Optional atlas page count emitted as `pages=...` on `common` (auto-emitted from `pages.length` when `scaleW`/`scaleH` are provided). */
+	pagesCount?: number;
 	pages?: readonly string[];
 	glyphs: readonly FormatFntGlyphInput[];
 }
@@ -87,6 +102,11 @@ export function parseFnt(text: string): ParsedFont {
 	let fontSize = 0;
 	let globalXadvance = 0;
 	let lineHeight = 0;
+	let spacing: [number, number] | undefined;
+	let base: number | undefined;
+	let scaleW: number | undefined;
+	let scaleH: number | undefined;
+	let pagesCount: number | undefined;
 	const glyphs: ParsedFontGlyph[] = [];
 	const pages: string[] = [];
 
@@ -110,10 +130,32 @@ export function parseFnt(text: string): ParsedFont {
 				if (attrs.colored !== undefined) colored = attrs.colored === 'true';
 				fontSize = Math.abs(parseInt(attrs.size ?? '', 10) || 0);
 				resizable = attrs.resizable === 'true';
+				if (attrs.spacing !== undefined) {
+					const parts = attrs.spacing.split(',').map((token) => Number.parseInt(token.trim(), 10));
+					if (parts.length >= 2 && Number.isInteger(parts[0]) && Number.isInteger(parts[1])) {
+						spacing = [parts[0]!, parts[1]!];
+					}
+				}
 				break;
 			case 'common':
 				lineHeight = parseInt(attrs.lineHeight ?? '', 10) || 0;
 				globalXadvance = parseInt(attrs.xadvance ?? '', 10) || 0;
+				if (attrs.base !== undefined) {
+					const parsed = Number.parseInt(attrs.base, 10);
+					if (Number.isInteger(parsed)) base = parsed;
+				}
+				if (attrs.scaleW !== undefined) {
+					const parsed = Number.parseInt(attrs.scaleW, 10);
+					if (Number.isInteger(parsed)) scaleW = parsed;
+				}
+				if (attrs.scaleH !== undefined) {
+					const parsed = Number.parseInt(attrs.scaleH, 10);
+					if (Number.isInteger(parsed)) scaleH = parsed;
+				}
+				if (attrs.pages !== undefined) {
+					const parsed = Number.parseInt(attrs.pages, 10);
+					if (Number.isInteger(parsed)) pagesCount = parsed;
+				}
 				if (fontSize === 0) fontSize = lineHeight;
 				else if (lineHeight === 0) lineHeight = fontSize;
 				break;
@@ -156,6 +198,11 @@ export function parseFnt(text: string): ParsedFont {
 		fontSize,
 		xadvance: globalXadvance,
 		lineHeight,
+		...(spacing !== undefined ? { spacing } : {}),
+		...(base !== undefined ? { base } : {}),
+		...(scaleW !== undefined ? { scaleW } : {}),
+		...(scaleH !== undefined ? { scaleH } : {}),
+		...(pagesCount !== undefined ? { pagesCount } : {}),
 		glyphs,
 		...(pages.length > 0 ? { pages } : {}),
 	};
@@ -179,6 +226,11 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 	let fontSize = 0;
 	let lineHeight = 0;
 	let hasChannel = false;
+	let spacing: [number, number] | undefined;
+	let base: number | undefined;
+	let scaleW: number | undefined;
+	let scaleH: number | undefined;
+	let pagesCount: number | undefined;
 	const pages: string[] = [];
 	const glyphs: ParsedFontGlyph[] = [];
 
@@ -199,6 +251,7 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 				// info block: 14 fixed bytes + null-terminated fontName
 				if (blockSize < 14) throw new Error('Invalid binary .fnt file: truncated info block.');
 				fontSize = Math.abs(view.getInt16(blockStart, true));
+				spacing = [view.getInt8(blockStart + 11), view.getInt8(blockStart + 12)];
 				const name = readNullTerminatedUtf8(data, blockStart + 14, blockEnd).value;
 				hasFace = name.length > 0;
 				break;
@@ -207,6 +260,10 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 				// common block: 15 bytes
 				if (blockSize < 15) throw new Error('Invalid binary .fnt file: truncated common block.');
 				lineHeight = view.getUint16(blockStart, true);
+				base = view.getUint16(blockStart + 2, true);
+				scaleW = view.getUint16(blockStart + 4, true);
+				scaleH = view.getUint16(blockStart + 6, true);
+				pagesCount = view.getUint16(blockStart + 8, true);
 				if (fontSize === 0) fontSize = lineHeight;
 				else if (lineHeight === 0) lineHeight = fontSize;
 				break;
@@ -271,6 +328,11 @@ export function parseFntBinary(data: Uint8Array): ParsedFont {
 		fontSize,
 		xadvance: 0,
 		lineHeight,
+		...(spacing !== undefined ? { spacing } : {}),
+		...(base !== undefined ? { base } : {}),
+		...(scaleW !== undefined ? { scaleW } : {}),
+		...(scaleH !== undefined ? { scaleH } : {}),
+		...(pagesCount !== undefined ? { pagesCount } : {}),
 		glyphs,
 		...(pages.length > 0 ? { pages } : {}),
 	};
@@ -320,9 +382,22 @@ export function formatFnt(spec: FormatFntInput): string {
 	infoParts.push(`size=${fontSize}`);
 	infoParts.push(`colored=${colored ? 'true' : 'false'}`);
 	infoParts.push(`resizable=${resizable ? 'true' : 'false'}`);
+	if (spec.spacing !== undefined) {
+		infoParts.push(`spacing=${Math.trunc(spec.spacing[0])},${Math.trunc(spec.spacing[1])}`);
+	}
 	lines.push(`info ${infoParts.join(' ')}`);
 
 	const commonParts = [`lineHeight=${lineHeight}`];
+	if (spec.base !== undefined) commonParts.push(`base=${Math.max(0, Math.trunc(spec.base))}`);
+	if (spec.scaleW !== undefined) commonParts.push(`scaleW=${Math.max(0, Math.trunc(spec.scaleW))}`);
+	if (spec.scaleH !== undefined) commonParts.push(`scaleH=${Math.max(0, Math.trunc(spec.scaleH))}`);
+	const resolvedPagesCount =
+		spec.pagesCount !== undefined
+			? Math.max(0, Math.trunc(spec.pagesCount))
+			: (spec.scaleW !== undefined || spec.scaleH !== undefined) && spec.pages && spec.pages.length > 0
+				? spec.pages.length
+				: undefined;
+	if (resolvedPagesCount !== undefined) commonParts.push(`pages=${resolvedPagesCount}`);
 	if (globalXadvance !== 0) commonParts.push(`xadvance=${globalXadvance}`);
 	lines.push(`common ${commonParts.join(' ')}`);
 

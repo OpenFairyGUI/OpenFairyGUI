@@ -36,6 +36,10 @@ export function isSafeResourceFileName(value: unknown): boolean {
 	);
 }
 
+export function hasXmlFileExtension(value: unknown): boolean {
+	return typeof value === 'string' && /\.xml$/i.test(value);
+}
+
 export function isSafePackageName(value: unknown): boolean {
 	return typeof value === 'string' && value.length > 0 && !/[\\/:]/.test(value) && value !== '.' && value !== '..';
 }

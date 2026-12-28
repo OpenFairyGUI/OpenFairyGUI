@@ -20,6 +20,7 @@ import {
 	sameColor,
 	formatXmlColor,
 	isDefaultWhiteColor,
+	normalizeProjectInt32,
 } from './project-xml-writer-utils.js';
 import type { GObject } from '../properties/g-object.js';
 import { renderXmlAttrs } from '../utils/xml-utils.js';
@@ -171,20 +172,20 @@ function writeCommonDisplayState(
 			formatProjectInt32List([object.getX?.() ?? 0, object.getY?.() ?? 0], 'display object xy'),
 		);
 	}
-	const width = object.getWidth?.() ?? 0;
-	const height = object.getHeight?.() ?? 0;
+	const width = normalizeProjectInt32(object.getWidth?.() ?? 0, 'display object size');
+	const height = normalizeProjectInt32(object.getHeight?.() ?? 0, 'display object size');
 	if (specs.size && (width !== 0 || height !== 0)) {
-		writeXmlAttr(target, specs.size, formatProjectInt32List([width, height], 'display object size'));
+		writeXmlAttr(target, specs.size, `${width},${height}`);
 	}
 	if (specs.locked && object.getLocked()) writeXmlAttr(target, specs.locked, 'true');
 	const restrictSize = [
-		object.getMinWidth() ?? 0,
-		object.getMaxWidth() ?? 0,
-		object.getMinHeight() ?? 0,
-		object.getMaxHeight() ?? 0,
+		normalizeProjectInt32(object.getMinWidth() ?? 0, 'display object restrictSize'),
+		normalizeProjectInt32(object.getMaxWidth() ?? 0, 'display object restrictSize'),
+		normalizeProjectInt32(object.getMinHeight() ?? 0, 'display object restrictSize'),
+		normalizeProjectInt32(object.getMaxHeight() ?? 0, 'display object restrictSize'),
 	];
 	if (specs.restrictSize && restrictSize.some((value) => value !== 0)) {
-		writeXmlAttr(target, specs.restrictSize, formatProjectInt32List(restrictSize, 'display object restrictSize'));
+		writeXmlAttr(target, specs.restrictSize, restrictSize.join(','));
 	}
 	if (specs.aspect && object.getAspect()) writeXmlAttr(target, specs.aspect, 'true');
 	const pivotX = object.getPivotX() ?? 0;
@@ -371,8 +372,8 @@ function writeGraphXmlAttributes(attrs: Record<string, unknown>, object: GGraph)
 		};
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.type, graphTypeName[graphType] ?? 'rect');
 	}
-	if ((object.getLineSize() ?? 1) !== 1)
-		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.lineSize, String(object.getLineSize() ?? 1));
+	const lineSize = normalizeProjectInt32(object.getLineSize() ?? 1, 'graph lineSize');
+	if (lineSize !== 1) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.lineSize, String(lineSize));
 	const lineColor = object.getLineColor();
 	if (lineColor && !sameColor(lineColor, '#000000') && !sameColor(lineColor, '#ff000000')) {
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.lineColor, formatXmlColor(lineColor));
@@ -385,7 +386,7 @@ function writeGraphXmlAttributes(attrs: Record<string, unknown>, object: GGraph)
 	if (cornerRadius) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.corner, cornerRadius.join(','));
 	const points = object.getPoints();
 	if (points?.length) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.points, points.join(','));
-	const sides = object.getSides() ?? 0;
+	const sides = normalizeProjectInt32(object.getSides() ?? 0, 'graph sides');
 	if (sides > 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.sides, String(sides));
 	const startAngle = object.getStartAngle() ?? 0;
 	if (startAngle !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.graph.attrs.startAngle, String(startAngle));
@@ -426,7 +427,7 @@ function writeLoaderXmlAttributes(attrs: Record<string, unknown>, object: GLoade
 	if (loaderColor && !isDefaultWhiteColor(loaderColor))
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader.attrs.color, loaderColor);
 	if (object.getPlaying() === false) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader.attrs.playing, 'false');
-	const frame = object.getFrame() ?? 0;
+	const frame = normalizeProjectInt32(object.getFrame() ?? 0, 'loader frame');
 	if (frame !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader.attrs.frame, String(frame));
 	const fillMethod = object.getFillMethod() ?? 0;
 	if (fillMethod !== 0) {
@@ -475,7 +476,7 @@ function writeLoader3DXmlAttributes(attrs: Record<string, unknown>, object: GLoa
 	const skinName = object.getSkinName();
 	if (skinName) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader3D.attrs.skinName, skinName);
 	if (object.getPlaying() === false) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader3D.attrs.playing, 'false');
-	const frame = object.getFrame() ?? 0;
+	const frame = normalizeProjectInt32(object.getFrame() ?? 0, 'loader3D frame');
 	if (frame !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader3D.attrs.frame, String(frame));
 	if (object.getLoop()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.loader3D.attrs.loop, 'true');
 	const loaderColor = object.getColor();
@@ -490,14 +491,14 @@ function writeGroupXmlAttributes(attrs: Record<string, unknown>, object: GGroup)
 		const layoutName: Record<number, string> = { 0: 'none', 1: 'hz', 2: 'vt' };
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.layout, layoutName[layout] ?? 'none');
 	}
-	const lineGap = object.getLineGap() ?? 0;
+	const lineGap = normalizeProjectInt32(object.getLineGap() ?? 0, 'group lineGap');
 	if (lineGap !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.lineGap, String(lineGap));
-	const columnGap = object.getColumnGap() ?? 0;
+	const columnGap = normalizeProjectInt32(object.getColumnGap() ?? 0, 'group columnGap');
 	if (columnGap !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.columnGap, String(columnGap));
 	if (object.getAdvanced()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.advanced, 'true');
 	if (object.getExcludeInvisibles()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.excludeInvisibles, 'true');
 	if (object.getAutoSizeDisabled()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.autoSizeDisabled, 'true');
-	const mainGridIndex = object.getMainGridIndex() ?? -1;
+	const mainGridIndex = normalizeProjectInt32(object.getMainGridIndex() ?? -1, 'group mainGridIndex');
 	if (mainGridIndex >= 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.group.attrs.mainGridIndex, String(mainGridIndex));
 }
 
@@ -507,7 +508,7 @@ function writeMovieClipXmlAttributes(attrs: Record<string, unknown>, object: GMo
 	if (object.getFileName()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.movieClip.attrs.fileName, object.getFileName());
 	if (object.getPackageId()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.movieClip.attrs.pkg, object.getPackageId());
 	if (object.getPlaying() === false) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.movieClip.attrs.playing, 'false');
-	const frame = object.getFrame() ?? 0;
+	const frame = normalizeProjectInt32(object.getFrame() ?? 0, 'movieClip frame');
 	if (frame !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.movieClip.attrs.frame, String(frame));
 	const movieClipColor = object.getColor();
 	if (movieClipColor && !isDefaultWhiteColor(movieClipColor)) {

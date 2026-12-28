@@ -27,14 +27,44 @@ export type { OpenFairyGuiMcpTextContentMode };
 
 export type OpenFairyGuiBackendRuntime = Pick<BackendRuntime, BackendMethodName>;
 
-/** Host policy runs after input validation, before the single Backend invocation. */
+/** Context passed to an `OpenFairyGuiMcpToolPolicy.afterCall` hook. */
+export interface OpenFairyGuiMcpToolAfterCallContext {
+	readonly toolName: OpenFairyGuiBackendToolName;
+	readonly input: Readonly<Record<string, unknown>>;
+	readonly result: Readonly<CallToolResult>;
+	readonly backendResult: unknown;
+	readonly isError: boolean;
+}
+
+/** Controlled return value from `OpenFairyGuiMcpToolPolicy.afterCall`. */
+export interface OpenFairyGuiMcpToolAfterCallReturn {
+	/** Additional non-structural content blocks appended as `content[1+]`, leaving `content[0]` and `structuredContent` untouched. */
+	appendContent?: CallToolResult['content'];
+}
+
+/** Host policy hooks run around a single Backend invocation without altering canonical contracts. */
 export interface OpenFairyGuiMcpToolPolicy {
-	/** Explicit Host-owned failure envelope, carried in structuredContent.backendResult. */
-	failureSchema: z.ZodType<{ ok: false }>;
-	/** Return a declared failure to stop, or undefined to call Backend with the original input. */
-	beforeCall(
+	/** Explicit Host-owned failure envelope, carried in structuredContent.backendResult when `beforeCall` returns a failure. */
+	failureSchema?: z.ZodType<{ ok: false }>;
+	/** Return a declared failure (requires `failureSchema`) to stop, or undefined to call Backend with the original input. */
+	beforeCall?: (
 		input: Readonly<Record<string, unknown>>,
-	): { ok: false } | undefined | Promise<{ ok: false } | undefined>;
+	) => { ok: false } | undefined | Promise<{ ok: false } | undefined>;
+	/**
+	 * Optional post-execution hook called after Backend execution completes and text mirroring finishes
+	 * (skipped when `beforeCall` short-circuits or input validation fails).
+	 * May return `{ appendContent }` blocks appended as `content[1+]` without mutating `content[0]` or
+	 * `structuredContent`. Listener errors and oversized appendages are isolated so committed Backend
+	 * results stay intact.
+	 */
+	afterCall?: (context: OpenFairyGuiMcpToolAfterCallContext) =>
+		| OpenFairyGuiMcpToolAfterCallReturn
+		| void
+		| Promise<
+				| OpenFairyGuiMcpToolAfterCallReturn
+				// biome-ignore lint/suspicious/noConfusingVoidType: allow async void callbacks under strict TS
+				| void
+		  >;
 	/**
 	 * Optional list of existing optional top-level fields of this tool's canonical `inputSchema`
 	 * that this host requires (for example, `['expectedRevision']` on `openfairygui_backend_save_session`).
@@ -209,6 +239,58 @@ export interface ExecuteOpenFairyGuiBackendToolOptions extends CallOpenFairyGuiB
 	prevalidatedInput?: boolean;
 }
 
+function isValidContentBlock(entry: unknown): entry is CallToolResult['content'][number] {
+	return (
+		typeof entry === 'object' &&
+		entry !== null &&
+		!Array.isArray(entry) &&
+		typeof (entry as { type?: unknown }).type === 'string' &&
+		(entry as { type: string }).type.length > 0
+	);
+}
+
+function applyAfterCallContent(
+	name: OpenFairyGuiBackendToolName,
+	baseResult: CallToolResult,
+	appendContent: unknown,
+	maxResponseBytes: number | undefined,
+): CallToolResult {
+	if (!Array.isArray(appendContent) || appendContent.length === 0) return baseResult;
+	const baseContent0 = baseResult.content[0];
+	if (!baseContent0) return baseResult;
+	const accepted: CallToolResult['content'] = [];
+	for (const entry of appendContent) {
+		if (!isValidContentBlock(entry)) {
+			console.error(`[openfairygui-mcp] ${name} afterCall returned an invalid content block; skipping.`);
+			continue;
+		}
+		const cloned = structuredClone(entry);
+		const candidateContent: CallToolResult['content'] = [baseContent0, ...accepted, cloned];
+		if (maxResponseBytes !== undefined) {
+			const candidateBytes = Buffer.byteLength(
+				JSON.stringify({
+					content: candidateContent,
+					structuredContent: baseResult.structuredContent,
+					isError: Boolean(baseResult.isError),
+				}),
+				'utf8',
+			);
+			if (candidateBytes > maxResponseBytes) {
+				console.error(
+					`[openfairygui-mcp] ${name} afterCall appendContent exceeded maxResponseBytes (${maxResponseBytes}); dropping overflow block to preserve Backend result.`,
+				);
+				continue;
+			}
+		}
+		accepted.push(cloned);
+	}
+	if (accepted.length === 0) return baseResult;
+	return {
+		...baseResult,
+		content: [baseContent0, ...accepted],
+	};
+}
+
 export async function executeOpenFairyGuiBackendTool(
 	runtime: OpenFairyGuiBackendRuntime,
 	name: OpenFairyGuiBackendToolName,
@@ -243,9 +325,12 @@ export async function executeOpenFairyGuiBackendTool(
 	}
 	const startedAt = Date.now();
 	try {
-		let hostFailure = await policy?.beforeCall(structuredClone(parsed));
+		let hostFailure = policy?.beforeCall ? await policy.beforeCall(structuredClone(parsed)) : undefined;
 		if (hostFailure !== undefined) {
-			hostFailure = policy!.failureSchema.parse(hostFailure);
+			if (!policy?.failureSchema) {
+				throw new TypeError('Host policy returning a failure must declare failureSchema.');
+			}
+			hostFailure = policy.failureSchema.parse(hostFailure);
 			if (!isBackendFailure(hostFailure)) throw new TypeError('Host policy must return a failure or undefined.');
 		}
 		const result =
@@ -279,8 +364,33 @@ export async function executeOpenFairyGuiBackendTool(
 			hostFailure = undefined;
 		}
 		if (hostFailure === undefined) definition.outputSchema.parse(encoded.result.structuredContent);
-		else policy!.failureSchema.parse(encoded.result.structuredContent?.backendResult);
-		return encoded.result;
+		else policy!.failureSchema!.parse(encoded.result.structuredContent?.backendResult);
+
+		let finalResult = encoded.result;
+		if (hostFailure === undefined && policy?.afterCall) {
+			const backendPayload = (finalResult.structuredContent as { backendResult?: unknown } | undefined)
+				?.backendResult;
+			try {
+				const hookOutput = await policy.afterCall({
+					toolName: name,
+					input: structuredClone(parsed),
+					result: structuredClone(finalResult),
+					backendResult: structuredClone(backendPayload),
+					isError: Boolean(finalResult.isError),
+				});
+				if (hookOutput && typeof hookOutput === 'object' && 'appendContent' in hookOutput) {
+					finalResult = applyAfterCallContent(
+						name,
+						finalResult,
+						hookOutput.appendContent,
+						definition.maxResponseBytes,
+					);
+				}
+			} catch (afterError) {
+				console.error(`[openfairygui-mcp] ${name} afterCall hook failed (isolated):`, afterError);
+			}
+		}
+		return finalResult;
 	} catch (error) {
 		const failure = unhandledBackendFailure(startedAt);
 		// Callers get a stable envelope without internals; the host keeps the cause on stderr, which stdio leaves free.

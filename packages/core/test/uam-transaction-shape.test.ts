@@ -4,6 +4,7 @@ import {
 	applyUamTransactionAsync,
 	createDefaultUamPlainTextProperties,
 	normalizeUamProject,
+	ProjectType,
 	UamTransactionError,
 	validateTransactionSupport,
 	type UamProject,
@@ -31,9 +32,9 @@ const PNG = new Uint8Array(
 
 function createShapeProject(): UamProject {
 	const project = createSupportedProject();
-	project.branches = ['cn'];
+	project.branches = ['cn', 'mobile'];
 	const pkg = project.packages[0]!;
-	pkg.branchNames = ['cn'];
+	pkg.branchNames = ['cn', 'mobile'];
 	pkg.folders.push({ branch: '', path: '/empty/', favorite: false, atlas: '' });
 	pkg.folders.push({ branch: '', path: '/other/', favorite: false, atlas: '' });
 	pkg.resources.push(createLifecycleComponent('cmp002', 'Popup'));
@@ -105,6 +106,86 @@ function createShapeProject(): UamProject {
 	component.component.transitions.push(createTransitionModel('intro'));
 	component.component.displayList[0]!.gears.push(createLookGear('state'));
 	component.component.displayList[1]!.gears.push(createNonLookGears('state').find((gear) => gear.kind === 'xy')!);
+	component.component.displayList.push({
+		kind: 'list',
+		id: 'n_list',
+		name: 'itemsList',
+		position: { x: 0, y: 0 },
+		size: { width: 100, height: 100 },
+		locked: false,
+		aspect: false,
+		minSize: { width: 0, height: 0 },
+		maxSize: { width: 0, height: 0 },
+		scale: { x: 1, y: 1 },
+		skew: { x: 0, y: 0 },
+		visible: true,
+		touchable: true,
+		grayed: false,
+		alpha: 1,
+		rotation: 0,
+		tooltips: '',
+		blendMode: 'normal',
+		filter: '',
+		filterData: '',
+		customData: '',
+		group: '',
+		relations: [],
+		gears: [],
+		layout: 0,
+		align: 0,
+		vAlign: 0,
+		lineGap: 0,
+		columnGap: 0,
+		lineCount: 0,
+		columnCount: 0,
+		selectionMode: 0,
+		defaultItem: '',
+		autoResizeItem: true,
+		childrenRenderOrder: 0,
+		apexIndex: 0,
+		src: '',
+		overflow: 2,
+		scrollType: 1,
+		scrollBarDisplay: 0,
+		scrollBarFlags: 0,
+		scrollBarMargin: { top: 0, bottom: 0, left: 0, right: 0 },
+		vtScrollBarRes: '',
+		hzScrollBarRes: '',
+		headerRes: '',
+		footerRes: '',
+		margin: { top: 0, bottom: 0, left: 0, right: 0 },
+		clipSoftness: { x: 0, y: 0 },
+		scrollItemToViewOnClick: true,
+		foldInvisibleItems: false,
+		autoClearItems: false,
+		listItems: [],
+		pageController: '',
+		controllerOverrides: '',
+		selectionController: '',
+	});
+	pkg.resources.push({
+		kind: 'image',
+		id: 'img001_mobile',
+		name: 'background_mobile.png',
+		fileName: 'background_mobile.png',
+		path: '/images/',
+		exported: true,
+		favorite: false,
+		branch: 'mobile',
+		branchItemIds: [],
+		dimensions: { width: 1, height: 1 },
+		image: {
+			textureSetMode: '',
+			qualityOption: '',
+			quality: 0,
+			smoothing: true,
+			duplicatePadding: false,
+			scaleOption: 0,
+			scale9Grid: null,
+			tileGridIndice: 0,
+		},
+		sourceBytes: PNG,
+	});
 	project.packages.push(createLifecyclePackage('pkg002', 'Overlay'));
 	return normalizeUamProject(project);
 }
@@ -125,6 +206,10 @@ const VALID_OPERATIONS = {
 		kind: 'updateProjectSettings',
 		settings: { ...structuredClone(project.settings), i18n: { langFiles: [] } },
 	},
+	setProjectType: {
+		kind: 'setProjectType',
+		projectType: ProjectType.LayaBox,
+	},
 	updatePackageSettings: {
 		kind: 'updatePackageSettings',
 		selector: { packageId: 'pkg001' },
@@ -132,6 +217,19 @@ const VALID_OPERATIONS = {
 	},
 	renameResource: { kind: 'renameResource', selector: image, newName: 'bg2' },
 	moveResource: { kind: 'moveResource', selector: image, toPath: '/' },
+	moveResourceToPackage: {
+		kind: 'moveResourceToPackage',
+		selector: { packageId: 'pkg001', resourceId: 'misc001' },
+		toPackageId: 'pkg002',
+		toPath: '/',
+		toIndex: 0,
+	},
+	setResourceBranchOverride: {
+		kind: 'setResourceBranchOverride',
+		selector: image,
+		branch: 'mobile',
+		overrideResourceId: 'img001_mobile',
+	},
 	setResourceFavorite: { kind: 'setResourceFavorite', selector: image, favorite: true },
 	setResourceFolderFavorite: {
 		kind: 'setResourceFolderFavorite',
@@ -228,6 +326,13 @@ const VALID_OPERATIONS = {
 		selector: { ...component, displayNodeId: 'n1' },
 		props: { text: 'Hi', alpha: 0.5 },
 	},
+	setListTreeView: {
+		kind: 'setListTreeView',
+		selector: { ...component, displayNodeId: 'n_list' },
+		treeView: true,
+		indent: 20,
+		clickToExpand: 1,
+	},
 	attachDisplayNode: { kind: 'attachDisplayNode', selector: component, atIndex: 0, node: textNode },
 	detachDisplayNode: { kind: 'detachDisplayNode', selector: { ...component, displayNodeId: 'n1' } },
 	moveDisplayNode: { kind: 'moveDisplayNode', selector: { ...component, displayNodeId: 'n1' }, toIndex: 0 },
@@ -242,6 +347,11 @@ const VALID_OPERATIONS = {
 		controller: { ...createControllerModel('state'), selectedIndex: 1 },
 	},
 	removeController: { kind: 'removeController', selector: { ...component, controllerName: 'state' } },
+	renameController: {
+		kind: 'renameController',
+		selector: { ...component, controllerName: 'state' },
+		newName: 'mode',
+	},
 	addTransition: {
 		kind: 'addTransition',
 		selector: { ...component, transitionName: 't2' },
@@ -253,6 +363,11 @@ const VALID_OPERATIONS = {
 		transition: { ...createTransitionModel('intro'), autoPlay: false },
 	},
 	removeTransition: { kind: 'removeTransition', selector: { ...component, transitionName: 'intro' } },
+	renameTransition: {
+		kind: 'renameTransition',
+		selector: { ...component, transitionName: 'intro' },
+		newName: 'enterAnim',
+	},
 	addLookGear: {
 		kind: 'addLookGear',
 		selector: { ...component, displayNodeId: 'n1', kind: 'look', controllerName: 'state' },
@@ -367,6 +482,7 @@ test('batch and element shapes are rejected before any stage reads them', (t) =>
 });
 
 test('malformed top-level and selector fields never throw and null is reported at its exact path', (t) => {
+	const NULLABLE_TOP_LEVEL_FIELDS = new Set(['setResourceBranchOverride.overrideResourceId']);
 	for (const [kind, operation] of Object.entries(VALID_OPERATIONS) as Array<[string, Record<string, unknown>]>) {
 		const fields = Object.keys(operation).filter((field) => field !== 'kind');
 		for (const field of [...fields, 'opId']) {
@@ -379,11 +495,12 @@ test('malformed top-level and selector fields never throw and null is reported a
 					`${kind}.${field} before a valid operation`,
 				);
 			}
+			const invalidProbe = NULLABLE_TOP_LEVEL_FIELDS.has(`${kind}.${field}`) ? 123 : null;
 			t.true(
-				issuesFor([{ ...operation, [field]: null }]).some(
+				issuesFor([{ ...operation, [field]: invalidProbe }]).some(
 					(issue) => issue.code === 'invalid_operation_payload' && issue.path === `operations[0].${field}`,
 				),
-				`${kind}.${field}=null`,
+				`${kind}.${field}=${String(invalidProbe)}`,
 			);
 		}
 		t.like(issuesFor([{ ...operation, unexpected: true }])[0], {
@@ -842,10 +959,17 @@ test('snapshot payloads follow the generated contract structure with the owning 
 test('every generated payload root is enforced by the shape gate', (t) => {
 	for (const [kind, fields] of Object.entries(OPERATION_PAYLOAD_SCHEMA.roots)) {
 		const operation = VALID_OPERATIONS[kind as keyof typeof VALID_OPERATIONS] as Record<string, unknown>;
-		for (const field of Object.keys(fields)) {
-			const payload = operation[field] as Record<string, unknown>;
-			const key = Object.keys(payload).find((name) => payload[name] !== undefined)!;
-			const issues = issuesFor([{ ...operation, [field]: { ...payload, [key]: Symbol('probe') } }]);
+		for (const [field, rootIndex] of Object.entries(fields)) {
+			const existingPayload = operation[field] as Record<string, unknown> | undefined;
+			const schemaNode = OPERATION_PAYLOAD_SCHEMA.nodes[rootIndex];
+			const key = existingPayload
+				? Object.keys(existingPayload).find((name) => existingPayload[name] !== undefined)!
+				: schemaNode?.[0] === 'object'
+					? Object.keys(schemaNode[1])[0]!
+					: '';
+			t.truthy(key, `${kind}.${field}`);
+			const basePayload = existingPayload ?? {};
+			const issues = issuesFor([{ ...operation, [field]: { ...basePayload, [key]: Symbol('probe') } }]);
 			t.true(
 				issues.some(
 					(issue) =>

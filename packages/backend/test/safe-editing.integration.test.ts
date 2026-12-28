@@ -823,18 +823,6 @@ test('transaction preview executes and discards on clean and dirty file-backed s
 								change: 'updated',
 								fields: ['name'],
 							},
-							{
-								target: {
-									kind: 'displayNode',
-									selector: {
-										packageId: 'pkg001',
-										componentResourceId: 'cmp001',
-										displayNodeId: 'n0',
-									},
-								},
-								change: 'updated',
-								fields: ['resource'],
-							},
 						]
 					: [{ target: nodeTarget, change: 'updated', fields: ['text'] }],
 			);

@@ -48,6 +48,10 @@ function deepEqual(left: unknown, right: unknown, depth = 0): boolean {
 	return keys.every((key) => Object.hasOwn(b, key) && deepEqual(a[key], b[key], depth + 1));
 }
 
+export function areUamValuesEqual(left: unknown, right: unknown): boolean {
+	return deepEqual(left, right);
+}
+
 function resourcePrimaryFileName(resource: UamResource): string | undefined {
 	if (resource.kind === 'component') return `${resource.name}.xml`;
 	if (resource.kind === 'image') return resource.fileName || resource.name;
@@ -209,6 +213,16 @@ export function computeSessionDirtySummary(session: BackendSessionState): Backen
 		changedPackages,
 		changedResources,
 	};
+}
+
+export function hasSessionBaselineChanges(session: BackendSessionState): boolean {
+	const summary = computeSessionDirtySummary(session);
+	return (
+		summary.projectSettingsChanged ||
+		summary.branchesChanged ||
+		summary.changedPackages.length > 0 ||
+		summary.changedResources.length > 0
+	);
 }
 
 function readFailure(

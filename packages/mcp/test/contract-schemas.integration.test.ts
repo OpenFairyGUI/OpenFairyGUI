@@ -23,7 +23,7 @@ import { createMcpFixtureProject, createTempMcpProject } from './helpers.js';
 
 test('operation discovery returns precise, isolated schemas including nested properties and byte arrays', (t) => {
 	const catalog = getOpenFairyGuiOperationCatalog();
-	t.is(catalog.operations.length, 46);
+	t.is(catalog.operations.length, 52);
 	for (const { kind, schemaUri } of catalog.operations) {
 		t.is(schemaUri, `${OPENFAIRYGUI_OPERATION_CATALOG_URI}/${kind}`);
 		const schema = getOpenFairyGuiOperationSchema(kind);

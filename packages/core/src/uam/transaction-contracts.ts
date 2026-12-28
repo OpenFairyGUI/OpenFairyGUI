@@ -26,6 +26,7 @@ import type {
 	UamTreeProperties,
 	UamValidationIssue,
 } from './model.js';
+import type { ProjectType } from '../constants.js';
 import type { LabelInputSettings } from '../properties/g-component.js';
 import type { ProjectSettings } from '../types/settings.js';
 import type { UAM_SUPPORTED_TRANSACTION_SCOPE } from './model.js';
@@ -204,6 +205,12 @@ export interface UpdateProjectSettingsOperation extends UamTransactionOperationB
 	settings: ProjectSettings;
 }
 
+/** Updates `.fairy` `projectType` metadata only; does not auto-migrate `Publish.json` or `codeType`. */
+export interface SetProjectTypeOperation extends UamTransactionOperationBase {
+	kind: 'setProjectType';
+	projectType: ProjectType;
+}
+
 export interface UpdatePackageSettingsOperation extends UamTransactionOperationBase {
 	kind: 'updatePackageSettings';
 	selector: UamPackageSelector;
@@ -220,6 +227,47 @@ export interface MoveResourceOperation extends UamTransactionOperationBase {
 	kind: 'moveResource';
 	selector: UamResourceSelector;
 	toPath: string;
+}
+
+/**
+ * Moves a non-component asset resource to another package atomically, updating all cross-package-eligible
+ * inbound references, preserving stale-file tracking on save, and promoting `exported` when cross-package
+ * references remain. Fails closed on active branch overrides, same-package-only inbound references,
+ * uninspected bitmap fonts, or same-package-only outbound dependencies.
+ */
+export interface MoveResourceToPackageOperation extends UamTransactionOperationBase {
+	kind: 'moveResourceToPackage';
+	selector: UamResourceSelector;
+	toPackageId: string;
+	/** Destination folder path in the target package (defaults to `'/'`). */
+	toPath?: string;
+	/** Insertion index in the target package's `resources` list. Omit to append. */
+	toIndex?: number;
+}
+
+export interface SetResourceBranchOverrideDetachTarget {
+	/** Destination folder path in the same branch (canonical path or `'/'`). Defaults to keeping the override's current path. */
+	path?: string;
+	/** New resource name or file name in the same branch. */
+	newName?: string;
+}
+
+/**
+ * Links or unlinks a branch override resource (`branchItemIds`) on a main-branch resource.
+ *
+ * FairyGUI XML projects derive `branchItemIds` from `(branch, kind, path, name)` across `package.xml` and
+ * `package_branch.xml`: linking aligns the override resource's `(path, name)` to the main resource; unlinking
+ * requires `detachTo`, `removeOverride: true`, or an already-absent override so the change survives save/reload.
+ */
+export interface SetResourceBranchOverrideOperation extends UamTransactionOperationBase {
+	kind: 'setResourceBranchOverride';
+	selector: UamResourceSelector;
+	branch: string;
+	overrideResourceId: string | null;
+	/** When unlinking (`overrideResourceId: null`), move/rename the override resource so XML reload does not re-link it. */
+	detachTo?: SetResourceBranchOverrideDetachTarget;
+	/** When unlinking (`overrideResourceId: null`), delete the existing override resource (checked for references and hydrated bytes). */
+	removeOverride?: boolean;
 }
 
 export interface SetResourceFavoriteOperation extends UamTransactionOperationBase {
@@ -272,6 +320,8 @@ export interface MoveResourceFolderOperation extends UamTransactionOperationBase
 export interface RemoveResourceFolderOperation extends UamTransactionOperationBase {
 	kind: 'removeResourceFolder';
 	selector: UamResourceFolderSelector;
+	/** When true, recursively deletes descendant folders and unreferenced resources in the same branch. Defaults to false. */
+	recursive?: boolean;
 }
 
 export type UamImageResourcePropsUpdate = Partial<UamImageResourceProperties>;
@@ -424,6 +474,17 @@ export interface SetDisplayNodePropsOperation extends UamTransactionOperationBas
 	props: UamDisplayNodePropsUpdate;
 }
 
+/** Converts a `list` display node to `tree` (or vice versa) in place while preserving node identity, relations, gears, and transition targets. */
+export interface SetListTreeViewOperation extends UamTransactionOperationBase {
+	kind: 'setListTreeView';
+	selector: UamDisplayNodeSelector;
+	treeView: boolean;
+	/** Tree indentation in pixels (finite non-negative number). Only valid when `treeView` is `true` (defaults to `15`, or preserves current `indent` on an existing tree). */
+	indent?: number;
+	/** Tree click-to-expand mode (`0`, `1`, or `2`). Only valid when `treeView` is `true` (defaults to `0`, or preserves current `clickToExpand` on an existing tree). */
+	clickToExpand?: number;
+}
+
 export interface SetComponentPropsOperation extends UamTransactionOperationBase {
 	kind: 'setComponentProps';
 	selector: UamComponentSelector;
@@ -470,6 +531,12 @@ export interface RemoveControllerOperation extends UamTransactionOperationBase {
 	selector: UamControllerSelector;
 }
 
+export interface RenameControllerOperation extends UamTransactionOperationBase {
+	kind: 'renameController';
+	selector: UamControllerSelector;
+	newName: string;
+}
+
 export interface AddTransitionOperation extends UamTransactionOperationBase {
 	kind: 'addTransition';
 	selector: UamTransitionSelector;
@@ -485,6 +552,12 @@ export interface UpdateTransitionOperation extends UamTransactionOperationBase {
 export interface RemoveTransitionOperation extends UamTransactionOperationBase {
 	kind: 'removeTransition';
 	selector: UamTransitionSelector;
+}
+
+export interface RenameTransitionOperation extends UamTransactionOperationBase {
+	kind: 'renameTransition';
+	selector: UamTransitionSelector;
+	newName: string;
 }
 
 export interface AddLookGearOperation extends UamTransactionOperationBase {
@@ -523,9 +596,12 @@ export interface RemoveGearOperation extends UamTransactionOperationBase {
 
 export type UamTransactionOperation =
 	| UpdateProjectSettingsOperation
+	| SetProjectTypeOperation
 	| UpdatePackageSettingsOperation
 	| RenameResourceOperation
 	| MoveResourceOperation
+	| MoveResourceToPackageOperation
+	| SetResourceBranchOverrideOperation
 	| SetResourceFavoriteOperation
 	| SetResourceFolderFavoriteOperation
 	| SetResourceFolderAtlasOperation
@@ -553,15 +629,18 @@ export type UamTransactionOperation =
 	| RemoveResourceOperation
 	| SetComponentPropsOperation
 	| SetDisplayNodePropsOperation
+	| SetListTreeViewOperation
 	| AttachDisplayNodeOperation
 	| DetachDisplayNodeOperation
 	| MoveDisplayNodeOperation
 	| AddControllerOperation
 	| UpdateControllerOperation
 	| RemoveControllerOperation
+	| RenameControllerOperation
 	| AddTransitionOperation
 	| UpdateTransitionOperation
 	| RemoveTransitionOperation
+	| RenameTransitionOperation
 	| AddLookGearOperation
 	| UpdateLookGearOperation
 	| RemoveLookGearOperation

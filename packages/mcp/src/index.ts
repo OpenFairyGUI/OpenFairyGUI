@@ -9,8 +9,18 @@ export {
 	type CallOpenFairyGuiBackendToolOptions,
 	type OpenFairyGuiBackendRuntime,
 	type OpenFairyGuiMcpTextContentMode,
+	type OpenFairyGuiMcpToolAfterCallContext,
+	type OpenFairyGuiMcpToolAfterCallReturn,
 	type OpenFairyGuiMcpToolPolicy,
 } from './tool-handler.js';
+export {
+	registerToolWithClientMetadataStripping,
+	stripClientMetadataArgs,
+	wrapToolInputSchemaWithClientMetadataStripping,
+	type ClientMetadataStrippingOptions,
+	type ClientMetadataToolInputSchema,
+	type RegisterToolWithClientMetadataStrippingConfig,
+} from './client-metadata.js';
 export {
 	OPENFAIRYGUI_BACKEND_PROMPT_DEFINITIONS,
 	OPENFAIRYGUI_BACKEND_PROMPT_NAMES,

@@ -6,7 +6,13 @@ import {
 	formatFairyProjectType,
 } from '@openfairygui/core';
 import type { AtlasOptions } from '../../atlas.js';
-import { resolveCodeGenerationSettings } from '../../codegen.js';
+import {
+	type PublishCodeGenerationOverrides,
+	type PublishCodeGenerationResult,
+	publishCodeGeneration,
+	resolveCodeGenerationSettings,
+} from '../../codegen.js';
+import { isAbsolutePathLike, normalizeComparablePath, trimTrailingSlashes } from '../../path-utils.js';
 import { publish } from '../../publish.js';
 import { validateDocumentComponentExtensions } from '../../publish/component-extensions.js';
 import type { PublishFileSystem, PublishOutputFileSystem, PublishSourceFileSystem } from '../../publish/contracts.js';
@@ -21,6 +27,7 @@ import type { CliPublishSettings, RootProjectSettings } from '../../shared-types
 import { assertBrowserImageSupport, createBrowserImageEncoder } from './raster.js';
 
 export { BROWSER_PUBLISH_PROJECT_TYPES, type BrowserPublishProjectType };
+export type { PublishCodeGenerationOverrides, PublishCodeGenerationResult };
 
 export type BrowserPublishAtlasOptions = Pick<
 	AtlasOptions,
@@ -40,6 +47,26 @@ export type BrowserPublishAtlasOptions = Pick<
 export type BrowserPublishSourceFileSystem = PublishSourceFileSystem;
 
 export type BrowserPublishOutputFileSystem = PublishOutputFileSystem;
+
+export type BrowserPublishCodeGenerationFileSystem = PublishFileSystem;
+
+export interface BrowserPublishCodeGenerationOptions {
+	/** Enable built-in browser-safe emitters in `publishBrowser()` (Node publish plugins remain disabled). */
+	enabled: boolean;
+	/**
+	 * Contained relative output directory inside `outputFileSystem` (or `codeGeneration.outputFileSystem`)
+	 * where generated binding code is written. Persisted `Publish.json` / `package.xml` `codePath` values
+	 * are ignored so host-disk paths cannot escape browser storage.
+	 * Required when `enabled: true`; absolute paths, drive prefixes, and `..` traversal are rejected.
+	 */
+	output?: string;
+	/** Optional dedicated output filesystem for generated code (defaults to `options.outputFileSystem`). */
+	outputFileSystem?: BrowserPublishCodeGenerationFileSystem;
+	/** Optional overrides mirroring `PublishCodeGenerationOverrides` (excluding host-path `codePath` fields). */
+	overrides?: Omit<PublishCodeGenerationOverrides, 'codePath' | 'ignorePackageCodePath'>;
+}
+
+export type BrowserPublishCodeGenerationMode = 'reject' | 'skip' | false | BrowserPublishCodeGenerationOptions;
 
 export interface BrowserPublishOptions {
 	document: Document;
@@ -62,6 +89,13 @@ export interface BrowserPublishOptions {
 	atlas?: BrowserPublishAtlasOptions;
 	/** Optional host-injected custom component extension registry validated before writing output. */
 	componentExtensions?: UamComponentExtensionRegistryInput;
+	/**
+	 * Controls built-in code generation during browser publishing:
+	 * - omitted or `'reject'` (default, backward compatible): fail closed if project/package requests `genCode`.
+	 * - `'skip'` or `false`: publish binary/atlas outputs without failing on persisted `genCode: true` flags.
+	 * - `BrowserPublishCodeGenerationOptions`: run built-in browser-safe emitters into the contained `output` directory when `enabled: true` (or skip when `enabled: false`).
+	 */
+	codeGeneration?: BrowserPublishCodeGenerationMode;
 }
 
 export interface BrowserPublishDiagnostic {
@@ -85,6 +119,8 @@ export interface BrowserPublishedFile {
 export interface BrowserPublishResult {
 	success: boolean;
 	files: BrowserPublishedFile[];
+	/** Structured result of built-in code generation when `codeGeneration: { enabled: true, ... }` ran. */
+	codeGeneration?: PublishCodeGenerationResult;
 	diagnostics: BrowserPublishDiagnostic[];
 }
 
@@ -128,16 +164,274 @@ function toResult(
 	success: boolean,
 	files: Map<string, number>,
 	diagnostics: BrowserPublishDiagnostic[],
+	codeGeneration?: PublishCodeGenerationResult,
 ): BrowserPublishResult {
 	return {
 		success,
 		files: [...files].map(([path, size]) => ({ path, size })),
+		...(codeGeneration !== undefined ? { codeGeneration } : {}),
 		diagnostics,
 	};
 }
 
 function unsupportedSetting(setting: string, path: string, message: string): BrowserPublishDiagnostic {
 	return { level: 'error', code: 'unsupported_publish_setting', setting, path, message };
+}
+
+function validateContainedCodegenOutputDir(
+	raw: unknown,
+): { ok: true; output: string } | { ok: false; message: string } {
+	if (typeof raw !== 'string') {
+		return {
+			ok: false,
+			message: 'publishBrowser: codeGeneration.output must be a non-empty contained relative directory path.',
+		};
+	}
+	const trimmed = raw.trim();
+	if (
+		!trimmed ||
+		trimmed.includes('\0') ||
+		/[{}]/u.test(trimmed) ||
+		isAbsolutePathLike(trimmed) ||
+		/^[a-zA-Z]:/u.test(trimmed) ||
+		trimmed.includes(':')
+	) {
+		return {
+			ok: false,
+			message: `publishBrowser: codeGeneration.output "${raw}" must be a non-empty relative path without drive prefixes, template tokens, or leading slashes.`,
+		};
+	}
+	const normalized = trimTrailingSlashes(trimmed.replace(/\\/g, '/'));
+	if (!normalized) {
+		return {
+			ok: false,
+			message: 'publishBrowser: codeGeneration.output must be a non-empty contained relative directory path.',
+		};
+	}
+	const segments = normalized.split('/');
+	if (segments.some((segment) => !segment || segment === '.' || segment === '..')) {
+		return {
+			ok: false,
+			message: `publishBrowser: codeGeneration.output "${raw}" must not contain "." or ".." traversal segments.`,
+		};
+	}
+	return { ok: true, output: segments.join('/') };
+}
+
+function createContainedCodegenFileSystem(
+	targetFs: BrowserPublishCodeGenerationFileSystem,
+	containedRoot: string,
+): PublishFileSystem {
+	const rootComparable = normalizeComparablePath(containedRoot, true);
+	const assertContained = (candidatePath: string, operation: string): void => {
+		if (
+			typeof candidatePath !== 'string' ||
+			!candidatePath ||
+			candidatePath.includes('\0') ||
+			candidatePath.includes(':') ||
+			isAbsolutePathLike(candidatePath) ||
+			/^[a-zA-Z]:/u.test(candidatePath) ||
+			candidatePath.replace(/\\/g, '/').split('/').includes('..')
+		) {
+			throw new Error(
+				`publishBrowser: code generation ${operation} path "${String(candidatePath)}" escapes contained output "${containedRoot}".`,
+			);
+		}
+		const normalized = normalizeComparablePath(candidatePath, true);
+		if (normalized !== rootComparable && !normalized.startsWith(`${rootComparable}/`)) {
+			throw new Error(
+				`publishBrowser: code generation ${operation} path "${candidatePath}" escapes contained output "${containedRoot}".`,
+			);
+		}
+	};
+
+	const wrapped: PublishFileSystem = {
+		join: (...paths: string[]) => {
+			const joined = targetFs.join(...paths);
+			assertContained(joined, 'join');
+			return joined;
+		},
+		mkdir: async (dirPath: string) => {
+			assertContained(dirPath, 'mkdir');
+			await targetFs.mkdir(dirPath);
+		},
+		writeFileRaw: async (filePath: string, data: Uint8Array) => {
+			assertContained(filePath, 'writeFileRaw');
+			await targetFs.writeFileRaw(filePath, data);
+		},
+	};
+	if (targetFs.readdir) {
+		const readdir = targetFs.readdir.bind(targetFs);
+		wrapped.readdir = async (dirPath: string) => {
+			assertContained(dirPath, 'readdir');
+			return readdir(dirPath);
+		};
+	}
+	if (targetFs.readFileRaw) {
+		const readFileRaw = targetFs.readFileRaw.bind(targetFs);
+		wrapped.readFileRaw = async (filePath: string) => {
+			assertContained(filePath, 'readFileRaw');
+			return readFileRaw(filePath);
+		};
+	}
+	if (targetFs.deleteFile) {
+		const deleteFile = targetFs.deleteFile.bind(targetFs);
+		wrapped.deleteFile = async (filePath: string) => {
+			assertContained(filePath, 'deleteFile');
+			await deleteFile(filePath);
+		};
+	}
+	if (targetFs.exists) {
+		const exists = targetFs.exists.bind(targetFs);
+		wrapped.exists = async (filePath: string) => {
+			assertContained(filePath, 'exists');
+			return exists(filePath);
+		};
+	}
+	return wrapped;
+}
+
+type ResolvedBrowserCodegenPlan =
+	| { mode: 'reject' }
+	| { mode: 'skip' }
+	| {
+			mode: 'enabled';
+			output: string;
+			fs: BrowserPublishCodeGenerationFileSystem;
+			overrides: PublishCodeGenerationOverrides;
+	  };
+
+function resolveBrowserCodegenPlan(
+	document: Document,
+	options: BrowserPublishOptions,
+): { ok: true; plan: ResolvedBrowserCodegenPlan } | { ok: false; diagnostic: BrowserPublishDiagnostic } {
+	const raw = options.codeGeneration;
+	if (raw === undefined || raw === 'reject') {
+		return { ok: true, plan: { mode: 'reject' } };
+	}
+	if (raw === 'skip' || raw === false) {
+		return { ok: true, plan: { mode: 'skip' } };
+	}
+	if (typeof raw !== 'object' || raw === null || Array.isArray(raw) || typeof raw.enabled !== 'boolean') {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting(
+				'codeGeneration',
+				'codeGeneration',
+				'publishBrowser: codeGeneration must be "reject", "skip", false, or a BrowserPublishCodeGenerationOptions object.',
+			),
+		};
+	}
+	if (!raw.enabled) {
+		return { ok: true, plan: { mode: 'skip' } };
+	}
+
+	const outputCheck = validateContainedCodegenOutputDir(raw.output);
+	if (!outputCheck.ok) {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting('codeGeneration', 'codeGeneration.output', outputCheck.message),
+		};
+	}
+
+	const rawOverrides = raw.overrides as Record<string, unknown> | undefined;
+	if (rawOverrides !== undefined) {
+		if (typeof rawOverrides !== 'object' || rawOverrides === null || Array.isArray(rawOverrides)) {
+			return {
+				ok: false,
+				diagnostic: unsupportedSetting(
+					'codeGeneration',
+					'codeGeneration.overrides',
+					'publishBrowser: codeGeneration.overrides must be a plain object when provided.',
+				),
+			};
+		}
+		if ('codePath' in rawOverrides && rawOverrides.codePath !== undefined) {
+			return {
+				ok: false,
+				diagnostic: unsupportedSetting(
+					'codeGeneration',
+					'codeGeneration.overrides.codePath',
+					'publishBrowser: codeGeneration.overrides.codePath is not allowed; specify contained codeGeneration.output instead.',
+				),
+			};
+		}
+		if ('ignorePackageCodePath' in rawOverrides && rawOverrides.ignorePackageCodePath !== undefined) {
+			return {
+				ok: false,
+				diagnostic: unsupportedSetting(
+					'codeGeneration',
+					'codeGeneration.overrides.ignorePackageCodePath',
+					'publishBrowser: codeGeneration always ignores package codePath overrides for browser containment.',
+				),
+			};
+		}
+	}
+
+	const codegenFs = raw.outputFileSystem ?? options.outputFileSystem;
+	if (
+		!codegenFs ||
+		typeof codegenFs.join !== 'function' ||
+		typeof codegenFs.mkdir !== 'function' ||
+		typeof codegenFs.writeFileRaw !== 'function'
+	) {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting(
+				'codeGeneration',
+				'codeGeneration.outputFileSystem',
+				'publishBrowser: codeGeneration.outputFileSystem must implement join(), mkdir(), and writeFileRaw().',
+			),
+		};
+	}
+
+	const overrides: PublishCodeGenerationOverrides = {
+		...(raw.overrides ?? {}),
+		codePath: outputCheck.output,
+		ignorePackageCodePath: true,
+	};
+	const resolvedSettings = resolveCodeGenerationSettings(document, overrides);
+	const rawPackageName = resolvedSettings.packageName.trim();
+	if (rawPackageName && !/^[A-Za-z_][0-9A-Za-z_]*(?:\.[A-Za-z_][0-9A-Za-z_]*)*$/u.test(rawPackageName)) {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting(
+				'codeGeneration',
+				'codeGeneration.overrides.packageName',
+				`publishBrowser: invalid codeGeneration packageName "${resolvedSettings.packageName}"; expected dot-separated ASCII identifiers.`,
+			),
+		};
+	}
+	if (resolvedSettings.classNamePrefix && !/^[A-Za-z_][0-9A-Za-z_]*$/u.test(resolvedSettings.classNamePrefix)) {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting(
+				'codeGeneration',
+				'codeGeneration.overrides.classNamePrefix',
+				`publishBrowser: invalid codeGeneration classNamePrefix "${resolvedSettings.classNamePrefix}"; expected an ASCII identifier prefix.`,
+			),
+		};
+	}
+	if (resolvedSettings.memberNamePrefix && !/^[A-Za-z_][0-9A-Za-z_]*$/u.test(resolvedSettings.memberNamePrefix)) {
+		return {
+			ok: false,
+			diagnostic: unsupportedSetting(
+				'codeGeneration',
+				'codeGeneration.overrides.memberNamePrefix',
+				`publishBrowser: invalid codeGeneration memberNamePrefix "${resolvedSettings.memberNamePrefix}"; expected an ASCII identifier prefix.`,
+			),
+		};
+	}
+
+	return {
+		ok: true,
+		plan: {
+			mode: 'enabled',
+			output: outputCheck.output,
+			fs: codegenFs,
+			overrides,
+		},
+	};
 }
 
 /**
@@ -243,7 +537,14 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 				return toResult(false, files, diagnostics);
 			}
 		}
-		if (resolveCodeGenerationSettings(options.document).allowGenCode) {
+		const codegenPlanResult = resolveBrowserCodegenPlan(options.document, options);
+		if (!codegenPlanResult.ok) {
+			diagnostics.push(codegenPlanResult.diagnostic);
+			return toResult(false, files, diagnostics);
+		}
+		const codegenPlan = codegenPlanResult.plan;
+
+		if (codegenPlan.mode === 'reject' && resolveCodeGenerationSettings(options.document).allowGenCode) {
 			const packageIndex = selectedPackages.findIndex((pkg) => pkg.getGenCode());
 			if (packageIndex >= 0) {
 				const pkg = selectedPackages[packageIndex]!;
@@ -285,7 +586,22 @@ export async function publishBrowser(options: BrowserPublishOptions): Promise<Br
 			}),
 		);
 
-		return toResult(true, files, diagnostics);
+		let codeGenerationResult: PublishCodeGenerationResult | undefined;
+		if (codegenPlan.mode === 'enabled') {
+			const containedFs = createContainedCodegenFileSystem(codegenPlan.fs, codegenPlan.output);
+			codeGenerationResult = await publishCodeGeneration(options.document, {
+				fs: containedFs,
+				packages: selectedPackages,
+				plugins: [],
+				projectType: targetProjectType,
+				...(options.componentExtensions !== undefined
+					? { componentExtensions: options.componentExtensions }
+					: {}),
+				overrides: codegenPlan.overrides,
+			});
+		}
+
+		return toResult(true, files, diagnostics, codeGenerationResult);
 	} catch (error) {
 		diagnostics.push({
 			level: 'error',

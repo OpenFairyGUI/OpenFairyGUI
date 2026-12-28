@@ -10,6 +10,7 @@ import {
 } from './node-session-lock.js';
 import { resolveFairyPath } from './path-policy.js';
 import {
+	BACKEND_SCOPED_SAVE_MAX_SELECTORS,
 	BackendRuntime,
 	createBackendHostController,
 	createBackendSessionCheckpoint,
@@ -23,6 +24,8 @@ import {
 	readBackendResourceBytesBatch,
 	restoreBackendSessionCheckpoint,
 	revertBackendSession,
+	revertBackendSessionComponent,
+	saveBackendSessionComponents,
 	type BackendFileStat,
 	type BackendFileSystem,
 	type BackendHostAdapter,
@@ -448,7 +451,14 @@ export type {
 	ListBackendSessionCheckpointsInput,
 	ReadResourceBytesBatchInput,
 	RestoreBackendSessionCheckpointInput,
+	RevertBackendSessionComponentInput,
 	RevertBackendSessionInput,
+	RevertComponentFailedError,
+	RevertComponentFailureReason,
+	SaveBackendSessionComponentsInput,
+	SaveBackendSessionComponentsSnapshot,
+	ScopedSaveFailedError,
+	ScopedSaveFailureReason,
 	SessionDirtyError,
 } from './runtime.js';
 export type {
@@ -466,6 +476,7 @@ export type {
 	SessionDocumentCaptureFailure,
 };
 export {
+	BACKEND_SCOPED_SAVE_MAX_SELECTORS,
 	BackendRuntime,
 	createBackendHostController,
 	createBackendSessionCheckpoint,
@@ -481,6 +492,8 @@ export {
 	resolveBackendResourceDiskPath,
 	restoreBackendSessionCheckpoint,
 	revertBackendSession,
+	revertBackendSessionComponent,
+	saveBackendSessionComponents,
 };
 
 /** Resolve a CLI/SDK project input using the same rules as Node sessions. */

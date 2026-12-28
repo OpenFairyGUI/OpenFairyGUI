@@ -7,7 +7,6 @@ import {
 	createDefaultUamPlainTextProperties,
 	normalizeUamProject,
 	planResourceReferenceRetarget,
-	UamTransactionError,
 	validateTransactionSupport,
 	type UamImageResource,
 	type UamProject,
@@ -567,27 +566,44 @@ test('retargetResourceReferences enforces fail-closed guards for .fnt glyphs, un
 	]);
 	t.true(missingPathIssues.some((issue) => issue.code === 'invalid_resource_reference'));
 
-	// 5. Bitmap font .fnt glyph img= reference fails closed with unsupported_resource_mutation
+	// 5. Same-package text bitmap font .fnt glyph img= reference IS retargetable (immutably),
+	//    while cross-package retargeting fails closed due to samePackageOnly.
 	const withGlyphFont = structuredClone(base);
 	const fntResource = withGlyphFont.packages[0]!.resources.find((resource) => resource.id === 'fntTex')!;
 	if (fntResource.kind !== 'font') throw new Error('Expected font');
-	fntResource.sourceBytes = new Uint8Array(GLYPH_FNT);
+	const originalGlyphBytes = new Uint8Array(GLYPH_FNT);
+	fntResource.sourceBytes = originalGlyphBytes;
 	const glyphRefs = collectInboundResourceReferences(withGlyphFont, { packageId: 'pkg001', resourceId: 'imgDup' });
 	const glyphSite = glyphRefs.references.find((entry) => entry.kind === 'bitmapFontGlyph');
 	t.truthy(glyphSite);
-	t.false(glyphSite?.retargetable);
-	const glyphError = t.throws(
-		() =>
-			applyUamTransaction(withGlyphFont, [
-				{
-					kind: 'retargetResourceReferences',
-					from: { packageId: 'pkg001', resourceId: 'imgDup' },
-					to: { packageId: 'pkg001', resourceId: 'imgKeep' },
-				},
-			]),
-		{ instanceOf: UamTransactionError },
-	);
-	t.true(glyphError?.issues?.some((issue) => issue.code === 'unsupported_resource_mutation') ?? false);
+	t.true(glyphSite?.retargetable);
+	t.true(glyphSite?.samePackageOnly);
+	const retargetedGlyph = applyUamTransaction(withGlyphFont, [
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'imgDup' },
+			to: { packageId: 'pkg001', resourceId: 'imgKeep' },
+			paths: [glyphSite!.path],
+		},
+	]);
+	const updatedFnt = retargetedGlyph.packages[0]!.resources.find((resource) => resource.id === 'fntTex')!;
+	if (updatedFnt.kind !== 'font' || !(updatedFnt.sourceBytes instanceof Uint8Array)) {
+		throw new Error('Expected hydrated font');
+	}
+	t.not(updatedFnt.sourceBytes, originalGlyphBytes);
+	t.true(new TextDecoder().decode(originalGlyphBytes).includes('img=imgDup'));
+	t.true(new TextDecoder().decode(updatedFnt.sourceBytes).includes('img=imgKeep'));
+	t.false(new TextDecoder().decode(updatedFnt.sourceBytes).includes('img=imgDup'));
+	// Cross-package glyph retarget still fails closed
+	const crossPkgGlyphIssues = validateTransactionSupport(withGlyphFont, [
+		{
+			kind: 'retargetResourceReferences',
+			from: { packageId: 'pkg001', resourceId: 'imgDup' },
+			to: { packageId: 'pkg002', resourceId: 'imgPkg2' },
+			paths: [glyphSite!.path],
+		},
+	]);
+	t.true(crossPkgGlyphIssues.some((issue) => issue.code === 'invalid_resource_reference'));
 
 	// 6. Unhydrated .fnt fails closed with unavailable_resource_source_bytes on full image retarget
 	const withUnhydratedFont = structuredClone(base);

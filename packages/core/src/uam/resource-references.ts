@@ -1,5 +1,10 @@
 import type { UamProject, UamResource } from './model.js';
-import { compareLocations, findResource, walkInboundReferenceSites } from './resource-reference-walkers.js';
+import {
+	compareLocations,
+	findResource,
+	walkInboundReferenceSites,
+	walkProjectReferenceSites,
+} from './resource-reference-walkers.js';
 import type { RetargetResourceReferencesOperation, UamResourceSelector } from './transaction-contracts.js';
 
 export type UamResourceReferenceKind =
@@ -24,7 +29,8 @@ export type UamResourceReferenceKind =
 	| 'skeletonRequire'
 	| 'packageExcludedResource'
 	| 'projectCommonSetting'
-	| 'bitmapFontGlyph';
+	| 'bitmapFontGlyph'
+	| 'branchOverride';
 
 export interface UamResourceReferenceLocation {
 	/** Deterministic canonical path identifying this reference slot (also accepted by `retargetResourceReferences.paths`). */
@@ -45,6 +51,23 @@ export interface UamInboundResourceReferencesResult {
 	target: UamResourceSelector;
 	references: UamResourceReferenceLocation[];
 	/** Same-package bitmap fonts whose `.fnt` sourceBytes were not hydrated, preventing glyph `img=` inspection. */
+	uninspectedBitmapFonts: UamResourceSelector[];
+}
+
+export interface UamInvalidResourceReference {
+	path: string;
+	kind: UamResourceReferenceKind;
+	ownerPackageId: string;
+	ownerResourceId?: string;
+	ownerNodeId?: string;
+	rawValue: string;
+	target?: UamResourceSelector;
+	reason: 'unresolvable_url' | 'missing_resource';
+}
+
+export interface UamProjectResourceReferencesResult {
+	references: UamResourceReferenceLocation[];
+	invalidUrls: UamInvalidResourceReference[];
 	uninspectedBitmapFonts: UamResourceSelector[];
 }
 
@@ -88,6 +111,27 @@ export function collectInboundResourceReferences(
 		target: { packageId: selector.packageId, resourceId: selector.resourceId },
 		references: sites.map((site) => cloneLocation(site.location)),
 		uninspectedBitmapFonts,
+	};
+}
+
+/**
+ * Collect the complete project-wide resource reference graph, broken/unresolvable resource
+ * references, and uninspected bitmap fonts in a single deterministic traversal.
+ *
+ * Includes non-retargetable `kind: 'branchOverride'` edges for `resource.branchItemIds`
+ * so reachability / unused-asset analyzers treat branch overrides as reachable from their main
+ * resource (while `collectInboundResourceReferences()` excludes them because branch overrides are
+ * managed via `setResourceBranchOverride` rather than `retargetResourceReferences`).
+ */
+export function collectProjectResourceReferences(project: UamProject): UamProjectResourceReferencesResult {
+	const { sites, invalidUrls, uninspectedBitmapFonts } = walkProjectReferenceSites(project);
+	return {
+		references: sites.map((site) => cloneLocation(site.location)),
+		invalidUrls: invalidUrls.map((entry) => ({
+			...entry,
+			...(entry.target ? { target: { ...entry.target } } : {}),
+		})),
+		uninspectedBitmapFonts: uninspectedBitmapFonts.map((entry) => ({ ...entry })),
 	};
 }
 

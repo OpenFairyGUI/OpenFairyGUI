@@ -12,7 +12,13 @@ import {
 	type UamProject,
 } from '@openfairygui/core/uam';
 import { publish, type AtlasRasterBackend } from '@openfairygui/functions';
-import { BackendRuntime } from '../src/index.js';
+import {
+	BackendRuntime,
+	getBackendSessionDirtySummary,
+	revertBackendSession,
+	revertBackendSessionComponent,
+	saveBackendSessionComponents,
+} from '../src/index.js';
 import { createBackendRuntime } from './helpers.js';
 
 const sharp = sharpImplementation as typeof sharpImplementation & AtlasRasterBackend;
@@ -263,6 +269,226 @@ test('real LayaBox UIProject preserves file-backed UAM edits through save and pu
 		);
 		const publishedNames = await fs.readdir(publishOut);
 		t.true(publishedNames.some((name) => name.endsWith('.fui')));
+	} finally {
+		if (runtime && sessionId) {
+			await runtime.closeSession({ sessionId }).catch(() => undefined);
+		}
+		await fs.rm(tmpDir, { recursive: true, force: true });
+	}
+});
+
+test('real LayaBox UIProject openSession/revertSession normalizes clean baseline so dirty summary, revertComponent, and saveComponents have zero false positives (issues #224, #220)', async (t) => {
+	const sourceRoot = path.dirname(LAYABOX_PROJECT_PATH);
+	const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'openfairygui-layabox-issue-224-'));
+	const projectRoot = path.join(tmpDir, 'UIProject');
+	let runtime: ReturnType<typeof createBackendRuntime> | null = null;
+	let sessionId: string | null = null;
+
+	try {
+		await fs.cp(sourceRoot, projectRoot, { recursive: true });
+		runtime = createBackendRuntime();
+		const opened = await runtime.openSession({ projectPath: projectRoot });
+		t.true(opened.ok);
+		if (!opened.ok) return;
+		t.is(opened.data.uamFidelity, 'full');
+		t.false(opened.data.dirty);
+		sessionId = opened.data.sessionId;
+
+		const initialDirty = getBackendSessionDirtySummary(runtime, { sessionId });
+		t.true(initialDirty.ok);
+		if (!initialDirty.ok) return;
+		t.false(initialDirty.data.dirty);
+		t.is(initialDirty.data.changedPackages.length, 0);
+		t.is(initialDirty.data.changedResources.length, 0);
+		t.false(initialDirty.data.projectSettingsChanged);
+		t.false(initialDirty.data.branchesChanged);
+
+		const state = await runtime.readSessionState({ sessionId });
+		t.true(state.ok);
+		if (!state.ok) return;
+		const target = findEditableTextNode(state.data.project);
+		const targetSelector = {
+			packageId: target.packageId,
+			componentResourceId: target.componentResourceId,
+		};
+
+		// Pick an untouched component (preferably one with images/list items that previously drifted on lift vs normalize)
+		let untouchedSelector: { packageId: string; componentResourceId: string } | null = null;
+		for (const pkg of state.data.project.packages) {
+			for (const res of pkg.resources) {
+				if (res.kind !== 'component') continue;
+				if (pkg.id === target.packageId && res.id === target.componentResourceId) continue;
+				if (res.component.displayList.some((node) => node.kind === 'image' || node.kind === 'list')) {
+					untouchedSelector = { packageId: pkg.id, componentResourceId: res.id };
+					break;
+				}
+			}
+			if (untouchedSelector) break;
+		}
+		t.truthy(untouchedSelector);
+		if (!untouchedSelector) return;
+
+		// 1. Edit a single display node's position.x in one component -> dirty summary must report ONLY 1 resource in 1 package
+		const edit1 = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: 0,
+			operations: [
+				{
+					kind: 'setDisplayNodeProps',
+					selector: {
+						packageId: target.packageId,
+						componentResourceId: target.componentResourceId,
+						displayNodeId: target.node.id,
+					},
+					props: {
+						position: {
+							x: target.node.position.x + 5,
+							y: target.node.position.y,
+						},
+					},
+				},
+			],
+		});
+		t.true(edit1.ok);
+		if (!edit1.ok) return;
+		t.is(edit1.data.revision, 1);
+		t.true(edit1.data.dirty);
+
+		const dirtyAfterEdit = getBackendSessionDirtySummary(runtime, { sessionId });
+		t.true(dirtyAfterEdit.ok);
+		if (!dirtyAfterEdit.ok) return;
+		t.true(dirtyAfterEdit.data.dirty);
+		t.false(dirtyAfterEdit.data.projectSettingsChanged);
+		t.false(dirtyAfterEdit.data.branchesChanged);
+		t.is(dirtyAfterEdit.data.changedPackages.length, 1);
+		t.is(dirtyAfterEdit.data.changedPackages[0]!.packageId, target.packageId);
+		t.is(dirtyAfterEdit.data.changedPackages[0]!.change, 'updated');
+		t.is(dirtyAfterEdit.data.changedResources.length, 1);
+		t.is(dirtyAfterEdit.data.changedResources[0]!.packageId, target.packageId);
+		t.is(dirtyAfterEdit.data.changedResources[0]!.resourceId, target.componentResourceId);
+		t.is(dirtyAfterEdit.data.changedResources[0]!.change, 'updated');
+
+		// 2. Scoped save and component revert on an UNTOUCHED component must be true no-ops
+		const saveUntouched = await saveBackendSessionComponents(runtime, {
+			sessionId,
+			expectedRevision: 1,
+			selectors: [untouchedSelector],
+		});
+		t.true(saveUntouched.ok);
+		if (!saveUntouched.ok) return;
+		t.deepEqual(saveUntouched.data.savedSelectors, []);
+		t.deepEqual(saveUntouched.data.writtenPaths, []);
+		t.is(saveUntouched.data.lastSavedRevision, 0);
+		t.is(saveUntouched.data.revision, 1);
+		t.true(saveUntouched.data.dirty);
+
+		const revertUntouched = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: 1,
+			selector: untouchedSelector,
+		});
+		t.true(revertUntouched.ok);
+		if (!revertUntouched.ok) return;
+		t.is(revertUntouched.data.revision, 1);
+		t.true(revertUntouched.data.dirty);
+
+		// 3. Reverting the sole edited component must clear dirty === false and update lastSavedRevision
+		const revertedTarget = await revertBackendSessionComponent(runtime, {
+			sessionId,
+			expectedRevision: 1,
+			selector: targetSelector,
+		});
+		t.true(revertedTarget.ok);
+		if (!revertedTarget.ok) return;
+		t.is(revertedTarget.data.revision, 2);
+		t.false(revertedTarget.data.dirty);
+		t.is(revertedTarget.data.lastSavedRevision, 2);
+
+		const dirtyAfterRevert = getBackendSessionDirtySummary(runtime, { sessionId });
+		t.true(dirtyAfterRevert.ok);
+		if (!dirtyAfterRevert.ok) return;
+		t.false(dirtyAfterRevert.data.dirty);
+		t.is(dirtyAfterRevert.data.changedPackages.length, 0);
+		t.is(dirtyAfterRevert.data.changedResources.length, 0);
+
+		// 4. Re-edit and scoped-save the sole edited component -> must clear dirty === false and update lastSavedRevision
+		const edit2 = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: 2,
+			operations: [
+				{
+					kind: 'setDisplayNodeProps',
+					selector: {
+						packageId: target.packageId,
+						componentResourceId: target.componentResourceId,
+						displayNodeId: target.node.id,
+					},
+					props: {
+						position: {
+							x: target.node.position.x + 7,
+							y: target.node.position.y,
+						},
+					},
+				},
+			],
+		});
+		t.true(edit2.ok);
+		if (!edit2.ok) return;
+		t.is(edit2.data.revision, 3);
+
+		const savedTarget = await saveBackendSessionComponents(runtime, {
+			sessionId,
+			expectedRevision: 3,
+			selectors: [targetSelector],
+		});
+		t.true(savedTarget.ok);
+		if (!savedTarget.ok) return;
+		t.deepEqual(savedTarget.data.savedSelectors, [targetSelector]);
+		t.is(savedTarget.data.writtenPaths.length, 1);
+		t.false(savedTarget.data.dirty);
+		t.is(savedTarget.data.lastSavedRevision, 3);
+
+		const dirtyAfterScopedSave = getBackendSessionDirtySummary(runtime, { sessionId });
+		t.true(dirtyAfterScopedSave.ok);
+		if (!dirtyAfterScopedSave.ok) return;
+		t.false(dirtyAfterScopedSave.data.dirty);
+		t.is(dirtyAfterScopedSave.data.changedPackages.length, 0);
+		t.is(dirtyAfterScopedSave.data.changedResources.length, 0);
+
+		// 5. revertSession also preserves a normalized baseline with zero false-positive drift
+		const revertedSession = await revertBackendSession(runtime, { sessionId, expectedRevision: 3 });
+		t.true(revertedSession.ok);
+		if (!revertedSession.ok) return;
+		t.false(revertedSession.data.dirty);
+
+		const edit3 = await runtime.applyTransaction({
+			sessionId,
+			expectedRevision: revertedSession.data.revision,
+			operations: [
+				{
+					kind: 'setDisplayNodeProps',
+					selector: {
+						packageId: target.packageId,
+						componentResourceId: target.componentResourceId,
+						displayNodeId: target.node.id,
+					},
+					props: {
+						position: {
+							x: target.node.position.x + 9,
+							y: target.node.position.y,
+						},
+					},
+				},
+			],
+		});
+		t.true(edit3.ok);
+		if (!edit3.ok) return;
+		const dirtyAfterSessionRevertEdit = getBackendSessionDirtySummary(runtime, { sessionId });
+		t.true(dirtyAfterSessionRevertEdit.ok);
+		if (!dirtyAfterSessionRevertEdit.ok) return;
+		t.is(dirtyAfterSessionRevertEdit.data.changedPackages.length, 1);
+		t.is(dirtyAfterSessionRevertEdit.data.changedResources.length, 1);
+		t.is(dirtyAfterSessionRevertEdit.data.changedResources[0]!.resourceId, target.componentResourceId);
 	} finally {
 		if (runtime && sessionId) {
 			await runtime.closeSession({ sessionId }).catch(() => undefined);

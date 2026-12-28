@@ -9,19 +9,20 @@ import {
 	remapLocalResourceId,
 	remapLocalUiUrl,
 } from './component-encoder-shared.js';
+import { normalizeBinaryInt32 } from './integer-coercion.js';
 import type { WriteBuffer } from './write-buffer.js';
 
 export function writeComponentHeader(buf: WriteBuffer, comp: Component): void {
-	const w = comp.getWidth?.() ?? 0;
-	const h = comp.getHeight?.() ?? 0;
+	const w = normalizeBinaryInt32(comp.getWidth?.() ?? 0, 'component width');
+	const h = normalizeBinaryInt32(comp.getHeight?.() ?? 0, 'component height');
 	buf.writeInt32(w); // sourceWidth
 	buf.writeInt32(h); // sourceHeight
 
 	// Restrict size
-	const minW = comp.getMinWidth?.() ?? 0;
-	const maxW = comp.getMaxWidth?.() ?? 0;
-	const minH = comp.getMinHeight?.() ?? 0;
-	const maxH = comp.getMaxHeight?.() ?? 0;
+	const minW = normalizeBinaryInt32(comp.getMinWidth?.() ?? 0, 'component minWidth');
+	const maxW = normalizeBinaryInt32(comp.getMaxWidth?.() ?? 0, 'component maxWidth');
+	const minH = normalizeBinaryInt32(comp.getMinHeight?.() ?? 0, 'component minHeight');
+	const maxH = normalizeBinaryInt32(comp.getMaxHeight?.() ?? 0, 'component maxHeight');
 	const hasRestrict = minW > 0 || maxW > 0 || minH > 0 || maxH > 0;
 	buf.writeBool(hasRestrict);
 	if (hasRestrict) {
@@ -47,28 +48,25 @@ export function writeComponentHeader(buf: WriteBuffer, comp: Component): void {
 	// or as {top, bottom, left, right} from the getter result.
 	// Check if any value is non-zero to determine if margin was explicitly set.
 	const margin = (comp.getMargin?.() ?? null) as MarginLike | null;
-	let hasMargin = false;
-	if (margin) {
-		if (Array.isArray(margin)) {
-			hasMargin = margin.some((v: number) => v !== 0);
-		} else {
-			hasMargin = !!(margin.top || margin.bottom || margin.left || margin.right);
-		}
-	}
+	const normalizedMargin: [number, number, number, number] | null = margin
+		? Array.isArray(margin)
+			? [
+					normalizeBinaryInt32(margin[0] ?? 0, 'component margin.top'),
+					normalizeBinaryInt32(margin[1] ?? 0, 'component margin.bottom'),
+					normalizeBinaryInt32(margin[2] ?? 0, 'component margin.left'),
+					normalizeBinaryInt32(margin[3] ?? 0, 'component margin.right'),
+				]
+			: [
+					normalizeBinaryInt32(margin.top ?? 0, 'component margin.top'),
+					normalizeBinaryInt32(margin.bottom ?? 0, 'component margin.bottom'),
+					normalizeBinaryInt32(margin.left ?? 0, 'component margin.left'),
+					normalizeBinaryInt32(margin.right ?? 0, 'component margin.right'),
+				]
+		: null;
+	const hasMargin = !!normalizedMargin && normalizedMargin.some((value) => value !== 0);
 	buf.writeBool(hasMargin);
-	if (hasMargin) {
-		const resolvedMargin = margin!;
-		if (Array.isArray(resolvedMargin)) {
-			buf.writeInt32(resolvedMargin[0] ?? 0);
-			buf.writeInt32(resolvedMargin[1] ?? 0);
-			buf.writeInt32(resolvedMargin[2] ?? 0);
-			buf.writeInt32(resolvedMargin[3] ?? 0);
-		} else {
-			buf.writeInt32(resolvedMargin.top ?? 0);
-			buf.writeInt32(resolvedMargin.bottom ?? 0);
-			buf.writeInt32(resolvedMargin.left ?? 0);
-			buf.writeInt32(resolvedMargin.right ?? 0);
-		}
+	if (hasMargin && normalizedMargin) {
+		for (const value of normalizedMargin) buf.writeInt32(value);
 	}
 
 	// Overflow
@@ -76,11 +74,13 @@ export function writeComponentHeader(buf: WriteBuffer, comp: Component): void {
 
 	// ClipSoftness
 	const clipSoft = comp.getClipSoftness?.();
-	const hasClipSoftness = !!clipSoft && !!((clipSoft.x ?? 0) || (clipSoft.y ?? 0));
+	const clipSoftX = clipSoft ? normalizeBinaryInt32(clipSoft.x ?? 0, 'component clipSoftness.x') : 0;
+	const clipSoftY = clipSoft ? normalizeBinaryInt32(clipSoft.y ?? 0, 'component clipSoftness.y') : 0;
+	const hasClipSoftness = !!clipSoft && (clipSoftX !== 0 || clipSoftY !== 0);
 	if (hasClipSoftness) {
 		buf.writeBool(true);
-		buf.writeInt32(clipSoft.x ?? 0);
-		buf.writeInt32(clipSoft.y ?? 0);
+		buf.writeInt32(clipSoftX);
+		buf.writeInt32(clipSoftY);
 	} else {
 		buf.writeBool(false);
 	}
@@ -172,7 +172,7 @@ export function writeControllers(buf: WriteBuffer, comp: Component, version = 2)
 			switch (actionType) {
 				case ControllerActionType.PlayTransition:
 					buf.writeS(action.getTransitionName?.() ?? '');
-					buf.writeInt32(action.getPlayTimes?.() ?? 1);
+					buf.writeInt32(normalizeBinaryInt32(action.getPlayTimes?.() ?? 1, 'controller action playTimes'));
 					buf.writeFloat32(action.getDelay?.() ?? 0);
 					buf.writeBool(action.getStopOnExit?.() ?? false);
 					break;
@@ -364,16 +364,21 @@ export function writeComponentScrollPane(
 	// scrollBarDisplay: default=0, visible=1, auto=2, hidden=3
 	buf.writeUint8(comp.getScrollBarDisplay?.() ?? 0);
 	// scrollBarFlags
-	buf.writeInt32(comp.getScrollBarFlags?.() ?? 0);
+	buf.writeInt32(normalizeBinaryInt32(comp.getScrollBarFlags?.() ?? 0, 'component scrollBarFlags'));
 	// scrollBarMargin
 	const sbMargin = comp.getScrollBarMargin?.() ?? null;
-	const hasSbMargin = !!sbMargin && !!(sbMargin.top || sbMargin.bottom || sbMargin.left || sbMargin.right);
+	const normalizedSbMargin = sbMargin
+		? [
+				normalizeBinaryInt32(sbMargin.top ?? 0, 'component scrollBarMargin.top'),
+				normalizeBinaryInt32(sbMargin.bottom ?? 0, 'component scrollBarMargin.bottom'),
+				normalizeBinaryInt32(sbMargin.left ?? 0, 'component scrollBarMargin.left'),
+				normalizeBinaryInt32(sbMargin.right ?? 0, 'component scrollBarMargin.right'),
+			]
+		: null;
+	const hasSbMargin = !!normalizedSbMargin && normalizedSbMargin.some((value) => value !== 0);
 	buf.writeBool(hasSbMargin);
-	if (hasSbMargin && sbMargin) {
-		buf.writeInt32(sbMargin.top ?? 0);
-		buf.writeInt32(sbMargin.bottom ?? 0);
-		buf.writeInt32(sbMargin.left ?? 0);
-		buf.writeInt32(sbMargin.right ?? 0);
+	if (hasSbMargin && normalizedSbMargin) {
+		for (const value of normalizedSbMargin) buf.writeInt32(value);
 	}
 	// vtScrollBarRes, hzScrollBarRes
 	buf.writeSEx(remapLocalUiUrl(context, comp.getVtScrollBarRes?.() ?? null));

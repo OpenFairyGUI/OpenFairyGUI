@@ -4,6 +4,31 @@
 
 ## Unreleased
 
+## v0.16.x
+
+### v0.16.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.16.0))
+
+Multi-document editor workflows, expanded UAM authoring & governance, browser codegen, preview mask clipping, and MCP/Core host ergonomics (`BACKEND_CONTRACT_VERSION = 6.0.0`, Capability Schema `23`, 52 UAM operations): resolves issues [#220](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/220)–[#228](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/228) and [#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219)—introducing component-scoped revert and atomic component-scoped save, 6 new formal UAM operations (controller/transition renames, List↔Tree conversion, project-type updates, XML-aligned branch override governance, and cross-package asset moves), paginated reference queries, controlled built-in code generation in `publishBrowser()`, ancestor mask/scrollRect clipping in `@openfairygui/preview-kit`, controlled MCP `afterCall` hooks and reusable zero-monkey-patch client-metadata stripping helpers, pure in-memory `.fui`/audio/BMFont/project-reference Core utilities, and critical fixes for `openSession()` baseline drift and integer truncation parity.
+
+Features:
+
+- backend, core ([#220](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/220)): Add component-scoped revert (`revertBackendSessionComponent`, `hostController.revertComponent`) and atomic component-scoped save (`saveBackendSessionComponents`, `hostController.saveComponents`) for multi-document editors, featuring `storageBaselineSynced` gating, staged XML write/rollback, `unsaved_dependency` and cross-component integrity checks, `allowRemoveAdded` guards, and automatic `syncPackageBranchItemIds` synchronization when reverting main or branch components.
+- core, backend, mcp ([#221](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/221)): Add four formal UAM authoring operations (`renameController`, `renameTransition`, `setListTreeView`, `setProjectType`), support non-empty `moveResourceFolder`, `renameResourceFolder`, and `removeResourceFolder({ recursive: true })` subtree lifecycle operations, and enable cross-package image references by removing the legacy `unsupported_cross_package_image_ref` restriction.
+- core, backend, mcp ([#222](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/222)): Add XML-aligned branch override governance (`setResourceBranchOverride`, automatic `syncPackageBranchItemIds`, case-insensitive primary file extension compatibility checks, and `noopPolicy` handling), cross-package asset moves (`moveResourceToPackage`) with automatic reference rewriting and `exported` promotion, immutable line-indexed text `.fnt` glyph `img=` retargeting, and revision-pinned cursor pagination on `queryResourceReferences` (bumping `BACKEND_CAPABILITY_SCHEMA_VERSION` from `22` to `23` while keeping `BACKEND_CONTRACT_VERSION = 6.0.0`).
+- functions ([#223](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/223)): Support controlled built-in code generation inside browser-safe `publishBrowser()` (`codeGeneration` options with virtual-FS path containment), returning structured `PublishCodeGenerationResult` alongside generated artifacts.
+- preview-kit ([#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219), [#226](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/226)): Add ancestor mask and `scrollRect` clipping (`clipToAncestors`) to bounds computation and hit-testing, including component `obj.mask` fallback and `reversedMask` handling.
+- core ([#227](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/227)): Export pure in-memory `.fui` decoding and header probing (`BinaryReader.decode()`, `decodeBinaryPackage()`, `probeBinaryPackageHeader()`), reject component logical names ending in `.xml` across UAM validation and mutations, extend `formatFnt()`, `parseFnt()`, and `parseFntBinary()` with BMFont atlas header metrics (`spacing`, `base`, `scaleW`, `scaleH`, `pagesCount`), add single-pass `collectProjectResourceReferences()` with non-retargetable `branchOverride` edges, and export browser-safe `probeAudioBytes()` for WAV, OGG Vorbis/Opus, and ID3 or zero-padded raw MP3 payloads.
+- mcp ([#228](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/228)): Add optional `OpenFairyGuiMcpToolPolicy.afterCall` hooks (accepting `void` / `Promise<void>` or `{ appendContent }` appended to `content[1+]` with cloned-context protection, error isolation, and `maxResponseBytes` enforcement; relaxing `beforeCall` and `failureSchema` to optional), and export reusable zero-monkey-patch client-metadata stripping helpers (`stripClientMetadataArgs`, `wrapToolInputSchemaWithClientMetadataStripping`, `registerToolWithClientMetadataStripping`) supporting both `z.ZodObject` and `z.ZodRawShape` with single-pass `beforeValidate` execution.
+
+Fixes:
+
+- core, backend ([#224](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/224)): Eliminate key/shape drift between `liftDocumentToUamProject()` and `normalizeUamProjectInternal()` (`resource.packageId`, `listItems[].controllers`, and `sound`/`misc`/`swf` optional fields) and normalize lifted projects in `openSession()` and `revertSession()` after `evaluateUamFidelity()`, eliminating false-positive `getSessionDirtySummary()` diffs and restoring accurate no-op and `dirty === false` clearing on file-backed projects.
+- core, functions ([#225](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/225)): Align integer truncation across `BinaryWriter`, `ProjectWriter`, and publish encoders via shared `formatProjectInt32` / `truncateInt32` helpers so negative fractional coordinates and integer attributes serialize consistently across XML and binary `.fui` outputs.
+
+Other:
+
+- Release, contracts & roadmap ([#219](https://github.com/OpenFairyGUI/OpenFairyGUI/pull/219)): Bump all six published packages (`core`, `functions`, `backend`, `cli`, `mcp`, `preview-kit`) and `examples/package.json` to `0.16.0`, regenerate Core/Backend contract snapshots and bundled offline documentation (`BACKEND_CONTRACT_VERSION = 6.0.0`, Capability Schema `23`, 52 UAM operations), and rewrite `ROADMAP.md` / `ROADMAP_EN.md` as a scope- and milestone-driven guide reflecting `v0.16.0`.
+
 ## v0.15.x
 
 ### v0.15.0 ([Release](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.15.0))

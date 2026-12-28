@@ -569,6 +569,13 @@ function validatePackageOutputTargets(
 				`Invalid package branch name "${describeValue(resource.branch)}".`,
 			);
 		}
+		if (resource.kind === 'component' && typeof resource.name === 'string' && /\.xml$/i.test(resource.name)) {
+			pushIssue(
+				issues,
+				`${resourcePath}.name`,
+				`Component logical name "${describeValue(resource.name)}" must not end with ".xml" (".xml" is appended automatically on save).`,
+			);
+		}
 		const fileName =
 			resource.kind === 'component' ? `${describeValue(resource.name)}.xml` : assetFileName(resource);
 		const target = normalizedResourceTarget(resource.path, fileName);

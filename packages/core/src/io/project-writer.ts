@@ -13,15 +13,18 @@ import { assertDisplayObjectGearXmlValues } from './display-object-xml-behaviors
 import type { FileSystem } from './file-system.js';
 import type {
 	ProjectBranchDirectory,
+	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
 	ProjectResourceFolder,
 	ProjectSourceFile,
 	ProjectWriteOptions,
 } from './project-io-contracts.js';
 import { PROJECT_XML_PROTOCOL, writeXmlAttr } from './project-xml-protocol.js';
+import { formatProjectInt32List, normalizeProjectInt32 } from './project-xml-writer-utils.js';
 
 export type {
 	ProjectBranchDirectory,
+	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
 	ProjectResourceFolder,
 	ProjectSourceFile,
@@ -232,6 +235,112 @@ export class ProjectWriter {
 			),
 		);
 		await this._removeStaleBranchDirectories(currentBranchDirectoryPaths, staleBranchDirectoryPaths);
+	}
+
+	/**
+	 * Write only the selected component XML files using the exact same package output planning,
+	 * branch path resolution, target-collision checks, and XML assertions as `write()`.
+	 * Does not modify `.fairy`, `settings/*.json`, `package.xml`, `package_branch.xml`, or binary assets.
+	 */
+	async writeComponents(
+		doc: Document,
+		projectPath: string,
+		selectors: readonly ProjectComponentWriteSelector[],
+	): Promise<string[]> {
+		const fs = this._fs;
+		if (!Array.isArray(selectors) || selectors.length === 0) {
+			throw new ProjectIOError('ProjectWriter.writeComponents requires at least one component selector.');
+		}
+		const basePath = fs.dirname(projectPath);
+		const packages = doc.getRoot().listPackages();
+		const plansByPackageId = new Map<string, PackageOutputPlan>();
+		const seenKeys = new Set<string>();
+		const targets: Array<{
+			component: Component;
+			directory: string;
+			relativePath: string;
+			targetPath: string;
+		}> = [];
+
+		for (const selector of selectors) {
+			if (
+				!selector ||
+				typeof selector.packageId !== 'string' ||
+				!selector.packageId ||
+				typeof selector.componentResourceId !== 'string' ||
+				!selector.componentResourceId
+			) {
+				throw new ProjectIOError(
+					'ProjectWriter.writeComponents requires non-empty packageId and componentResourceId strings.',
+				);
+			}
+			const key = `${selector.packageId}\0${selector.componentResourceId}`;
+			if (seenKeys.has(key)) {
+				throw new ProjectIOError(
+					`Duplicate component selector "${selector.packageId}/${selector.componentResourceId}".`,
+				);
+			}
+			seenKeys.add(key);
+
+			let plan = plansByPackageId.get(selector.packageId);
+			if (!plan) {
+				const matchedPackages = packages.filter((pkg) => pkg.getId() === selector.packageId);
+				if (matchedPackages.length !== 1) {
+					throw new ProjectIOError(
+						matchedPackages.length > 1
+							? `Package "${selector.packageId}" is ambiguous.`
+							: `Package "${selector.packageId}" was not found.`,
+					);
+				}
+				plan = this._buildPackageOutputPlan(matchedPackages[0]!, basePath);
+				this._assertPackageOutputTargets(plan);
+				plansByPackageId.set(selector.packageId, plan);
+			}
+
+			const matchedComponents: Array<{
+				component: Component;
+				directory: string;
+				relativePath: string;
+				targetPath: string;
+			}> = [];
+			for (const branch of plan.branches) {
+				for (const entry of branch.resources) {
+					if (
+						entry.resource.propertyType === 'Component' &&
+						entry.resource.getId() === selector.componentResourceId
+					) {
+						matchedComponents.push({
+							component: entry.resource,
+							directory: branch.directory,
+							relativePath: entry.relativePath,
+							targetPath: entry.targetPath,
+						});
+					}
+				}
+			}
+			if (matchedComponents.length !== 1) {
+				throw new ProjectIOError(
+					matchedComponents.length > 1
+						? `Component "${selector.packageId}/${selector.componentResourceId}" is ambiguous.`
+						: `Component "${selector.packageId}/${selector.componentResourceId}" was not found.`,
+				);
+			}
+			const resolved = matchedComponents[0]!;
+			for (const child of resolved.component.listChildren()) {
+				assertDisplayObjectGearXmlValues(child);
+				if (child instanceof GComponent) {
+					assertLabelInputXmlSupported(child.getInstanceLabelInputSettings());
+				}
+			}
+			targets.push(resolved);
+		}
+
+		const writtenPaths: string[] = [];
+		for (const target of targets) {
+			await writeComponent(fs, target.component, target.directory, target.relativePath);
+			writtenPaths.push(target.targetPath);
+		}
+		return writtenPaths;
 	}
 
 	private async _writePackage(
@@ -794,20 +903,20 @@ export class ProjectWriter {
 						writeXmlAttr(
 							attrs,
 							PROJECT_XML_PROTOCOL.packageImageResource.attrs.scale9grid,
-							`${g[0]},${g[1]},${g[2]},${g[3]}`,
+							formatProjectInt32List(g, 'image scale9grid'),
 						);
 				} else if (scaleOpt === 2) {
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.scale, 'tile');
 				}
 				if (imageWriteHints.get(res)?.omitPackageSize !== true) {
-					const width = imgRes.getWidth?.() ?? 0;
+					const width = normalizeProjectInt32(imgRes.getWidth?.() ?? 0, 'image width');
 					if (width !== 0)
 						writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.width, String(width));
-					const height = imgRes.getHeight?.() ?? 0;
+					const height = normalizeProjectInt32(imgRes.getHeight?.() ?? 0, 'image height');
 					if (height !== 0)
 						writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.height, String(height));
 				}
-				const gridTile = imgRes.getTileGridIndice?.() ?? 0;
+				const gridTile = normalizeProjectInt32(imgRes.getTileGridIndice?.() ?? 0, 'image tileGridIndice');
 				if (gridTile !== 0)
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageImageResource.attrs.gridTile, String(gridTile));
 				const qualityOption = imgRes.getQualityOption?.() ?? '';
@@ -817,7 +926,7 @@ export class ProjectWriter {
 					writeXmlAttr(
 						attrs,
 						PROJECT_XML_PROTOCOL.packageImageResource.attrs.quality,
-						String(imgRes.getQuality?.() ?? 80),
+						String(normalizeProjectInt32(imgRes.getQuality?.() ?? 80, 'image quality')),
 					);
 				}
 				if (imgRes.getDuplicatePadding?.())
@@ -836,7 +945,10 @@ export class ProjectWriter {
 				const renderMode = fontRes.getRenderMode?.() ?? '';
 				if (renderMode)
 					writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.packageFontResource.attrs.renderMode, renderMode);
-				const samplePointSize = fontRes.getSamplePointSize?.() ?? 0;
+				const samplePointSize = normalizeProjectInt32(
+					fontRes.getSamplePointSize?.() ?? 0,
+					'font samplePointSize',
+				);
 				if (samplePointSize !== 0)
 					writeXmlAttr(
 						attrs,

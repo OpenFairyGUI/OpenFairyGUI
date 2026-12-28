@@ -1,6 +1,8 @@
-import { ProjectIOError } from './errors.js';
+import { normalizeProjectInt32 } from './integer-coercion.js';
 import type { GComponentPropertyOverride } from '../properties/g-component.js';
 import { PROJECT_XML_PROTOCOL, writeXmlAttr, type XmlNodeProtocol } from './project-xml-protocol.js';
+
+export { normalizeProjectInt32 };
 
 export const EXTENSION_PROTOCOL_MAP = {
 	Button: PROJECT_XML_PROTOCOL.buttonExtension,
@@ -15,26 +17,28 @@ export function formatButtonDownEffectValue(value: number): string {
 	return value.toFixed(2);
 }
 
-const INT32_MIN = -2_147_483_648;
-const INT32_MAX = 2_147_483_647;
-
 export function formatProjectInt32(value: number, field = 'project XML integer'): string {
-	if (!Number.isFinite(value)) throw new ProjectIOError(`${field} must be finite.`);
-	const normalized = Math.trunc(value);
-	if (normalized < INT32_MIN || normalized > INT32_MAX) {
-		throw new ProjectIOError(`${field} must fit a signed 32-bit integer.`);
-	}
-	return Object.is(normalized, -0) ? '0' : String(normalized);
+	return String(normalizeProjectInt32(value, field));
 }
 
 export function formatProjectInt32List(values: readonly number[], field: string): string {
 	return values.map((value) => formatProjectInt32(value, field)).join(',');
 }
 
+function isNonZeroOrNonFiniteInt(value: number | undefined): boolean {
+	return value !== undefined && (!Number.isFinite(value) || Math.trunc(value) !== 0);
+}
+
 export function hasNonZeroInsets(
 	value: { top?: number; bottom?: number; left?: number; right?: number } | null | undefined,
 ): boolean {
-	return !!value && !!(value.top || value.bottom || value.left || value.right);
+	return (
+		!!value &&
+		(isNonZeroOrNonFiniteInt(value.top) ||
+			isNonZeroOrNonFiniteInt(value.bottom) ||
+			isNonZeroOrNonFiniteInt(value.left) ||
+			isNonZeroOrNonFiniteInt(value.right))
+	);
 }
 
 export function formatInsets(

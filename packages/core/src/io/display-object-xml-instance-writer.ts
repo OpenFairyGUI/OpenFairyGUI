@@ -6,6 +6,7 @@ import {
 	EXTENSION_PROTOCOL_MAP,
 	formatProjectInt32,
 	getProtocolChildName,
+	normalizeProjectInt32,
 	serializePropertyOverrideXmlNode,
 } from './project-xml-writer-utils.js';
 
@@ -47,8 +48,9 @@ export function writeComponentInstanceXmlNode(
 			writeXmlAttr(extAttrs, extSpecs.selectedIcon, object.getInstanceSelectedIcon());
 		if (object.getInstanceTitleColor() && extSpecs.titleColor)
 			writeXmlAttr(extAttrs, extSpecs.titleColor, object.getInstanceTitleColor());
-		if ((object.getInstanceTitleFontSize() ?? 0) > 0 && extSpecs.titleFontSize)
-			writeXmlAttr(extAttrs, extSpecs.titleFontSize, String(object.getInstanceTitleFontSize() ?? 0));
+		const titleFontSize = normalizeProjectInt32(object.getInstanceTitleFontSize() ?? 0, 'instance titleFontSize');
+		if (titleFontSize > 0 && extSpecs.titleFontSize)
+			writeXmlAttr(extAttrs, extSpecs.titleFontSize, String(titleFontSize));
 		if (object.getInstanceController() && extSpecs.controller)
 			writeXmlAttr(extAttrs, extSpecs.controller, object.getInstanceController());
 		if (object.getInstancePage() && extSpecs.page) writeXmlAttr(extAttrs, extSpecs.page, object.getInstancePage());
@@ -78,13 +80,17 @@ export function writeComponentInstanceXmlNode(
 		if (input && extSpecs.prompt) writeXmlAttr(extAttrs, extSpecs.prompt, input.promptText ?? '');
 		if (object.getInstanceSelectionController() && extSpecs.selectionController)
 			writeXmlAttr(extAttrs, extSpecs.selectionController, object.getInstanceSelectionController());
-		if ((object.getInstanceVisibleItemCount() ?? 0) > 0 && extSpecs.visibleItemCount)
-			writeXmlAttr(extAttrs, extSpecs.visibleItemCount, String(object.getInstanceVisibleItemCount() ?? 0));
+		const visibleItemCount = normalizeProjectInt32(
+			object.getInstanceVisibleItemCount() ?? 0,
+			'instance visibleItemCount',
+		);
+		if (visibleItemCount > 0 && extSpecs.visibleItemCount)
+			writeXmlAttr(extAttrs, extSpecs.visibleItemCount, String(visibleItemCount));
 		if (object.getInstanceAutoClearItems() && extSpecs.autoClearItems)
 			writeXmlAttr(extAttrs, extSpecs.autoClearItems, 'true');
-		const instanceValue = object.getInstanceValue() ?? 0;
-		const instanceMax = object.getInstanceMax() ?? 0;
-		const instanceMin = object.getInstanceMin() ?? 0;
+		const instanceValue = normalizeProjectInt32(object.getInstanceValue() ?? 0, 'instance value');
+		const instanceMax = normalizeProjectInt32(object.getInstanceMax() ?? 0, 'instance max');
+		const instanceMin = normalizeProjectInt32(object.getInstanceMin() ?? 0, 'instance min');
 		if (instanceValue !== 0 && extSpecs.value) writeXmlAttr(extAttrs, extSpecs.value, String(instanceValue));
 		if (instanceMax !== 0 && extSpecs.max) writeXmlAttr(extAttrs, extSpecs.max, String(instanceMax));
 		if (instanceMin !== 0 && extSpecs.min) writeXmlAttr(extAttrs, extSpecs.min, String(instanceMin));

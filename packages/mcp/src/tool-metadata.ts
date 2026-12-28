@@ -112,7 +112,7 @@ export const OPENFAIRYGUI_BACKEND_TOOL_METADATA = [
 		backendMethod: 'queryResourceReferences',
 		title: 'Query Inbound Resource References',
 		description:
-			'List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths and an explicit limit (default 500, max 2000). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.',
+			'List inbound project-wide references targeting one resource by exact packageId/resourceId at the current revision, with deterministic reference paths usable in retargetResourceReferences.paths, an explicit page limit (default 500, max 2000), and revision-pinned cursor pagination (pass expectedRevision with nextCursor; mismatches fail with stale_read). Reports retargetable status and any uninspected same-package bitmap fonts whose .fnt bytes are unavailable.',
 		annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 	},
 	{

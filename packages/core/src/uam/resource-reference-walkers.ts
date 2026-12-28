@@ -1,3 +1,4 @@
+import { isBinaryFnt } from '../utils/fnt-parser.js';
 import { buildURL, parseUiUrl } from '../utils/id-utils.js';
 import type {
 	UamComponentResource,
@@ -8,7 +9,12 @@ import type {
 	UamResource,
 	UamSkeletonResource,
 } from './model.js';
-import type { UamResourceReferenceKind, UamResourceReferenceLocation } from './resource-references.js';
+import { defaultAssetSourcePath } from './project-source-files.js';
+import type {
+	UamInvalidResourceReference,
+	UamResourceReferenceKind,
+	UamResourceReferenceLocation,
+} from './resource-references.js';
 import type { UamResourceSelector } from './transaction-contracts.js';
 
 export interface WalkedReferenceSite {
@@ -36,7 +42,11 @@ export function findResource(
 	return resource ? { pkg, resource } : null;
 }
 
-export function resolveUiSelector(project: UamProject, url: string): UamResourceSelector | null {
+export function resolveUiSelector(
+	project: UamProject,
+	url: string,
+	fallbackTarget?: { packageId: string; resourceId: string; name?: string },
+): UamResourceSelector | null {
 	const parsed = parseUiUrl(url);
 	if (!parsed) return null;
 	if (parsed.kind === 'named') {
@@ -50,7 +60,18 @@ export function resolveUiSelector(project: UamProject, url: string): UamResource
 				candidate.name === parsed.resourceKey ||
 				candidate.name.replace(/\.[^.]+$/, '') === parsed.resourceKey,
 		);
-		return resource ? { packageId: pkg.id, resourceId: resource.id } : null;
+		if (resource) return { packageId: pkg.id, resourceId: resource.id };
+		if (
+			fallbackTarget &&
+			fallbackTarget.packageId === pkg.id &&
+			(fallbackTarget.resourceId === parsed.resourceKey ||
+				(fallbackTarget.name !== undefined &&
+					(fallbackTarget.name === parsed.resourceKey ||
+						fallbackTarget.name.replace(/\.[^.]+$/, '') === parsed.resourceKey)))
+		) {
+			return { packageId: pkg.id, resourceId: fallbackTarget.resourceId };
+		}
+		return null;
 	}
 	const pkg = [...project.packages]
 		.sort((left, right) => right.id.length - left.id.length)
@@ -82,6 +103,17 @@ export function compareLocations(left: UamResourceReferenceLocation, right: UamR
 	);
 }
 
+export function compareInvalidReferences(
+	left: UamInvalidResourceReference,
+	right: UamInvalidResourceReference,
+): number {
+	return (
+		left.path.localeCompare(right.path) ||
+		left.kind.localeCompare(right.kind) ||
+		left.rawValue.localeCompare(right.rawValue)
+	);
+}
+
 const COMPONENT_KINDS: readonly UamResource['kind'][] = ['component'];
 const IMAGE_KINDS: readonly UamResource['kind'][] = ['image'];
 const SOUND_KINDS: readonly UamResource['kind'][] = ['sound'];
@@ -106,10 +138,12 @@ interface ReferenceOwnerContext {
 
 interface ReferenceWalkContext {
 	project: UamProject;
-	target: UamResourceSelector;
+	target: UamResourceSelector | null;
 	targetIsImage: boolean;
 	sites: WalkedReferenceSite[];
+	invalidUrls: UamInvalidResourceReference[];
 	uninspectedBitmapFonts: UamResourceSelector[];
+	pushDirectResourceSite(site: WalkedReferenceSite): void;
 	pushExactUiSite(
 		path: string,
 		kind: UamResourceReferenceKind,
@@ -130,11 +164,53 @@ interface ReferenceWalkContext {
 	): void;
 }
 
-function createReferenceWalkContext(project: UamProject, target: UamResourceSelector): ReferenceWalkContext {
+function buildProjectResourceIndex(project: UamProject): Map<string, UamResource> {
+	const map = new Map<string, UamResource>();
+	for (const pkg of project.packages) {
+		for (const resource of pkg.resources) {
+			map.set(`${pkg.id}\0${resource.id}`, resource);
+		}
+	}
+	return map;
+}
+
+function createReferenceWalkContext(
+	project: UamProject,
+	target: UamResourceSelector | null,
+	options?: { targetKindHint?: UamResource['kind']; targetNameHint?: string },
+): ReferenceWalkContext {
 	const sites: WalkedReferenceSite[] = [];
+	const invalidUrls: UamInvalidResourceReference[] = [];
 	const uninspectedBitmapFonts: UamResourceSelector[] = [];
-	const targetEntry = findResource(project, target);
-	const targetIsImage = targetEntry?.resource.kind === 'image';
+	const resourceIndex = target === null ? buildProjectResourceIndex(project) : null;
+	const targetEntry = target ? findResource(project, target) : null;
+	const targetIsImage = target === null || (targetEntry?.resource.kind ?? options?.targetKindHint) === 'image';
+	const fallbackTarget =
+		target && options?.targetNameHint !== undefined
+			? { packageId: target.packageId, resourceId: target.resourceId, name: options.targetNameHint }
+			: undefined;
+
+	const pushDirectResourceSite: ReferenceWalkContext['pushDirectResourceSite'] = (site) => {
+		const candidate = site.location.target;
+		if (target !== null) {
+			if (sameSelector(candidate, target)) sites.push(site);
+			return;
+		}
+		if (resourceIndex!.has(`${candidate.packageId}\0${candidate.resourceId}`)) {
+			sites.push(site);
+			return;
+		}
+		invalidUrls.push({
+			path: site.location.path,
+			kind: site.location.kind,
+			ownerPackageId: site.location.ownerPackageId,
+			...(site.location.ownerResourceId ? { ownerResourceId: site.location.ownerResourceId } : {}),
+			...(site.location.ownerNodeId ? { ownerNodeId: site.location.ownerNodeId } : {}),
+			rawValue: site.location.rawValue,
+			target: { ...candidate },
+			reason: 'missing_resource',
+		});
+	};
 
 	const pushExactUiSite: ReferenceWalkContext['pushExactUiSite'] = (
 		path,
@@ -147,8 +223,36 @@ function createReferenceWalkContext(project: UamProject, target: UamResourceSele
 	) => {
 		const raw = getValue();
 		if (typeof raw !== 'string' || !raw.startsWith('ui://')) return;
-		const resolved = resolveUiSelector(project, raw);
-		if (!resolved || !sameSelector(resolved, target)) return;
+		const resolved = resolveUiSelector(project, raw, fallbackTarget);
+		if (!resolved) {
+			if (target === null) {
+				invalidUrls.push({
+					path,
+					kind,
+					ownerPackageId,
+					...(owner?.resourceId ? { ownerResourceId: owner.resourceId } : {}),
+					...(owner?.nodeId ? { ownerNodeId: owner.nodeId } : {}),
+					rawValue: raw,
+					reason: 'unresolvable_url',
+				});
+			}
+			return;
+		}
+		if (target !== null) {
+			if (!sameSelector(resolved, target)) return;
+		} else if (!resourceIndex!.has(`${resolved.packageId}\0${resolved.resourceId}`)) {
+			invalidUrls.push({
+				path,
+				kind,
+				ownerPackageId,
+				...(owner?.resourceId ? { ownerResourceId: owner.resourceId } : {}),
+				...(owner?.nodeId ? { ownerNodeId: owner.nodeId } : {}),
+				rawValue: raw,
+				target: { ...resolved },
+				reason: 'missing_resource',
+			});
+			return;
+		}
 		sites.push({
 			location: {
 				path,
@@ -182,9 +286,38 @@ function createReferenceWalkContext(project: UamProject, target: UamResourceSele
 		const spans = extractUiUrlSpans(raw);
 		const matchedSpans: Array<{ index: number; span: UiUrlMatchSpan; resolved: UamResourceSelector }> = [];
 		for (const [index, span] of spans.entries()) {
-			const resolved = resolveUiSelector(project, span.url);
-			if (resolved && sameSelector(resolved, target)) {
+			const resolved = resolveUiSelector(project, span.url, fallbackTarget);
+			if (!resolved) {
+				if (target === null) {
+					invalidUrls.push({
+						path: `${basePath}[${index}]`,
+						kind,
+						ownerPackageId,
+						...(owner?.resourceId ? { ownerResourceId: owner.resourceId } : {}),
+						...(owner?.nodeId ? { ownerNodeId: owner.nodeId } : {}),
+						rawValue: span.url,
+						reason: 'unresolvable_url',
+					});
+				}
+				continue;
+			}
+			if (target !== null) {
+				if (sameSelector(resolved, target)) {
+					matchedSpans.push({ index, span, resolved });
+				}
+			} else if (resourceIndex!.has(`${resolved.packageId}\0${resolved.resourceId}`)) {
 				matchedSpans.push({ index, span, resolved });
+			} else {
+				invalidUrls.push({
+					path: `${basePath}[${index}]`,
+					kind,
+					ownerPackageId,
+					...(owner?.resourceId ? { ownerResourceId: owner.resourceId } : {}),
+					...(owner?.nodeId ? { ownerNodeId: owner.nodeId } : {}),
+					rawValue: span.url,
+					target: { ...resolved },
+					reason: 'missing_resource',
+				});
 			}
 		}
 		if (matchedSpans.length === 0) return;
@@ -231,7 +364,17 @@ function createReferenceWalkContext(project: UamProject, target: UamResourceSele
 		}
 	};
 
-	return { project, target, targetIsImage, sites, uninspectedBitmapFonts, pushExactUiSite, pushEmbeddedUiSites };
+	return {
+		project,
+		target,
+		targetIsImage,
+		sites,
+		invalidUrls,
+		uninspectedBitmapFonts,
+		pushDirectResourceSite,
+		pushExactUiSite,
+		pushEmbeddedUiSites,
+	};
 }
 
 function walkProjectCommonSettingSites(ctx: ReferenceWalkContext): void {
@@ -308,11 +451,12 @@ function walkProjectCommonSettingSites(ctx: ReferenceWalkContext): void {
 }
 
 function walkPackageExcludedResourceSites(ctx: ReferenceWalkContext, pkg: UamPackage): void {
-	if (!pkg.publish?.excludedResourceIds?.length || pkg.id !== ctx.target.packageId) return;
+	if (!pkg.publish?.excludedResourceIds?.length) return;
+	if (ctx.target && pkg.id !== ctx.target.packageId) return;
 	const excluded = pkg.publish.excludedResourceIds;
 	for (const [index, excludedId] of excluded.entries()) {
-		if (excludedId !== ctx.target.resourceId) continue;
-		ctx.sites.push({
+		if (!excludedId) continue;
+		ctx.pushDirectResourceSite({
 			location: {
 				path: `packages.${pkg.id}.publish.excludedResourceIds[${index}]`,
 				kind: 'packageExcludedResource',
@@ -347,8 +491,8 @@ function walkFontResourceSites(
 	resourcePath: string,
 ): void {
 	const textureId = typeof resource.font?.textureId === 'string' ? resource.font.textureId : '';
-	if (textureId && pkg.id === ctx.target.packageId && textureId === ctx.target.resourceId) {
-		ctx.sites.push({
+	if (textureId && (!ctx.target || pkg.id === ctx.target.packageId)) {
+		ctx.pushDirectResourceSite({
 			location: {
 				path: `${resourcePath}.font.textureId`,
 				kind: 'fontTexture',
@@ -366,18 +510,23 @@ function walkFontResourceSites(
 		});
 	}
 	const fileName = resource.fileName || resource.name;
-	if (pkg.id !== ctx.target.packageId || !ctx.targetIsImage || EXTERNAL_FONT_PATTERN.test(fileName)) return;
+	if (EXTERNAL_FONT_PATTERN.test(fileName)) return;
+	if (ctx.target && (pkg.id !== ctx.target.packageId || !ctx.targetIsImage)) return;
 	if (resource.sourceBytes instanceof Uint8Array) {
-		const text = new TextDecoder().decode(resource.sourceBytes);
-		let glyphMatchIndex = 0;
-		for (const line of text.split(/\r?\n/)) {
-			if (!line.trimStart().startsWith('char ')) continue;
+		if (isBinaryFnt(resource.sourceBytes)) return;
+		const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(resource.sourceBytes);
+		const lines = text.split(/\r?\n/);
+		for (let lineIndex = 0; lineIndex < lines.length; lineIndex += 1) {
+			const line = lines[lineIndex]!;
+			const trimmed = line.replace(/^\ufeff/, '').trimStart();
+			if (!trimmed.startsWith('char ')) continue;
 			for (const match of line.matchAll(FNT_CHAR_IMG_PATTERN)) {
 				const imgId = match[1];
-				if (imgId !== ctx.target.resourceId) continue;
-				ctx.sites.push({
+				if (!imgId) continue;
+				const expectedTargetId = imgId;
+				ctx.pushDirectResourceSite({
 					location: {
-						path: `${resourcePath}.sourceBytes.glyph[${glyphMatchIndex}].img`,
+						path: `${resourcePath}.sourceBytes.line[${lineIndex}].img`,
 						kind: 'bitmapFontGlyph',
 						ownerPackageId: pkg.id,
 						ownerResourceId: resource.id,
@@ -385,12 +534,22 @@ function walkFontResourceSites(
 						samePackageOnly: true,
 						allowedKinds: IMAGE_KINDS,
 						rawValue: imgId,
-						retargetable: false,
-						unsupportedReason:
-							'Bitmap font .fnt glyph image references live inside primary sourceBytes and cannot be rewritten in UAM.',
+						retargetable: true,
+					},
+					rewrite: (next) => {
+						if (!(resource.sourceBytes instanceof Uint8Array)) return;
+						if (!resource.sourcePath) resource.sourcePath = defaultAssetSourcePath(resource);
+						const currentText = new TextDecoder('utf-8', { ignoreBOM: true }).decode(resource.sourceBytes);
+						const parts = currentText.split(/(\r?\n)/);
+						const partIndex = lineIndex * 2;
+						const currentLine = parts[partIndex];
+						if (typeof currentLine !== 'string') return;
+						parts[partIndex] = currentLine.replace(FNT_CHAR_IMG_PATTERN, (token, currentImgId: string) =>
+							currentImgId === expectedTargetId ? `img=${next.resourceId}` : token,
+						);
+						resource.sourceBytes = new TextEncoder().encode(parts.join(''));
 					},
 				});
-				glyphMatchIndex += 1;
 			}
 		}
 	} else {
@@ -404,11 +563,12 @@ function walkSkeletonResourceSites(
 	resource: UamSkeletonResource,
 	resourcePath: string,
 ): void {
-	if (pkg.id !== ctx.target.packageId || !Array.isArray(resource.skeleton?.requireIds)) return;
+	if (!Array.isArray(resource.skeleton?.requireIds)) return;
+	if (ctx.target && pkg.id !== ctx.target.packageId) return;
 	const requireIds = resource.skeleton.requireIds;
 	for (const [index, requireId] of requireIds.entries()) {
-		if (requireId !== ctx.target.resourceId) continue;
-		ctx.sites.push({
+		if (!requireId) continue;
+		ctx.pushDirectResourceSite({
 			location: {
 				path: `${resourcePath}.skeleton.requireIds[${index}]`,
 				kind: 'skeletonRequire',
@@ -460,10 +620,10 @@ function walkComponentPropertySites(
 	}
 
 	// External pixel hitTest resource mode: "<imageId>,<offsetX>,<offsetY>" (single-segment hitTest is a child ID).
-	if (props.hitTest && props.hitTest.includes(',') && pkg.id === ctx.target.packageId) {
+	if (props.hitTest && props.hitTest.includes(',') && (!ctx.target || pkg.id === ctx.target.packageId)) {
 		const parts = props.hitTest.split(',');
-		if (parts[0] === ctx.target.resourceId) {
-			ctx.sites.push({
+		if (parts[0]) {
+			ctx.pushDirectResourceSite({
 				location: {
 					path: `${componentPath}.properties.hitTest`,
 					kind: 'componentHitTest',
@@ -495,29 +655,27 @@ function walkDisplayNodeSourceSites(
 ): void {
 	if ((node.kind === 'image' || node.kind === 'movieClip' || node.kind === 'component') && node.resource.resourceId) {
 		const resolvedPackageId = node.resource.packageId || pkg.id;
-		if (resolvedPackageId === ctx.target.packageId && node.resource.resourceId === ctx.target.resourceId) {
-			ctx.sites.push({
-				location: {
-					path: `${nodePath}.resource`,
-					kind: 'displayNodeResource',
-					ownerPackageId: pkg.id,
-					ownerResourceId: resource.id,
-					ownerNodeId: node.id,
-					target: { packageId: resolvedPackageId, resourceId: node.resource.resourceId },
-					samePackageOnly: false,
-					allowedKinds: [node.kind],
-					rawValue: `${resolvedPackageId}/${node.resource.resourceId}`,
-					retargetable: true,
-				},
-				rewrite: (next) => {
-					node.resource.resourceId = next.resourceId;
-					node.resource.packageId = next.packageId === pkg.id ? '' : next.packageId;
-					if ('fileName' in node && node.fileName) {
-						node.fileName = next.displayFileName;
-					}
-				},
-			});
-		}
+		ctx.pushDirectResourceSite({
+			location: {
+				path: `${nodePath}.resource`,
+				kind: 'displayNodeResource',
+				ownerPackageId: pkg.id,
+				ownerResourceId: resource.id,
+				ownerNodeId: node.id,
+				target: { packageId: resolvedPackageId, resourceId: node.resource.resourceId },
+				samePackageOnly: false,
+				allowedKinds: [node.kind],
+				rawValue: `${resolvedPackageId}/${node.resource.resourceId}`,
+				retargetable: true,
+			},
+			rewrite: (next) => {
+				node.resource.resourceId = next.resourceId;
+				node.resource.packageId = next.packageId === pkg.id ? '' : next.packageId;
+				if ('fileName' in node && node.fileName) {
+					node.fileName = next.displayFileName;
+				}
+			},
+		});
 		return;
 	}
 	if (!('src' in node) || typeof node.src !== 'string' || !node.src) return;
@@ -536,31 +694,29 @@ function walkDisplayNodeSourceSites(
 		return;
 	}
 	const resolvedPackageId = ('packageId' in node && node.packageId) || pkg.id;
-	if (resolvedPackageId === ctx.target.packageId && node.src === ctx.target.resourceId) {
-		ctx.sites.push({
-			location: {
-				path: `${nodePath}.src`,
-				kind: 'displayNodeSrc',
-				ownerPackageId: pkg.id,
-				ownerResourceId: resource.id,
-				ownerNodeId: node.id,
-				target: { packageId: resolvedPackageId, resourceId: node.src },
-				samePackageOnly: false,
-				allowedKinds: COMPONENT_KINDS,
-				rawValue: `${resolvedPackageId}/${node.src}`,
-				retargetable: true,
-			},
-			rewrite: (next) => {
-				node.src = next.resourceId;
-				if ('packageId' in node) {
-					node.packageId = next.packageId === pkg.id ? '' : next.packageId;
-				}
-				if ('fileName' in node && node.fileName) {
-					node.fileName = next.displayFileName;
-				}
-			},
-		});
-	}
+	ctx.pushDirectResourceSite({
+		location: {
+			path: `${nodePath}.src`,
+			kind: 'displayNodeSrc',
+			ownerPackageId: pkg.id,
+			ownerResourceId: resource.id,
+			ownerNodeId: node.id,
+			target: { packageId: resolvedPackageId, resourceId: node.src },
+			samePackageOnly: false,
+			allowedKinds: COMPONENT_KINDS,
+			rawValue: `${resolvedPackageId}/${node.src}`,
+			retargetable: true,
+		},
+		rewrite: (next) => {
+			node.src = next.resourceId;
+			if ('packageId' in node) {
+				node.packageId = next.packageId === pkg.id ? '' : next.packageId;
+			}
+			if ('fileName' in node && node.fileName) {
+				node.fileName = next.displayFileName;
+			}
+		},
+	});
 }
 
 function walkListNodeSites(
@@ -1050,17 +1206,44 @@ function walkComponentTransitionSites(
 	}
 }
 
-export function walkInboundReferenceSites(
-	project: UamProject,
-	target: UamResourceSelector,
-): { sites: WalkedReferenceSite[]; uninspectedBitmapFonts: UamResourceSelector[] } {
-	const ctx = createReferenceWalkContext(project, target);
+function walkResourceBranchOverrideSites(
+	ctx: ReferenceWalkContext,
+	pkg: UamPackage,
+	resource: UamResource,
+	resourcePath: string,
+): void {
+	if (ctx.target !== null) return;
+	if (resource.branch !== '' || !Array.isArray(resource.branchItemIds) || resource.branchItemIds.length === 0) {
+		return;
+	}
+	for (const [index, overrideId] of resource.branchItemIds.entries()) {
+		if (!overrideId) continue;
+		ctx.pushDirectResourceSite({
+			location: {
+				path: `${resourcePath}.branchItemIds[${index}]`,
+				kind: 'branchOverride',
+				ownerPackageId: pkg.id,
+				ownerResourceId: resource.id,
+				target: { packageId: pkg.id, resourceId: overrideId },
+				samePackageOnly: true,
+				allowedKinds: [resource.kind],
+				rawValue: overrideId,
+				retargetable: false,
+				unsupportedReason:
+					'Branch override mappings are managed via setResourceBranchOverride rather than retargetResourceReferences.',
+			},
+		});
+	}
+}
+
+function runReferenceWalk(ctx: ReferenceWalkContext): void {
 	walkProjectCommonSettingSites(ctx);
 
-	for (const pkg of project.packages) {
+	for (const pkg of ctx.project.packages) {
 		walkPackageExcludedResourceSites(ctx, pkg);
 		for (const resource of pkg.resources) {
 			const resourcePath = `packages.${pkg.id}.resources.${resource.id}`;
+			walkResourceBranchOverrideSites(ctx, pkg, resource, resourcePath);
 			if (resource.kind === 'font') {
 				walkFontResourceSites(ctx, pkg, resource, resourcePath);
 			} else if (resource.kind === 'spine' || resource.kind === 'dragonBones') {
@@ -1076,9 +1259,33 @@ export function walkInboundReferenceSites(
 	}
 
 	ctx.sites.sort((left, right) => compareLocations(left.location, right.location));
+	ctx.invalidUrls.sort(compareInvalidReferences);
 	ctx.uninspectedBitmapFonts.sort(
 		(left, right) =>
 			left.packageId.localeCompare(right.packageId) || left.resourceId.localeCompare(right.resourceId),
 	);
+}
+
+export function walkInboundReferenceSites(
+	project: UamProject,
+	target: UamResourceSelector,
+	options?: { targetKindHint?: UamResource['kind']; targetNameHint?: string },
+): { sites: WalkedReferenceSite[]; uninspectedBitmapFonts: UamResourceSelector[] } {
+	const ctx = createReferenceWalkContext(project, target, options);
+	runReferenceWalk(ctx);
 	return { sites: ctx.sites, uninspectedBitmapFonts: ctx.uninspectedBitmapFonts };
+}
+
+export function walkProjectReferenceSites(project: UamProject): {
+	sites: WalkedReferenceSite[];
+	invalidUrls: UamInvalidResourceReference[];
+	uninspectedBitmapFonts: UamResourceSelector[];
+} {
+	const ctx = createReferenceWalkContext(project, null);
+	runReferenceWalk(ctx);
+	return {
+		sites: ctx.sites,
+		invalidUrls: ctx.invalidUrls,
+		uninspectedBitmapFonts: ctx.uninspectedBitmapFonts,
+	};
 }

@@ -9,6 +9,7 @@ import { isOpenFairyGuiMcpPayloadWithinBudget } from './tool-definitions.js';
 import { registerOpenFairyGuiBackendPrompts } from './prompt-definitions.js';
 import { registerOpenFairyGuiBackendResources } from './resource-definitions.js';
 import { compactToolListOutputSchema, compactToolSchema, CONTRACT_SNAPSHOT } from './contract-schema.js';
+import { stripClientMetadataArgs } from './client-metadata.js';
 import {
 	executeOpenFairyGuiBackendTool,
 	type OpenFairyGuiBackendRuntime,
@@ -98,26 +99,12 @@ export interface CreateOpenFairyGuiMcpServerOptions {
 function createInputNormalizer(
 	toolName: OpenFairyGuiMcpRegisteredToolName,
 	stripKeys: ReadonlySet<string>,
+	declaredKeys: ReadonlySet<string>,
 	beforeValidate?: CreateOpenFairyGuiMcpServerOptions['beforeValidate'],
 ): ((raw: Record<string, unknown>) => Record<string, unknown>) | undefined {
 	if (stripKeys.size === 0 && !beforeValidate) return undefined;
 	return (raw: Record<string, unknown>): Record<string, unknown> => {
-		let next: Record<string, unknown> = raw;
-		if (stripKeys.size > 0) {
-			let stripped = false;
-			for (const key of stripKeys) {
-				if (Object.hasOwn(raw, key)) {
-					stripped = true;
-					break;
-				}
-			}
-			if (stripped) {
-				next = {};
-				for (const [key, value] of Object.entries(raw)) {
-					if (!stripKeys.has(key)) next[key] = value;
-				}
-			}
-		}
+		let next = stripClientMetadataArgs(raw, stripKeys, declaredKeys);
 		if (beforeValidate) {
 			const copy = next === raw ? { ...raw } : next;
 			const transformed = beforeValidate(toolName, copy);
@@ -188,7 +175,14 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 
 	for (const definition of OPENFAIRYGUI_BACKEND_TOOL_DEFINITIONS) {
 		const policy = options.toolPolicies?.[definition.name];
-		const normalizeInput = createInputNormalizer(definition.name, stripKeys, options.beforeValidate);
+		const declaredKeys = new Set<string>(
+			Object.keys(
+				(CONTRACT_SNAPSHOT.tools[definition.backendMethod]?.input.properties as
+					| Record<string, unknown>
+					| undefined) ?? {},
+			),
+		);
+		const normalizeInput = createInputNormalizer(definition.name, stripKeys, declaredKeys, options.beforeValidate);
 		const metadata = {
 			name: definition.name,
 			title: definition.title,
@@ -224,8 +218,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				),
 			},
 			async (args: Record<string, unknown>) => {
-				const normalizedArgs = normalizeInput ? normalizeInput(args) : args;
-				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, normalizedArgs, policy, {
+				const result = await executeOpenFairyGuiBackendTool(runtime, definition.name, args, policy, {
 					prevalidatedInput: true,
 					textContentMode: textMirror.mode,
 					textContentMaxBytes: textMirror.maxBytes,
@@ -252,7 +245,12 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 		);
 	}
 	const docsReadSchema = z.strictObject({ id: z.string().min(1).max(256).default('index') });
-	const normalizeDocsInput = createInputNormalizer('openfairygui_docs_read', stripKeys, options.beforeValidate);
+	const normalizeDocsInput = createInputNormalizer(
+		'openfairygui_docs_read',
+		stripKeys,
+		new Set(Object.keys(docsReadSchema.shape)),
+		options.beforeValidate,
+	);
 	server.registerTool(
 		'openfairygui_docs_read',
 		{
@@ -265,9 +263,8 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 			_meta: { 'openfairygui/contractDigest': CONTRACT_SNAPSHOT.digest },
 			annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
 		},
-		async (rawArgs: Record<string, unknown>) => {
-			const normalized = normalizeDocsInput ? normalizeDocsInput(rawArgs) : rawArgs;
-			const id = typeof normalized.id === 'string' && normalized.id.length > 0 ? normalized.id : 'index';
+		async (args: Record<string, unknown>) => {
+			const id = typeof args.id === 'string' && args.id.length > 0 ? args.id : 'index';
 			try {
 				return {
 					content: [
@@ -300,6 +297,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 		const normalizePublishInput = createInputNormalizer(
 			'openfairygui_host_publish',
 			stripKeys,
+			new Set(Object.keys(hostPublishSchema.shape)),
 			options.beforeValidate,
 		);
 		server.registerTool(
@@ -322,7 +320,7 @@ export function createOpenFairyGuiMcpServer(options: CreateOpenFairyGuiMcpServer
 				},
 			},
 			async (rawArgs: Record<string, unknown>) => {
-				const args = (normalizePublishInput ? normalizePublishInput(rawArgs) : rawArgs) as {
+				const args = rawArgs as {
 					projectPath: string;
 					outputDirectory: string;
 					packageNames?: string[];

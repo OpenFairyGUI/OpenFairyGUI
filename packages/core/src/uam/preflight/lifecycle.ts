@@ -1,6 +1,13 @@
+import { isValidProjectType } from '../../project-types.js';
+import { validateRenameControllerOperation, validateRenameTransitionOperation } from '../behavior-rename.js';
 import type { UamProject } from '../model.js';
 import { normalizeUamProjectInternal } from '../normalize.js';
 import { applyDisplayNodePropsUpdate } from '../property-updates.js';
+import {
+	findCurrentBranchOverride,
+	validateMoveResourceToPackageOperation,
+	validateSetResourceBranchOverrideOperation,
+} from '../resource-governance.js';
 import { applyResourceReferenceRetarget } from '../resource-references.js';
 import type {
 	UamTransactionNoopPolicy,
@@ -9,6 +16,7 @@ import type {
 } from '../transaction-contracts.js';
 import {
 	findDisplayNodeSpec,
+	findPackageSpec,
 	isDisplayListRewriteOperation,
 	isLifecycleOperation,
 	isResourceFolderLifecycleOperation,
@@ -36,8 +44,9 @@ import {
 	validateResourceFolderLifecycleOperation,
 	validateRetargetResourceReferencesOperation,
 	validateSetComponentPropsOperation,
+	validateSetListTreeViewOperation,
 } from './lifecycle-validators.js';
-import { findResourceFolder } from './resource-folders.js';
+import { collectResourceFolderSubtree, findResourceFolder, folderBranch } from './resource-folders.js';
 import { validateResourceOperation } from './resources.js';
 import {
 	canonicalPackageSettings,
@@ -55,7 +64,13 @@ function isProjectedLifecycleOperation(operation: UamTransactionOperation): bool
 		isResourceLifecycleOperation(operation) ||
 		isResourceFolderLifecycleOperation(operation) ||
 		isDisplayListRewriteOperation(operation) ||
+		operation.kind === 'setProjectType' ||
 		operation.kind === 'setDisplayNodeProps' ||
+		operation.kind === 'setListTreeView' ||
+		operation.kind === 'renameController' ||
+		operation.kind === 'renameTransition' ||
+		operation.kind === 'moveResourceToPackage' ||
+		operation.kind === 'setResourceBranchOverride' ||
 		operation.kind === 'setResourceFolderFavorite' ||
 		operation.kind === 'setResourceFolderAtlas' ||
 		operation.kind === 'retargetResourceReferences'
@@ -110,6 +125,41 @@ function validateProjectedOperation(
 		case 'moveDisplayNode':
 		case 'setDisplayNodeProps':
 			validateDisplayListLifecycleOperation(projected, operation, operationPath, issues, noopPolicy);
+			return;
+		case 'setProjectType': {
+			if (!isValidProjectType(operation.projectType)) {
+				pushSupportIssue(
+					issues,
+					'invalid_project_settings',
+					`${operationPath}.projectType`,
+					`Unknown projectType "${String(operation.projectType)}".`,
+					{ operationKind: operation.kind },
+				);
+			} else if (operation.projectType === projected.projectType && noopPolicy !== 'ignore') {
+				pushSupportIssue(
+					issues,
+					'project_settings_unchanged',
+					`${operationPath}.projectType`,
+					'setProjectType must change project.projectType.',
+					{ operationKind: operation.kind },
+				);
+			}
+			return;
+		}
+		case 'setListTreeView':
+			validateSetListTreeViewOperation(projected, operation, operationPath, issues, noopPolicy);
+			return;
+		case 'renameController':
+			validateRenameControllerOperation(projected, operation, operationPath, issues, noopPolicy);
+			return;
+		case 'renameTransition':
+			validateRenameTransitionOperation(projected, operation, operationPath, issues, noopPolicy);
+			return;
+		case 'moveResourceToPackage':
+			validateMoveResourceToPackageOperation(projected, operation, operationPath, issues);
+			return;
+		case 'setResourceBranchOverride':
+			validateSetResourceBranchOverrideOperation(projected, operation, operationPath, issues, noopPolicy);
 			return;
 		case 'retargetResourceReferences':
 			validateRetargetResourceReferencesOperation(projected, operation, operationPath, issues);
@@ -214,6 +264,15 @@ function applyProjectedOperation(projected: UamProject, operation: UamTransactio
 		applyUamResourceFolderLifecycleOperation(projected, operation);
 	} else if (operation.kind === 'setDisplayNodeProps') {
 		applyDisplayNodePropsUpdate(findDisplayNodeSpec(projected, operation.selector)!, operation.props);
+	} else if (
+		operation.kind === 'setProjectType' ||
+		operation.kind === 'setListTreeView' ||
+		operation.kind === 'renameController' ||
+		operation.kind === 'renameTransition' ||
+		operation.kind === 'moveResourceToPackage' ||
+		operation.kind === 'setResourceBranchOverride'
+	) {
+		applyUamNativeOperation(projected, operation);
 	} else if (operation.kind === 'setResourceFolderFavorite') {
 		findResourceFolder(projected, operation.selector)!.folder.favorite = operation.favorite;
 	} else if (operation.kind === 'setResourceFolderAtlas') {
@@ -235,7 +294,16 @@ export function validateLifecycleOperationPayloads(
 	const referenceChecks: UamLifecycleReferenceCheck[] = [];
 	const initialIssueCount = issues.length;
 	const hasLifecycle = operations.some(isLifecycleOperation);
-	const hasRetarget = operations.some((operation) => operation.kind === 'retargetResourceReferences');
+	const needsNonLifecycleReplay = operations.some(
+		(operation) =>
+			operation.kind === 'retargetResourceReferences' ||
+			operation.kind === 'renameController' ||
+			operation.kind === 'renameTransition' ||
+			operation.kind === 'setListTreeView' ||
+			operation.kind === 'moveResourceToPackage' ||
+			operation.kind === 'setResourceBranchOverride' ||
+			(operation.kind === 'removeResourceFolder' && operation.recursive === true),
+	);
 	for (const [operationIndex, operation] of operations.entries()) {
 		const operationPath = `operations[${operationIndex}]`;
 		if (!isProjectedLifecycleOperation(operation)) {
@@ -257,7 +325,7 @@ export function validateLifecycleOperationPayloads(
 						// Domain payload or selector errors are validated in projected-state checks.
 					}
 				}
-			} else if (hasRetarget) {
+			} else if (needsNonLifecycleReplay) {
 				try {
 					applyUamNativeOperation(projected, operation);
 				} catch {
@@ -273,6 +341,36 @@ export function validateLifecycleOperationPayloads(
 			operation.kind === 'removeBranch'
 				? collectRemoveBranchMappedResources(projected, operation.selector.branch)
 				: undefined;
+		const removedFolderResources =
+			operation.kind === 'removeResourceFolder' && operation.recursive
+				? (() => {
+						const found = findResourceFolder(projected, operation.selector);
+						if (!found) return undefined;
+						return collectResourceFolderSubtree(
+							found.pkg,
+							folderBranch(operation.selector),
+							found.folder.path,
+						).resources.map((resource) => ({
+							id: resource.id,
+							name: resource.name,
+							kind: resource.kind,
+						}));
+					})()
+				: operation.kind === 'setResourceBranchOverride' &&
+						operation.overrideResourceId === null &&
+						operation.removeOverride === true
+					? (() => {
+							const pkg = findPackageSpec(projected, operation.selector.packageId);
+							const main = pkg?.resources.find(
+								(resource) => resource.id === operation.selector.resourceId,
+							);
+							if (!pkg || !main) return undefined;
+							const existing = findCurrentBranchOverride(pkg, main, operation.branch);
+							return existing
+								? [{ id: existing.id, name: existing.name, kind: existing.kind }]
+								: undefined;
+						})()
+					: undefined;
 		applyProjectedOperation(projected, operation);
 		recordLifecycleReferenceCheck(
 			projected,
@@ -280,6 +378,7 @@ export function validateLifecycleOperationPayloads(
 			operationPath,
 			referenceChecks,
 			removeBranchMappedResources,
+			removedFolderResources,
 		);
 	}
 	if (issues.length === initialIssueCount) {
@@ -298,6 +397,12 @@ export function requiresSequentialDisplayProjection(operations: UamTransactionOp
 	const hasDisplayListRewrite = operations.some(isDisplayListRewriteOperation);
 	return (
 		operations.some((operation) => operation.kind === 'setDisplayNodeProps') ||
+		operations.some((operation) => operation.kind === 'setProjectType') ||
+		operations.some((operation) => operation.kind === 'setListTreeView') ||
+		operations.some((operation) => operation.kind === 'renameController') ||
+		operations.some((operation) => operation.kind === 'renameTransition') ||
+		operations.some((operation) => operation.kind === 'moveResourceToPackage') ||
+		operations.some((operation) => operation.kind === 'setResourceBranchOverride') ||
 		operations.some(isLifecycleOperation) ||
 		operations.some(isResourceLifecycleOperation) ||
 		operations.some(isResourceFolderLifecycleOperation) ||

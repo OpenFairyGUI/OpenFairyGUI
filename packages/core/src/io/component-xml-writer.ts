@@ -10,7 +10,7 @@ import {
 	formatButtonMode,
 	formatInsets,
 	formatProjectInt32,
-	formatProjectInt32List,
+	normalizeProjectInt32,
 	formatTitleType,
 	getProtocolChildName,
 	hasNonZeroInsets,
@@ -188,13 +188,9 @@ export async function writeComponent(
 	await fs.mkdir(fs.dirname(targetPath));
 
 	const compAttrs: Record<string, unknown> = {};
-	const [w, h] = [typedComp.getWidth?.() ?? 0, typedComp.getHeight?.() ?? 0];
-	if (w || h)
-		writeXmlAttr(
-			compAttrs,
-			PROJECT_XML_PROTOCOL.componentRoot.attrs.size,
-			formatProjectInt32List([w, h], 'component size'),
-		);
+	const w = normalizeProjectInt32(typedComp.getWidth?.() ?? 0, 'component width');
+	const h = normalizeProjectInt32(typedComp.getHeight?.() ?? 0, 'component height');
+	if (w || h) writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.size, `${w},${h}`);
 	const [pivotX, pivotY] = [typedComp.getPivotX?.() ?? 0, typedComp.getPivotY?.() ?? 0];
 	if (pivotX !== 0 || pivotY !== 0 || typedComp.getPivotAsAnchor?.()) {
 		writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.pivot, `${pivotX},${pivotY}`);
@@ -214,17 +210,13 @@ export async function writeComponent(
 			formatInsets(margin!, 'component margin'),
 		);
 	const restrictSize = [
-		typedComp.getMinWidth?.() ?? 0,
-		typedComp.getMaxWidth?.() ?? 0,
-		typedComp.getMinHeight?.() ?? 0,
-		typedComp.getMaxHeight?.() ?? 0,
+		normalizeProjectInt32(typedComp.getMinWidth?.() ?? 0, 'component restrictSize'),
+		normalizeProjectInt32(typedComp.getMaxWidth?.() ?? 0, 'component restrictSize'),
+		normalizeProjectInt32(typedComp.getMinHeight?.() ?? 0, 'component restrictSize'),
+		normalizeProjectInt32(typedComp.getMaxHeight?.() ?? 0, 'component restrictSize'),
 	];
 	if (restrictSize.some((value) => value !== 0)) {
-		writeXmlAttr(
-			compAttrs,
-			PROJECT_XML_PROTOCOL.componentRoot.attrs.restrictSize,
-			formatProjectInt32List(restrictSize, 'component restrictSize'),
-		);
+		writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.restrictSize, restrictSize.join(','));
 	}
 	if (typedComp.getBgColorEnabled?.())
 		writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.bgColorEnabled, 'true');
@@ -271,12 +263,12 @@ export async function writeComponent(
 	const hideSound = typedComp.getRemovedFromStageSound?.();
 	if (hideSound) writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.hideSound, hideSound);
 	const clipSoftness = typedComp.getClipSoftness?.();
-	if (clipSoftness && ((clipSoftness.x ?? 0) !== 0 || (clipSoftness.y ?? 0) !== 0)) {
-		writeXmlAttr(
-			compAttrs,
-			PROJECT_XML_PROTOCOL.componentRoot.attrs.clipSoftness,
-			formatProjectInt32List([clipSoftness.x ?? 0, clipSoftness.y ?? 0], 'component clipSoftness'),
-		);
+	if (clipSoftness) {
+		const clipX = normalizeProjectInt32(clipSoftness.x ?? 0, 'component clipSoftness');
+		const clipY = normalizeProjectInt32(clipSoftness.y ?? 0, 'component clipSoftness');
+		if (clipX !== 0 || clipY !== 0) {
+			writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.clipSoftness, `${clipX},${clipY}`);
+		}
 	}
 	if (typedComp.getOpaque?.() === false)
 		writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.opaque, 'false');
@@ -309,7 +301,7 @@ export async function writeComponent(
 				scrollBarName[scrollBarDisplay] ?? 'default',
 			);
 		}
-		const scrollBarFlags = typedComp.getScrollBarFlags?.() ?? 0;
+		const scrollBarFlags = normalizeProjectInt32(typedComp.getScrollBarFlags?.() ?? 0, 'component scrollBarFlags');
 		if (scrollBarFlags !== 0)
 			writeXmlAttr(compAttrs, PROJECT_XML_PROTOCOL.componentRoot.attrs.scrollBarFlags, String(scrollBarFlags));
 	}
@@ -493,19 +485,16 @@ function serializeControllerAction(action: WritableControllerAction): Record<str
 	writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.controllerAction.attrs.toPage, toPage.join(','));
 
 	switch (action.getActionType()) {
-		case ControllerActionType.PlayTransition:
+		case ControllerActionType.PlayTransition: {
 			if (action.getTransitionName?.())
 				writeXmlAttr(
 					attrs,
 					PROJECT_XML_PROTOCOL.controllerAction.attrs.transition,
 					action.getTransitionName?.(),
 				);
-			if ((action.getPlayTimes?.() ?? 1) !== 1)
-				writeXmlAttr(
-					attrs,
-					PROJECT_XML_PROTOCOL.controllerAction.attrs.repeat,
-					String(action.getPlayTimes?.() ?? 1),
-				);
+			const playTimes = normalizeProjectInt32(action.getPlayTimes?.() ?? 1, 'controller action playTimes');
+			if (playTimes !== 1)
+				writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.controllerAction.attrs.repeat, String(playTimes));
 			if ((action.getDelay?.() ?? 0) !== 0)
 				writeXmlAttr(
 					attrs,
@@ -515,6 +504,7 @@ function serializeControllerAction(action: WritableControllerAction): Record<str
 			if (action.getStopOnExit?.())
 				writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.controllerAction.attrs.stopOnExit, 'true');
 			break;
+		}
 		case ControllerActionType.ChangePage:
 			if (action.getObjectId?.())
 				writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.controllerAction.attrs.objectId, action.getObjectId?.());
@@ -538,12 +528,13 @@ function serializeTransition(trans: Transition): Record<string, unknown> {
 	const attrs: Record<string, unknown> = {};
 	writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.name, trans.getName());
 	if (trans.getAutoPlay()) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.autoPlay, 'true');
-	if (trans.getAutoPlayTimes() !== 1)
-		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.autoPlayTimes, String(trans.getAutoPlayTimes()));
+	const autoPlayTimes = normalizeProjectInt32(trans.getAutoPlayTimes(), 'transition autoPlayTimes');
+	if (autoPlayTimes !== 1)
+		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.autoPlayTimes, String(autoPlayTimes));
 	if (trans.getAutoPlayDelay() !== 0)
 		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.autoPlayDelay, String(trans.getAutoPlayDelay()));
-	if (trans.getOptions() !== 0)
-		writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.options, String(trans.getOptions()));
+	const options = normalizeProjectInt32(trans.getOptions(), 'transition options');
+	if (options !== 0) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.options, String(options));
 	if (trans.getFps() !== 24) writeXmlAttr(attrs, PROJECT_XML_PROTOCOL.transition.attrs.fps, String(trans.getFps()));
 
 	const ACTION_TYPE_NAMES: Record<number, string> = {
@@ -583,8 +574,8 @@ function serializeTransition(trans: Transition): Record<string, unknown> {
 		if (item.getTween()) writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.tween, 'true');
 		if (item.getTween() && item.getEaseType() !== 5)
 			writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.ease, stringifyEaseType(item.getEaseType()));
-		if (item.getRepeat() !== 0)
-			writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.repeat, String(item.getRepeat()));
+		const repeat = normalizeProjectInt32(item.getRepeat(), 'transition item repeat');
+		if (repeat !== 0) writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.repeat, String(repeat));
 		if (item.getYoyo()) writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.yoyo, 'true');
 		if (item.getLabel()) writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.label, item.getLabel());
 		if (item.getEndLabel()) writeXmlAttr(ia, PROJECT_XML_PROTOCOL.transitionItem.attrs.label2, item.getEndLabel());

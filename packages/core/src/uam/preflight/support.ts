@@ -132,7 +132,7 @@ export function validateDisplayNodePayload(
 
 export function validateSupportedDisplayNode(
 	node: UamDisplayNode,
-	owningPackageId: string,
+	_owningPackageId: string,
 	path: string,
 	issues: UamTransactionSupportIssue[],
 	details: Omit<Partial<UamTransactionSupportIssue>, 'code' | 'path' | 'message' | 'nodeKind' | 'gearKind'> = {},
@@ -143,16 +143,6 @@ export function validateSupportedDisplayNode(
 			'unsupported_display_node_kind',
 			`${path}.kind`,
 			`Phase A does not support display node kind "${describeValue(node.kind)}".`,
-			{ ...details, nodeKind: node.kind },
-		);
-	}
-
-	if (node.kind === 'image' && node.resource.packageId && node.resource.packageId !== owningPackageId) {
-		pushSupportIssue(
-			issues,
-			'unsupported_cross_package_image_ref',
-			`${path}.resource.packageId`,
-			`Phase A does not support cross-package image refs on supported image nodes ("${describeValue(node.resource.packageId)}" != "${describeValue(owningPackageId)}").`,
 			{ ...details, nodeKind: node.kind },
 		);
 	}
