@@ -138,5 +138,5 @@ The default handshake explains docs → outline → query → preflight → appl
 <!-- product-facts:start -->
 Package: `0.16.0` · Backend contract: `6.0.0` · Capability schema: `23`
 
-Operations: 52 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 110
+Operations: 52 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 111
 <!-- product-facts:end -->

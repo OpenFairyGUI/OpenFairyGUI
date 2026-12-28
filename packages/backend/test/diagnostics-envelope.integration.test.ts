@@ -172,10 +172,10 @@ test('path denial recovery never grants wider access; catalog is detached and fa
 		await fixture.cleanup();
 	}
 	const catalog = getBackendDiagnosticCatalog();
-	t.is(new Set(catalog.map((guide) => guide.code)).size, 110);
+	t.is(new Set(catalog.map((guide) => guide.code)).size, 111);
 	for (const guide of catalog) t.deepEqual(getBackendDiagnosticGuide(guide.code), guide);
 	catalog.pop();
-	t.is(getBackendDiagnosticCatalog().length, 110);
+	t.is(getBackendDiagnosticCatalog().length, 111);
 	t.deepEqual(getBackendDiagnosticGuide('invalid_uam').owners, ['core.transaction', 'core.validation']);
 	t.is(
 		createMeta('read', Date.now(), {

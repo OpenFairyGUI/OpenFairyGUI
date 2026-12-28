@@ -226,6 +226,15 @@ export const BACKEND_DIAGNOSTIC_GUIDES = [
 				'Optional UI craft heuristic warning: a display node animated by Scale/Rotation transitions or GearSize scale changes has pivot (0, 0) and will scale/rotate around its top-left corner. Verify whether top-left anchoring is intentional or set an explicit pivot.',
 		},
 	},
+	{
+		code: 'craft_gear_text_icon_missing_default',
+		owners: ['core.validation'],
+		remediation: {
+			kind: 'revise-operation',
+			message:
+				'Optional UI craft warning: a GearText or GearIcon binding omits defaultValue while leaving controller pages uncovered on a node with an initial Block-6 text/title/icon. Official FairyGUI runtimes initialize GearText/GearIcon before reading Block-6 properties, so uncovered pages will lose the initial value. Set defaultValue explicitly (matching FairyGUI Editor XML save behavior) or cover every controller page.',
+		},
+	},
 	{ code: 'unsupported_operation', owners: ['core.transaction'], remediation: unsupported },
 	{ code: 'invalid_operation_payload', owners: ['core.transaction'], remediation: payload },
 	{ code: 'transaction_unsupported', owners: ['core.transaction'], remediation: unsupported },

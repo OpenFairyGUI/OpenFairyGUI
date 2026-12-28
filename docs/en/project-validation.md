@@ -49,7 +49,7 @@ const report = read.document
   : { status: 'invalid', complete: false, diagnostics: read.diagnostics };
 ```
 
-Use `validateProjectWeb(project)` for hydrated browser image checks, or `validateProject(project)` for UAM structure and references alone. For opt-in FairyGUI UI craft warnings (`craft_css_stretch_trap`, `craft_relation_cycle`, `craft_button_scale_pivot_zero`, and heuristic `craft_scaled_node_pivot_zero`), call `lintUamProject(project)` directly or pass `{ includeCraftWarnings: true }` to `validateProject` / `validateProjectNode`; craft rules emit `warning` diagnostics without altering `validateUamProject()`'s blocking error contract or marking a valid project as `invalid`.
+Use `validateProjectWeb(project)` for hydrated browser image checks, or `validateProject(project)` for UAM structure and references alone. For opt-in FairyGUI UI craft warnings (`craft_css_stretch_trap`, `craft_relation_cycle`, `craft_button_scale_pivot_zero`, `craft_gear_text_icon_missing_default`, and heuristic `craft_scaled_node_pivot_zero`), call `lintUamProject(project)` directly or pass `{ includeCraftWarnings: true }` to `validateProject` / `validateProjectNode`; craft rules emit `warning` diagnostics without altering `validateUamProject()`'s blocking error contract or marking a valid project as `invalid`.
 
 ## CLI, Backend and MCP
 

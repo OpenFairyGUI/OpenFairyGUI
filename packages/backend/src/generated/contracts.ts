@@ -12033,6 +12033,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
 						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -16515,7 +16516,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_css_stretch_trap",
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
-						"craft_scaled_node_pivot_zero"
+						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default"
 					]
 				},
 				"path": {
@@ -17250,7 +17252,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_css_stretch_trap",
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
-						"craft_scaled_node_pivot_zero"
+						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default"
 					]
 				},
 				"path": {
@@ -27710,6 +27713,16 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		},
 		{
+			"code": "craft_gear_text_icon_missing_default",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft warning: a GearText or GearIcon binding omits defaultValue while leaving controller pages uncovered on a node with an initial Block-6 text/title/icon. Official FairyGUI runtimes initialize GearText/GearIcon before reading Block-6 properties, so uncovered pages will lose the initial value. Set defaultValue explicitly (matching FairyGUI Editor XML save behavior) or cover every controller page."
+			}
+		},
+		{
 			"code": "unsupported_operation",
 			"owners": [
 				"core.transaction"
@@ -28518,5 +28531,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b"
+	"digest": "4e5bd1f691b04cea8c0cb2dd0e926e13d67b541533402c18c5a304a44913b090"
 };
