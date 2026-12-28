@@ -80,6 +80,7 @@ import type {
 	ProjectRootNotAllowedError,
 	SavePartialFailureError,
 	SaveSessionInput,
+	SaveSessionSnapshot,
 	SessionIdConflictError,
 	SessionLimitExceededError,
 	SessionNotFoundError,
@@ -729,7 +730,7 @@ export class BackendRuntime {
 		input: SaveSessionInput,
 	): Promise<
 		BackendResult<
-			BackendSessionSnapshot | MaterializeSessionSnapshot,
+			SaveSessionSnapshot | MaterializeSessionSnapshot,
 			| SessionNotFoundError
 			| SessionStaleWriteError
 			| SavePartialFailureError

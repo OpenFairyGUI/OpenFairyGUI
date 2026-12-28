@@ -1339,7 +1339,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"backendResult": {
 						"anyOf": [
 							{
-								"$ref": "#/$defs/BackendResult_9adc02b4ed_wire"
+								"$ref": "#/$defs/BackendResult_9eaa46e250_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
@@ -17781,17 +17781,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			]
 		},
-		"BackendResult_9adc02b4ed_wire": {
+		"BackendResult_9eaa46e250_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/BackendSuccess_4af402d323_wire"
+					"$ref": "#/$defs/BackendSuccess_93825bf9d6_wire"
 				},
 				{
 					"$ref": "#/$defs/BackendFailure_8582838b4e_wire"
 				}
 			]
 		},
-		"BackendSuccess_4af402d323_wire": {
+		"BackendSuccess_93825bf9d6_wire": {
 			"type": "object",
 			"properties": {
 				"ok": {
@@ -17802,7 +17802,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
 				},
 				"data": {
-					"$ref": "#/$defs/Shape_2723b16085_wire"
+					"$ref": "#/$defs/Shape_fd3515a68c_wire"
 				}
 			},
 			"required": [
@@ -17812,15 +17812,65 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_2723b16085_wire": {
+		"Shape_fd3515a68c_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+					"$ref": "#/$defs/SaveSessionSnapshot_aca3bb7dce_wire"
 				},
 				{
 					"$ref": "#/$defs/MaterializeSessionSnapshot_ccbea57cc2_wire"
 				}
 			]
+		},
+		"SaveSessionSnapshot_aca3bb7dce_wire": {
+			"type": "object",
+			"properties": {
+				"writtenPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"deletedPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sessionId": {
+					"type": "string"
+				},
+				"canonicalProjectPath": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"lastSavedRevision": {
+					"type": "number"
+				},
+				"dirty": {
+					"type": "boolean"
+				},
+				"uamFidelity": {
+					"enum": [
+						"full",
+						"unsupported"
+					]
+				},
+				"uamFidelityReport": {
+					"$ref": "#/$defs/UamFidelityReport_aee071a4e7_wire"
+				},
+				"lockHeld": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"writtenPaths",
+				"deletedPaths",
+				"sessionId",
+				"canonicalProjectPath",
+				"revision",
+				"lastSavedRevision",
+				"dirty",
+				"uamFidelity",
+				"lockHeld"
+			],
+			"additionalProperties": false
 		},
 		"MaterializeSessionSnapshot_ccbea57cc2_wire": {
 			"type": "object",
@@ -17839,6 +17889,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"writtenPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"deletedPaths": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
 				"skippedPaths": {
@@ -25935,7 +25988,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Shape_eacf254c2e_wire"
 				},
 				"save": {
-					"$ref": "#/$defs/Shape_27b4899c58_wire"
+					"$ref": "#/$defs/Shape_991634dc78_wire"
 				},
 				"close": {
 					"$ref": "#/$defs/Shape_390f4d77ea_wire"
@@ -25990,13 +26043,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			]
 		},
-		"Shape_27b4899c58_wire": {
+		"Shape_991634dc78_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_4af402d323_wire"
+					"$ref": "#/$defs/BackendSuccess_93825bf9d6_wire"
 				},
 				{
 					"$ref": "#/$defs/BackendFailure_8582838b4e_wire"
@@ -28531,5 +28584,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "4e5bd1f691b04cea8c0cb2dd0e926e13d67b541533402c18c5a304a44913b090"
+	"digest": "02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5"
 };

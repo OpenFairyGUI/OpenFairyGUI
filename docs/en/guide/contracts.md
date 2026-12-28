@@ -122,7 +122,7 @@ Neither success nor failure changes the authoritative project, revision, dirty s
 
 `impact.entities` compares current and projected formal UAM: each entry has an exact `target`, `change` (added/removed/updated) and changed top-level `fields`, without property values or source bytes. Packages and the project have their own targets. Parent collections compare ordered IDs/names; nodes, controllers and transitions compare their own properties separately. Reference normalization/rewrites performed by execution appear too, not just input selectors.
 
-`impact.files` serializes both UAM snapshots through the real ProjectWriter in memory, then compares file contents and empty directories, returning project-relative `path`, `kind` and `change`. This is a current-revision-to-projection model diff, not cumulative dirty changes since the last save, a disk inventory, actual write list or deletion authorization. Real save rewrites the full project and cleans controlled files under its path policy.
+`impact.files` serializes both UAM snapshots through the real ProjectWriter in memory, then compares file contents and empty directories, returning project-relative `path`, `kind` and `change`. This is a current-revision-to-projection model diff, not cumulative dirty changes since the last save, a disk inventory, actual write list or deletion authorization. Real `saveSession` writes only dirty files relative to the synchronized baseline (falling back to a full write on `force: true` or unsynced sessions), cleans controlled files under its path policy, and returns adapter-formatted `writtenPaths` and file-only `deletedPaths` (excluding removed directories) on success.
 
 The existing pre-transaction snapshot may contain the invalid reference being repaired; its materialization is used only for in-memory comparison. The projected snapshot remains strictly validated. Core `materializeUamProject` validates by default; explicit `{ validate: false }` is for inspecting invalid snapshots only. `writeProjectFromUam`, Backend Save, and Materialize never skip validation. Snapshots that cannot be represented or serialized still return `projection_failed`.
 
@@ -152,7 +152,7 @@ A preview reserves no revision and does not guarantee later apply/save or public
 The tables summarize top-level parameters only; read schemas for nested fields and concrete results. SHA-256 identifies generated contract content, not a package version.
 
 <!-- contracts:start -->
-SHA-256: `4e5bd1f691b04cea8c0cb2dd0e926e13d67b541533402c18c5a304a44913b090`
+SHA-256: `02cd281048409dd2aa34a7b25ff8def28f2a7de471d0d18ab3abbed45d6718f5`
 
 | Operation | Parameters (`?` = optional) |
 |---|---|

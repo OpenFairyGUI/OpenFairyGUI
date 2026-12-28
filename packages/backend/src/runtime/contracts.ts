@@ -647,12 +647,21 @@ export interface BackendProjectOutlineResource {
 	};
 }
 
+export interface SaveSessionSnapshot extends BackendSessionSnapshot {
+	/** Adapter storage paths written during this save call. Empty on no-op saves. */
+	writtenPaths: string[];
+	/** Adapter storage file paths removed via unlink during this save call (excludes removed directories). Empty on no-op saves. */
+	deletedPaths: string[];
+}
+
 export interface MaterializeSessionSnapshot extends BackendSessionSnapshot {
 	mode: 'fullProject';
 	reason?: string;
 	materializeRevision: number;
 	saveRevision: number;
 	writtenPaths: string[];
+	/** Adapter storage file paths removed via unlink during this materialize call (excludes removed directories). */
+	deletedPaths?: string[];
 	skippedPaths: string[];
 	diagnostics: BackendDiagnostic[];
 }

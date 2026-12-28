@@ -153,6 +153,7 @@ export {
 	type ProjectWriteTransactionResult,
 	type SavePartialFailureError,
 	type SaveSessionInput,
+	type SaveSessionSnapshot,
 	type SessionIdConflictError,
 	type SessionLimitExceededError,
 	type SessionNotFoundError,
