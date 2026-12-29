@@ -1,7 +1,10 @@
 import test from 'ava';
 import sharp from 'sharp';
 import { Document, ProjectType } from '@openfairygui/core';
+import { atlas } from '../src/atlas.js';
+import { createBrowserImageEncoder } from '../src/adapters/web/raster.js';
 import { publish } from '../src/publish.js';
+import { mapPublishWithConcurrency } from '../src/publish/concurrency.js';
 import { publishBrowser, type BrowserPublishProgressEvent } from '../src/web.js';
 
 interface PixelSurface {
@@ -669,6 +672,133 @@ test.serial(
 			t.false(out2.files.has('out/PkgB.fui'));
 			t.false(out2.files.has('out/PkgB_atlas0.png'));
 			t.true(res2.files.some((f) => f.path === 'out/PkgA.fui'));
+		} finally {
+			env.restore();
+		}
+	},
+);
+
+test('mapPublishWithConcurrency reserves active slots and byte budget before yielding (#235)', async (t) => {
+	// Exact boundary: concurrency 4, maxInFlightBytes 64, estimateBytes 48 -> only 1 active at a time (never 4 * 48 = 192).
+	let active = 0;
+	let peakActive = 0;
+	let inFlightBytes = 0;
+	let peakInFlightBytes = 0;
+	const outputs = await mapPublishWithConcurrency(
+		[0, 1, 2, 3],
+		{
+			concurrency: 4,
+			maxInFlightBytes: 64,
+			estimateBytes: () => 48,
+		},
+		async (item) => {
+			active += 1;
+			inFlightBytes += 48;
+			peakActive = Math.max(peakActive, active);
+			peakInFlightBytes = Math.max(peakInFlightBytes, inFlightBytes);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			active -= 1;
+			inFlightBytes -= 48;
+			return item * 10;
+		},
+	);
+	t.deepEqual(outputs, [0, 10, 20, 30]);
+	t.is(peakActive, 1, 'initial workers must not bypass maxInFlightBytes before activeCount increments');
+	t.is(peakInFlightBytes, 48);
+
+	// 24 bytes each under a 64-byte budget allows at most 2 concurrent tasks (48 <= 64, 72 > 64).
+	active = 0;
+	peakActive = 0;
+	const outputs2 = await mapPublishWithConcurrency(
+		[0, 1, 2, 3, 4],
+		{
+			concurrency: 4,
+			maxInFlightBytes: 64,
+			estimateBytes: () => 24,
+		},
+		async (item) => {
+			active += 1;
+			peakActive = Math.max(peakActive, active);
+			await new Promise((resolve) => setTimeout(resolve, 10));
+			active -= 1;
+			return item;
+		},
+	);
+	t.deepEqual(outputs2, [0, 1, 2, 3, 4]);
+	t.is(peakActive, 2);
+});
+
+test.serial(
+	'browser atlas fast path enforces retained-handle RGBA budget for trimmed images and preserves pixel parity on spill (#233, #235)',
+	async (t) => {
+		const env = installSoftwareBrowserCanvas();
+		try {
+			// Sprite1 trimmed is 10x5 (200 bytes RGBA, offset 2,1); Sprite2 is 20x18 (1440 bytes); Sprite3 is 24x6 (576 bytes).
+			// With a 64-byte budget, ALL three (including the cropped Sprite1!) MUST spill and be re-decoded & cropped
+			// on demand during composeAtlasPage without exceeding budget or encoding extra PNGs.
+			const browserFixture = await buildRichAtlasProject();
+			const browserOut = new MemoryFs();
+			const encoder = createBrowserImageEncoder(browserFixture.source, browserOut);
+			await browserFixture.document.transform(
+				atlas({
+					encoder,
+					basePath: 'assets',
+					outputPath: 'out',
+					maxSize: 32,
+					powerOfTwo: true,
+					allowRotation: true,
+					trimImage: true,
+					padding: 2,
+					extractAlpha: true,
+					strictOutput: true,
+					retainedHandleBudgetBytes: 64,
+				}),
+			);
+
+			const pngFiles = [...browserOut.files.keys()].filter((p) => p.endsWith('.png')).sort();
+			t.is(pngFiles.length, 2, 'RGB + !a alpha atlas PNGs written');
+			t.is(env.counters.pngEncodes, 2, 'still zero intermediate PNG encodes even when trimmed handles spill');
+			t.is(
+				env.counters.imageDecodes,
+				6,
+				`expected all 3 spilled sprites (including trimmed Sprite1) to re-decode on demand during compose`,
+			);
+
+			// Compare pixel-for-pixel against normal full-budget publishBrowser output
+			const baselineFixture = await buildRichAtlasProject();
+			const baselineOut = new MemoryFs();
+			const baselineResult = await publishBrowser({
+				document: baselineFixture.document,
+				sourceFileSystem: baselineFixture.source,
+				outputFileSystem: baselineOut,
+				projectType: 'unity',
+				output: 'out',
+				atlas: {
+					maxSize: 32,
+					powerOfTwo: true,
+					allowRotation: true,
+					trimImage: true,
+					padding: 2,
+					extractAlpha: true,
+				},
+			});
+			t.true(baselineResult.success);
+
+			for (const filePath of pngFiles) {
+				const spilledRaw = await sharp(browserOut.files.get(filePath)!)
+					.ensureAlpha()
+					.raw()
+					.toBuffer({ resolveWithObject: true });
+				const baselineRaw = await sharp(baselineOut.files.get(filePath)!)
+					.ensureAlpha()
+					.raw()
+					.toBuffer({ resolveWithObject: true });
+				t.deepEqual(spilledRaw.info, baselineRaw.info);
+				t.true(
+					spilledRaw.data.equals(baselineRaw.data),
+					`${filePath}: spilled trimmed atlas matches pixel-for-pixel`,
+				);
+			}
 		} finally {
 			env.restore();
 		}

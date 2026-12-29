@@ -147,6 +147,8 @@ export type InputItem = {
 	rasterizedBuffer?: Uint8Array;
 	/** In-memory browser raster handle retained until atlas compositing finishes (0 PNG round-trips). */
 	directHandle?: DirectRasterHandle;
+	/** Target SVG raster dimensions preserved if `directHandle` is spilled due to memory budget. */
+	resizeSvgTo?: { width: number; height: number };
 	sourceKind: 'image' | 'movieclip-frame';
 };
 
@@ -237,8 +239,8 @@ export async function prepareImageInput(
 				? { width: declaredWidth, height: declaredHeight }
 				: undefined;
 		const estimatedBytes = Math.max(1, (declaredWidth || 256) * (declaredHeight || 256) * 4);
-		const shouldRetain =
-			willTrim || Boolean(resizeSvgTo) || !retainedBudget || retainedBudget.remainingBytes >= estimatedBytes;
+		// Retain during probe when trimming immediately (trimImage disposes the raw handle), or when within budget.
+		const shouldRetain = willTrim || !retainedBudget || retainedBudget.remainingBytes >= estimatedBytes;
 		try {
 			const probed = await direct.probeImage(filePath, {
 				resizeSvgTo,
@@ -252,7 +254,7 @@ export async function prepareImageInput(
 			}
 			sourceHasAlpha = probed.hasAlpha;
 			directHandle = probed.handle;
-			if (directHandle && !willTrim && !resizeSvgTo && retainedBudget) {
+			if (directHandle && !willTrim && retainedBudget) {
 				if (retainedBudget.remainingBytes >= directHandle.byteSize) {
 					retainedBudget.remainingBytes -= directHandle.byteSize;
 				} else {
@@ -291,19 +293,34 @@ export async function prepareImageInput(
 				packH = trimResult.height;
 				offX = trimResult.offsetX;
 				offY = trimResult.offsetY;
-				directHandle = trimResult.handle ?? undefined;
 				if (!trimResult.handle) {
 					// Fully transparent image trimmed to empty rect.
+					directHandle = undefined;
 					trimBuf = new Uint8Array(0);
 				} else if (retainedBudget) {
-					retainedBudget.remainingBytes = Math.max(
-						0,
-						retainedBudget.remainingBytes - trimResult.handle.byteSize,
-					);
+					if (retainedBudget.remainingBytes >= trimResult.handle.byteSize) {
+						retainedBudget.remainingBytes -= trimResult.handle.byteSize;
+						directHandle = trimResult.handle;
+					} else {
+						// Exceeds retained RGBA budget: release handle immediately and re-crop on demand during compose.
+						trimResult.handle.dispose();
+						directHandle = undefined;
+					}
+				} else {
+					directHandle = trimResult.handle;
 				}
 			} catch (error) {
+				directHandle = undefined;
 				if (isPublishAbortedError(error, options.signal)) throw error;
 				logger.warn(`atlas: Could not trim "${filePath}", using original.`);
+			}
+		} else if (directHandle && willTrim && retainedBudget) {
+			// Trimming was skipped (e.g. no alpha); still enforce retained handle budget.
+			if (retainedBudget.remainingBytes >= directHandle.byteSize) {
+				retainedBudget.remainingBytes -= directHandle.byteSize;
+			} else {
+				directHandle.dispose();
+				directHandle = undefined;
 			}
 		}
 
@@ -319,6 +336,7 @@ export async function prepareImageInput(
 				resource,
 				trimBuffer: trimBuf,
 				directHandle,
+				resizeSvgTo,
 				sourceKind: 'image',
 			},
 			resolvedSize,

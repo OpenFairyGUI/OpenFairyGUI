@@ -521,6 +521,8 @@ async function writeAtlasPageImage(
 			if (!input) continue;
 			if (packedRect.width <= 0 || packedRect.height <= 0 || input.width <= 0 || input.height <= 0) continue;
 			let source: DirectAtlasSpriteDrawSpec['source'];
+			let resizeSvgTo: DirectAtlasSpriteDrawSpec['resizeSvgTo'];
+			let cropRect: DirectAtlasSpriteDrawSpec['cropRect'];
 			if (input.directHandle) {
 				source = input.directHandle;
 			} else if (input.trimBuffer) {
@@ -536,6 +538,15 @@ async function writeAtlasPageImage(
 					continue;
 				}
 				source = resolveImagePath(input.resource, pkg, options.basePath!);
+				resizeSvgTo = input.resizeSvgTo;
+				if (
+					input.offsetX !== 0 ||
+					input.offsetY !== 0 ||
+					input.width !== input.originalWidth ||
+					input.height !== input.originalHeight
+				) {
+					cropRect = { x: input.offsetX, y: input.offsetY, width: input.width, height: input.height };
+				}
 			}
 			const duplicatePadding = isImageResource(input.resource) && input.resource.getDuplicatePadding?.() === true;
 			sprites.push({
@@ -547,6 +558,8 @@ async function writeAtlasPageImage(
 				rotated: packedRect.rotated,
 				clockwiseRotation,
 				duplicatePadding,
+				resizeSvgTo,
+				cropRect,
 			});
 		}
 
@@ -824,6 +837,7 @@ async function emitDirectImageOutput(
 			await direct.writeDirectSingleImage({
 				filePath,
 				handle: input.directHandle,
+				resizeSvgTo: input.resizeSvgTo,
 				sourceWidth: input.originalWidth,
 				sourceHeight: input.originalHeight,
 				atlasWidth: atlasSize.width,

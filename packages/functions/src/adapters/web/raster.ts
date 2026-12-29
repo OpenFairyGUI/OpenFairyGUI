@@ -628,11 +628,22 @@ function createDirectBrowserController(
 	sourceFileSystem: PublishSourceFileSystem,
 	outputFileSystem: PublishFileSystem,
 ): DirectAtlasRasterController {
-	const decodeFromPath = async (filePath: string, signal?: AbortSignal): Promise<BrowserRaster> => {
+	const decodeFromPath = async (
+		filePath: string,
+		signal?: AbortSignal,
+		resizeSvgTo?: { width: number; height: number },
+	): Promise<BrowserRaster> => {
 		throwIfPublishAborted(signal);
 		const bytes = await sourceFileSystem.readFileRaw(filePath);
 		throwIfPublishAborted(signal);
-		return decodeRaster(bytes, imageMimeType(filePath));
+		let raster = await decodeRaster(bytes, imageMimeType(filePath));
+		if (resizeSvgTo && /\.svg$/iu.test(filePath) && resizeSvgTo.width > 0 && resizeSvgTo.height > 0) {
+			const resized = createRaster(resizeSvgTo.width, resizeSvgTo.height);
+			getBrowserContext(resized.canvas).drawImage(raster.canvas, 0, 0, resizeSvgTo.width, resizeSvgTo.height);
+			disposeBrowserRaster(raster);
+			raster = resized;
+		}
+		return raster;
 	};
 
 	const decodeFromBytes = async (bytes: Uint8Array, signal?: AbortSignal): Promise<BrowserRaster> => {
@@ -642,20 +653,7 @@ function createDirectBrowserController(
 
 	return {
 		async probeImage(filePath, options) {
-			let raster = await decodeFromPath(filePath, options?.signal);
-			const isSvg = /\.svg$/iu.test(filePath);
-			if (isSvg && options?.resizeSvgTo && options.resizeSvgTo.width > 0 && options.resizeSvgTo.height > 0) {
-				const resized = createRaster(options.resizeSvgTo.width, options.resizeSvgTo.height);
-				getBrowserContext(resized.canvas).drawImage(
-					raster.canvas,
-					0,
-					0,
-					options.resizeSvgTo.width,
-					options.resizeSvgTo.height,
-				);
-				disposeBrowserRaster(raster);
-				raster = resized;
-			}
+			const raster = await decodeFromPath(filePath, options?.signal, options?.resizeSvgTo);
 			const width = raster.width;
 			const height = raster.height;
 			if (options?.retainHandle) {
@@ -786,14 +784,38 @@ function createDirectBrowserController(
 						}
 						continue;
 					}
-					const decoded =
+					let decoded =
 						spec.source instanceof Uint8Array
 							? await decodeFromBytes(spec.source, input.signal)
 							: typeof spec.source === 'string'
-								? await decodeFromPath(spec.source, input.signal)
+								? await decodeFromPath(spec.source, input.signal, spec.resizeSvgTo)
 								: null;
 					if (!decoded) continue;
 					try {
+						if (
+							spec.cropRect &&
+							(spec.cropRect.x !== 0 ||
+								spec.cropRect.y !== 0 ||
+								spec.cropRect.width !== decoded.width ||
+								spec.cropRect.height !== decoded.height)
+						) {
+							const cropped = createRaster(spec.cropRect.width, spec.cropRect.height);
+							const croppedCtx = getBrowserContext(cropped.canvas);
+							croppedCtx.imageSmoothingEnabled = false;
+							croppedCtx.drawImage(
+								decoded.canvas,
+								spec.cropRect.x,
+								spec.cropRect.y,
+								spec.cropRect.width,
+								spec.cropRect.height,
+								0,
+								0,
+								spec.cropRect.width,
+								spec.cropRect.height,
+							);
+							disposeBrowserRaster(decoded);
+							decoded = cropped;
+						}
 						drawSpriteDirect(
 							context,
 							decoded.canvas,
@@ -849,7 +871,9 @@ function createDirectBrowserController(
 		async writeDirectSingleImage(input) {
 			throwIfPublishAborted(input.signal);
 			const borrowed = isDirectRasterHandle(input.handle) && !input.handle.disposed ? input.handle : null;
-			const decoded = borrowed ? borrowed.raster : await decodeFromPath(input.filePath, input.signal);
+			const decoded = borrowed
+				? borrowed.raster
+				: await decodeFromPath(input.filePath, input.signal, input.resizeSvgTo);
 			try {
 				throwIfPublishAborted(input.signal);
 				if (input.atlasWidth === input.sourceWidth && input.atlasHeight === input.sourceHeight) {

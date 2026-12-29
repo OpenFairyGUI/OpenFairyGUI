@@ -98,24 +98,35 @@ export async function mapPublishWithConcurrency<T, R>(
 	let inFlightBytes = 0;
 	let activeCount = 0;
 	const budgetWaiters: Array<() => void> = [];
+	const wakeWaiters = (): void => {
+		while (budgetWaiters.length > 0) {
+			budgetWaiters.shift()!();
+		}
+	};
 
-	const acquireBudget = async (bytes: number): Promise<void> => {
-		if (!options.estimateBytes || bytes <= 0) return;
+	const acquireBudget = async (bytes: number, onAcquired: () => void): Promise<void> => {
 		// Always allow at least one active task so a single large image never deadlocks.
-		while (activeCount > 0 && inFlightBytes + bytes > maxBytes) {
+		// Reserve both the active slot and its byte estimate synchronously before returning
+		// so concurrently spawned workers cannot all observe activeCount === 0 and bypass maxBytes.
+		while (options.estimateBytes && bytes > 0 && activeCount > 0 && inFlightBytes + bytes > maxBytes) {
 			await new Promise<void>((resolve) => {
 				budgetWaiters.push(resolve);
 			});
 			throwIfPublishAborted(options.signal);
 		}
-		inFlightBytes += bytes;
+		activeCount += 1;
+		if (options.estimateBytes && bytes > 0) {
+			inFlightBytes += bytes;
+		}
+		onAcquired();
 	};
 
 	const releaseBudget = (bytes: number): void => {
-		if (bytes > 0) inFlightBytes = Math.max(0, inFlightBytes - bytes);
-		while (budgetWaiters.length > 0) {
-			budgetWaiters.shift()!();
+		activeCount = Math.max(0, activeCount - 1);
+		if (options.estimateBytes && bytes > 0) {
+			inFlightBytes = Math.max(0, inFlightBytes - bytes);
 		}
+		wakeWaiters();
 	};
 
 	let nextIndex = 0;
@@ -135,9 +146,9 @@ export async function mapPublishWithConcurrency<T, R>(
 			let budgetAcquired = false;
 			try {
 				throwIfPublishAborted(options.signal);
-				await acquireBudget(estimatedBytes);
-				budgetAcquired = true;
-				activeCount += 1;
+				await acquireBudget(estimatedBytes, () => {
+					budgetAcquired = true;
+				});
 				results[index] = await worker(item, index);
 				completedCount += 1;
 				if (!hasError && !options.signal?.aborted) {
@@ -152,14 +163,18 @@ export async function mapPublishWithConcurrency<T, R>(
 				return;
 			} finally {
 				if (budgetAcquired) {
-					activeCount = Math.max(0, activeCount - 1);
 					releaseBudget(estimatedBytes);
 				}
 			}
 		}
 	};
 
-	await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+	options.signal?.addEventListener('abort', wakeWaiters, { once: true });
+	try {
+		await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+	} finally {
+		options.signal?.removeEventListener('abort', wakeWaiters);
+	}
 	throwIfPublishAborted(options.signal);
 	if (hasError) throw earliestError;
 	return results;

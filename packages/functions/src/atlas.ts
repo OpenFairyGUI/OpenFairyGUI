@@ -160,6 +160,9 @@ export interface AtlasOptions {
 
 	/** Optional progress callback for decode, pack, and encode phases. */
 	onProgress?: (event: PublishProgressEvent) => void;
+
+	/** Optional per-package retained decoded RGBA handle byte budget (defaults to 64 MiB). @internal */
+	retainedHandleBudgetBytes?: number;
 }
 
 const ATLAS_DEFAULTS: Required<
@@ -178,6 +181,7 @@ const ATLAS_DEFAULTS: Required<
 		| 'concurrency'
 		| 'signal'
 		| 'onProgress'
+		| 'retainedHandleBudgetBytes'
 	>
 > = {
 	maxSize: 2048,
@@ -492,7 +496,7 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 				}
 			}
 
-			const retainedBudget = createRetainedHandleBudget();
+			const retainedBudget = createRetainedHandleBudget(options.retainedHandleBudgetBytes);
 			type PreparedEntry =
 				| {
 						kind: 'image';

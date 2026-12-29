@@ -23,6 +23,10 @@ export interface DirectAtlasSpriteDrawSpec {
 	rotated: boolean;
 	clockwiseRotation: boolean;
 	duplicatePadding: boolean;
+	/** Optional SVG target dimensions when a resized handle was spilled to stay within memory budget. */
+	resizeSvgTo?: { width: number; height: number };
+	/** Optional trim crop rect applied when a trimmed handle was spilled to stay within memory budget. */
+	cropRect?: { x: number; y: number; width: number; height: number };
 }
 
 export interface DirectImageProbeResult {
@@ -87,6 +91,7 @@ export interface DirectAtlasRasterController {
 	writeDirectSingleImage(input: {
 		filePath: string;
 		handle?: DirectRasterHandle;
+		resizeSvgTo?: { width: number; height: number };
 		sourceWidth: number;
 		sourceHeight: number;
 		atlasWidth: number;
