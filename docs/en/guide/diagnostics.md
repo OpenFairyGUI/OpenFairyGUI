@@ -261,6 +261,14 @@ URI: `openfairygui://docs/diagnostics/craft_scaled_node_pivot_zero`
 
 Optional UI craft heuristic warning: a display node animated by Scale/Rotation transitions or GearSize scale changes has pivot (0, 0) and will scale/rotate around its top-left corner. Verify whether top-left anchoring is intentional or set an explicit pivot.
 
+### craft_gear_text_icon_missing_default
+
+Owners: `core.validation` · Recovery: `revise-operation`
+
+URI: `openfairygui://docs/diagnostics/craft_gear_text_icon_missing_default`
+
+Optional UI craft warning: a GearText or GearIcon binding omits defaultValue while leaving controller pages uncovered on a node with an initial Block-6 text/title/icon. Official FairyGUI runtimes initialize GearText/GearIcon before reading Block-6 properties, so uncovered pages will lose the initial value. Set defaultValue explicitly (matching FairyGUI Editor XML save behavior) or cover every controller page.
+
 ### unsupported_operation
 
 Owners: `core.transaction` · Recovery: `revise-operation`
@@ -903,7 +911,7 @@ Inspect the execution/cache failure and current session/revision. Preserve sourc
 <!-- diagnostics:end -->
 
 <!-- product-facts:start -->
-Package: `0.16.0` · Backend contract: `6.0.0` · Capability schema: `23`
+Package: `0.17.0` · Backend contract: `6.0.0` · Capability schema: `23`
 
-Operations: 52 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 110
+Operations: 52 · Backend methods: 18 · CLI commands: 20 · Diagnostic codes: 111
 <!-- product-facts:end -->

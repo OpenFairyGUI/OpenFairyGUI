@@ -2,6 +2,11 @@ import type { Document, FontResource, ILogger, ImageResource, MovieClipResource,
 import type { AtlasOptions } from '../atlas.js';
 import type { AtlasRasterBackend, AtlasRasterInput, AtlasRasterResolvedBuffer } from '../publish/contracts.js';
 import {
+	DEFAULT_BROWSER_DECODE_MEMORY_BUDGET_BYTES,
+	isPublishAbortedError,
+	throwIfPublishAborted,
+} from '../publish/concurrency.js';
+import {
 	isFontResource,
 	isImageResource,
 	isMovieClipResource,
@@ -10,6 +15,7 @@ import {
 	resolveImagePath,
 	resolveMovieClipPath,
 } from '../publish/package-context.js';
+import { getDirectAtlasController, type DirectRasterHandle } from './browser-fast-path.js';
 import { parseFntSource } from './font.js';
 import { prepareJtaForPublish, type PreparedJtaData } from './jta.js';
 
@@ -139,8 +145,22 @@ export type InputItem = {
 	resource: PackInputResource;
 	trimBuffer?: Uint8Array;
 	rasterizedBuffer?: Uint8Array;
+	/** In-memory browser raster handle retained until atlas compositing finishes (0 PNG round-trips). */
+	directHandle?: DirectRasterHandle;
+	/** Target SVG raster dimensions preserved if `directHandle` is spilled due to memory budget. */
+	resizeSvgTo?: { width: number; height: number };
 	sourceKind: 'image' | 'movieclip-frame';
 };
+
+export interface RetainedHandleBudget {
+	remainingBytes: number;
+}
+
+export function createRetainedHandleBudget(
+	maxBytes = DEFAULT_BROWSER_DECODE_MEMORY_BUDGET_BYTES,
+): RetainedHandleBudget {
+	return { remainingBytes: maxBytes };
+}
 
 export interface StandaloneAtlasGroup {
 	resource: PackInputResource;
@@ -167,40 +187,161 @@ export async function prepareMovieClipResource(
 	encoder: AtlasRasterBackend | undefined,
 	basePath: string,
 	readFileRaw: (path: string) => Promise<Uint8Array>,
+	signal?: AbortSignal,
 ): Promise<PreparedJtaData> {
+	throwIfPublishAborted(signal);
 	const filePath = resolveMovieClipSourcePath(resource, pkg, basePath);
 	let raw: Uint8Array;
 	try {
 		raw = await readFileRaw(filePath);
-	} catch {
-		throw new Error(`atlas: Could not read MovieClip "${filePath}".`);
+	} catch (error) {
+		if (isPublishAbortedError(error, signal)) throw error;
+		throw new Error(`atlas: Could not read MovieClip "${filePath}".`, { cause: error });
 	}
 
 	try {
-		return await prepareJtaForPublish(raw, encoder, filePath);
+		return await prepareJtaForPublish(raw, encoder, filePath, signal);
 	} catch (error) {
+		if (isPublishAbortedError(error, signal)) throw error;
 		if (error instanceof Error && error.message.startsWith('atlas:')) throw error;
 		const detail = error instanceof Error ? ` ${error.message}` : '';
-		throw new Error(`atlas: Could not parse MovieClip "${filePath}".${detail}`);
+		throw new Error(`atlas: Could not parse MovieClip "${filePath}".${detail}`, { cause: error });
 	}
 }
 
-/** Collect a single ImageResource into the inputs array. */
-export async function collectImage(
+/** Collect a single ImageResource into an InputItem (browser fast path uses 0 intermediate PNG round-trips). */
+export async function prepareImageInput(
 	resource: ImageResource,
 	pkg: Package,
-	inputs: InputItem[],
 	encoder: AtlasRasterBackend | undefined,
 	options: AtlasOptions,
 	doTrim: boolean,
 	logger: ILogger,
-): Promise<void> {
+	retainedBudget?: RetainedHandleBudget,
+): Promise<{ item: InputItem; resolvedSize?: { width: number; height: number } } | null> {
+	throwIfPublishAborted(options.signal);
 	let origW = resource.getWidth() ?? 0;
 	let origH = resource.getHeight() ?? 0;
 	const declaredWidth = origW;
 	const declaredHeight = origH;
+	let resolvedSize: { width: number; height: number } | undefined;
 	let sourceHasAlpha = false;
 	let rasterizedBuffer: Uint8Array | undefined;
+	let directHandle: DirectRasterHandle | undefined;
+	const direct = getDirectAtlasController(encoder);
+	const willTrim = doTrim && !resource.getDisableTrim?.();
+
+	if (direct && options.basePath) {
+		const filePath = resolveImagePath(resource, pkg, options.basePath);
+		const isSvg = /\.svg$/i.test(resolveImageFileName(resource));
+		const resizeSvgTo =
+			isSvg && declaredWidth > 0 && declaredHeight > 0
+				? { width: declaredWidth, height: declaredHeight }
+				: undefined;
+		const estimatedBytes = Math.max(1, (declaredWidth || 256) * (declaredHeight || 256) * 4);
+		// Retain during probe when trimming immediately (trimImage disposes the raw handle), or when within budget.
+		const shouldRetain = willTrim || !retainedBudget || retainedBudget.remainingBytes >= estimatedBytes;
+		try {
+			const probed = await direct.probeImage(filePath, {
+				resizeSvgTo,
+				retainHandle: shouldRetain,
+				signal: options.signal,
+			});
+			if (origW === 0 || origH === 0) {
+				origW = probed.width ?? 0;
+				origH = probed.height ?? 0;
+				resolvedSize = { width: origW, height: origH };
+			}
+			sourceHasAlpha = probed.hasAlpha;
+			directHandle = probed.handle;
+			if (directHandle && !willTrim && retainedBudget) {
+				if (retainedBudget.remainingBytes >= directHandle.byteSize) {
+					retainedBudget.remainingBytes -= directHandle.byteSize;
+				} else {
+					directHandle.dispose();
+					directHandle = undefined;
+				}
+			}
+		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
+			if (options.strictOutput) {
+				const detail =
+					error instanceof Error && error.message.startsWith('publishBrowser:') ? ` ${error.message}` : '';
+				throw new Error(`atlas: Could not read image "${filePath}".${detail}`, { cause: error });
+			}
+			if (origW === 0 || origH === 0) {
+				logger.warn(`atlas: Could not read image "${filePath}", skipping.`);
+				return null;
+			}
+		}
+
+		if (origW <= 0 || origH <= 0) {
+			directHandle?.dispose();
+			return null;
+		}
+
+		let packW = origW;
+		let packH = origH;
+		let offX = 0;
+		let offY = 0;
+		let trimBuf: Uint8Array | undefined;
+
+		if (willTrim && sourceHasAlpha) {
+			try {
+				const trimResult = await direct.trimImage(directHandle ?? filePath, origW, origH, options.signal);
+				packW = trimResult.width;
+				packH = trimResult.height;
+				offX = trimResult.offsetX;
+				offY = trimResult.offsetY;
+				if (!trimResult.handle) {
+					// Fully transparent image trimmed to empty rect.
+					directHandle = undefined;
+					trimBuf = new Uint8Array(0);
+				} else if (retainedBudget) {
+					if (retainedBudget.remainingBytes >= trimResult.handle.byteSize) {
+						retainedBudget.remainingBytes -= trimResult.handle.byteSize;
+						directHandle = trimResult.handle;
+					} else {
+						// Exceeds retained RGBA budget: release handle immediately and re-crop on demand during compose.
+						trimResult.handle.dispose();
+						directHandle = undefined;
+					}
+				} else {
+					directHandle = trimResult.handle;
+				}
+			} catch (error) {
+				directHandle = undefined;
+				if (isPublishAbortedError(error, options.signal)) throw error;
+				logger.warn(`atlas: Could not trim "${filePath}", using original.`);
+			}
+		} else if (directHandle && willTrim && retainedBudget) {
+			// Trimming was skipped (e.g. no alpha); still enforce retained handle budget.
+			if (retainedBudget.remainingBytes >= directHandle.byteSize) {
+				retainedBudget.remainingBytes -= directHandle.byteSize;
+			} else {
+				directHandle.dispose();
+				directHandle = undefined;
+			}
+		}
+
+		return {
+			item: {
+				id: getPublishedItemId(resource, options.publishResources),
+				width: packW,
+				height: packH,
+				originalWidth: origW,
+				originalHeight: origH,
+				offsetX: offX,
+				offsetY: offY,
+				resource,
+				trimBuffer: trimBuf,
+				directHandle,
+				resizeSvgTo,
+				sourceKind: 'image',
+			},
+			resolvedSize,
+		};
+	}
 
 	if (encoder && options.basePath) {
 		const filePath = resolveImagePath(resource, pkg, options.basePath);
@@ -209,8 +350,7 @@ export async function collectImage(
 			if (origW === 0 || origH === 0) {
 				origW = metadata.width ?? 0;
 				origH = metadata.height ?? 0;
-				resource.setWidth(origW);
-				resource.setHeight(origH);
+				resolvedSize = { width: origW, height: origH };
 			}
 			sourceHasAlpha = metadata.hasAlpha === true || metadata.channels === 4;
 			if (/\.svg$/i.test(resolveImageFileName(resource)) && declaredWidth > 0 && declaredHeight > 0) {
@@ -221,19 +361,20 @@ export async function collectImage(
 				sourceHasAlpha = true;
 			}
 		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			if (options.strictOutput) {
 				const detail =
 					error instanceof Error && error.message.startsWith('publishBrowser:') ? ` ${error.message}` : '';
-				throw new Error(`atlas: Could not read image "${filePath}".${detail}`);
+				throw new Error(`atlas: Could not read image "${filePath}".${detail}`, { cause: error });
 			}
 			if (origW === 0 || origH === 0) {
 				logger.warn(`atlas: Could not read image "${filePath}", skipping.`);
-				return;
+				return null;
 			}
 		}
 	}
 
-	if (origW <= 0 || origH <= 0) return;
+	if (origW <= 0 || origH <= 0) return null;
 
 	let packW = origW,
 		packH = origH,
@@ -250,24 +391,48 @@ export async function collectImage(
 			offX = trimResult.offsetX;
 			offY = trimResult.offsetY;
 			trimBuf = trimResult.buffer;
-		} catch {
+		} catch (error) {
+			if (isPublishAbortedError(error, options.signal)) throw error;
 			logger.warn(`atlas: Could not trim "${filePath}", using original.`);
 		}
 	}
 
-	inputs.push({
-		id: getPublishedItemId(resource, options.publishResources),
-		width: packW,
-		height: packH,
-		originalWidth: origW,
-		originalHeight: origH,
-		offsetX: offX,
-		offsetY: offY,
-		resource,
-		trimBuffer: trimBuf,
-		rasterizedBuffer,
-		sourceKind: 'image',
-	});
+	return {
+		item: {
+			id: getPublishedItemId(resource, options.publishResources),
+			width: packW,
+			height: packH,
+			originalWidth: origW,
+			originalHeight: origH,
+			offsetX: offX,
+			offsetY: offY,
+			resource,
+			trimBuffer: trimBuf,
+			rasterizedBuffer,
+			sourceKind: 'image',
+		},
+		resolvedSize,
+	};
+}
+
+/** Collect a single ImageResource into the inputs array. */
+export async function collectImage(
+	resource: ImageResource,
+	pkg: Package,
+	inputs: InputItem[],
+	encoder: AtlasRasterBackend | undefined,
+	options: AtlasOptions,
+	doTrim: boolean,
+	logger: ILogger,
+	retainedBudget?: RetainedHandleBudget,
+): Promise<void> {
+	const prepared = await prepareImageInput(resource, pkg, encoder, options, doTrim, logger, retainedBudget);
+	if (!prepared) return;
+	if (prepared.resolvedSize) {
+		resource.setWidth(prepared.resolvedSize.width);
+		resource.setHeight(prepared.resolvedSize.height);
+	}
+	inputs.push(prepared.item);
 }
 
 /** Collect MovieClip frame textures from a .jta file into the inputs array. */

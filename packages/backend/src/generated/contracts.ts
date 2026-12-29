@@ -1339,7 +1339,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"backendResult": {
 						"anyOf": [
 							{
-								"$ref": "#/$defs/BackendResult_9adc02b4ed_wire"
+								"$ref": "#/$defs/BackendResult_9eaa46e250_wire"
 							},
 							{
 								"$ref": "#/$defs/McpUnhandledFailure_fcecd3763a_wire"
@@ -1472,6 +1472,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		"rename": {
 			"$ref": "#/$defs/CliEnvelope_b4fa1147d9_wire"
 		},
+		"codegen": {
+			"$ref": "#/$defs/CliEnvelope_55e2263f6b_wire"
+		},
 		"validate": {
 			"$ref": "#/$defs/CliEnvelope_dde966be7c_wire"
 		},
@@ -1495,9 +1498,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 		},
 		"inspect": {
 			"$ref": "#/$defs/CliEnvelope_54f391b1e9_wire"
-		},
-		"codegen": {
-			"$ref": "#/$defs/CliEnvelope_55e2263f6b_wire"
 		},
 		"doctor": {
 			"$ref": "#/$defs/CliEnvelope_5faeabe7ff_wire"
@@ -12033,6 +12033,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
 						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default",
 						"unsupported_operation",
 						"invalid_operation_payload",
 						"invalid_project_settings",
@@ -16515,7 +16516,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_css_stretch_trap",
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
-						"craft_scaled_node_pivot_zero"
+						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default"
 					]
 				},
 				"path": {
@@ -17250,7 +17252,8 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 						"craft_css_stretch_trap",
 						"craft_relation_cycle",
 						"craft_button_scale_pivot_zero",
-						"craft_scaled_node_pivot_zero"
+						"craft_scaled_node_pivot_zero",
+						"craft_gear_text_icon_missing_default"
 					]
 				},
 				"path": {
@@ -17778,17 +17781,17 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			]
 		},
-		"BackendResult_9adc02b4ed_wire": {
+		"BackendResult_9eaa46e250_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/BackendSuccess_4af402d323_wire"
+					"$ref": "#/$defs/BackendSuccess_93825bf9d6_wire"
 				},
 				{
 					"$ref": "#/$defs/BackendFailure_8582838b4e_wire"
 				}
 			]
 		},
-		"BackendSuccess_4af402d323_wire": {
+		"BackendSuccess_93825bf9d6_wire": {
 			"type": "object",
 			"properties": {
 				"ok": {
@@ -17799,7 +17802,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/BackendResponseMeta_bbbdb18c02_wire"
 				},
 				"data": {
-					"$ref": "#/$defs/Shape_2723b16085_wire"
+					"$ref": "#/$defs/Shape_fd3515a68c_wire"
 				}
 			},
 			"required": [
@@ -17809,15 +17812,65 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
-		"Shape_2723b16085_wire": {
+		"Shape_fd3515a68c_wire": {
 			"anyOf": [
 				{
-					"$ref": "#/$defs/BackendSessionSnapshot_e59c685fc8_wire"
+					"$ref": "#/$defs/SaveSessionSnapshot_aca3bb7dce_wire"
 				},
 				{
 					"$ref": "#/$defs/MaterializeSessionSnapshot_ccbea57cc2_wire"
 				}
 			]
+		},
+		"SaveSessionSnapshot_aca3bb7dce_wire": {
+			"type": "object",
+			"properties": {
+				"writtenPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"deletedPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"sessionId": {
+					"type": "string"
+				},
+				"canonicalProjectPath": {
+					"type": "string"
+				},
+				"revision": {
+					"type": "number"
+				},
+				"lastSavedRevision": {
+					"type": "number"
+				},
+				"dirty": {
+					"type": "boolean"
+				},
+				"uamFidelity": {
+					"enum": [
+						"full",
+						"unsupported"
+					]
+				},
+				"uamFidelityReport": {
+					"$ref": "#/$defs/UamFidelityReport_aee071a4e7_wire"
+				},
+				"lockHeld": {
+					"type": "boolean"
+				}
+			},
+			"required": [
+				"writtenPaths",
+				"deletedPaths",
+				"sessionId",
+				"canonicalProjectPath",
+				"revision",
+				"lastSavedRevision",
+				"dirty",
+				"uamFidelity",
+				"lockHeld"
+			],
+			"additionalProperties": false
 		},
 		"MaterializeSessionSnapshot_ccbea57cc2_wire": {
 			"type": "object",
@@ -17836,6 +17889,9 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"type": "number"
 				},
 				"writtenPaths": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"deletedPaths": {
 					"$ref": "#/$defs/Array_5444db1618_wire"
 				},
 				"skippedPaths": {
@@ -25658,6 +25714,97 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			],
 			"additionalProperties": false
 		},
+		"CliEnvelope_55e2263f6b_wire": {
+			"anyOf": [
+				{
+					"$ref": "#/$defs/__type_47651e2b32_wire"
+				},
+				{
+					"$ref": "#/$defs/__type_ba7bd6e59d_wire"
+				}
+			]
+		},
+		"__type_47651e2b32_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": true
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"result"
+			],
+			"additionalProperties": false
+		},
+		"CodegenReport_e2fbbdcf26_wire": {
+			"type": "object",
+			"properties": {
+				"projectPath": {
+					"type": "string"
+				},
+				"packages": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				},
+				"files": {
+					"$ref": "#/$defs/Array_c7cb5c5238_wire"
+				},
+				"deletedFiles": {
+					"$ref": "#/$defs/Array_5444db1618_wire"
+				}
+			},
+			"required": [
+				"projectPath",
+				"packages",
+				"files",
+				"deletedFiles"
+			],
+			"additionalProperties": false
+		},
+		"__type_ba7bd6e59d_wire": {
+			"type": "object",
+			"properties": {
+				"schemaVersion": {
+					"type": "number",
+					"const": 1
+				},
+				"command": {
+					"type": "string",
+					"const": "codegen"
+				},
+				"success": {
+					"type": "boolean",
+					"const": false
+				},
+				"error": {
+					"$ref": "#/$defs/CliError_53076daab4_wire"
+				},
+				"result": {
+					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
+				}
+			},
+			"required": [
+				"schemaVersion",
+				"command",
+				"success",
+				"error"
+			],
+			"additionalProperties": false
+		},
 		"CliEnvelope_dde966be7c_wire": {
 			"anyOf": [
 				{
@@ -25932,7 +26079,7 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 					"$ref": "#/$defs/Shape_eacf254c2e_wire"
 				},
 				"save": {
-					"$ref": "#/$defs/Shape_27b4899c58_wire"
+					"$ref": "#/$defs/Shape_991634dc78_wire"
 				},
 				"close": {
 					"$ref": "#/$defs/Shape_390f4d77ea_wire"
@@ -25987,13 +26134,13 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				}
 			]
 		},
-		"Shape_27b4899c58_wire": {
+		"Shape_991634dc78_wire": {
 			"anyOf": [
 				{
 					"type": "null"
 				},
 				{
-					"$ref": "#/$defs/BackendSuccess_4af402d323_wire"
+					"$ref": "#/$defs/BackendSuccess_93825bf9d6_wire"
 				},
 				{
 					"$ref": "#/$defs/BackendFailure_8582838b4e_wire"
@@ -26517,97 +26664,6 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 				},
 				"result": {
 					"$ref": "#/$defs/InspectReport_55a7994c5a_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"error"
-			],
-			"additionalProperties": false
-		},
-		"CliEnvelope_55e2263f6b_wire": {
-			"anyOf": [
-				{
-					"$ref": "#/$defs/__type_47651e2b32_wire"
-				},
-				{
-					"$ref": "#/$defs/__type_ba7bd6e59d_wire"
-				}
-			]
-		},
-		"__type_47651e2b32_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "codegen"
-				},
-				"success": {
-					"type": "boolean",
-					"const": true
-				},
-				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
-				}
-			},
-			"required": [
-				"schemaVersion",
-				"command",
-				"success",
-				"result"
-			],
-			"additionalProperties": false
-		},
-		"CodegenReport_e2fbbdcf26_wire": {
-			"type": "object",
-			"properties": {
-				"projectPath": {
-					"type": "string"
-				},
-				"packages": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				},
-				"files": {
-					"$ref": "#/$defs/Array_c7cb5c5238_wire"
-				},
-				"deletedFiles": {
-					"$ref": "#/$defs/Array_5444db1618_wire"
-				}
-			},
-			"required": [
-				"projectPath",
-				"packages",
-				"files",
-				"deletedFiles"
-			],
-			"additionalProperties": false
-		},
-		"__type_ba7bd6e59d_wire": {
-			"type": "object",
-			"properties": {
-				"schemaVersion": {
-					"type": "number",
-					"const": 1
-				},
-				"command": {
-					"type": "string",
-					"const": "codegen"
-				},
-				"success": {
-					"type": "boolean",
-					"const": false
-				},
-				"error": {
-					"$ref": "#/$defs/CliError_53076daab4_wire"
-				},
-				"result": {
-					"$ref": "#/$defs/CodegenReport_e2fbbdcf26_wire"
 				}
 			},
 			"required": [
@@ -27710,6 +27766,16 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		},
 		{
+			"code": "craft_gear_text_icon_missing_default",
+			"owners": [
+				"core.validation"
+			],
+			"remediation": {
+				"kind": "revise-operation",
+				"message": "Optional UI craft warning: a GearText or GearIcon binding omits defaultValue while leaving controller pages uncovered on a node with an initial Block-6 text/title/icon. Official FairyGUI runtimes initialize GearText/GearIcon before reading Block-6 properties, so uncovered pages will lose the initial value. Set defaultValue explicitly (matching FairyGUI Editor XML save behavior) or cover every controller page."
+			}
+		},
+		{
 			"code": "unsupported_operation",
 			"owners": [
 				"core.transaction"
@@ -28518,5 +28584,5 @@ export const CONTRACT_SNAPSHOT: ContractSnapshot = {
 			}
 		}
 	],
-	"digest": "edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b"
+	"digest": "f900d3329be08ebaeba2bfebbf02ae5e244e7bb0eb2c71c9ac2dad93b0579fab"
 };

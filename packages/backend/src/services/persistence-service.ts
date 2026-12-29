@@ -23,6 +23,7 @@ import {
 	type SaveBackendSessionComponentsSnapshot,
 	type SavePartialFailureError,
 	type SaveSessionInput,
+	type SaveSessionSnapshot,
 	type ScopedSaveFailedError,
 	type ScopedSaveFailureReason,
 	type SessionNotFoundError,
@@ -40,6 +41,7 @@ import {
 	success,
 } from './context.js';
 import { areUamValuesEqual, hasSessionBaselineChanges } from './host-queries.js';
+import { buildIncrementalWritePlan } from './incremental-save-plan.js';
 import type { SessionOperationQueue } from './session-operation-queue.js';
 import { createSessionNotFoundError, createStaleWriteError, toSessionSnapshot } from './session-utils.js';
 import {
@@ -87,6 +89,7 @@ function toMaterializeSnapshot(
 	input: {
 		reason?: string;
 		writtenPaths: string[];
+		deletedPaths: string[];
 		skippedPaths: string[];
 		diagnostics: BackendDiagnostic[];
 	},
@@ -98,6 +101,7 @@ function toMaterializeSnapshot(
 		materializeRevision: session.revision,
 		saveRevision: session.lastSavedRevision,
 		writtenPaths: [...input.writtenPaths],
+		deletedPaths: [...input.deletedPaths],
 		skippedPaths: [...input.skippedPaths],
 		diagnostics: input.diagnostics.map((diagnostic) => ({ ...diagnostic })),
 	};
@@ -221,7 +225,7 @@ export class PersistenceService {
 		input: SaveSessionInput,
 	): Promise<
 		BackendResult<
-			BackendSessionSnapshot | MaterializeSessionSnapshot,
+			SaveSessionSnapshot | MaterializeSessionSnapshot,
 			| SessionNotFoundError
 			| SessionStaleWriteError
 			| SavePartialFailureError
@@ -628,7 +632,7 @@ export class PersistenceService {
 		input: SaveSessionInput,
 	): Promise<
 		BackendResult<
-			BackendSessionSnapshot | MaterializeSessionSnapshot,
+			SaveSessionSnapshot | MaterializeSessionSnapshot,
 			| SessionNotFoundError
 			| SessionStaleWriteError
 			| SavePartialFailureError
@@ -678,10 +682,19 @@ export class PersistenceService {
 			});
 		}
 		if (!session.dirty) {
-			return success('authoring', startedAt, toSessionSnapshot(session), {
-				sessionId: session.sessionId,
-				revision: session.revision,
-			});
+			return success(
+				'authoring',
+				startedAt,
+				{
+					...toSessionSnapshot(session),
+					writtenPaths: [],
+					deletedPaths: [],
+				},
+				{
+					sessionId: session.sessionId,
+					revision: session.revision,
+				},
+			);
 		}
 		if (session.uamFidelity === 'unsupported') {
 			const error = createUamFidelityUnsupportedError(session);
@@ -725,8 +738,13 @@ export class PersistenceService {
 			);
 		}
 
+		const writtenPaths: string[] = [];
+		const deletedPaths: string[] = [];
 		const committedPaths: string[] = [];
 		const failedPaths: string[] = [];
+		const incremental = session.storageBaselineSynced
+			? buildIncrementalWritePlan(session.cleanBaselineProject, session.project)
+			: undefined;
 		try {
 			const warnings = await writeSessionProject({
 				fileSystem,
@@ -735,7 +753,10 @@ export class PersistenceService {
 				staleSourceFiles: [...session.pendingStaleSourceFiles.values()],
 				staleResourceFolders: [...session.pendingStaleResourceFolders.values()],
 				staleBranchDirectories: [...session.pendingStaleBranchDirectories.values()],
-				writtenPaths: committedPaths,
+				incremental,
+				writtenPaths,
+				deletedPaths,
+				committedPaths,
 				failedPaths,
 			});
 			session.fileSystem ??= fileSystem;
@@ -745,11 +766,20 @@ export class PersistenceService {
 			commitUamProjectSourcePaths(session.project);
 			this.finishSuccessfulSave(session);
 			emitSessionEvent(this.context, 'saved', session);
-			return success('authoring', startedAt, toSessionSnapshot(session), {
-				sessionId: session.sessionId,
-				revision: session.revision,
-				warnings,
-			});
+			return success(
+				'authoring',
+				startedAt,
+				{
+					...toSessionSnapshot(session),
+					writtenPaths: [...new Set(writtenPaths)],
+					deletedPaths: [...new Set(deletedPaths)],
+				},
+				{
+					sessionId: session.sessionId,
+					revision: session.revision,
+					warnings,
+				},
+			);
 		} catch (error) {
 			return failure(
 				'authoring',
@@ -936,6 +966,8 @@ export class PersistenceService {
 		}
 
 		const writtenPaths: string[] = [];
+		const deletedPaths: string[] = [];
+		const committedPaths: string[] = [];
 		const failedPaths: string[] = [];
 		const skippedPaths: string[] = [];
 		const reservation = storageTarget ? this.context.sessions.reserve(session.sessionId, storageTarget) : null;
@@ -957,6 +989,8 @@ export class PersistenceService {
 					? [...session.pendingStaleBranchDirectories.values()]
 					: [],
 				writtenPaths,
+				deletedPaths,
+				committedPaths,
 				failedPaths,
 			});
 			const bindsSessionStorage = isSessionStorageTarget || storageTarget !== null || !session.fileSystem;
@@ -982,7 +1016,8 @@ export class PersistenceService {
 				startedAt,
 				toMaterializeSnapshot(session, {
 					reason: input.reason,
-					writtenPaths,
+					writtenPaths: [...new Set(writtenPaths)],
+					deletedPaths: [...new Set(deletedPaths)],
 					skippedPaths,
 					diagnostics: [],
 				}),

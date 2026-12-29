@@ -26,7 +26,8 @@ export type ProjectDiagnosticCode =
 	| 'craft_css_stretch_trap'
 	| 'craft_relation_cycle'
 	| 'craft_button_scale_pivot_zero'
-	| 'craft_scaled_node_pivot_zero';
+	| 'craft_scaled_node_pivot_zero'
+	| 'craft_gear_text_icon_missing_default';
 
 /** One stable, transport-neutral project diagnostic. */
 export interface ProjectDiagnostic {

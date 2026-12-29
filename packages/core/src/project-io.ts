@@ -3,8 +3,10 @@ export type {
 	ProjectBranchDirectory,
 	ProjectComponentWriteSelector,
 	ProjectImageWriteHints,
+	ProjectIncrementalWritePlan,
 	ProjectReadOptions,
 	ProjectResourceFolder,
+	ProjectSettingKey,
 	ProjectSourceFile,
 	ProjectWriteOptions,
 } from './io/project-io-contracts.js';

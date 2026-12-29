@@ -560,7 +560,7 @@ Tree 项的 `isFolder` 在二进制中没有 `null` 表示，因此编码时按�
 
 每个 child 的每种 Gear 类型只有一个槽位，绑定哪个 controller 不改变该约束；未绑定有效 controller 的 Gear 在二进制发布时跳过；Display 与 Display2 是独立类型。XY 百分比扩展保存相对父级尺寸的 `px/py` 浮点值（`0.5` 表示 50%）。Size 的缩放值和 Look 的 alpha 允许为 `0`。
 
-XY、Size、Look、Color、Animation、FontSize、Text 和 Icon 的默认状态是否存在由独立布尔值表示。省略默认状态时，运行时保留从对象初始属性捕获的默认值；未配置页面回到该状态，不替换为零尺寸、白色或固定字号。
+XY、Size、Look、Color、Animation、FontSize、Text 和 Icon 的默认状态是否存在由独立布尔值表示。对于在 `Setup_BeforeAdd` 中完成初始化的属性（如位置、尺寸、外观、`GLoader` 的 `url` 等），省略默认状态时运行时保留从对象初始属性捕获的默认值，未配置页面回到该状态，不替换为零尺寸、白色或固定字号。但对于在 `Setup_AfterAdd` Block 6 才读取自身初始值的 `GTextField`/`GRichTextField`/`GTextInput`（`text`）以及 `GButton`/`GLabel`/`GComboBox`（`title`/`icon`），官方运行时会先执行 `GearBase.Setup()` 再读 Block 6；官方编辑器二进制发布器同样只在 XML 显式声明 `default` 时写出 `hasDefault=true`（编辑器通过在保存 XML 时为未覆盖全部页面的 `gearText`/`gearIcon` 写出 `default` 来保留初始值）。因此手写或 UAM 作者侧若未覆盖全部控制器页面，应显式设置 `defaultValue`（可通过 `lintUamProject` 的 `craft_gear_text_icon_missing_default` 告警检出）。
 
 Text/Icon 的空字符串、`-` 和含 `|` 的字符串均是完整状态值。null page 不携带状态 payload；default 的存在由独立布尔值表示，因此未提供默认覆盖与显式空字符串不同。
 

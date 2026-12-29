@@ -10,6 +10,7 @@ import {
 	TransitionActionType,
 } from '@openfairygui/core';
 import type { AtlasRasterBackend } from './publish/contracts.js';
+import { mapPublishWithConcurrency, throwIfPublishAborted, type PublishProgressEvent } from './publish/concurrency.js';
 import {
 	isComponentResource,
 	isFontResource,
@@ -23,8 +24,9 @@ import type { HasOptionalSrc, HasOptionalUrl } from './shared-types.js';
 import { createTransform } from './utils.js';
 import {
 	collectFontTexture,
-	collectImage,
 	collectMovieClipFrames,
+	createRetainedHandleBudget,
+	prepareImageInput,
 	type InputItem,
 	type PackageResource,
 } from './atlas/inputs.js';
@@ -149,6 +151,18 @@ export interface AtlasOptions {
 
 	/** Optional target project type override for this transform (defaults to Document root projectType). */
 	projectType?: ProjectType;
+
+	/** Optional bounded concurrency (1..8) for sprite decoding/trimming. Defaults to 1. */
+	concurrency?: number;
+
+	/** Optional abort signal checked across sprite decode and atlas page boundaries. */
+	signal?: AbortSignal;
+
+	/** Optional progress callback for decode, pack, and encode phases. */
+	onProgress?: (event: PublishProgressEvent) => void;
+
+	/** Optional per-package retained decoded RGBA handle byte budget (defaults to 64 MiB). @internal */
+	retainedHandleBudgetBytes?: number;
 }
 
 const ATLAS_DEFAULTS: Required<
@@ -164,6 +178,10 @@ const ATLAS_DEFAULTS: Required<
 		| 'preparedMovieClips'
 		| 'onFileWritten'
 		| 'projectType'
+		| 'concurrency'
+		| 'signal'
+		| 'onProgress'
+		| 'retainedHandleBudgetBytes'
 	>
 > = {
 	maxSize: 2048,
@@ -451,6 +469,7 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 				}
 			}
 
+			const packableEntries: PackageResource[] = [];
 			for (const res of orderedAllResources) {
 				if (isImageResource(res)) {
 					// Pack referenced images, plus explicitly exported standalone images.
@@ -463,7 +482,7 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 						!referencedIds.has(resId)
 					)
 						continue;
-					await collectImage(res, pkg, inputs, encoder, options, doTrim, logger);
+					packableEntries.push(res);
 				} else if (isMovieClipResource(res)) {
 					const resId = res.getId();
 					if (
@@ -473,8 +492,78 @@ export function atlas(_options: AtlasOptions = {}): Transform {
 						!referencedIds.has(resId)
 					)
 						continue;
-					await collectMovieClipFrames(doc, res, pkg, inputs, encoder, options, logger);
+					packableEntries.push(res);
 				}
+			}
+
+			const retainedBudget = createRetainedHandleBudget(options.retainedHandleBudgetBytes);
+			type PreparedEntry =
+				| {
+						kind: 'image';
+						resource: ReturnType<Document['createImageResource']>;
+						prepared: Awaited<ReturnType<typeof prepareImageInput>>;
+				  }
+				| { kind: 'movieClip'; resource: MovieClipResource };
+
+			const preparedEntries: PreparedEntry[] = await mapPublishWithConcurrency(
+				packableEntries,
+				{
+					concurrency: options.concurrency,
+					signal: options.signal,
+					estimateBytes: (res) => {
+						if (!isImageResource(res)) return 0;
+						const w = res.getWidth() || 256;
+						const h = res.getHeight() || 256;
+						return Math.max(4096, w * h * 4);
+					},
+					onItemComplete: (completed, total) => {
+						options.onProgress?.({
+							phase: 'decode',
+							packageName: pkg.getName(),
+							completed,
+							total,
+						});
+					},
+				},
+				async (res): Promise<PreparedEntry> => {
+					throwIfPublishAborted(options.signal);
+					if (isImageResource(res)) {
+						const prepared = await prepareImageInput(
+							res,
+							pkg,
+							encoder,
+							options,
+							doTrim,
+							logger,
+							retainedBudget,
+						);
+						return { kind: 'image', resource: res, prepared };
+					}
+					return { kind: 'movieClip', resource: res as MovieClipResource };
+				},
+			);
+
+			// Commit collected items in deterministic original declaration order.
+			try {
+				for (const entry of preparedEntries) {
+					throwIfPublishAborted(options.signal);
+					if (entry.kind === 'image') {
+						if (!entry.prepared) continue;
+						if (entry.prepared.resolvedSize) {
+							entry.resource.setWidth(entry.prepared.resolvedSize.width);
+							entry.resource.setHeight(entry.prepared.resolvedSize.height);
+						}
+						inputs.push(entry.prepared.item);
+					} else {
+						await collectMovieClipFrames(doc, entry.resource, pkg, inputs, encoder, options, logger);
+					}
+				}
+			} catch (error) {
+				for (const entry of preparedEntries) {
+					if (entry.kind === 'image') entry.prepared?.item.directHandle?.dispose();
+				}
+				for (const item of inputs) item.directHandle?.dispose();
+				throw error;
 			}
 
 			if (inputs.length > 0 && options.strictOutput && (!encoder || !options.basePath || !options.outputPath)) {

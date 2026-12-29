@@ -182,10 +182,13 @@ export async function writeComponent(
 	comp: Component,
 	pkgDir: string,
 	sourceRelativePath: string,
+	options?: { skipMkdir?: boolean },
 ): Promise<void> {
 	const typedComp = comp as WritableComponent;
 	const targetPath = fs.join(pkgDir, sourceRelativePath);
-	await fs.mkdir(fs.dirname(targetPath));
+	if (!options?.skipMkdir) {
+		await fs.mkdir(fs.dirname(targetPath));
+	}
 
 	const compAttrs: Record<string, unknown> = {};
 	const w = normalizeProjectInt32(typedComp.getWidth?.() ?? 0, 'component width');

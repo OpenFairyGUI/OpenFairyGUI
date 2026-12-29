@@ -4,6 +4,25 @@
 
 ## 未发布
 
+## v0.17.x
+
+### v0.17.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.17.0)）
+
+浏览器工作区 I/O 与发布性能全面升级、基于基线差分的增量会话保存与写入/删除路径回报，以及 UAM `GearText`/`GearIcon` 缺省默认值校验（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `23`、52 个 UAM 操作、111 条诊断码）：集中落地 [#230](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/230)–[#236](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/236)，涵盖零二进制探测的 `ProjectReader` 元数据读取（`hydrateImageSizes: false`）、按包粒度二进制水合（`hydratePackages`）与 `ProjectReader` / `ProjectWriter` 有界并发 I/O、`saveSession()` 增量脏文件落盘及 `writtenPaths` / `deletedPaths` 返回契约、`publishBrowser()` 零中间 PNG 往返内存 `OffscreenCanvas` 图集快路径、有界并发、单调 `onProgress`、`AbortSignal`（`publish_aborted`）与 Dedicated Web Worker 执行支持，以及高置信度 `craft_gear_text_icon_missing_default` 工艺诊断告警。
+
+新功能：
+
+- core、backend（[#230](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/230)）：新增高置信度非阻塞 UAM 工艺诊断规则 `gear-text-icon-missing-default`（诊断码 `craft_gear_text_icon_missing_default`，正式诊断目录由 110 扩充至 111 条），在 Block-6 节点（含尊重 `!autoClearText` 的 `text`/`richText`/`textInput`、含 `items[0]` 回退的 `button`/`label`/`comboBox` 及含 `!autoClearItems` + `items[0].title` 回退的 `Button`/`Label`/`ComboBox` `component` 实例）绑定 `GearText` / `GearIcon` 且缺少 `defaultValue` 并存在未覆盖控制器页面时发出警告，同时保持 `BinaryWriter` 与官方 FairyGUI 编辑器二进制发布器一致（`hasDefault = false`）。
+- core（[#231](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/231)）：新增 `ProjectReadOptions.hydrateImageSizes?: boolean`（默认 `true`），使仅读取 XML/元数据的 `ProjectReader.read()` 与 `readDetailed()` 实现零次 `fs.readFileRaw()` 调用，并在 `hydrateResourceBytes: true` 已从加载字节探测尺寸时跳过重复尺寸探测读图。
+- core（[#234](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/234)）：新增按包粒度二进制水合过滤（`ProjectReadOptions.hydratePackages?: readonly string[]`，按包名或包 ID 匹配并包含分支包）以及可选有界并发 I/O（`concurrency?: number`，限幅 `1..16`，默认 `1`），覆盖 `ProjectReader`（并发预取、确定性保序提交及 `AbortSignal`/`shouldAbortOnError` 快速中止）与 `ProjectWriter`（串行预建唯一父目录后有界并发写入文件）。
+- backend、core（[#232](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/232)）：通过 `ProjectWriter.writeIncremental()` / `ProjectIncrementalWritePlan` 与基于 `cleanBaselineProject` 的差分规划，为已同步存储基线的 `PersistenceService.saveSession()` 实现增量脏文件落盘，仅重写变更的 `.fairy`、设置文件、包/分支描述、组件 XML 与二进制资源，并保留完整活路径校验与过期文件/目录/分支清理（`force: true`、未同步会话与 `materializeSession()` 仍执行全量写入）。
+- backend（[#236](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/236)）：在 `BackendRuntime.saveSession()` 成功结果中暴露 `SaveSessionSnapshot`（`writtenPaths: string[]`、`deletedPaths: string[]`），并在 `MaterializeSessionSnapshot` 新增可选 `deletedPaths?: string[]`，沿用与 `saveComponents()` / `materializeSession()` 一致的 adapter storage 路径格式；`writtenPaths` 仅记录文件写入（`writeFile`/`writeFileRaw`），`deletedPaths` 仅记录文件删除（`unlink`，排除 `rmdir` 目录），no-op 保存返回空数组。
+- functions（[#233](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/233)、[#235](https://github.com/OpenFairyGUI/OpenFairyGUI/issues/235)）：通过内部内存 `OffscreenCanvas` 光栅快路径消除 `publishBrowser()` 中间 PNG 编解码往返（单次解码探测/裁剪、直接 `drawImage` 90° CW / 270° CCW 旋转与 1px `duplicatePadding`、单趟 `extractAlpha`、零重编码 JTA 帧校验与 `pixelHitTest` 提取、`64 MiB` 句柄内存预算及画布显式释放），并新增有界并发（`concurrency`，`1..8`）、单调 `onProgress`（`prepare`/`decode`/`pack`/`encode`/`binary`/`codegen`）、返回 `{ success: false, files, diagnostics }` 且带 `publish_aborted`（明确不回滚已完成前置包文件）的 `AbortSignal` 取消支持、Dedicated Web Worker 执行及结构化 `decode_capability_unavailable` 诊断（`BrowserDecodeCapabilityError`）。
+
+其他：
+
+- 发布与契约：将六个发布包（`core`、`functions`、`backend`、`cli`、`mcp`、`preview-kit`）及 `examples/package.json` 统一升至 `0.17.0`，重新生成 Core/Backend 契约快照与随包离线文档（`BACKEND_CONTRACT_VERSION = 6.0.0`、Capability Schema `23`、52 个 UAM 操作、111 条诊断码），并同步更新双语二进制格式、工程校验、契约与发布设置文档。
+
 ## v0.16.x
 
 ### v0.16.0（[发布页](https://github.com/OpenFairyGUI/OpenFairyGUI/releases/tag/v0.16.0)）

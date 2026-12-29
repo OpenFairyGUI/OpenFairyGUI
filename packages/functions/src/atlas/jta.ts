@@ -1,5 +1,7 @@
 import { deriveMovieClipModel, parseJta, probeRasterImage, type RasterImageFormat } from '@openfairygui/core';
 import type { AtlasRasterBackend } from '../publish/contracts.js';
+import { isPublishAbortedError, throwIfPublishAborted } from '../publish/concurrency.js';
+import { getDirectAtlasController } from './browser-fast-path.js';
 
 export interface JtaFrameMeta {
 	addDelay: number;
@@ -86,7 +88,9 @@ export async function prepareJtaForPublish(
 	data: Uint8Array,
 	encoder: AtlasRasterBackend | undefined,
 	filePath: string,
+	signal?: AbortSignal,
 ): Promise<PreparedJtaData> {
+	throwIfPublishAborted(signal);
 	const extracted = extractJtaFrames(data);
 	const firstFrameIndexByTextureIndex = new Map<number, number>();
 
@@ -97,8 +101,10 @@ export async function prepareJtaForPublish(
 		}
 	}
 
+	const direct = getDirectAtlasController(encoder);
 	const referencedTextures: PreparedJtaTexture[] = [];
 	for (let textureIndex = 0; textureIndex < extracted.frames.length; textureIndex += 1) {
+		throwIfPublishAborted(signal);
 		const firstFrameIndex = firstFrameIndexByTextureIndex.get(textureIndex);
 		if (firstFrameIndex === undefined) continue;
 		const raw = extracted.frames[textureIndex]!;
@@ -120,10 +126,19 @@ export async function prepareJtaForPublish(
 		}
 
 		let buffer = raw;
-		if (encoder) {
+		if (direct) {
+			try {
+				// Browser fast path validates decode without re-encoding back to PNG.
+				await direct.validateJtaFrame(raw, signal);
+			} catch (error) {
+				if (isPublishAbortedError(error, signal)) throw error;
+				throw couldNotDecode(filePath, firstFrameIndex, textureIndex);
+			}
+		} else if (encoder) {
 			try {
 				buffer = await encoder(raw).png().toBuffer();
-			} catch {
+			} catch (error) {
+				if (isPublishAbortedError(error, signal)) throw error;
 				throw couldNotDecode(filePath, firstFrameIndex, textureIndex);
 			}
 			const normalizedInfo = probeRasterImage(buffer);

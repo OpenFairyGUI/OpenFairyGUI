@@ -122,7 +122,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 
 `impact.entities` 比较当前与预演后的正式 UAM：每项包含精确 `target`、`change`（added/removed/updated）和变更的顶层 `fields`，不返回属性值或源字节。包与工程有各自 target；子集合在父实体上比较 ID/名称顺序，节点、控制器、动画分别比较自身属性。正式执行产生的引用补全/重写也会列出，不只照抄输入 selector。
 
-`impact.files` 使用正式 ProjectWriter 在内存中分别序列化两份 UAM，再比较文件内容及空目录，返回工程相对 `path`、`kind` 和 `change`。它只表示当前 revision 到预演结果的模型差异，不是自上次保存以来的累计 dirty 差异，也不是磁盘清单、实际写入列表或删除授权；实际 save 会重写完整工程并按路径策略清理受控文件。
+`impact.files` 使用正式 ProjectWriter 在内存中分别序列化两份 UAM，再比较文件内容及空目录，返回工程相对 `path`、`kind` 和 `change`。它只表示当前 revision 到预演结果的模型差异，不是自上次保存以来的累计 dirty 差异，也不是磁盘清单、实际写入列表或删除授权；实际 `saveSession` 在已同步存储基线时按基线差异仅落盘脏文件（`force: true` 或未同步基线时全量写出），按路径策略清理受控文件，并在成功结果中返回适配器路径格式的 `writtenPaths` 与文件级 `deletedPaths`（不含 `rmdir` 目录）。
 
 事务前的已有快照允许含待修复的无效引用，其物化只用于内存比较；事务后的快照仍严格校验。Core `materializeUamProject` 默认校验，显式 `{ validate: false }` 仅供检查无效快照。`writeProjectFromUam`、Backend Save 和 Materialize 不跳过校验。无法表示或序列化的快照仍返回 `projection_failed`。
 
@@ -152,7 +152,7 @@ MCP 服务工厂暴露固定的 Backend 工具目录；输入发现声明使用�
 下表只摘要顶层参数；嵌套字段和具体结果请读取对应 schema。SHA-256 变化表示生成契约发生变化，不等同于包版本号。
 
 <!-- contracts:start -->
-SHA-256: `edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b`
+SHA-256: `f900d3329be08ebaeba2bfebbf02ae5e244e7bb0eb2c71c9ac2dad93b0579fab`
 
 | 操作 | 参数（`?` 表示可选） |
 |---|---|
@@ -236,6 +236,7 @@ SHA-256: `edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b`
 | `publish` | `cli/publish` |
 | `prune` | `cli/prune` |
 | `rename` | `cli/rename` |
+| `codegen` | `cli/codegen` |
 | `validate` | `cli/validate` |
 | `restore` | `cli/restore` |
 | `tx` | `cli/tx` |
@@ -244,7 +245,6 @@ SHA-256: `edaafa4f4f19f75290ff27e7f2ca02382fd223319b78d2b727055cb9e2cff20b`
 | `ofgui` | `cli/ofgui` |
 | `docs` | `cli/docs` |
 | `inspect` | `cli/inspect` |
-| `codegen` | `cli/codegen` |
 | `doctor` | `cli/doctor` |
 | `backend-capabilities` | `cli/backend-capabilities` |
 | `docs ls` | `cli/docs ls` |

@@ -14,6 +14,8 @@ import {
 	ensureArray,
 } from '../utils/xml-utils.js';
 import { PROJECT_XML_PROTOCOL, readXmlAttr } from './project-xml-protocol.js';
+import type { ProjectDiagnostic } from '../validation.js';
+import { mapWithBoundedConcurrency, normalizeIoConcurrency } from './bounded-concurrency.js';
 import type { FileSystem } from './file-system.js';
 import type { ProjectReadOptions } from './project-io-contracts.js';
 import type { ReaderContext } from './reader-context.js';
@@ -133,9 +135,10 @@ export async function readPackageDescription(
 	branchName = '',
 	validateSyntax = false,
 	readOptions?: ProjectReadOptions,
+	preloadedContent?: string,
 ): Promise<{ pkg: Package; packageDir: string; resources: ReturnType<Package['listResources']> } | null> {
 	checkProjectReadAbort(readOptions);
-	const content = await fs.readFile(pkgXmlPath);
+	const content = preloadedContent !== undefined ? preloadedContent : await fs.readFile(pkgXmlPath);
 	if (validateSyntax) assertWellFormedXml(content);
 	const xml = parseXML(content);
 	const desc = branchName
@@ -334,6 +337,7 @@ async function readPackageFolders(
 			return [normalizeResourceFolderPath(`${path}/${name}`), attrs] as const;
 		}),
 	);
+	const concurrency = normalizeIoConcurrency(readOptions?.concurrency);
 	const folders = pkg.listResourceFolders();
 	const visit = async (directory: string, parentPath: string, entries?: string[]): Promise<void> => {
 		checkProjectReadAbort(readOptions);
@@ -344,15 +348,52 @@ async function readPackageFolders(
 				readOptions,
 			})) ??
 			[];
-		for (const name of [...names].sort((left, right) => left.localeCompare(right))) {
-			checkProjectReadAbort(readOptions);
-			const childDirectory = fs.join(directory, name);
-			const childEntries = await readProjectSubdirectory(
-				fs,
-				childDirectory,
-				collectDiagnostics ? ctx.diagnostics : undefined,
-				readOptions,
-			);
+		const sortedNames = [...names].sort((left, right) => left.localeCompare(right));
+		if (concurrency <= 1) {
+			for (const name of sortedNames) {
+				checkProjectReadAbort(readOptions);
+				const childDirectory = fs.join(directory, name);
+				const childEntries = await readProjectSubdirectory(
+					fs,
+					childDirectory,
+					collectDiagnostics ? ctx.diagnostics : undefined,
+					readOptions,
+				);
+				if (childEntries === null) continue;
+				const path = normalizeResourceFolderPath(`${parentPath}/${name}`);
+				const attrs = metadata.get(path);
+				folders.push({
+					branch,
+					path,
+					favorite: parseBool(
+						readXmlAttr<string | boolean>(
+							attrs ?? {},
+							PROJECT_XML_PROTOCOL.packageResourceFolder.attrs.favorite,
+						),
+					),
+					atlas:
+						readXmlAttr<string>(attrs ?? {}, PROJECT_XML_PROTOCOL.packageResourceFolder.attrs.atlas) ?? '',
+				});
+				await visit(childDirectory, path, childEntries);
+			}
+			return;
+		}
+		const probed = await mapWithBoundedConcurrency(
+			sortedNames,
+			concurrency,
+			async (name) => {
+				const childDirectory = fs.join(directory, name);
+				const localDiagnostics: ProjectDiagnostic[] | undefined = collectDiagnostics ? [] : undefined;
+				const childEntries = await readProjectSubdirectory(fs, childDirectory, localDiagnostics, readOptions);
+				return { name, childDirectory, childEntries, localDiagnostics };
+			},
+			() => Boolean(readOptions?.signal?.aborted),
+		);
+		checkProjectReadAbort(readOptions);
+		for (const { name, childDirectory, childEntries, localDiagnostics } of probed) {
+			if (localDiagnostics) {
+				for (const diagnostic of localDiagnostics) ctx.addDiagnostic(diagnostic);
+			}
 			if (childEntries === null) continue;
 			const path = normalizeResourceFolderPath(`${parentPath}/${name}`);
 			const attrs = metadata.get(path);

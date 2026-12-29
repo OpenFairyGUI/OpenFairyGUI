@@ -3,6 +3,7 @@ import {
 	type FileSystem,
 	type ProjectBranchDirectory,
 	type ProjectComponentWriteSelector,
+	type ProjectIncrementalWritePlan,
 	type ProjectSourceFile,
 	ProjectWriter,
 } from '@openfairygui/core/project-io';
@@ -15,16 +16,24 @@ function createWriterFileSystem(
 	fileSystem: BackendFileSystem,
 	projectRoot: string,
 	writtenPaths: string[],
+	deletedPaths: string[],
+	committedPaths: string[],
 	failedPaths: string[],
 ): FileSystem {
 	const contained = async <T>(targetPath: string, operation: () => Promise<T>): Promise<T> => {
 		await assertProjectPathContained(fileSystem, projectRoot, targetPath);
 		return operation();
 	};
-	async function trackWrite<T>(targetPath: string, write: () => Promise<T>): Promise<T> {
+	async function trackMutation<T>(
+		targetPath: string,
+		kind: 'write' | 'unlink' | 'rmdir',
+		operation: () => Promise<T>,
+	): Promise<T> {
 		try {
-			const result = await contained(targetPath, write);
-			writtenPaths.push(targetPath);
+			const result = await contained(targetPath, operation);
+			committedPaths.push(targetPath);
+			if (kind === 'write') writtenPaths.push(targetPath);
+			else if (kind === 'unlink') deletedPaths.push(targetPath);
 			return result;
 		} catch (error) {
 			failedPaths.push(targetPath);
@@ -37,12 +46,12 @@ function createWriterFileSystem(
 		readFile: (path) => contained(path, () => fileSystem.readFile(path)),
 		readFileRaw: (path) => contained(path, () => fileSystem.readFileRaw(path)),
 		writeFile: (path, content) =>
-			trackWrite(path, async () => {
+			trackMutation(path, 'write', async () => {
 				await fileSystem.mkdir(fileSystem.dirname(path), { recursive: true });
 				await fileSystem.writeFile(path, content);
 			}),
 		writeFileRaw: (path, data) =>
-			trackWrite(path, async () => {
+			trackMutation(path, 'write', async () => {
 				await fileSystem.mkdir(fileSystem.dirname(path), { recursive: true });
 				await fileSystem.writeFileRaw(path, data);
 			}),
@@ -71,8 +80,8 @@ function createWriterFileSystem(
 		},
 		join: (...paths) => fileSystem.join(...paths),
 		dirname: (path) => fileSystem.dirname(path),
-		unlink: (path) => trackWrite(path, () => fileSystem.unlink(path)),
-		rmdir: (path) => trackWrite(path, () => fileSystem.rmdir(path)),
+		unlink: (path) => trackMutation(path, 'unlink', () => fileSystem.unlink(path)),
+		rmdir: (path) => trackMutation(path, 'rmdir', () => fileSystem.rmdir(path)),
 	};
 }
 
@@ -83,18 +92,31 @@ export async function writeSessionProject(input: {
 	staleSourceFiles: ProjectSourceFile[];
 	staleResourceFolders: import('@openfairygui/core/project-io').ProjectResourceFolder[];
 	staleBranchDirectories: ProjectBranchDirectory[];
+	incremental?: ProjectIncrementalWritePlan;
 	writtenPaths: string[];
+	deletedPaths?: string[];
+	committedPaths?: string[];
 	failedPaths: string[];
 }): Promise<BackendMessage[]> {
 	const projectRoot = input.fileSystem.dirname(input.fairyPath);
+	const deletedPaths = input.deletedPaths ?? [];
+	const committedPaths = input.committedPaths ?? [];
 	const write = async (fileSystem: BackendFileSystem): Promise<void> => {
 		const writer = new ProjectWriter(
-			createWriterFileSystem(fileSystem, projectRoot, input.writtenPaths, input.failedPaths),
+			createWriterFileSystem(
+				fileSystem,
+				projectRoot,
+				input.writtenPaths,
+				deletedPaths,
+				committedPaths,
+				input.failedPaths,
+			),
 		);
 		await writer.write(input.document, input.fairyPath, {
 			staleSourceFiles: input.staleSourceFiles,
 			staleResourceFolders: input.staleResourceFolders,
 			staleBranchDirectories: input.staleBranchDirectories,
+			...(input.incremental ? { incremental: input.incremental } : {}),
 		});
 	};
 
@@ -109,7 +131,11 @@ export async function writeSessionProject(input: {
 			message: `The project was saved, but the previous project copy could not be removed: ${backupPath}`,
 		}));
 	} catch (error) {
-		if (ProjectWriteTransactionError.is(error) && !error.diskMayBePartiallyUpdated) input.writtenPaths.length = 0;
+		if (ProjectWriteTransactionError.is(error) && !error.diskMayBePartiallyUpdated) {
+			input.writtenPaths.length = 0;
+			deletedPaths.length = 0;
+			committedPaths.length = 0;
+		}
 		throw error;
 	}
 }

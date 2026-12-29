@@ -1,12 +1,13 @@
 import { RelationType, TransitionActionType } from '../constants.js';
 import { type ProjectDiagnostic, sortProjectDiagnostics } from '../validation.js';
-import type { UamComponentModel, UamDisplayNode, UamProject } from './model.js';
+import type { UamComponentModel, UamControllerModel, UamDisplayNode, UamProject } from './model.js';
 
 export const UAM_CRAFT_RULES = [
 	'css-stretch-trap',
 	'relation-cycle',
 	'button-scale-pivot-zero',
 	'scaled-node-pivot-zero',
+	'gear-text-icon-missing-default',
 ] as const;
 
 export type UamCraftRule = (typeof UAM_CRAFT_RULES)[number];
@@ -151,6 +152,50 @@ function hasGearSizeScaleChange(node: UamDisplayNode): boolean {
 	return false;
 }
 
+function getBlock6GearInitialProperty(node: UamDisplayNode, gearKind: 'text' | 'icon'): string | null {
+	if (gearKind === 'text') {
+		if (node.kind === 'text' || node.kind === 'richText' || node.kind === 'textInput') {
+			return !node.autoClearText && node.text !== '' ? 'text' : null;
+		}
+		if (node.kind === 'button' || node.kind === 'label') {
+			return node.title !== '' ? 'title' : null;
+		}
+		if (node.kind === 'comboBox') {
+			if (node.title !== '') return 'title';
+			// GComboBox.setup_afterAdd initializes this.text = this._items[0] when title is omitted and items is non-empty.
+			return (node.items[0] ?? '') !== '' ? 'items[0]' : null;
+		}
+		if (node.kind === 'component') {
+			const inst = node.instanceProperties;
+			if (!inst) return null;
+			if (inst.extensionType === 'Button' || inst.extensionType === 'Label') {
+				return inst.title !== '' ? 'title' : null;
+			}
+			if (inst.extensionType === 'ComboBox') {
+				if (inst.title !== '') return 'title';
+				return !inst.autoClearItems && (inst.items[0]?.title ?? '') !== '' ? 'items[0].title' : null;
+			}
+		}
+		return null;
+	}
+	// GearIcon: GLoader/GLoader3D read url in Setup_BeforeAdd (block 5) before GearIcon.Init(),
+	// so only Block-6 extension instances (Button/Label/ComboBox) lose their initial icon on uncovered pages.
+	if (node.kind === 'button' || node.kind === 'label' || node.kind === 'comboBox') {
+		return node.icon !== '' ? 'icon' : null;
+	}
+	if (node.kind === 'component') {
+		const inst = node.instanceProperties;
+		if (
+			inst &&
+			(inst.extensionType === 'Button' || inst.extensionType === 'Label' || inst.extensionType === 'ComboBox') &&
+			inst.icon !== ''
+		) {
+			return 'icon';
+		}
+	}
+	return null;
+}
+
 /**
  * Run opt-in FairyGUI UI craft diagnostics without modifying `validateUamProject()`'s blocking error contract.
  * Returns deterministically sorted `warning` diagnostics.
@@ -216,6 +261,13 @@ export function lintUamProject(project: UamProject, options: LintUamProjectOptio
 				}
 			}
 
+			const controllerByName = new Map<string, UamControllerModel>();
+			if (enabledRules.has('gear-text-icon-missing-default')) {
+				for (const controller of component.controllers) {
+					if (!controllerByName.has(controller.name)) controllerByName.set(controller.name, controller);
+				}
+			}
+
 			for (const [nodeIndex, node] of component.displayList.entries()) {
 				const nodePath = `${componentPath}.displayList[${nodeIndex}]`;
 
@@ -266,6 +318,31 @@ export function lintUamProject(project: UamProject, options: LintUamProjectOptio
 							code: 'craft_scaled_node_pivot_zero',
 							path: `${nodePath}.pivot`,
 							message: `Heuristic warning: display node "${node.id}" uses ${[...reasons].sort().join(', ')} while its pivot remains (0, 0).`,
+							packageId: pkg.id,
+							resourceId: resource.id,
+							nodeId: node.id,
+						});
+					}
+				}
+
+				if (enabledRules.has('gear-text-icon-missing-default')) {
+					for (const [gearIndex, gear] of node.gears.entries()) {
+						if ((gear.kind !== 'text' && gear.kind !== 'icon') || gear.defaultValue !== null) continue;
+						const controller = controllerByName.get(gear.controllerName);
+						if (!controller || controller.pages.length === 0) continue;
+						const coveredPageIds = new Set(
+							gear.states.filter((state) => state.value !== null).map((state) => state.pageId),
+						);
+						const uncoveredPages = controller.pages.filter((page) => !coveredPageIds.has(page.id));
+						if (uncoveredPages.length === 0) continue;
+						const initialProp = getBlock6GearInitialProperty(node, gear.kind);
+						if (!initialProp) continue;
+						const gearLabel = gear.kind === 'text' ? 'GearText' : 'GearIcon';
+						diagnostics.push({
+							severity: 'warning',
+							code: 'craft_gear_text_icon_missing_default',
+							path: `${nodePath}.gears[${gearIndex}].defaultValue`,
+							message: `Display node "${node.id}" binds ${gearLabel} to controller "${gear.controllerName}" without defaultValue while page(s) [${uncoveredPages.map((page) => page.id).join(', ')}] are uncovered; official FairyGUI runtimes initialize ${gearLabel} in setup_afterAdd before reading Block-6 ${initialProp}, overwriting the initial value on uncovered pages. Set defaultValue explicitly to preserve it.`,
 							packageId: pkg.id,
 							resourceId: resource.id,
 							nodeId: node.id,
