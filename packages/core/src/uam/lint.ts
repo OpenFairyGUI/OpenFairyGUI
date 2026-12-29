@@ -157,19 +157,23 @@ function getBlock6GearInitialProperty(node: UamDisplayNode, gearKind: 'text' | '
 		if (node.kind === 'text' || node.kind === 'richText' || node.kind === 'textInput') {
 			return !node.autoClearText && node.text !== '' ? 'text' : null;
 		}
-		if (node.kind === 'button' || node.kind === 'label' || node.kind === 'comboBox') {
+		if (node.kind === 'button' || node.kind === 'label') {
 			return node.title !== '' ? 'title' : null;
+		}
+		if (node.kind === 'comboBox') {
+			if (node.title !== '') return 'title';
+			// GComboBox.setup_afterAdd initializes this.text = this._items[0] when title is omitted and items is non-empty.
+			return (node.items[0] ?? '') !== '' ? 'items[0]' : null;
 		}
 		if (node.kind === 'component') {
 			const inst = node.instanceProperties;
-			if (
-				inst &&
-				(inst.extensionType === 'Button' ||
-					inst.extensionType === 'Label' ||
-					inst.extensionType === 'ComboBox') &&
-				inst.title !== ''
-			) {
-				return 'title';
+			if (!inst) return null;
+			if (inst.extensionType === 'Button' || inst.extensionType === 'Label') {
+				return inst.title !== '' ? 'title' : null;
+			}
+			if (inst.extensionType === 'ComboBox') {
+				if (inst.title !== '') return 'title';
+				return !inst.autoClearItems && (inst.items[0]?.title ?? '') !== '' ? 'items[0].title' : null;
 			}
 		}
 		return null;

@@ -319,6 +319,79 @@ test('lintUamProject detects GearText/GearIcon missing defaultValue on uncovered
 		],
 	};
 
+	const comboItemsFallbackNode = {
+		...makeBase('cb_items'),
+		kind: 'comboBox' as const,
+		src: comp.id,
+		packageId: project.packages[0]!.id,
+		title: '',
+		icon: '',
+		titleColor: '',
+		titleFontSize: 0,
+		sound: '',
+		soundVolumeScale: 1,
+		items: ['First Option', 'Second Option'],
+		icons: [],
+		values: ['1', '2'],
+		selectedIndex: 0,
+		visibleItemCount: 10,
+		popupDirection: 0,
+		gears: [structuredClone(textNode.gears[0]!)],
+	};
+
+	const comboEmptyItemsNode = {
+		...structuredClone(comboItemsFallbackNode),
+		id: 'cb_empty_items',
+		name: 'cb_empty_items',
+		items: [''],
+	};
+
+	const comboComponentItemsNode = {
+		...makeBase('c_cb_items'),
+		kind: 'component' as const,
+		resource: { packageId: project.packages[0]!.id, resourceId: comp.id },
+		instanceProperties: {
+			extensionType: 'ComboBox' as const,
+			title: '',
+			icon: '',
+			titleColor: '',
+			popupDirection: 0,
+			sound: '',
+			soundVolumeScale: 1,
+			visibleItemCount: 10,
+			selectionController: '',
+			autoClearItems: false,
+			items: [{ title: 'Alpha', value: 'a', icon: 'ui://pkg/icon0' }],
+		},
+		gears: [
+			structuredClone(textNode.gears[0]!),
+			{
+				kind: 'icon' as const,
+				name: 'gearIcon',
+				controllerName: 'state',
+				states: [{ pageId: '1', value: { icon: 'ui://pkg/icon1' } }],
+				defaultValue: null,
+				condition: '',
+				positionsInPercent: false,
+				tween: false,
+				tweenDuration: 0.3,
+				tweenDelay: 0,
+				easeType: 5,
+				customEasePath: '',
+			},
+		],
+	};
+
+	const comboComponentAutoClearNode = {
+		...structuredClone(comboComponentItemsNode),
+		id: 'c_cb_autoclear',
+		name: 'c_cb_autoclear',
+		instanceProperties: {
+			...structuredClone(comboComponentItemsNode.instanceProperties),
+			autoClearItems: true,
+		},
+	};
+
 	comp.component.displayList.push(
 		textNode,
 		autoClearTextNode,
@@ -326,18 +399,24 @@ test('lintUamProject detects GearText/GearIcon missing defaultValue on uncovered
 		allPagesCoveredTextNode,
 		buttonInstNode,
 		loaderNode,
+		comboItemsFallbackNode,
+		comboEmptyItemsNode,
+		comboComponentItemsNode,
+		comboComponentAutoClearNode,
 	);
 
 	const warnings = lintUamProject(project, { rules: ['gear-text-icon-missing-default'] });
-	t.is(warnings.length, 3);
+	t.is(warnings.length, 5);
 	t.true(warnings.every((w) => w.severity === 'warning' && w.code === 'craft_gear_text_icon_missing_default'));
 	t.deepEqual(
 		warnings.map((w) => w.nodeId),
-		['t_missing', 'c_btn', 'c_btn'],
+		['c_cb_items', 't_missing', 'c_btn', 'c_btn', 'cb_items'],
 	);
+	t.true(warnings.find((w) => w.nodeId === 'cb_items')!.message.includes('Block-6 items[0]'));
+	t.true(warnings.find((w) => w.nodeId === 'c_cb_items')!.message.includes('Block-6 items[0].title'));
 	// High-confidence rule still runs when includeHeuristics is false
 	const nonHeuristic = lintUamProject(project, { includeHeuristics: false });
-	t.is(nonHeuristic.filter((w) => w.code === 'craft_gear_text_icon_missing_default').length, 3);
+	t.is(nonHeuristic.filter((w) => w.code === 'craft_gear_text_icon_missing_default').length, 5);
 	// validateUamProject remains non-blocking for craft rules
 	t.deepEqual(validateUamProject(project), []);
 });
